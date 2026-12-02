@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.77.0] — 2026-12-02
+
+- **Ilusión también puede copiar a un Pokémon del equipo del entrenador,** aunque no esté en la escena. Al desplegar a Zoroark o Zorua, la lista de formas suma los compañeros de su equipo, con el aspecto de su token prototipo. Si un compañero ya está en la escena, se ofrece como su token, y si ese token está oculto no se ofrece.
+
 ## [0.76.1] — 2026-11-21
 
 - **En combates de Entrenador, el recuadro Dificultad muestra cuánto gana el rival** ("Rival gana 62 %") en vez de Fácil, Mortal o Extrema, que ya no distinguían los rangos especiales. La palabra sigue al pasar el ratón.
