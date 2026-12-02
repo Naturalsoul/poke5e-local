@@ -359,7 +359,16 @@ test("Asleep ends after three of its turns even if every wake-up roll fails", as
   const actor = pokemonActor({ id: "sleeper" });
   const asleep = statusEffect(actor, "asleep");
   actor.effects = [asleep];
-  await endTurn(actor, 1);
+  const sent = [];
+  const create = ChatMessage.create;
+  ChatMessage.create = async message => { sent.push(message.content); return message; };
+  try {
+    await endTurn(actor, 1);
+  } finally {
+    ChatMessage.create = create;
+  }
+  assert.ok(sent.some(content => content.includes("</strong> — <strong>sleeper</strong>") && content.includes(": 4</strong>")),
+    "the result shows the number rolled");
   await endTurn(actor, 2);
   assert.equal(asleep.deleted, undefined, "still asleep after two turns");
   await endTurn(actor, 3);
@@ -374,14 +383,24 @@ test("Frozen's save DC uses the current proficiency of whoever froze it", async 
   frozen._flags.recovery = { ability: "str", dc: 12 };
   actor.effects = [frozen];
   const targets = [];
-  actor.rollSavingThrow = async ({ target }) => {
+  // Like dnd5e, the save's chat message renders; the result waits for it.
+  actor.rollSavingThrow = async ({ target }, _dialog, { data }) => {
     targets.push(target);
-    return [{ total: 1 }];
+    renderMockRollMessage(data);
+    return [{ total: 5 }];
   };
+  const sent = [];
+  const create = ChatMessage.create;
+  ChatMessage.create = async message => { sent.push(message.content); return message; };
   globalThis.fromUuidSync = uuid => (uuid === freezer.uuid ? freezer : null);
-  await endTurn(actor, 1);
-  globalThis.fromUuidSync = () => null;
+  try {
+    await endTurn(actor, 1);
+  } finally {
+    globalThis.fromUuidSync = () => null;
+    ChatMessage.create = create;
+  }
   assert.deepEqual(targets, [14], "10 + proficiency 4 at level 9, not the stored 12");
+  assert.match(sent.at(-1), /<strong>Salvación contra Congelado \(DC 14\): 5<\/strong> — <strong>frozen<\/strong> continúa Congelado\./);
 });
 
 test("Badly Poisoned is a Poisoned effect that deals twice the proficiency bonus at the end of the turn", async () => {

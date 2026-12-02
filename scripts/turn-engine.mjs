@@ -1,5 +1,5 @@
 import { processConditionRidersEndTurn, processConditionRidersStartTurn } from "./condition-riders.mjs";
-import { publishRollBeforeDamage } from "./chat-roll-display.mjs";
+import { publishRollBeforeDamage, trackRollDisplay } from "./chat-roll-display.mjs";
 import {
   processPokemonPeriodicEndTurn
 } from "./periodic-engine.mjs";
@@ -679,6 +679,10 @@ async function chat(
  * ROLL
  * ============================================================ */
 
+// The result line starts with the number rolled, as the Confusion check does.
+const rolledLine = (rollLabel, total, actor, outcome) =>
+  `<strong>${rollLabel}: ${total}</strong> — <strong>${actor.name}</strong> ${outcome}.`;
+
 async function rollToChat(
   actor,
   formula,
@@ -1041,6 +1045,9 @@ async function processFrozen(
    * - advantage/disadvantage
    */
 
+  const display =
+    trackRollDisplay();
+
   const rolls =
     await actor.rollSavingThrow(
 
@@ -1070,9 +1077,11 @@ async function processFrozen(
         data: {
 
           flavor:
-
             `${label("frozenSave")} — ` +
-            `${actor.name} (DC ${dc})`
+            `${actor.name} (DC ${dc})`,
+          flags: {
+            [MODULE_ID]: display.flags
+          }
         }
       }
     );
@@ -1083,10 +1092,14 @@ async function processFrozen(
 
 
   if (!roll) {
-
+    display.stop();
     return;
   }
 
+  await display.displayed();
+
+  const frozenLabel =
+    `${label("frozenSave")} (DC ${dc})`;
 
   if (
     roll.total >=
@@ -1099,30 +1112,14 @@ async function processFrozen(
      */
 
     await effect.delete();
-
-
-    await chat(
-      actor,
-
-      `
-        <strong>${actor.name}</strong>
-        ${label("breaksFree")}.
-      `
-    );
+    await chat(actor, rolledLine(frozenLabel, roll.total, actor, label("breaksFree")));
 
 
     return;
   }
 
 
-  await chat(
-    actor,
-
-    `
-      <strong>${actor.name}</strong>
-      ${label("remainsFrozen")}.
-    `
-  );
+  await chat(actor, rolledLine(frozenLabel, roll.total, actor, label("remainsFrozen")));
 }
 
 
@@ -1181,16 +1178,7 @@ async function processAsleep(
   ) {
 
     await effect.delete();
-
-
-    await chat(
-      actor,
-
-      `
-        <strong>${actor.name}</strong>
-        ${label("wakesUp")}.
-      `
-    );
+    await chat(actor, rolledLine(label("asleepRoll"), roll.total, actor, label("wakesUp")));
 
 
     return;
@@ -1204,14 +1192,7 @@ async function processAsleep(
   );
 
 
-  await chat(
-    actor,
-
-    `
-      <strong>${actor.name}</strong>
-      ${label("remainsAsleep")}.
-    `
-  );
+  await chat(actor, rolledLine(label("asleepRoll"), roll.total, actor, label("remainsAsleep")));
 }
 
 // Shed Skin: at the end of its turn, a d4 of 4 cures the non-volatile status.
@@ -1659,28 +1640,14 @@ async function processParalysis(
     );
 
 
-    await chat(
-      actor,
-
-      `
-        <strong>${actor.name}</strong>
-        ${label("fullyParalyzed")}.
-      `
-    );
+    await chat(actor, rolledLine(label("paralysisRoll"), roll.total, actor, label("fullyParalyzed")));
 
 
     return;
   }
 
 
-  await chat(
-    actor,
-
-    `
-      <strong>${actor.name}</strong>
-      ${label("overcomesParalysis")}.
-    `
-  );
+  await chat(actor, rolledLine(label("paralysisRoll"), roll.total, actor, label("overcomesParalysis")));
 }
 
 /* ============================================================
