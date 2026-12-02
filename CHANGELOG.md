@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.77.1] — 2026-12-02
+
+- **Al terminar un combate, todos los Pokémon pierden lo que solo dura en batalla,** también los salvajes que no están vinculados a su actor. Se acaban las concentraciones, Confundido y Retroceso, los modificadores de Moves, las condiciones de Moves (Derribado, Asustado, Apresado, Mean Look…), Safeguard, los bloqueos de turno y lo que dura "hasta el final de su próximo turno". Antes Retroceso solo se quitaba a los combatientes, Confundido no se quitaba a los salvajes no vinculados, las concentraciones seguían activas y solo algunos modificadores se iban.
+- **Los estados no volátiles** (Envenenado, Quemado, Paralizado, Dormido, Congelado), estar debilitado y el cansancio **siguen hasta el Centro Pokémon.** Los objetos equipados, las formas, las naturalezas y las Habilidades pasivas no cambian.
+- Terminar la concentración de Outrage al acabar el combate ya no deja al Pokémon Confundido.
+- El Centro Pokémon ahora también termina las concentraciones y quita las condiciones de combate que quedaran.
+
 ## [0.77.0] — 2026-12-02
 
 - **Ilusión también puede copiar a un Pokémon del equipo del entrenador,** aunque no esté en la escena. Al desplegar a Zoroark o Zorua, la lista de formas suma los compañeros de su equipo, con el aspecto de su token prototipo. Si un compañero ya está en la escena, se ofrece como su token, y si ese token está oculto no se ofrece.

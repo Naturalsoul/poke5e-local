@@ -1069,46 +1069,6 @@ function onPreUseActivity(
 
 
 /* ============================================================
- * COMBAT CLEANUP
- * ============================================================ */
-
-async function cleanConfusionState() {
-
-  if (
-    !isAuthority()
-  ) {
-
-    return;
-  }
-
-
-  for (
-    const actor
-    of game.actors
-  ) {
-
-    await removeConfusionTurnLock(
-      actor
-    );
-
-
-    const effect =
-      findConfusedEffect(
-        actor
-      );
-
-
-    if (
-      effect
-    ) {
-
-      await effect.delete();
-    }
-  }
-}
-
-
-/* ============================================================
  * REGISTER
  * ============================================================ */
 
@@ -1152,14 +1112,4 @@ export function registerPokemonConfusionEngine() {
     onDeleteActiveEffect
   );
 
-
-  /*
-   * Confused es volátil:
-   * no debe quedar activo fuera de combate.
-   */
-
-  Hooks.on(
-    "deleteCombat",
-    cleanConfusionState
-  );
 }

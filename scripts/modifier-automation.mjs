@@ -192,7 +192,7 @@ export async function synchronizeMoveStatusTemplates(actor) {
   }
 }
 
-function allPokemonActors() {
+export function allPokemonActors() {
   const actors = new Map(Array.from(game.actors ?? []).map(actor => [actor.uuid, actor]));
   for (const scene of game.scenes ?? []) {
     for (const token of scene.tokens ?? []) {
@@ -229,6 +229,5 @@ export function registerMoveModifierAutomation() {
       }
     })());}
   });
-  Hooks.on("deleteCombat", () => run(clearEncounterMoveModifiers()));
   Hooks.on("updateCombat", (_combat, changes) => { if (changes.started === false) {run(clearEncounterMoveModifiers());} });
 }

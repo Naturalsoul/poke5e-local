@@ -30,7 +30,7 @@ import { abilityWeather, activeTerrain, environment, hasWeather, isGrounded, set
  * - Seed Sower and Sand Spit set the terrain or weather when hit;
  * - turns, switches and rests: Hospitality, Bad Dreams, Natural Cure, Regenerator, Moody;
  * - Receiver and Power of Alchemy copy the Ability of the fainted ally they replace, until switched out;
-  * - volatile statuses (Confused, Flinched) end when switched out; Flinched also when the combat ends;
+  * - volatile statuses (Confused, Flinched) end when switched out (the combat end is pokemon-recovery-service's);
   * - Wake-Up Slap wakes up the sleeper it hits (its doubled MOVE is in rider-ability-engine); Sparkling Aria
  *   cures the burn of whoever it damages;
 
@@ -500,10 +500,9 @@ async function leaveBattlefield(actor) {
   }
 }
 
-// Confused has its own combat-end cleanup in confusion-engine, so the combat end only passes ["flinched"].
-export async function clearVolatileStatuses(actor, statuses = null) {
+export async function clearVolatileStatuses(actor) {
   const ids = Array.from(actor.effects ?? []).filter(effect => effect.getFlag(MODULE_ID, "kind") === "pokemon-status" &&
-    effect.getFlag(MODULE_ID, "volatile") && (!statuses || statuses.includes(effect.getFlag(MODULE_ID, "status")))).map(effect => effect.id);
+    effect.getFlag(MODULE_ID, "volatile")).map(effect => effect.id);
   if (ids.length) {await actor.deleteEmbeddedDocuments("ActiveEffect", ids);}
 }
 
@@ -557,7 +556,7 @@ export function registerEventAbilityEngine() {
   Hooks.on("deleteCombat", combat => {
     combatActors(combat).forEach(queueSync);
     if (gmAuthority()) {
-      logged(Promise.all(combatActors(combat).map(actor => leaveBattlefield(actor).then(() => clearVolatileStatuses(actor, ["flinched"])))));
+      logged(Promise.all(combatActors(combat).map(leaveBattlefield)));
     }
   });
   Hooks.on("createItem", item => queueSync(item.parent));
