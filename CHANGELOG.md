@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.83.0] — 2026-12-02
+
+- **Dormido, Paralizado y Congelado muestran el número que salió,** como ya lo hacía la Confusión: "Chequeo de Dormido (con 11 o más despierta): 7 — Snorlax continúa dormido." El mensaje sale cuando Dice So Nice termina de mostrar el dado. Congelado indica también la CD, y ahora espera la animación antes de resolver.
+
 ## [0.82.1] — 2026-12-02
 
 - **Al cambiar o retirar un Pokémon se termina todo lo que solo dura en el campo,** igual que al terminar el combate: estados volátiles, concentraciones (Swords Dance, Substitute, un Bind sobre el rival…), modificadores de stats, condiciones de Moves y bloqueos de turno. Antes solo se quitaban los estados volátiles. Los estados no volátiles se mantienen hasta el Centro Pokémon, y los efectos periódicos (Leech Seed…) siguen su propia regla. Baton Pass sigue siendo manual: si se usa, el GM tiene que volver a poner los efectos en el Pokémon que entra.
