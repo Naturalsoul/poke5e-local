@@ -1,5 +1,5 @@
 import { hasPokemonAbility } from "./status-runtime.mjs";
-import { isPokemonActor } from "./trainer-party-service.mjs";
+import { getPokemonTrainerUuid, isPokemonActor } from "./trainer-party-service.mjs";
 import { abilityName } from "./active-ability-service.mjs";
 import { showPrompt } from "./trainer-reaction-service.mjs";
 
@@ -7,6 +7,7 @@ import { showPrompt } from "./trainer-reaction-service.mjs";
  * ILLUSION
  *
  * Offered at will to whoever deploys the Pokémon, before its token exists, so nobody sees its real form.
+ * It can copy a visible Pokémon on the scene or one in its trainer's party, which need not be out.
  * Only the token changes: the sheet, Moves and HP stay its own. While it lasts, chat messages, the
  * deploy banner and the cry show the copied Pokémon. It ends when a damaging Move hits it, after an
  * hour of world time, or when the token is removed.
@@ -19,6 +20,8 @@ const SECONDS = 3600;
 const TEXT = {
   offer: { en: "Before coming out, <strong>{name}</strong> can take the form of a Pokémon on the scene.",
     es: "Antes de salir, <strong>{name}</strong> puede tomar la forma de un Pokémon de la escena." },
+  offerParty: { en: "Before coming out, <strong>{name}</strong> can take the form of a Pokémon on the scene or in its trainer's party.",
+    es: "Antes de salir, <strong>{name}</strong> puede tomar la forma de un Pokémon de la escena o del equipo de su entrenador." },
   form: { en: "Form", es: "Forma" },
   use: { en: "Use", es: "Usar" },
   takes: { en: "takes the form of {target}", es: "toma la forma de {target}" },
@@ -35,6 +38,26 @@ const illusionTokens = actor => (actor?.getActiveTokens?.() ?? []).map(token => 
 const canIllude = pokemon => hasPokemonAbility(pokemon, "illusion");
 const validModel = (pokemon, token) => Boolean(token) && !token.hidden && isPokemonActor(token.actor) && token.actor !== pokemon;
 
+// Party members are offered by their actor uuid and copied from the token they would deploy as.
+function partyModels(pokemon) {
+  const trainerUuid = getPokemonTrainerUuid(pokemon);
+  const trainer = trainerUuid ? fromUuidSync(trainerUuid, { strict: false }) : null;
+  return (trainer?.getFlag?.(MODULE_ID, "trainerParty")?.pokemonUuids ?? [])
+    .map(uuid => fromUuidSync(uuid, { strict: false }))
+    .filter(actor => isPokemonActor(actor) && actor !== pokemon);
+}
+
+// Scene tokens first. A party member with any token on the scene, hidden or not, is only offered as that token.
+function models(pokemon, scene) {
+  const onScene = new Set([...scene?.tokens ?? []].map(token => token.actorId));
+  const tokens = [...scene?.tokens ?? []].filter(token => validModel(pokemon, token));
+  // getTokenDocument resolves wildcard images the way a real deploy does.
+  const party = partyModels(pokemon).filter(actor => !onScene.has(actor.id))
+    .map(actor => ({ id: actor.uuid, name: actor.prototypeToken?.name || actor.name, actor,
+      toObject: async () => (await actor.getTokenDocument()).toObject() }));
+  return [...tokens, ...party];
+}
+
 function tokenLook({ name, width, height, texture, ring }) {
   return { name, width, height, texture, ring };
 }
@@ -50,14 +73,13 @@ export function illusionModel(actor) {
  * ON DEPLOY
  * ============================================================ */
 
-// Asks on the client of whoever deploys. Resolves to the chosen token's id, or null.
+// Asks on the client of whoever deploys. Resolves to the chosen form's id (token id or party actor uuid), or null.
 export async function offerIllusion(pokemon, scene) {
   if (!canIllude(pokemon) || pokemon.getActiveTokens?.().length) {return null;}
-  const models = [...scene?.tokens ?? []].filter(token => validModel(pokemon, token));
-  if (!models.length) {return null;}
+  const options = models(pokemon, scene).map(model => `<option value="${escape(model.id)}">${escape(model.name)}</option>`).join("");
+  if (!options) {return null;}
   const name = abilityName(pokemon, "illusion");
-  const offer = text("offer").replace("{name}", escape(pokemon.name));
-  const options = models.map(token => `<option value="${escape(token.id)}">${escape(token.name)}</option>`).join("");
+  const offer = text(partyModels(pokemon).length ? "offerParty" : "offer").replace("{name}", escape(pokemon.name));
   const answer = await showPrompt({ title: name, use: `${text("use")} ${name}`,
     content: `<p>${offer}</p><label>${text("form")} <select name="model">${options}</select></label>` });
   return answer?.model ?? null;
@@ -65,15 +87,15 @@ export async function offerIllusion(pokemon, scene) {
 
 // The id may come from a player's socket request, so it is checked again here.
 export async function disguiseTokenSource(pokemon, tokenSource, modelId, scene) {
-  const model = modelId ? scene?.tokens?.get(modelId) : null;
-  if (!canIllude(pokemon) || !validModel(pokemon, model)) {return;}
+  const model = modelId && canIllude(pokemon) ? models(pokemon, scene).find(entry => entry.id === modelId) : null;
+  if (!model) {return;}
   // Sent before the token exists, so the chat disguise leaves it alone; only the owners and the GM read it.
   await ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: pokemon }),
     whisper: game.users.filter(user => pokemon.testUserPermission(user, "OWNER")).map(user => user.id),
     content: `<div class="poke5e-turn-message"><strong>${escape(pokemon.name)}</strong> ${text("verb")} <strong>${escape(abilityName(pokemon, "illusion"))}</strong>: ${text("takes").replace("{target}", escape(model.name))}.</div>` });
   foundry.utils.setProperty(tokenSource, `flags.${MODULE_ID}.${FLAG}`, { original: tokenLook(tokenSource), until: game.time.worldTime + SECONDS,
     modelUuid: model.actor.uuid, img: model.actor.img });
-  Object.assign(tokenSource, tokenLook(model.toObject()));
+  Object.assign(tokenSource, tokenLook(await model.toObject()));
 }
 
 /* ============================================================

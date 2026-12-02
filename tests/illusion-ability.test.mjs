@@ -91,6 +91,44 @@ test("the deployer is asked only with another visible Pokémon on the scene", as
   answer = "use";
 });
 
+test("it can also take the form of a party member that is not on the scene", async () => {
+  const zoroark = pokemon("illusion", "Zoroark");
+  await zoroark.setFlag(MODULE_ID, "trainerOwnerUuid", "Actor.Syla");
+  const lucario = pokemon("static", "Lucario");
+  lucario.prototypeToken = { name: "Lucario" };
+  lucario.getTokenDocument = async () => ({ toObject: () => look("Lucario", "lucario-resolved.webp", 1) });
+  const onix = pokemon("static", "Onix");
+  onix.prototypeToken = { name: "Onix" };
+  const onixToken = tokenDoc("onix-token", onix, look("Onix", "onix.webp", 3));
+  const gengar = pokemon("static", "Gengar");
+  const gengarToken = Object.assign(tokenDoc("gengar-token", gengar, look("Gengar", "gengar.webp", 1)), { hidden: true });
+  const syla = createFlagDocument({ uuid: "Actor.Syla", flags: { [MODULE_ID]: { trainerParty: { pokemonUuids: [zoroark.uuid, lucario.uuid, onix.uuid, gengar.uuid] } } } });
+  const actors = new Map([syla, zoroark, lucario, onix, gengar].map(actor => [actor.uuid, actor]));
+  globalThis.fromUuidSync = uuid => actors.get(uuid) ?? null;
+
+  await illusion.offerIllusion(zoroark, sceneWith(onixToken, gengarToken));
+  assert.match(dialog.content, /del equipo de su entrenador/);
+  assert.doesNotMatch(dialog.content, /Gengar/, "a party member hidden on the scene stays hidden");
+  assert.match(dialog.content, /<option value="onix-token">Onix<\/option><option value="Actor.Lucario">Lucario<\/option>/);
+  assert.equal(dialog.content.match(/Onix/g).length, 1, "a party member on the scene is offered once");
+  assert.doesNotMatch(dialog.content, /value="Actor.Zoroark"/, "not itself");
+
+  chat.length = 0;
+  const source = { flags: {}, ...look("Zoroark", "zoroark.webp", 1) };
+  await illusion.disguiseTokenSource(zoroark, source, "Actor.Lucario", sceneWith());
+  assert.deepEqual([source.name, source.texture.src], ["Lucario", "lucario-resolved.webp"]);
+  assert.equal(source.flags[MODULE_ID].illusion.modelUuid, "Actor.Lucario");
+  assert.match(chat[0].content, /toma la forma de Lucario/);
+
+  const stranger = { flags: {}, ...look("Zoroark", "zoroark.webp", 1) };
+  actors.set("Actor.Mew", pokemon("static", "Mew"));
+  await illusion.disguiseTokenSource(zoroark, stranger, "Actor.Mew", sceneWith());
+  assert.equal(stranger.name, "Zoroark", "a Pokémon outside the party is refused");
+  delete globalThis.fromUuidSync;
+  await illusion.offerIllusion(pokemon("illusion", "Zorua"), sceneWith(onixToken));
+  assert.doesNotMatch(dialog.content, /equipo/, "a wild Pokémon is not told about a party");
+});
+
 test("the token is born disguised, at will, and only owners are told", async () => {
   chat.length = 0;
   const { zoroark, own } = await deployed();
