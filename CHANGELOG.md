@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.81.0] — 2026-12-02
+
+- **El GM puede escribir los usos de Cheerleader que le quedan a un Poké Mentor,** en la misma casilla que los Skill Dice, junto a su botón en el panel del entrenador: un número, o +N / -N. Los jugadores no la ven.
+- **Cheerleader y Spirit con daño ahora también suman a los Moves de salvación.** dnd5e solo añadía el bonus a los Moves con tirada de ataque; los que piden salvación y hacen daño se quedaban sin él.
+
 ## [0.80.1] — 2026-12-02
 
 - **Los botones de rasgos de camino de la hoja del entrenador ya funcionan todos.** Battle Dice, Directed Strike, Dark Advantage, Body, Spirit, Pokéchef, Field Medic, Pokémon Tracker y Analyst no hacían nada desde la hoja; solo funcionaban desde la hotbar de batalla.

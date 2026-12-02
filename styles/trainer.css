@@ -6598,7 +6598,7 @@ strong {
 }
 
 
-/* GM-only Skill Dice entry beside its button. */
+/* GM-only uses entry beside Skill Dice and Cheerleader. */
 .dnd5e2.sheet.actor.character.poke5e-trainer-sheet
 .poke5e-trainer-command-resource-entry {
   flex: 0 0 auto;

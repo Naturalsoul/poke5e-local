@@ -1,5 +1,5 @@
 import { escapeHtml } from "./html.mjs";
-import { TRAINER_PATH_ACTION_ICONS, TRAINER_PATH_ACTION_RESOURCES, availableTrainerPathActions, trainerPathActionLabel } from "./trainer-path-actions.mjs";
+import { TRAINER_PATH_ACTION_ICONS, TRAINER_PATH_ACTION_RESOURCES, availableTrainerPathActions, trainerPathActionLabel, trainerPathActionName } from "./trainer-path-actions.mjs";
 import {
   getTrainerLevel
 } from "./trainer-service.mjs";
@@ -459,13 +459,17 @@ function trainerResourceLabel(
 
 
 // Resources in shownByButtons are already displayed on their feature button.
-// Only the GM types Skill Dice back in: a value, or +N / -N.
-function skillDiceEntryMarkup(trainer, action) {
-  if (action !== "trainer-skill-dice" || !game.user?.isGM) {return "";}
-  const value = getTrainerProgressionState(trainer)?.resources?.skillDice?.value ?? 0;
-  const label = getLanguage() === "en" ? "Skill Dice left (GM)" : "Skill Dice restantes (GM)";
+const GM_ENTRY_ACTIONS = ["trainer-skill-dice", "trainer-cheerleader"];
+
+// Only the GM types these uses back in: a value, or +N / -N.
+function resourceEntryMarkup(trainer, action) {
+  if (!GM_ENTRY_ACTIONS.includes(action) || !game.user?.isGM) {return "";}
+  const resourceId = TRAINER_PATH_ACTION_RESOURCES[action];
+  const value = getTrainerProgressionState(trainer)?.resources?.[resourceId]?.value ?? 0;
+  const name = trainerPathActionName(action);
+  const label = getLanguage() === "en" ? `${name} left (GM)` : `${name} restantes (GM)`;
   return `<input type="text" inputmode="numeric" class="poke5e-trainer-command-resource-entry" data-command-role="resource-entry"
-    data-resource-id="skillDice" value="${value}" title="${label}" aria-label="${label}">`;
+    data-resource-id="${resourceId}" value="${value}" title="${label}" aria-label="${label}">`;
 }
 
 function trainerResourceCountersMarkup(
@@ -1903,7 +1907,7 @@ export function buildTrainerCommandCenter(
               <button type="button" class="poke5e-trainer-command-feature" data-command-action="${action}">
                 <i class="fa-solid ${TRAINER_PATH_ACTION_ICONS[action]}" aria-hidden="true"></i>
                 ${escapeHtml(trainerPathActionLabel(trainer, action))}
-              </button>${skillDiceEntryMarkup(trainer, action)}`).join("")
+              </button>${resourceEntryMarkup(trainer, action)}`).join("")
             : ""
         }
       </div>
