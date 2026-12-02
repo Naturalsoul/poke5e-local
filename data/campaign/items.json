@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.1.0",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "items": [
     {
       "id": "campaign-rocket-field-kit",
@@ -71,10 +71,21 @@
         "es": "Raciones Pokémon"
       },
       "description": {
-        "en": "A compact portion of prepared food intended to feed a Pokémon during travel or field operations.",
-        "es": "Una porción compacta de alimento preparado para alimentar a un Pokémon durante viajes u operaciones de campo."
+        "en": "A compact portion of prepared food intended to feed a Pokémon during travel or field operations. A Pokémon that eats it restores 3d6 + 6 HP.",
+        "es": "Una porción compacta de alimento preparado para alimentar a un Pokémon durante viajes u operaciones de campo. El Pokémon que la come recupera 3d6 + 6 PS."
       },
       "cost": null,
+      "rolls": [
+        {
+          "id": "healing",
+          "kind": "healing",
+          "formula": "3d6 + 6",
+          "label": {
+            "en": "Roll healing",
+            "es": "Tirar curación"
+          }
+        }
+      ],
       "media": {
         "sprite": "assets/items/campaign/pokemon-rations.png"
       }

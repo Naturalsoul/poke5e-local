@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.79.0] — 2026-12-02
+
+- **Al usar Raciones Pokémon, la tarjeta del chat trae un botón "Tirar curación" de 3d6 + 6,** como la Super Potion. No cura sola: el jugador tira cuando quiere y aplica la curación al Pokémon. Las raciones que ya están en las mochilas reciben el botón al cargar el mundo, y Nurse y Tactician suman a esta tirada igual que a las pociones.
+
 ## [0.78.0] — 2026-12-02
 
 - **Los PS se pueden escribir en la hoja del Pokémon, como la EXP.** Escribe un número para dejarlos en ese valor, o `+5` / `-5` para sumar o restar. Enter confirma y Esc deshace. Nunca bajan de 0 ni pasan del máximo. Los botones + y - siguen igual.
