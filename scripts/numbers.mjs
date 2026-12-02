@@ -17,3 +17,14 @@ export function fractionalAmount(amount, fraction, mode) {
   }
   return Math.floor(raw);
 }
+
+// A typed entry: "25" sets the value, "+5" or "-5" changes it. Null when it is neither.
+export function resolveNumberEntry(entry, current, min, max) {
+  const match = String(entry ?? "").replace(/\s+/g, "").match(/^([+-]?)(\d+)$/);
+  if (!match) {
+    return null;
+  }
+  const amount = Number(match[2]);
+  const next = match[1] === "+" ? current + amount : match[1] === "-" ? current - amount : amount;
+  return Math.min(max, Math.max(min, next));
+}
