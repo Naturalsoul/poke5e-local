@@ -470,6 +470,7 @@
 
 .poke5e-pokemon-summary--pc .poke5e-pokemon-summary__hp-controls span {
   min-width: 56px;
+  white-space: nowrap;
   color: var(--pc-ink);
   font-size: 16px;
   text-align: center;
@@ -528,6 +529,13 @@
 
 .poke5e-pokemon-summary--pc .poke5e-pokemon-experience__value input {
   width: 72px;
+}
+
+.poke5e-pokemon-summary--pc .poke5e-pokemon-summary__hp-controls input {
+  width: 40px;
+  height: 24px;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .poke5e-pokemon-summary--pc .poke5e-pokemon-experience__footer {

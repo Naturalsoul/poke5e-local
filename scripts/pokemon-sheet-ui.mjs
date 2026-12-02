@@ -450,6 +450,9 @@ const LABELS = {
     hpIncrease:
       "Recuperar PS",
 
+    editHp:
+      "PS actuales o ajuste (+5 / -5)",
+
     openTrainer:
       "Abrir Trainer",
 
@@ -764,6 +767,9 @@ const LABELS = {
 
     hpIncrease:
       "Restore HP",
+
+    editHp:
+      "Current HP or adjustment (+5 / -5)",
 
     openTrainer:
       "Open Trainer",
@@ -5339,7 +5345,16 @@ function buildPokemonSummary(
 
 
             <span>
-              ${hp.value}/${hp.max}
+              <input
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                value="${escapeHtml(hp.value)}"
+                data-pokemon-sheet-field="hp"
+                data-hp-current="${escapeHtml(hp.value)}"
+                title="${escapeHtml(labels.editHp)}"
+                aria-label="${escapeHtml(labels.editHp)}"
+              >/${hp.max}
             </span>
 
 

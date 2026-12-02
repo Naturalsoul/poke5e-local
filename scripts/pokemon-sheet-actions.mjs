@@ -12,6 +12,10 @@ import {
 } from "./struggle-rules.mjs";
 
 import {
+  resolveNumberEntry
+} from "./numbers.mjs";
+
+import {
   canCurrentUserOperateTrainerPokemon
 } from "./trainer-ownership-service.mjs";
 
@@ -1426,6 +1430,43 @@ function toggleTechnicalDetails({
 /* ============================================================
  * HP
  * ============================================================ */
+
+// Typed in the sheet like EXP: a value, or +N / -N.
+async function setPokemonHp({
+  pokemon,
+  value,
+  labels
+}) {
+
+  const hp =
+    pokemon.system
+      ?.attributes
+      ?.hp;
+
+  const current =
+    Number(hp?.value);
+
+  const next =
+    resolveNumberEntry(value, current, 0, Number(hp?.max));
+
+  if (
+    next === null ||
+    !Number.isFinite(next)
+  ) {
+    throw new Error(
+      labels.invalidHp
+    );
+  }
+
+  await adjustPokemonHp({
+    pokemon,
+    delta: next - current,
+    labels
+  });
+
+  return next;
+}
+
 
 async function adjustPokemonHp({
   pokemon,
@@ -2921,6 +2962,74 @@ export function activatePokemonSheetActions({
         return;
       }
 
+      const hpInput =
+        event.target
+          ?.closest?.(
+            'input[data-pokemon-sheet-field="hp"]'
+          );
+
+
+      if (
+        hpInput &&
+        root.contains(
+          hpInput
+        )
+      ) {
+
+        try {
+
+          assertPokemonOperationPermission({
+            trainer,
+            pokemon,
+            labels
+          });
+
+          hpInput.disabled =
+            true;
+
+          const next =
+            await setPokemonHp({
+              pokemon,
+              value:
+                hpInput.value,
+              labels
+            });
+
+          if (hpInput.isConnected) {
+            hpInput.value =
+              String(next);
+            hpInput.dataset.hpCurrent =
+              String(next);
+          }
+
+        } catch (error) {
+
+          hpInput.value =
+            hpInput.dataset.hpCurrent ??
+            hpInput.value;
+
+          console.error(
+            `[${MODULE_ID}] Error modificando HP desde Pokémon Sheet`,
+            error
+          );
+
+          ui.notifications.error(
+            error?.message ??
+            labels.invalidHp
+          );
+
+        } finally {
+
+          if (hpInput.isConnected) {
+            hpInput.disabled =
+              false;
+          }
+        }
+
+
+        return;
+      }
+
       const experienceInput =
         event.target
           ?.closest?.(
@@ -3385,6 +3494,7 @@ export function activatePokemonSheetActions({
             [
               'input[data-pokemon-sheet-field="nickname"]',
               'input[data-pokemon-sheet-field="experience"]',
+              'input[data-pokemon-sheet-field="hp"]',
               'input[data-pokemon-sheet-field="ability-score"]',
               'input[data-pokemon-sheet-field="move-pp"]'
             ].join(",")
@@ -3448,6 +3558,15 @@ export function activatePokemonSheetActions({
         input.value =
           input.dataset
             .experienceCurrent ??
+          input.value;
+
+      } else if (
+        field ===
+        "hp"
+      ) {
+        input.value =
+          input.dataset
+            .hpCurrent ??
           input.value;
 
       } else if (

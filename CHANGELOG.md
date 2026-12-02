@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.78.0] — 2026-12-02
+
+- **Los PS se pueden escribir en la hoja del Pokémon, como la EXP.** Escribe un número para dejarlos en ese valor, o `+5` / `-5` para sumar o restar. Enter confirma y Esc deshace. Nunca bajan de 0 ni pasan del máximo. Los botones + y - siguen igual.
+
 ## [0.77.1] — 2026-12-02
 
 - **Al terminar un combate, todos los Pokémon pierden lo que solo dura en batalla,** también los salvajes que no están vinculados a su actor. Se acaban las concentraciones, Confundido y Retroceso, los modificadores de Moves, las condiciones de Moves (Derribado, Asustado, Apresado, Mean Look…), Safeguard, los bloqueos de turno y lo que dura "hasta el final de su próximo turno". Antes Retroceso solo se quitaba a los combatientes, Confundido no se quitaba a los salvajes no vinculados, las concentraciones seguían activas y solo algunos modificadores se iban.

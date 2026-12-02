@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { actorFromUuid, isAuthority } from "../scripts/foundry-runtime.mjs";
 import { getLanguage } from "../scripts/i18n.mjs";
-import { clampInteger, fractionalAmount } from "../scripts/numbers.mjs";
+import { clampInteger, fractionalAmount, resolveNumberEntry } from "../scripts/numbers.mjs";
 
 test("only the active GM is the automation authority", () => {
   globalThis.game = { user: { id: "gm2", isGM: true }, users: { activeGM: { id: "gm1" } } };
@@ -43,4 +43,14 @@ test("fractionalAmount rounds down by default and never goes negative", () => {
   assert.equal(fractionalAmount(-7, 0.5), 0);
   assert.equal(clampInteger("12.9", 1, 10, 5), 10);
   assert.equal(clampInteger("x", 1, 10, 5), 5);
+});
+
+test("resolveNumberEntry sets a value or adds +N / -N, kept between the limits", () => {
+  assert.equal(resolveNumberEntry("12", 20, 0, 30), 12);
+  assert.equal(resolveNumberEntry("+ 5", 20, 0, 30), 25);
+  assert.equal(resolveNumberEntry("-8", 20, 0, 30), 12);
+  assert.equal(resolveNumberEntry("+50", 20, 0, 30), 30);
+  assert.equal(resolveNumberEntry("-50", 20, 0, 30), 0);
+  assert.equal(resolveNumberEntry("99", 20, 0, 30), 30);
+  for (const bad of ["", "abc", "1.5", "5-", "--3"]) {assert.equal(resolveNumberEntry(bad, 20, 0, 30), null, bad);}
 });

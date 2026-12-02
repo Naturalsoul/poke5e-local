@@ -2215,6 +2215,8 @@ select:disabled {
 .poke5e-pokemon-summary__hp-controls > span {
   min-width: 42px;
 
+  white-space: nowrap;
+
   color:
     var(--poke5e-fr-ink);
 
@@ -2389,7 +2391,8 @@ select:disabled {
 }
 
 
-.poke5e-pokemon-experience__value input {
+.poke5e-pokemon-experience__value input,
+.poke5e-pokemon-summary__hp-controls input {
   width: 68px;
   height: 20px;
 
@@ -2417,6 +2420,12 @@ select:disabled {
 
   appearance:
     textfield;
+}
+
+
+.poke5e-pokemon-summary__hp-controls input {
+  width: 36px;
+  margin-right: 2px;
 }
 
 
