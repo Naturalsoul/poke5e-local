@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.82.0] — 2026-12-02
+
+- **Cheerleader inspira a todos los Pokémon aliados,** como dice el rasgo: los Pokémon activos de todos los entrenadores de los jugadores, no solo los del Poké Mentor. Los rivales y los salvajes quedan fuera. El efecto en los Pokémon de otros jugadores lo pone el GM, así que hace falta un GM conectado. Sigue terminando en el siguiente turno de un Pokémon del Poké Mentor. Spirit sigue siendo solo para los Pokémon del Guru.
+
 ## [0.81.0] — 2026-12-02
 
 - **El GM puede escribir los usos de Cheerleader que le quedan a un Poké Mentor,** en la misma casilla que los Skill Dice, junto a su botón en el panel del entrenador: un número, o +N / -N. Los jugadores no la ven.

@@ -14,6 +14,8 @@ const CHEERLEADER_KIND = "trainer-cheerleader";
 const SPIRIT_KIND = "trainer-spirit";
 const TEAM_BONUS_KINDS = [CHEERLEADER_KIND, SPIRIT_KIND];
 export const RANGER_PARTNER_FLAG = "rangerPartnerUuid";
+const SOCKET_CHANNEL = `module.${MODULE_ID}`;
+const TEAM_BONUS_REQUEST = "trainer-team-bonus";
 let registered = false;
 
 const en = () => game.settings.get(MODULE_ID, "language") === "en";
@@ -326,9 +328,8 @@ async function useTeamBonus(trainer, feature) {
     ui.notifications.warn(en() ? feature.spent.en : feature.spent.es);
     return;
   }
-  const bonus = Math.max(1, modifier(trainer, feature.ability));
-  const allLabels = en() ? { attack: "Attack rolls", damage: "Damage rolls", ac: "AC" } : { attack: "Tiradas de ataque", damage: "Tiradas de daño", ac: "CA" };
-  const labels = Object.fromEntries(feature.choices.map(id => [id, allLabels[id]]));
+  const bonus = teamBonusAmount(trainer, feature);
+  const labels = Object.fromEntries(feature.choices.map(id => [id, teamBonusLabel(id)]));
   const choice = await foundry.applications.api.DialogV2.prompt({
     window: { title: feature.name },
     content: `<p>${en() ? `Active Pokémon get +${bonus} until your Pokémon's next turn to:` : `Los Pokémon activos reciben +${bonus} hasta el siguiente turno de tu Pokémon en:`}</p>
@@ -337,22 +338,70 @@ async function useTeamBonus(trainer, feature) {
     ok: { label: feature.name, callback: (_event, button) => button.form.elements.choice.value }
   });
   if (!choice) {return;}
-  // shortcut: only this trainer's active Pokémon are "allies"; other trainers' Pokémon need the effect copied by hand.
-  const pokemon = getTrainerPartyState(trainer).activePokemonUuids.map(uuid => fromUuidSync(uuid, { strict: false })).filter(Boolean);
+  const pokemon = teamBonusPokemon(trainer, feature.kind);
   if (!pokemon.length) {
     ui.notifications.warn(en() ? "No active Pokémon." : "No hay Pokémon activos.");
     return;
   }
+  const others = pokemon.filter(actor => !actor.isOwner);
+  const gm = game.users?.activeGM;
+  if (others.length && !gm) {
+    ui.notifications.warn(en() ? "A GM must be connected to reach other players' Pokémon." : "Hace falta un GM conectado para llegar a los Pokémon de otros jugadores.");
+    return;
+  }
   if (!await spendTrainerProgressionResource(trainer, feature.resourceId, 1)) {return;}
-  const name = `${feature.name} — ${labels[choice]} +${bonus}`;
-  const turnOf = cheerleaderTurnOf(pokemon);
-  for (const actor of pokemon) {
-    await clearTeamBonus(actor, feature.kind);
-    await actor.createEmbeddedDocuments("ActiveEffect", [{ name, img: feature.img, transfer: false, disabled: false,
-      changes: cheerleaderChanges(choice, bonus), flags: { [MODULE_ID]: { kind: feature.kind, trainerUuid: trainer.uuid, turnOf, choice, bonus } } }]);
+  // The turn that ends it is always one of this trainer's own Pokémon.
+  const turnOf = cheerleaderTurnOf(activePokemonOf([trainer]));
+  const effect = teamBonusEffect(trainer, feature, choice, turnOf);
+  await giveTeamBonus(pokemon.filter(actor => actor.isOwner), effect);
+  if (others.length) {
+    game.socket.emit(SOCKET_CHANNEL, { type: TEAM_BONUS_REQUEST, senderId: game.user.id, targetGmId: gm.id, trainerUuid: trainer.uuid,
+      pokemonUuids: others.map(actor => actor.uuid), choice, turnOf });
   }
   await ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: trainer }),
-    content: `<p><strong>${escape(trainer.name)}</strong>: ${escape(name)} (${pokemon.map(actor => escape(actor.name)).join(", ")}).</p>` });
+    content: `<p><strong>${escape(trainer.name)}</strong>: ${escape(effect.name)} (${pokemon.map(actor => escape(actor.name)).join(", ")}).</p>` });
+}
+
+const teamBonusAmount = (trainer, feature) => Math.max(1, modifier(trainer, feature.ability));
+const teamBonusLabel = id => (en() ? { attack: "Attack rolls", damage: "Damage rolls", ac: "AC" }
+  : { attack: "Tiradas de ataque", damage: "Tiradas de daño", ac: "CA" })[id];
+
+function teamBonusEffect(trainer, feature, choice, turnOf) {
+  const bonus = teamBonusAmount(trainer, feature);
+  return { name: `${feature.name} — ${teamBonusLabel(choice)} +${bonus}`, img: feature.img, transfer: false, disabled: false,
+    changes: cheerleaderChanges(choice, bonus), flags: { [MODULE_ID]: { kind: feature.kind, trainerUuid: trainer.uuid, turnOf, choice, bonus } } };
+}
+
+const activePokemonOf = trainers => trainers.flatMap(trainer => getTrainerPartyState(trainer).activePokemonUuids)
+  .map(uuid => fromUuidSync(uuid, { strict: false })).filter(Boolean);
+
+// Cheerleader inspires every allied Pokémon: the active ones of every player's trainer. Spirit stays with the trainer's own.
+export function teamBonusPokemon(trainer, kind) {
+  const allies = kind === CHEERLEADER_KIND && trainer.hasPlayerOwner
+    ? Array.from(game.actors ?? []).filter(actor => actor === trainer || (isTrainerActor(actor) && actor.hasPlayerOwner))
+    : [trainer];
+  return [...new Set(activePokemonOf(allies))];
+}
+
+async function giveTeamBonus(pokemon, effect) {
+  for (const actor of pokemon) {
+    await clearTeamBonus(actor, effect.flags[MODULE_ID].kind);
+    await actor.createEmbeddedDocuments("ActiveEffect", [foundry.utils.deepClone(effect)]);
+  }
+}
+
+// The GM gives the bonus to the allied Pokémon the player who used it does not own, rebuilt from the choice alone.
+export async function handleTeamBonusRequest(payload) {
+  if (payload?.type !== TEAM_BONUS_REQUEST || payload.targetGmId !== game.user.id) {return;}
+  const sender = game.users.get(String(payload.senderId ?? ""));
+  const trainer = fromUuidSync(String(payload.trainerUuid ?? ""), { strict: false });
+  const feature = TEAM_BONUSES["trainer-cheerleader"];
+  if (!sender || !isTrainerActor(trainer) || !trainer.testUserPermission(sender, "OWNER") || !feature.choices.includes(payload.choice)
+    || !pathAtLevel(trainer, "poke-mentor", 9)) {return;}
+  const own = activePokemonOf([trainer]).map(actor => actor.uuid);
+  const turnOf = own.includes(payload.turnOf) ? payload.turnOf : null;
+  const pokemon = teamBonusPokemon(trainer, feature.kind).filter(actor => (payload.pokemonUuids ?? []).includes(actor.uuid));
+  await giveTeamBonus(pokemon, teamBonusEffect(trainer, feature, payload.choice, turnOf));
 }
 
 // dnd5e adds system.bonuses.<attack type>.damage only to attack activities; Moves with a save get the damage bonus here.
@@ -683,7 +732,7 @@ export function cheerleaderExpiresOnTurn(turnOf, actorUuid, combatantUuids) {
 async function expireCheerleader(trainerUuid, shouldExpire = () => true) {
   const trainer = fromUuidSync(trainerUuid, { strict: false });
   if (!isTrainerActor(trainer)) {return;}
-  for (const pokemon of getTrainerOwnedPokemon(trainer)) {
+  for (const pokemon of Array.from(game.actors ?? []).filter(isPokemonActor)) {
     const ids = pokemon.effects.filter(effect => TEAM_BONUS_KINDS.includes(effect.getFlag(MODULE_ID, "kind"))
       && effect.getFlag(MODULE_ID, "trainerUuid") === trainerUuid && shouldExpire(effect.getFlag(MODULE_ID, "turnOf"))).map(effect => effect.id);
     if (ids.length) {await pokemon.deleteEmbeddedDocuments("ActiveEffect", ids);}
@@ -710,6 +759,7 @@ export function registerTrainerPathActions() {
     run(expireCheerleader(trainerUuid, turnOf => cheerleaderExpiresOnTurn(turnOf, actor.uuid, combatantUuids)));
   });
   Hooks.once("ready", () => {
+    game.socket?.on(SOCKET_CHANNEL, payload => run(handleTeamBonusRequest(payload)));
     if (!authority()) {return;}
     run((async () => {
       for (const trainer of game.actors.filter(isTrainerActor)) {

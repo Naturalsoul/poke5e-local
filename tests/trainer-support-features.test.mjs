@@ -61,7 +61,7 @@ test("Nurse 5 gets PB Treats and Guru 15 gets 1 + WIS Spirit uses, both per long
 test("Spirit gives +WIS to the active Pokémon until their next turn, next to another trainer's Cheerleader", async () => {
   const sabrina = trainer("guru", 15, { wis: 16 });
   await sabrina.setFlag(MODULE_ID, "trainerProgression", { ...sabrina.getFlag(MODULE_ID, "trainerProgression"), resources: { spiritUses: { value: 2, max: 4 } } });
-  const abra = pokemon(sabrina);
+  const abra = Object.assign(pokemon(sabrina), { isOwner: true });
   const effects = [{ id: "cheer", getFlag: (_module, key) => ({ kind: "trainer-cheerleader" })[key] }];
   abra.effects = { filter: predicate => effects.filter(predicate) };
   abra.deleteEmbeddedDocuments = async () => assert.fail("another trainer's Cheerleader stays");
@@ -133,4 +133,44 @@ test("Analyst reveals the active Ability and a random Move; Professor one more A
   assert.deepEqual(actions.analystReveal(gengar, { professor: true, pick: first }).map(entry => entry.name), ["cursed-body", "shadow-ball", "levitate"]);
   assert.ok(actions.availableTrainerPathActions(trainer("researcher", 5)).includes("trainer-analyst"));
   assert.ok(!actions.availableTrainerPathActions(trainer("researcher", 4)).includes("trainer-analyst"));
+});
+
+test("Cheerleader inspires every player trainer's active Pokémon; the GM gives it to those the user does not own", async () => {
+  const withEffects = (actor, isOwner) => Object.assign(actor, { isOwner, effects: [],
+    createEmbeddedDocuments: async (_type, data) => actor.effects.push(...data.map(entry => ({ ...entry, id: `e${actor.effects.length}`,
+      getFlag: (_module, key) => entry.flags[MODULE_ID][key] }))),
+    deleteEmbeddedDocuments: async (_type, ids) => { actor.effects = actor.effects.filter(effect => !ids.includes(effect.id)); } });
+  const party = async (owner, ...members) => owner.setFlag(MODULE_ID, "trainerParty",
+    { pokemonUuids: members.map(actor => actor.uuid), activePokemonUuids: members.map(actor => actor.uuid) });
+  const seraphina = Object.assign(trainer("poke-mentor", 9, { cha: 16 }), { hasPlayerOwner: true, testUserPermission: user => user.id === "player" });
+  await seraphina.setFlag(MODULE_ID, "trainerProgression", { ...seraphina.getFlag(MODULE_ID, "trainerProgression"),
+    resources: { cheerleaderUses: { value: 1, max: 1, recovery: "short-rest" } } });
+  const togekiss = withEffects(pokemon(seraphina), true);
+  await party(seraphina, togekiss);
+  const friend = Object.assign(trainer("hobbyist", 5), { hasPlayerOwner: true });
+  const lucario = withEffects(pokemon(friend), false);
+  await party(friend, lucario);
+  const rival = Object.assign(trainer("ace-trainer", 5), { hasPlayerOwner: false });
+  const gyarados = withEffects(pokemon(rival), false);
+  await party(rival, gyarados);
+
+  assert.deepEqual(actions.teamBonusPokemon(seraphina, "trainer-cheerleader"), [togekiss, lucario], "allies, not the rival");
+  assert.deepEqual(actions.teamBonusPokemon(seraphina, "trainer-spirit"), [togekiss], "Spirit stays with the trainer's own");
+
+  const sent = [];
+  game.socket = { emit: (_channel, payload) => sent.push(payload) };
+  game.users = Object.assign([{ id: "player" }, { id: "gm" }], { activeGM: { id: "gm" }, get: id => ({ id }) });
+  game.user = { id: "player", isGM: false };
+  globalThis.foundry.applications = { api: { DialogV2: { prompt: async () => "attack" } } };
+  globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async () => {} } };
+  await actions.runTrainerPathAction("trainer-cheerleader", seraphina);
+  assert.equal(togekiss.effects[0].name, "Cheerleader — Tiradas de ataque +3");
+  assert.deepEqual([lucario.effects.length, sent[0].pokemonUuids], [0, [lucario.uuid]], "the rest goes to the GM");
+
+  game.user = { id: "gm", isGM: true };
+  await actions.handleTeamBonusRequest({ ...sent[0], pokemonUuids: [lucario.uuid, gyarados.uuid], choice: "attack" });
+  assert.equal(lucario.effects[0].getFlag(MODULE_ID, "bonus"), 3);
+  assert.equal(gyarados.effects.length, 0, "a request cannot reach a rival's Pokémon");
+  await actions.handleTeamBonusRequest({ ...sent[0], senderId: "stranger" });
+  game.users = { activeGM: null };
 });
