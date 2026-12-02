@@ -14,6 +14,7 @@ import { publishRollBeforeDamage } from "./chat-roll-display.mjs";
 import { fellBelowHalf } from "./berry-ability-engine.mjs";
 import { registerSaveReaction } from "./save-outcome-engine.mjs";
 import { rewriteRoll } from "./trainer-combat-reactions.mjs";
+import { clearPokemonOnSwitch } from "./pokemon-recovery-service.mjs";
 import { abilityWeather, activeTerrain, environment, hasWeather, isGrounded, setBattlefield } from "./battlefield-service.mjs";
 
 /* ============================================================
@@ -30,7 +31,7 @@ import { abilityWeather, activeTerrain, environment, hasWeather, isGrounded, set
  * - Seed Sower and Sand Spit set the terrain or weather when hit;
  * - turns, switches and rests: Hospitality, Bad Dreams, Natural Cure, Regenerator, Moody;
  * - Receiver and Power of Alchemy copy the Ability of the fainted ally they replace, until switched out;
-  * - volatile statuses (Confused, Flinched) end when switched out (the combat end is pokemon-recovery-service's);
+  * - switching out ends volatile statuses, concentrations and other battle effects (pokemon-recovery-service's clearPokemonOnSwitch);
   * - Wake-Up Slap wakes up the sleeper it hits (its doubled MOVE is in rider-ability-engine); Sparkling Aria
  *   cures the burn of whoever it damages;
 
@@ -500,17 +501,11 @@ async function leaveBattlefield(actor) {
   }
 }
 
-export async function clearVolatileStatuses(actor) {
-  const ids = Array.from(actor.effects ?? []).filter(effect => effect.getFlag(MODULE_ID, "kind") === "pokemon-status" &&
-    effect.getFlag(MODULE_ID, "volatile")).map(effect => effect.id);
-  if (ids.length) {await actor.deleteEmbeddedDocuments("ActiveEffect", ids);}
-}
-
 async function onSwitched({ outgoing, incoming }) {
   if (incoming) {await copyFaintedAbility(incoming, outgoing);}
   if (!isPokemonActor(outgoing) || !outgoing.isOwner) {return;}
   await leaveBattlefield(outgoing);
-  await clearVolatileStatuses(outgoing);
+  await clearPokemonOnSwitch(outgoing);
   if (hasPokemonAbility(outgoing, "natural-cure")) {
     const ids = outgoing.effects.filter(effect => effect.getFlag(MODULE_ID, "kind") === "pokemon-status").map(effect => effect.id);
     if (ids.length) {

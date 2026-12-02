@@ -557,15 +557,16 @@ async function endAllConcentrations(
 }
 
 const combatEffectIds =
-  pokemon => Array.from(pokemon.effects ?? []).filter(isCombatEffect).map(effect => effect.id).filter(Boolean);
+  (pokemon, ends = isCombatEffect) => Array.from(pokemon.effects ?? []).filter(ends).map(effect => effect.id).filter(Boolean);
 
 // dnd5e removes a concentration's dependents without waiting, so one may vanish under the batch: retry once with what is left.
 async function clearCombatEffects(
-  pokemon
+  pokemon,
+  ends = isCombatEffect
 ) {
 
   const ids =
-    combatEffectIds(pokemon);
+    combatEffectIds(pokemon, ends);
 
   if (!ids.length) {
     return 0;
@@ -574,7 +575,7 @@ async function clearCombatEffects(
   try {
     await pokemon.deleteEmbeddedDocuments("ActiveEffect", ids);
   } catch {
-    const left = combatEffectIds(pokemon);
+    const left = combatEffectIds(pokemon, ends);
     if (left.length) {await pokemon.deleteEmbeddedDocuments("ActiveEffect", left);}
   }
 
@@ -605,6 +606,20 @@ export async function clearPokemonAfterCombat(
       logFailure(pokemon, error);
     }
   }
+}
+
+// Leaving the field ends the same as the combat end: Baton Pass exists to keep these. Periodic effects keep their own removeOnSwitch rule.
+const endsOnSwitch =
+  effect => isCombatEffect(effect) && effect?.flags?.[MODULE_ID]?.kind !== "pokemon-periodic";
+
+export async function clearPokemonOnSwitch(
+  pokemon
+) {
+
+  await withPokemonRecoveryContext(pokemon, async () => {
+    await endAllConcentrations(pokemon);
+    await clearCombatEffects(pokemon, endsOnSwitch);
+  });
 }
 
 const isAuthority =

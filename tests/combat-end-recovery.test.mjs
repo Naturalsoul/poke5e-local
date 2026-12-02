@@ -9,7 +9,7 @@ globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, actors: [], scenes: [], settings: { get: () => "es" } };
 globalThis.canvas = { tokens: { controlled: [], placeables: [] } };
 globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-const { clearPokemonAfterCombat, isCombatEffect, recoverPokemonAtCenter, registerCombatEndRecovery } = await import("../scripts/pokemon-recovery-service.mjs");
+const { clearPokemonAfterCombat, clearPokemonOnSwitch, isCombatEffect, recoverPokemonAtCenter, registerCombatEndRecovery } = await import("../scripts/pokemon-recovery-service.mjs");
 const { isPokemonRecoveryInProgress } = await import("../scripts/pokemon-recovery-context.mjs");
 
 let sequence = 0;
@@ -105,4 +105,21 @@ test("if a bind vanishes under the batch, the rest is still cleared", async () =
   };
   await clearPokemonAfterCombat([onix]);
   assert.deepEqual(onix.effects.map(entry => entry.flags[MODULE_ID].status), ["burned"]);
+});
+
+test("switching out ends volatile statuses, concentrations and battle effects; periodic effects follow their own rule", async () => {
+  const concentrating = effect({}, ["concentrating"]);
+  const seeded = effect({ kind: "pokemon-periodic", periodic: { removeOnCombatEnd: true, removeOnSwitch: false } });
+  const gengar = pokemon("Gengar", [concentrating, status("confused", true), effect({ kind: "pokemon-modifier" }), seeded, ...kept()]);
+  const ended = [];
+  gengar.concentration = { effects: new Set([concentrating]) };
+  gengar.endConcentration = async id => {
+    ended.push([id, isPokemonRecoveryInProgress(gengar)]);
+    gengar.effects = gengar.effects.filter(entry => entry.id !== id);
+  };
+  await clearPokemonOnSwitch(gengar);
+  assert.deepEqual(ended, [[concentrating.id, true]], "without Outrage leaving Confused");
+  assert.deepEqual(gengar.effects.map(entry => [...entry.statuses][0] ?? Object.keys(entry.flags[MODULE_ID])[0]),
+    ["kind", "burned", "unconscious", "exhaustion", "kind", "heldItem", "conditionalAbility"]);
+  assert.equal(gengar.effects[0], seeded, "the periodic engine decides on switch");
 });
