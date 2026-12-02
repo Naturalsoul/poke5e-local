@@ -1736,70 +1736,6 @@ export async function removePokemonPeriodicEffectsForRecovery(
 }
 
 /* ============================================================
- * COMBAT END
- * ============================================================ */
-
-async function onDeleteCombat() {
-
-  if (
-    !isAuthority()
-  ) {
-
-    return;
-  }
-
-
-  for (
-    const actor
-    of allActors()
-  ) {
-
-    const effects =
-      actor.effects.filter(
-        effect => {
-
-          if (
-            effect.getFlag(
-              MODULE_ID,
-              "kind"
-            ) !==
-              "pokemon-periodic"
-          ) {
-
-            return false;
-          }
-
-
-          return Boolean(
-            effect.getFlag(
-              MODULE_ID,
-              "periodic"
-            )
-              ?.removeOnCombatEnd
-          );
-        }
-      );
-
-
-    if (
-      effects.length
-    ) {
-
-      await actor.deleteEmbeddedDocuments(
-
-        "ActiveEffect",
-
-        effects.map(
-          effect =>
-            effect.id
-        )
-      );
-    }
-  }
-}
-
-
-/* ============================================================
  * REGISTER
  * ============================================================ */
 
@@ -1828,11 +1764,6 @@ export function registerPokemonPeriodicEngine() {
     onPreCreateUsageMessage
   );
 
-
-  Hooks.on(
-    "deleteCombat",
-    onDeleteCombat
-  );
 
   Hooks.on(
     "poke5ePokemonSwitchingOut",

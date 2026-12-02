@@ -22,6 +22,15 @@ import {
   isPokemonActor
 } from "./trainer-party-service.mjs";
 
+import {
+  endPokemonConcentration,
+  getPokemonConcentrations
+} from "./pokemon-concentration-service.mjs";
+
+import {
+  allPokemonActors
+} from "./modifier-automation.mjs";
+
 
 const MODULE_ID =
   "poke5e-local";
@@ -400,6 +409,14 @@ export async function recoverPokemonAtCenter(
     pokemon,
     async () => {
 
+      await endAllConcentrations(
+        pokemon
+      );
+
+      await clearCombatEffects(
+        pokemon
+      );
+
       const periodicEffects =
         await removePokemonPeriodicEffectsForRecovery(
           pokemon
@@ -457,4 +474,157 @@ export async function recoverPokemonAtCenter(
       };
     }
   );
+}
+
+
+/* ============================================================
+ * COMBAT END
+ *
+ * When a combat is deleted every Pokémon, wild ones on unlinked tokens included, loses what only lasts in
+ * battle: concentrations, volatile statuses (Confused, Flinched), Move modifiers, Move conditions (prone,
+ * frightened, Mean Look...), turn locks and anything timed by turns. Non-volatile statuses, fainting and
+ * exhaustion stay until the Pokémon Center. Held items, forms, natures and passive Abilities are not touched.
+ * shortcut: a second combat running at the same time is swept too, like the cleanups this replaced.
+ * ============================================================ */
+
+const COMBAT_EFFECT_KINDS =
+  new Set([
+    "pokemon-modifier",
+    "move-condition",
+    "pokemon-safeguard",
+    "pokemon-take-heart",
+    "paralysis-turn-lock",
+    "confusion-turn-lock"
+  ]);
+
+// D&D conditions some Moves and trainer features toggle without a kind of ours.
+const COMBAT_NATIVE_STATUS_IDS =
+  new Set([
+    "blinded",
+    "charmed",
+    "deafened",
+    "frightened",
+    "grappled",
+    "incapacitated",
+    "prone",
+    "restrained",
+    "stunned",
+    "surprised"
+  ]);
+
+export function isCombatEffect(
+  effect
+) {
+
+  const flags =
+    effect?.flags?.[MODULE_ID] ??
+    {};
+
+  if (flags.kind === "pokemon-status") {
+    return Boolean(flags.volatile);
+  }
+
+  if (flags.kind === "pokemon-periodic") {
+    return Boolean(flags.periodic?.removeOnCombatEnd);
+  }
+
+  if (
+    COMBAT_EFFECT_KINDS.has(flags.kind) ||
+    flags.expireAtEndOfNextTurn === true ||
+    flags.untilRound !== undefined ||
+    flags.removeOnCombatEnd === true
+  ) {
+    return true;
+  }
+
+  const statuses =
+    Array.from(effect?.statuses ?? []);
+
+  return (
+    !flags.kind &&
+    statuses.length > 0 &&
+    statuses.every(id => COMBAT_NATIVE_STATUS_IDS.has(String(id)))
+  );
+}
+
+async function endAllConcentrations(
+  pokemon
+) {
+
+  for (const { effectId } of getPokemonConcentrations(pokemon)) {
+    await endPokemonConcentration(pokemon, effectId);
+  }
+}
+
+const combatEffectIds =
+  pokemon => Array.from(pokemon.effects ?? []).filter(isCombatEffect).map(effect => effect.id).filter(Boolean);
+
+// dnd5e removes a concentration's dependents without waiting, so one may vanish under the batch: retry once with what is left.
+async function clearCombatEffects(
+  pokemon
+) {
+
+  const ids =
+    combatEffectIds(pokemon);
+
+  if (!ids.length) {
+    return 0;
+  }
+
+  try {
+    await pokemon.deleteEmbeddedDocuments("ActiveEffect", ids);
+  } catch {
+    const left = combatEffectIds(pokemon);
+    if (left.length) {await pokemon.deleteEmbeddedDocuments("ActiveEffect", left);}
+  }
+
+  return ids.length;
+}
+
+const logFailure =
+  (pokemon, error) => console.error(`[${MODULE_ID}] Error limpiando ${pokemon.name} al terminar el combate`, error);
+
+// Concentrations end first for everyone, since ending one can remove effects on other Pokémon (a bind).
+// The recovery context stops Outrage from leaving Confused when its concentration ends.
+export async function clearPokemonAfterCombat(
+  pokemonActors = allPokemonActors()
+) {
+
+  for (const pokemon of pokemonActors) {
+    try {
+      await withPokemonRecoveryContext(pokemon, () => endAllConcentrations(pokemon));
+    } catch (error) {
+      logFailure(pokemon, error);
+    }
+  }
+
+  for (const pokemon of pokemonActors) {
+    try {
+      await withPokemonRecoveryContext(pokemon, () => clearCombatEffects(pokemon));
+    } catch (error) {
+      logFailure(pokemon, error);
+    }
+  }
+}
+
+const isAuthority =
+  () => game.user.isGM && (!game.users?.activeGM || game.users.activeGM.id === game.user.id);
+
+let combatEndRegistered =
+  false;
+
+export function registerCombatEndRecovery() {
+
+  if (combatEndRegistered) {
+    return;
+  }
+
+  combatEndRegistered =
+    true;
+
+  Hooks.on("deleteCombat", () => {
+    if (isAuthority()) {
+      void clearPokemonAfterCombat();
+    }
+  });
 }

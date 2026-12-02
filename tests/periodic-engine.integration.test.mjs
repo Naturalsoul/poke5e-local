@@ -318,29 +318,3 @@ test("Leech Seed removes itself immediately from a fainted target when configure
   assert.equal(effect.deleted, true);
   assert.deepEqual(target.damageCalls, []);
 });
-
-test("Periodic combat cleanup removes effects marked removeOnCombatEnd", async () => {
-  const source = pokemonActor({
-    uuid: "Actor.seed-clean-source",
-    name: "SeederClean",
-    hp: 10
-  });
-  const target = pokemonActor({
-    uuid: "Actor.seed-clean-target",
-    name: "CleanTarget",
-    hp: 10
-  });
-
-  const effect = periodicEffect({
-    sourceActorUuid: source.uuid,
-    target,
-    removeOnCombatEnd: true
-  });
-  target.effects = [effect];
-  game.actors = [source, target];
-
-  registerPokemonPeriodicEngine();
-  await hooks.handler("deleteCombat")({ id: "Combat.done" });
-
-  assert.deepEqual(target.deletedEffectIds, [effect.id]);
-});

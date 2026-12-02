@@ -118,6 +118,7 @@ import {
   registerPokemonModifierEngine
 } from "./modifier-engine.mjs";
 import { registerMoveModifierAutomation } from "./modifier-automation.mjs";
+import { registerCombatEndRecovery } from "./pokemon-recovery-service.mjs";
 import { registerMoveCoverageNotice } from "./move-coverage-notice.mjs";
 import { registerEncounterReward } from "./encounter-xp-reward.mjs";
 import { registerChatHtmlGuard } from "./html.mjs";
@@ -448,6 +449,7 @@ Hooks.once(
     registerChatHtmlGuard();
     registerPokemonTargetedModifierEngine();
     registerPokemonPeriodicEngine();
+    registerCombatEndRecovery();
     registerMultiTargetEngine();
     registerSaveOutcomeEngine();
     registerSaveResultEngine();

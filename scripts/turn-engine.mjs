@@ -19,7 +19,6 @@ import {
   expireActiveMoveModifiers
 } from "./move-modifier-runtime.mjs";
 import {
-  clearEndOfNextTurnEffects,
   expireEndOfNextTurnEffects,
   markEndOfNextTurnEffectsStarted
 } from "./turn-duration-runtime.mjs";
@@ -2459,41 +2458,6 @@ function isUnconscious(
 
 
 /* ============================================================
- * LIMPIEZA DE BLOQUEOS TEMPORALES
- * ============================================================ */
-
-async function cleanTurnLocks() {
-
-  if (
-    !isAuthority()
-  ) {
-
-    return;
-  }
-
-
-  for (
-    const actor
-    of game.actors
-  ) {
-
-    const lock =
-      findParalysisLock(
-        actor
-      );
-
-    if (lock) {
-
-      await lock.delete();
-    }
-
-    await clearEndOfNextTurnEffects(
-      actor
-    );
-  }
-}
-
-/* ============================================================
  * ACTIVE EFFECT ELIMINADO
  *
  * Cuando desaparece un estado no-volátil,
@@ -2622,20 +2586,6 @@ export function registerPokemonTurnEngine() {
         "createActiveEffect",
         onCreateActiveEffect
     );
-
-
-  /*
-   * Si un combate es eliminado,
-   * evitamos dejar un bloqueo temporal.
-   */
-
-  Hooks.on(
-    "deleteCombat",
-    async () => {
-
-      await cleanTurnLocks();
-    }
-  );
 
 
   console.log(
