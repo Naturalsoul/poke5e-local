@@ -141,11 +141,16 @@ async function addDieToLatestRoll(trainer, { resourceId, filter, faces, label, t
   await message.update({ rolls: [withVersatileDie(roll, die, { label, key: filter.key }), ...rest].map(entry => entry.toJSON()) });
 }
 
+export function skillDieFaces(trainer) {
+  if (pathAtLevel(trainer, "hobbyist", 15)) {return 10;}
+  return pathAtLevel(trainer, "hobbyist", 9) ? 8 : 6;
+}
+
 function useSkillDie(trainer) {
   return addDieToLatestRoll(trainer, {
     resourceId: "skillDice", filter: {}, label: "Versatile", title: "Skill Dice",
-    // Multitalented (L15): Skill Dice become d10.
-    faces: pathAtLevel(trainer, "hobbyist", 15) ? 10 : 6,
+    // Generalist (L9): d8. Multitalented (L15): d10.
+    faces: skillDieFaces(trainer),
     missing: en() ? "No recent skill check or save from your Pokémon." : "No hay una tirada reciente de habilidad o salvación de tus Pokémon."
   });
 }

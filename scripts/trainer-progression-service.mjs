@@ -8,6 +8,7 @@ import {
   getTrainerSpecialization,
   missingPathRequirement
 } from "./trainer-rules.mjs";
+import { resolveNumberEntry } from "./numbers.mjs";
 
 import {
   synchronizeTrainerFeatures
@@ -1494,6 +1495,16 @@ async function setTrainerResourceValue(
     trainer,
     resourceId
   );
+}
+
+
+// The GM types a resource back in: a value, or +N / -N. Returns the value it ends at; a bad entry or a player changes nothing.
+export async function setTrainerResourceFromEntry(trainer, resourceId, entry) {
+  const resource = getTrainerProgressionResource(trainer, resourceId);
+  if (!resource) {return null;}
+  const next = game.user?.isGM ? resolveNumberEntry(entry, Number(resource.value) || 0, 0, Number(resource.max) || 0) : null;
+  if (next === null) {return resource.value;}
+  return (await setTrainerResourceValue(trainer, resourceId, next)).value;
 }
 
 

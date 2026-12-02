@@ -741,6 +741,18 @@
   font-size: 13px;
 }
 
+.poke5e-trainer-pixel-sheet .poke5e-trainer-command-resource-entry {
+  width: 36px;
+  height: 26px;
+  border: 2px solid var(--pc-edge);
+  font-size: 13px;
+  text-align: center;
+}
+
+.poke5e-trainer-pixel-sheet--rocket .poke5e-trainer-command-resource-entry {
+  order: 2;
+}
+
 /* An empty active slot is one line, not a card. */
 .poke5e-trainer-pixel-sheet .poke5e-trainer-command-card--empty {
   display: flex;

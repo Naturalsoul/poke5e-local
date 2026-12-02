@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.80.0] — 2026-12-02
+
+- **El GM puede escribir cuántos Skill Dice le quedan a un Hobbyist,** en una casilla junto al botón "Skill Dice" del panel del entrenador: un número, o +N / -N, con el máximo como tope. Los jugadores no ven la casilla. Se siguen recuperando todos con un descanso largo.
+- **Los Skill Dice pasan a d8 con Generalist (nivel 9),** como dice el rasgo. Antes seguían en d6 hasta Multitalented (nivel 15), que los sube a d10.
+
 ## [0.79.0] — 2026-12-02
 
 - **Al usar Raciones Pokémon, la tarjeta del chat trae un botón "Tirar curación" de 3d6 + 6,** como la Super Potion. No cura sola: el jugador tira cuando quiere y aplica la curación al Pokémon. Las raciones que ya están en las mochilas reciben el botón al cargar el mundo, y Nurse y Tactician suman a esta tirada igual que a las pociones.
