@@ -245,3 +245,11 @@ test("the 92 Team Rocket hack additions have a sprite, provenance and every evol
   // Toxic Stone has no official sprite and waits on whether Toxeon appears in the campaign.
   assert.deepEqual([...new Set(required)].filter(name => !names.has(name)), ["Toxic Stone"]);
 });
+
+test("Pokémon Rations carry the Super Potion's healing roll, as a button the player rolls", () => {
+  const campaign = JSON.parse(readFileSync(new URL("../data/campaign/items.json", import.meta.url), "utf8")).items;
+  const rollsOf = item => buildPoke5eCatalogItem(item).flags["poke5e-local"].rolls;
+  const rations = rollsOf(campaign.find(item => item.id === "campaign-pokemon-rations"));
+  assert.deepEqual(rations, rollsOf(items.find(item => item.id === "super-potion")));
+  assert.equal(rations[0].formula, "3d6 + 6");
+});
