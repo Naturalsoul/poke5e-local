@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.82.1] — 2026-12-02
+
+- **Al cambiar o retirar un Pokémon se termina todo lo que solo dura en el campo,** igual que al terminar el combate: estados volátiles, concentraciones (Swords Dance, Substitute, un Bind sobre el rival…), modificadores de stats, condiciones de Moves y bloqueos de turno. Antes solo se quitaban los estados volátiles. Los estados no volátiles se mantienen hasta el Centro Pokémon, y los efectos periódicos (Leech Seed…) siguen su propia regla. Baton Pass sigue siendo manual: si se usa, el GM tiene que volver a poner los efectos en el Pokémon que entra.
+
 ## [0.82.0] — 2026-12-02
 
 - **Cheerleader inspira a todos los Pokémon aliados,** como dice el rasgo: los Pokémon activos de todos los entrenadores de los jugadores, no solo los del Poké Mentor. Los rivales y los salvajes quedan fuera. El efecto en los Pokémon de otros jugadores lo pone el GM, así que hace falta un GM conectado. Sigue terminando en el siguiente turno de un Pokémon del Poké Mentor. Spirit sigue siendo solo para los Pokémon del Guru.
