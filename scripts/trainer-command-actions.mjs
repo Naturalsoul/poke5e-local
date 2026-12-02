@@ -1,4 +1,5 @@
 import { runTrainerPathAction } from "./trainer-path-actions.mjs";
+import { setTrainerResourceFromEntry } from "./trainer-progression-service.mjs";
 import {
   getTrainerPartyState,
   isPokemonActor
@@ -1050,6 +1051,24 @@ export function activateTrainerCommandCenter({
   root.addEventListener(
     "change",
     event => {
+
+      const entry =
+        event.target.closest(
+          '[data-command-role="resource-entry"]'
+        );
+
+      if (entry) {
+        void setTrainerResourceFromEntry(trainer, entry.dataset.resourceId, entry.value)
+          .then(value => {
+            entry.value = String(value ?? entry.value);
+            refresh();
+          })
+          .catch(error => {
+            console.error(`[${MODULE_ID}] Error ajustando recurso de Trainer`, error);
+            ui.notifications.error(error?.message ?? labels.error);
+          });
+        return;
+      }
 
       const select =
         event.target.closest(

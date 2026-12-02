@@ -333,3 +333,21 @@ test("Partners adds WIS to attacks against wild Pokémon only, not a rival train
   assert.ok(attackParts(foe({ key: "a", type: "wild" })).includes("3"), "wild encounter");
   assert.ok(!attackParts(foe({ key: "b", type: "trainer" })).includes("3"), "rival trainer's Pokémon");
 });
+
+test("Skill Dice grow to d8 with Generalist and d10 with Multitalented; the GM types them back", async () => {
+  const { skillDieFaces } = await import("../scripts/trainer-path-actions.mjs");
+  assert.deepEqual([5, 9, 15].map(level => skillDieFaces(trainer("hobbyist", level))), [6, 8, 10]);
+
+  const { setTrainerResourceFromEntry } = await import("../scripts/trainer-progression-service.mjs");
+  const flinker = trainer("hobbyist", 5);
+  await flinker.setFlag(MODULE_ID, "trainerProgression", { ...flinker.getFlag(MODULE_ID, "trainerProgression"),
+    resources: { skillDice: { value: 0, max: 3, recovery: "long-rest" } } });
+  const type = entry => setTrainerResourceFromEntry(flinker, "skillDice", entry);
+  assert.equal(await type("+2"), 2);
+  assert.equal(await type("9"), 3, "capped at the maximum");
+  assert.equal(await type("abc"), 3, "a bad entry changes nothing");
+  assert.equal(flinker.getFlag(MODULE_ID, "trainerProgression").resources.skillDice.value, 3);
+  game.user.isGM = false;
+  assert.equal(await type("-3"), 3, "players cannot");
+  game.user.isGM = true;
+});

@@ -6598,6 +6598,15 @@ strong {
 }
 
 
+/* GM-only Skill Dice entry beside its button. */
+.dnd5e2.sheet.actor.character.poke5e-trainer-sheet
+.poke5e-trainer-command-resource-entry {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 25px;
+  text-align: center;
+}
+
 /* Path feature buttons (Partners, Cheerleader): a clickable counter pill. */
 .dnd5e2.sheet.actor.character.poke5e-trainer-sheet
 .poke5e-trainer-command-feature {

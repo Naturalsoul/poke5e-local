@@ -459,6 +459,15 @@ function trainerResourceLabel(
 
 
 // Resources in shownByButtons are already displayed on their feature button.
+// Only the GM types Skill Dice back in: a value, or +N / -N.
+function skillDiceEntryMarkup(trainer, action) {
+  if (action !== "trainer-skill-dice" || !game.user?.isGM) {return "";}
+  const value = getTrainerProgressionState(trainer)?.resources?.skillDice?.value ?? 0;
+  const label = getLanguage() === "en" ? "Skill Dice left (GM)" : "Skill Dice restantes (GM)";
+  return `<input type="text" inputmode="numeric" class="poke5e-trainer-command-resource-entry" data-command-role="resource-entry"
+    data-resource-id="skillDice" value="${value}" title="${label}" aria-label="${label}">`;
+}
+
 function trainerResourceCountersMarkup(
   trainer,
   shownByButtons = []
@@ -1894,7 +1903,7 @@ export function buildTrainerCommandCenter(
               <button type="button" class="poke5e-trainer-command-feature" data-command-action="${action}">
                 <i class="fa-solid ${TRAINER_PATH_ACTION_ICONS[action]}" aria-hidden="true"></i>
                 ${escapeHtml(trainerPathActionLabel(trainer, action))}
-              </button>`).join("")
+              </button>${skillDiceEntryMarkup(trainer, action)}`).join("")
             : ""
         }
       </div>
