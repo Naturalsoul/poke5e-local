@@ -351,3 +351,23 @@ test("Skill Dice grow to d8 with Generalist and d10 with Multitalented; the GM t
   assert.equal(await type("-3"), 3, "players cannot");
   game.user.isGM = true;
 });
+
+test("Cheerleader's damage bonus also reaches Moves with a save, and the GM can type its use back", async () => {
+  const { applyTeamDamageBonus } = await import("../scripts/trainer-path-actions.mjs");
+  const cheer = (choice, disabled = false) => ({ disabled, getFlag: (scope, key) => ({ kind: "trainer-cheerleader", choice, bonus: 3 })[key] });
+  const actor = { effects: [cheer("damage"), cheer("ac"), cheer("damage", true)] };
+  const roll = (type, isHealing = false) => {
+    const config = { subject: { type, actor }, isHealing, rolls: [{ parts: ["2d6"] }] };
+    applyTeamDamageBonus(config);
+    return config.rolls[0].parts;
+  };
+  assert.deepEqual(roll("save"), ["2d6", "3"]);
+  assert.deepEqual(roll("attack"), ["2d6"], "dnd5e already adds it to attacks");
+  assert.deepEqual(roll("heal", true), ["2d6"], "not to healing");
+
+  const { setTrainerResourceFromEntry } = await import("../scripts/trainer-progression-service.mjs");
+  const seraphina = trainer("poke-mentor", 9);
+  await seraphina.setFlag(MODULE_ID, "trainerProgression", { ...seraphina.getFlag(MODULE_ID, "trainerProgression"),
+    resources: { cheerleaderUses: { value: 0, max: 1, recovery: "short-rest" } } });
+  assert.equal(await setTrainerResourceFromEntry(seraphina, "cheerleaderUses", "+1"), 1);
+});

@@ -349,10 +349,21 @@ async function useTeamBonus(trainer, feature) {
   for (const actor of pokemon) {
     await clearTeamBonus(actor, feature.kind);
     await actor.createEmbeddedDocuments("ActiveEffect", [{ name, img: feature.img, transfer: false, disabled: false,
-      changes: cheerleaderChanges(choice, bonus), flags: { [MODULE_ID]: { kind: feature.kind, trainerUuid: trainer.uuid, turnOf } } }]);
+      changes: cheerleaderChanges(choice, bonus), flags: { [MODULE_ID]: { kind: feature.kind, trainerUuid: trainer.uuid, turnOf, choice, bonus } } }]);
   }
   await ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: trainer }),
     content: `<p><strong>${escape(trainer.name)}</strong>: ${escape(name)} (${pokemon.map(actor => escape(actor.name)).join(", ")}).</p>` });
+}
+
+// dnd5e adds system.bonuses.<attack type>.damage only to attack activities; Moves with a save get the damage bonus here.
+export function applyTeamDamageBonus(config) {
+  const activity = config?.subject;
+  const roll = config?.rolls?.[0];
+  if (!roll || config.isHealing || activity?.type === "attack") {return;}
+  const bonuses = (activity?.actor?.effects ?? []).filter(effect => !effect.disabled
+    && TEAM_BONUS_KINDS.includes(effect.getFlag(MODULE_ID, "kind")) && effect.getFlag(MODULE_ID, "choice") === "damage")
+    .map(effect => String(effect.getFlag(MODULE_ID, "bonus")));
+  if (bonuses.length) {roll.parts = [...(roll.parts ?? []), ...bonuses];}
 }
 
 async function clearTeamBonus(actor, kind) {
@@ -690,6 +701,7 @@ export function registerTrainerPathActions() {
     Hooks.on(`dnd5e.roll${kind}`, consumeDarkAdvantage);
   }
   Hooks.on("dnd5e.preRollSavingThrow", applyTipTopShape);
+  Hooks.on("dnd5e.preRollDamage", applyTeamDamageBonus);
   Hooks.on("updateCombat", (combat, changes) => {
     const actor = combat.combatant?.actor;
     const trainerUuid = combatTrainerUuid(actor);
