@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.80.1] — 2026-12-02
+
+- **Los botones de rasgos de camino de la hoja del entrenador ya funcionan todos.** Battle Dice, Directed Strike, Dark Advantage, Body, Spirit, Pokéchef, Field Medic, Pokémon Tracker y Analyst no hacían nada desde la hoja; solo funcionaban desde la hotbar de batalla.
+
 ## [0.80.0] — 2026-12-02
 
 - **El GM puede escribir cuántos Skill Dice le quedan a un Hobbyist,** en una casilla junto al botón "Skill Dice" del panel del entrenador: un número, o +N / -N, con el máximo como tope. Los jugadores no ven la casilla. Se siguen recuperando todos con un descanso largo.

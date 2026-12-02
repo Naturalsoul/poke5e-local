@@ -1,4 +1,4 @@
-import { runTrainerPathAction } from "./trainer-path-actions.mjs";
+import { availableTrainerPathActions, runTrainerPathAction } from "./trainer-path-actions.mjs";
 import { setTrainerResourceFromEntry } from "./trainer-progression-service.mjs";
 import {
   getTrainerPartyState,
@@ -1171,7 +1171,7 @@ export function activateTrainerCommandCenter({
       }
 
 
-      if (["trainer-skill-dice", "trainer-multitalented", "trainer-partner", "trainer-cheerleader"].includes(action)) {
+      if (availableTrainerPathActions(trainer).includes(action)) {
         try {
           await runTrainerPathAction(action, trainer);
           refresh();
