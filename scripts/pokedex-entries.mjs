@@ -82,6 +82,34 @@ export function evolutionStages(id, evolutions) {
   return stages;
 }
 
+// shortcut: the data spells one biome "bandland"; drop this alias once the data is fixed.
+const BIOME_ALIASES = { bandland: "badland" };
+
+// What each list filter reads from a species. A species may hold several values; any one matches.
+const FILTER_VALUES = {
+  region: species => [species.habitat?.nativeRegion, ...(species.habitat?.regions ?? [])].filter(Boolean),
+  biome: species => (species.habitat?.biomes ?? []).map(biome => BIOME_ALIASES[biome] ?? biome),
+  eggGroup: species => species.biology?.eggGroups ?? [],
+  type: species => species.types ?? []
+};
+
+export const DEX_FILTER_KEYS = Object.freeze(["state", ...Object.keys(FILTER_VALUES)]);
+
+/** The values each data filter offers, sorted: every one that some listed species has. */
+export function dexFilterOptions(species) {
+  return Object.fromEntries(Object.entries(FILTER_VALUES).map(([key, read]) => [key, [...new Set(species.flatMap(read))].sort()]));
+}
+
+/**
+ * Whether an entry passes the list's filters (an empty value lets everything through). "seen" includes the caught. A
+ * species the player has not seen carries no data, so a data filter leaves it out rather than give away what it is.
+ */
+export function matchesDexFilters(entry, filters) {
+  if (filters.state === DEX_STATES.seen && entry.state === DEX_STATES.unknown) {return false;}
+  if (filters.state === DEX_STATES.caught && entry.state !== DEX_STATES.caught) {return false;}
+  return Object.entries(FILTER_VALUES).every(([key, read]) => !filters[key] || (entry.species !== null && read(entry.species).includes(filters[key])));
+}
+
 /**
  * The marks the GM may flip by hand on a species. None while a trainer holds one: that catch is not the GM's to undo.
  * One the GM marked caught can only be unmarked, which leaves it as seen or not as it was before.

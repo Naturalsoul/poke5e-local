@@ -533,6 +533,7 @@
 
 .poke5e-pokedex__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 8px;
@@ -554,6 +555,67 @@
   flex: none;
   margin: 0;
   color: var(--pc-muted);
+}
+
+.poke5e-pokedex__filters {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.poke5e-pokedex__filter {
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--pc-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.poke5e-pokedex .poke5e-pokedex__filter select {
+  width: 100%;
+  height: 30px;
+  background: var(--pc-field);
+  border: 2px solid var(--pc-hover);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.poke5e-pokedex .poke5e-pokedex__filter select:focus-visible,
+.poke5e-pokedex .poke5e-pokedex__clear:focus-visible {
+  outline: 2px solid var(--pc-edge);
+  outline-offset: 1px;
+}
+
+.poke5e-pokedex .poke5e-pokedex__clear {
+  flex: none;
+  width: auto;
+  height: 30px;
+  padding: 0 10px;
+  background: var(--pc-paper-shade);
+  border: 2px solid var(--pc-hover);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 13px;
+}
+
+.poke5e-pokedex .poke5e-pokedex__clear:hover {
+  border-color: var(--pc-edge);
+}
+
+.poke5e-pokedex__empty {
+  margin: 0;
+  padding: 16px;
+  color: var(--pc-muted);
+  text-align: center;
 }
 
 .poke5e-pokedex__list {

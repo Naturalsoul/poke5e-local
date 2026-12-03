@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { combatSeenSpecies, DEX_STATES, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, evolutionStages, gmDexMarks, matchesDexFilters, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -16,6 +16,24 @@ const LABELS = {
   es: {
     title: "Pokédex",
     search: "Buscar por nombre",
+    filters: { state: "Estado", region: "Región", biome: "Bioma", eggGroup: "Grupo huevo", type: "Tipo" },
+    filterLabel: "Filtros de la lista",
+    any: "Todos",
+    seenFilter: "Vistos",
+    caughtFilter: "Capturados",
+    clearFilters: "Limpiar filtros",
+    noMatches: "Ningún Pokémon coincide con la búsqueda.",
+    biomes: {
+      abyss: "Abismo", badland: "Tierras baldías", beach: "Playa", cave: "Cueva", city: "Ciudad", desert: "Desierto",
+      field: "Campo", forest: "Bosque", glacier: "Glaciar", grassland: "Pradera", industrial: "Zona industrial", jungle: "Jungla",
+      lake: "Lago", mountain: "Montaña", ocean: "Océano", "polar-sea": "Mar polar", pond: "Estanque", reef: "Arrecife",
+      river: "Río", riverside: "Ribera", ruin: "Ruinas", swamp: "Pantano", tundra: "Tundra", volcano: "Volcán", woodland: "Arboleda"
+    },
+    eggGroups: {
+      amorphous: "Amorfo", bug: "Bicho", ditto: "Ditto", dragon: "Dragón", fairy: "Hada", field: "Campo", flying: "Volador",
+      "gender unknown": "Sin género", grass: "Planta", "human-like": "Humanoide", mineral: "Mineral", monster: "Monstruo",
+      undiscovered: "Desconocido", "water 1": "Agua 1", "water 2": "Agua 2", "water 3": "Agua 3"
+    },
     counts: (seen, caught) => `Vistos ${seen} · Capturados ${caught}`,
     unknown: "???",
     seen: "Visto",
@@ -64,6 +82,15 @@ const LABELS = {
   en: {
     title: "Pokédex",
     search: "Search by name",
+    filters: { state: "State", region: "Region", biome: "Biome", eggGroup: "Egg group", type: "Type" },
+    filterLabel: "List filters",
+    any: "All",
+    seenFilter: "Seen",
+    caughtFilter: "Caught",
+    clearFilters: "Clear filters",
+    noMatches: "No Pokémon matches the search.",
+    biomes: {},
+    eggGroups: {},
     counts: (seen, caught) => `Seen ${seen} · Caught ${caught}`,
     unknown: "???",
     seen: "Seen",
@@ -273,6 +300,32 @@ function entryMarkup(entry, data, tab) {
     </div>`;
 }
 
+const capitalized = value => value.replace(/(^|[\s-])\p{L}/gu, letter => letter.toUpperCase());
+
+// Each data filter's choices as [value, label], in the reader's alphabetical order.
+function filterChoices(options) {
+  const text = labels();
+  const label = {
+    region: value => value,
+    biome: value => text.biomes[value] ?? capitalized(value),
+    eggGroup: value => text.eggGroups[value] ?? capitalized(value),
+    type: value => localizedType(value)
+  };
+  const choices = Object.fromEntries(Object.entries(options).map(([key, values]) =>
+    [key, values.map(value => [value, label[key](value)]).sort((a, b) => a[1].localeCompare(b[1]))]));
+  return { state: [[DEX_STATES.seen, text.seenFilter], [DEX_STATES.caught, text.caughtFilter]], ...choices };
+}
+
+function filtersMarkup(filters, options) {
+  const text = labels();
+  const choices = filterChoices(options);
+  const select = key => `<label class="poke5e-pokedex__filter"><span>${text.filters[key]}</span>
+    <select data-dex-filter="${key}" data-dex-focus="filter-${key}"><option value="">${text.any}</option>${choices[key]
+    .map(([value, label]) => `<option value="${escapeHtml(value)}" ${filters[key] === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>`;
+  return `<div class="poke5e-pokedex__filters" role="group" aria-label="${text.filterLabel}">${DEX_FILTER_KEYS.map(select).join("")}
+    <button type="button" class="poke5e-pokedex__clear" data-dex-clear data-dex-focus="clear">${text.clearFilters}</button></div>`;
+}
+
 function rowMarkup(entry, selected) {
   const name = entry.species?.name ?? labels().unknown;
   const searchable = entry.species ? `data-dex-name="${escapeHtml(name.toLowerCase())}"` : "";
@@ -303,6 +356,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   data = null;
   selectedId = null;
   query = "";
+  filters = {};
   view = "list";
   tab = "info";
 
@@ -327,7 +381,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         byId: new Map(entries.map(entry => [entry.id, entry])),
         abilities: new Map(this.database.abilities.map(ability => [ability.id, ability])),
         moves: new Map((this.database.moves ?? []).map(move => [move.id, move])),
-        evolutions: listed.evolutions
+        evolutions: listed.evolutions,
+        options: dexFilterOptions(listed.species)
       };
     } catch (error) {
       console.error(`[poke5e-local] ${APP_ID}`, error);
@@ -345,8 +400,10 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
           <header class="poke5e-pokedex__header">
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.search}" aria-label="${text.search}">
             <p>${text.counts(seen, caught)}</p>
+            ${filtersMarkup(this.filters, this.data.options)}
           </header>
           <ol class="poke5e-pokedex__list" aria-label="${text.list}">${entries.map(each => rowMarkup(each, each.id === this.selectedId)).join("")}</ol>
+          <p class="poke5e-pokedex__empty" role="status" hidden>${text.noMatches}</p>
         </section>
         <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.tab)}</section>
       </div>
@@ -380,8 +437,14 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     }, true);
     root.addEventListener("click", event => this.#onClick(event));
     root.addEventListener("input", event => {
-      if (!event.target.matches("[data-dex-search]")) {return;}
-      this.query = event.target.value;
+      const { dexFilter } = event.target.dataset;
+      if (dexFilter) {
+        this.filters[dexFilter] = event.target.value;
+      } else if (event.target.matches("[data-dex-search]")) {
+        this.query = event.target.value;
+      } else {
+        return;
+      }
       this.#filter();
     });
     root.addEventListener("keydown", event => this.#onKeyDown(event));
@@ -389,15 +452,35 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
 
   #filter() {
     const query = this.query.trim().toLowerCase();
+    let shown = 0;
+    let firstShown = null;
     for (const row of this.element.querySelectorAll(".poke5e-pokedex__row")) {
-      row.parentElement.hidden = Boolean(query) && !row.dataset.dexName?.includes(query);
+      const named = !query || row.dataset.dexName?.includes(query);
+      row.parentElement.hidden = !(named && matchesDexFilters(this.data.byId.get(row.dataset.dexPick), this.filters));
+      row.tabIndex = row.hasAttribute("aria-current") ? 0 : -1;
+      if (!row.parentElement.hidden) {
+        shown += 1;
+        firstShown ??= row;
+      }
     }
+    // Tab must still reach the list when the current species is filtered out.
+    if (firstShown && this.element.querySelector(".poke5e-pokedex__row[aria-current]")?.parentElement.hidden !== false) {firstShown.tabIndex = 0;}
+    const empty = this.element.querySelector(".poke5e-pokedex__empty");
+    if (empty) {empty.hidden = shown > 0;}
+  }
+
+  #clearFilters() {
+    this.filters = {};
+    for (const select of this.element.querySelectorAll("[data-dex-filter]")) {select.value = "";}
+    this.#filter();
   }
 
   #onClick(event) {
-    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab]");
+    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear]");
     if (!target) {return;}
-    if (target.dataset.dexTab) {
+    if (target.matches("[data-dex-clear]")) {
+      this.#clearFilters();
+    } else if (target.dataset.dexTab) {
       this.#showTab(target.dataset.dexTab);
     } else if (target.matches("[data-dex-back]")) {
       this.#showList();
@@ -454,7 +537,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const rows = this.#visibleRows();
     if (!rows.length) {return;}
     const index = rows.findIndex(row => row.dataset.dexPick === this.selectedId);
-    // A search may have hidden the open species: then the list's first or last is the neighbour.
+    // A search or a filter may have hidden the open species: then the list's first or last is the neighbour.
     let from = index;
     if (from < 0) {from = direction > 0 ? -1 : rows.length;}
     const next = rows[(from + direction + rows.length) % rows.length];
