@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { combatSeenSpecies, DEX_STATES, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "./pokedex-entries.mjs";
+import { combatSeenSpecies, DEX_STATES, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -122,6 +122,14 @@ function seenSpecies() {
 
 function markedCaughtSpecies() {
   return game.settings.get(MODULE_ID, CAUGHT_SETTING) ?? [];
+}
+
+// A species with no token falls back to its portrait; the ids of those whose portrait file is missing too.
+async function spritelessSpecies(species) {
+  const imageExists = async path => (await fetch(path, { method: "HEAD" }).catch(() => null))?.ok === true;
+  const checks = species.filter(entry => !entry.media?.token).map(async entry =>
+    (entry.media?.portrait && await imageExists(buildPokemonMedia(entry).portrait) ? null : entry.id));
+  return new Set((await Promise.all(checks)).filter(Boolean));
 }
 
 const isPokemon = actor => actor?.getFlag(MODULE_ID, "kind") === "pokemon";
@@ -309,7 +317,9 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       this.database ??= await loadDatabase();
       const held = new Set(caughtSpecies());
       const markedCaught = new Set(markedCaughtSpecies());
-      const entries = pokedexEntries(this.database.pokemon, { seen: seenSpecies(), caught: [...held, ...markedCaught], isGM: game.user.isGM });
+      this.spriteless ??= await spritelessSpecies(this.database.pokemon);
+      const listed = speciesWithSprites(this.database.pokemon, this.database.evolutions ?? [], this.spriteless);
+      const entries = pokedexEntries(listed.species, { seen: seenSpecies(), caught: [...held, ...markedCaught], isGM: game.user.isGM });
       this.data = {
         entries,
         held,
@@ -317,7 +327,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         byId: new Map(entries.map(entry => [entry.id, entry])),
         abilities: new Map(this.database.abilities.map(ability => [ability.id, ability])),
         moves: new Map((this.database.moves ?? []).map(move => [move.id, move])),
-        evolutions: this.database.evolutions ?? []
+        evolutions: listed.evolutions
       };
     } catch (error) {
       console.error(`[poke5e-local] ${APP_ID}`, error);

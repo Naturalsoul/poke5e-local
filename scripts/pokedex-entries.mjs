@@ -14,6 +14,15 @@ export function countsForPokedex(trainerName) {
   return !IGNORED_TRAINERS.has(String(trainerName ?? "").trim().toLowerCase());
 }
 
+/**
+ * The species the Pokédex lists and the evolutions between them: all but `hidden`, the ids of species with no image to
+ * show, which would leave an empty silhouette. An evolution to or from a left-out species goes too.
+ */
+export function speciesWithSprites(species, evolutions, hidden) {
+  const listed = species.filter(entry => !hidden.has(entry.id));
+  return { species: listed, evolutions: evolutions.filter(({ from, to }) => !hidden.has(from) && !hidden.has(to)) };
+}
+
 // Species without a national number (Fakemon, unofficial forms) go after the numbered ones.
 function compareSpecies(left, right) {
   const a = Number(left.dexNumber) || Infinity;

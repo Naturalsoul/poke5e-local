@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.90.1] — 2026-12-03
+
+- **La Pokédex ya no lista las especies sin imagen,** que salían con una silueta vacía: los 12 Fakemon "unofficial" sin archivo (Aereon, Belseraph, Brawleon, Drakeon, Droideon, Eeveon, Minereon, Pesteon, Rookite, Specteon, Terreon y Toxeon). Tampoco aparecen en las líneas evolutivas, así que Eevee ya no muestra ramas hacia ellas. Una especie sin sprite de token pero con retrato (Zygarde 10%, un Fakemon del Fakemon Studio) sigue saliendo con el retrato.
+
 ## [0.90.0] — 2026-12-03
 
 - **La pestaña Evoluciones de la Pokédex muestra un diagrama.** Va de arriba abajo, una fila por etapa, con una flecha y lo que hace falta para evolucionar: el nivel, el Move o el tipo de Move que debe saber, el objeto, el momento del día, el género, la lealtad, o el texto especial de las evoluciones raras. Cuando hay dos condiciones se unen con "+". Las ramas (Eevee, Wurmple…) van una al lado de otra, y si la etapa anterior tiene varias formas se indica desde cuál evoluciona. Un jugador ve "?" en lugar de la condición de una especie que el grupo aún no ha visto.
