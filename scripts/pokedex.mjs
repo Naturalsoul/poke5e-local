@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
 
@@ -11,7 +11,12 @@ const APP_ID = "poke5e-pokedex";
 const SEEN_SETTING = "pokedexSeen";
 const CAUGHT_SETTING = "pokedexCaught";
 const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
-const SPEED_KEYS = { walking: "walk", flying: "fly", swimming: "swim", climbing: "climb", burrowing: "burrow" };
+
+// A share as a whole percent; a little caught never reads as nothing.
+function percent(part, total) {
+  const value = total ? Math.round((part * 100) / total) : 0;
+  return part > 0 && value === 0 ? "<1 %" : `${value} %`;
+}
 
 const LABELS = {
   es: {
@@ -40,7 +45,11 @@ const LABELS = {
       "gender unknown": "Sin género", grass: "Planta", "human-like": "Humanoide", mineral: "Mineral", monster: "Monstruo",
       undiscovered: "Desconocido", "water 1": "Agua 1", "water 2": "Agua 2", "water 3": "Agua 3"
     },
-    counts: (seen, caught) => `Vistos ${seen} · Capturados ${caught}`,
+    counts: (seen, caught, total) => `Capturados ${caught}/${total} (${percent(caught, total)}) · Vistos ${seen}`,
+    progress: (caught, total) => `${percent(caught, total)} de la Pokédex capturado`,
+    gap: count => (count === 1 ? "1 sin registrar" : `${count} sin registrar`),
+    sizes: { tiny: "Diminuto", small: "Pequeño", medium: "Mediano", large: "Grande", huge: "Enorme", gargantuan: "Gargantuesco", varies: "Variable" },
+    speeds: { flying: "Vuelo", swimming: "Nado", climbing: "Trepar", burrowing: "Excavar", hover: "Levitar" },
     unknown: "???",
     seen: "Visto",
     caught: "Capturado",
@@ -128,7 +137,11 @@ const LABELS = {
     noMatches: "No Pokémon matches the search.",
     biomes: {},
     eggGroups: {},
-    counts: (seen, caught) => `Seen ${seen} · Caught ${caught}`,
+    counts: (seen, caught, total) => `Caught ${caught}/${total} (${percent(caught, total)}) · Seen ${seen}`,
+    progress: (caught, total) => `${percent(caught, total)} of the Pokédex caught`,
+    gap: count => (count === 1 ? "1 not registered" : `${count} not registered`),
+    sizes: { tiny: "Tiny", small: "Small", medium: "Medium", large: "Large", huge: "Huge", gargantuan: "Gargantuan", varies: "Varies" },
+    speeds: { flying: "Fly", swimming: "Swim", climbing: "Climb", burrowing: "Burrow", hover: "Hover" },
     unknown: "???",
     seen: "Seen",
     caught: "Caught",
@@ -196,7 +209,6 @@ const LABELS = {
 };
 
 const labels = () => LABELS[getLanguage()];
-const localize = (value, fallback) => (value ? game.i18n.localize(value.label ?? value) : fallback);
 const dexNumber = number => (number ? `#${String(number).padStart(3, "0")}` : "#---");
 const textOf = value => (typeof value === "string" ? value : value?.[getLanguage()] ?? value?.en ?? "");
 
@@ -249,11 +261,13 @@ const factsMarkup = facts => (facts.length
 function statsMarkup(species) {
   const text = labels();
   const combat = species.combat ?? {};
+  // The module's own words, not dnd5e's: those follow Foundry's language, which may not be the module's.
   const scores = Object.entries(combat.attributes ?? {}).map(([key, value], index) =>
-    `<li style="--i:${index}"><b>${escapeHtml(localize(CONFIG.DND5E.abilities[key]?.abbreviation, key.toUpperCase()))}</b><span>${value}</span></li>`);
-  // Walking is the plain speed; dnd5e labels it "Speed", which would repeat the row's label.
+    `<li style="--i:${index}"><b>${escapeHtml(text.abilityShort[key] ?? key.toUpperCase())}</b><span>${escapeHtml(String(value))}</span>
+      <small>${abilityModifier(value)}</small></li>`);
+  // Walking is the plain speed: a label would repeat the row's.
   const speeds = (combat.speed ?? []).map(({ type, value, unit }) =>
-    `${type === "walking" ? "" : localize(CONFIG.DND5E.movementTypes?.[SPEED_KEYS[type]], type)} ${value} ${unit ?? ""}`.trim());
+    `${type === "walking" ? "" : text.speeds[type] ?? type} ${value} ${unit ?? ""}`.trim());
   const facts = [
     [text.ac, combat.ac], [text.hp, combat.hp], [text.hitDie, combat.hitDie], [text.speed, speeds.join(", ")],
     [text.sr, species.sr], [text.minLevel, species.minimumLevel]
@@ -397,7 +411,7 @@ function infoMarkup(entry, data) {
   const { species } = entry;
   return `<p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
     ${typesMarkup(species)}
-    <p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(localize(CONFIG.DND5E.actorSizes?.[species.size], species.size ?? "—"))}</p>
+    <p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(text.sizes[species.size] ?? species.size ?? "—")}</p>
     ${textOf(species.description) ? `<p class="poke5e-pokedex__description">${escapeHtml(textOf(species.description))}</p>` : ""}
     ${entryTabs(entry.state, game.user.isGM).length === 1 ? `<p class="poke5e-pokedex__muted poke5e-pokedex__catch-note">${text.catchForMore}</p>` : ""}
     ${marksMarkup(entry, data)}`;
@@ -484,6 +498,22 @@ function filtersMarkup(filters, options, open) {
       ${text.clearFilters}</button></div>`;
 }
 
+// How far the party has got: the counts, and a bar with the seen share under the caught one.
+function progressMarkup(seen, caught, total) {
+  const text = labels();
+  const share = part => (total ? (part * 100) / total : 0);
+  return `<p class="poke5e-pokedex__counts"><span>${text.counts(seen, caught, total)}</span><span data-dex-showing hidden></span></p>
+    <div class="poke5e-pokedex__progress" role="img" aria-label="${text.progress(caught, total)}" title="${text.progress(caught, total)}"
+      style="--seen: ${share(seen)}%; --caught: ${share(caught)}%"></div>`;
+}
+
+// A run of species the party has not met, as one quiet row: "#001–#006 · 6 not registered".
+function gapMarkup({ from, to, count }) {
+  const range = from === to ? dexNumber(from) : `${dexNumber(from)}–${dexNumber(to)}`;
+  return `<li class="poke5e-pokedex__gap" data-dex-gap><span class="poke5e-pokedex__number">${range}</span>
+    <span>${labels().gap(count)}</span></li>`;
+}
+
 function rowMarkup(entry, selected) {
   const name = entry.species?.name ?? labels().unknown;
   const searchable = entry.species ? `data-dex-name="${escapeHtml(name.toLowerCase())}"` : "";
@@ -560,10 +590,10 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
           <header class="poke5e-pokedex__header">
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.search}" aria-label="${text.search}">
             ${filterToggleMarkup(this.filters, this.filtersOpen)}
-            <p class="poke5e-pokedex__counts"><span>${text.counts(seen, caught)}</span><span data-dex-showing hidden></span></p>
+            ${progressMarkup(seen, caught, entries.length)}
             ${filtersMarkup(this.filters, this.data.options, this.filtersOpen)}
           </header>
-          <ol class="poke5e-pokedex__list" aria-label="${text.list}">${entries.map(each => rowMarkup(each, each.id === this.selectedId)).join("")}</ol>
+          <ol class="poke5e-pokedex__list" aria-label="${text.list}">${listRows(entries).map(row => (row.gap ? gapMarkup(row.gap) : rowMarkup(row.entry, row.entry.id === this.selectedId))).join("")}</ol>
           <div class="poke5e-pokedex__empty" role="status" hidden><p>${text.noMatches}</p>
             <button type="button" class="poke5e-pokedex__clear" data-dex-clear>${text.clearFilters}</button></div>
         </section>
@@ -637,6 +667,12 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         firstShown ??= row;
       }
     }
+    // A gap stands for species no filter or search can match, so it shows only while the list is unfiltered.
+    const unfiltered = !query && activeFilterCount(this.filters) === 0;
+    const gaps = this.element.querySelectorAll("[data-dex-gap]");
+    for (const gap of gaps) {gap.hidden = !unfiltered;}
+    // A party that has met nothing yet still sees its list of gaps, not the "no matches" notice.
+    if (unfiltered) {shown += gaps.length;}
     // Tab must still reach the list when the current species is filtered out.
     if (firstShown && this.element.querySelector(".poke5e-pokedex__row[aria-current]")?.parentElement.hidden !== false) {firstShown.tabIndex = 0;}
     this.#showFilterState(shown, Boolean(query));

@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.95.0] — 2026-12-03
+
+- **La lista de la Pokédex muestra el progreso del grupo:** "Capturados 73/1143 (6 %) · Vistos 73" y una barra dorada con lo capturado y, más tenue, lo visto sin capturar.
+- **Las especies desconocidas ya no llenan la lista de "???":** para los jugadores, cada tramo seguido de especies sin registrar se resume en una fila, por ejemplo "#001–#006 · 6 sin registrar". Esas filas se ocultan al buscar o filtrar, y las flechas las saltan. El DM ve la lista completa como antes.
+- **La ficha habla el idioma del módulo:** las características (FUE, DES…), el tamaño y las velocidades usan textos propios en lugar de los de dnd5e, que seguían el idioma de Foundry. Se agrega "Levitar", que antes salía como "hover".
+- **Cada característica muestra su modificador** (14 → +2).
+
 ## [0.94.0] — 2026-12-03
 
 - **Más pestañas en la ficha de la Pokédex:**
