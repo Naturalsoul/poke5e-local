@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.91.0] — 2026-12-03
+
+- **Filtros en la lista de la Pokédex:** debajo de la búsqueda hay filtros por estado (vistos o capturados), región, bioma, grupo huevo y tipo, que se combinan entre sí y con la búsqueda por nombre, más un botón para limpiarlos. Una especie que el grupo no ha visto no aparece al filtrar por datos, para no revelar su tipo o su hábitat. Las flechas de la ficha recorren solo las especies que quedan en la lista.
+
 ## [0.90.1] — 2026-12-03
 
 - **La Pokédex ya no lista las especies sin imagen,** que salían con una silueta vacía: los 12 Fakemon "unofficial" sin archivo (Aereon, Belseraph, Brawleon, Drakeon, Droideon, Eeveon, Minereon, Pesteon, Rookite, Specteon, Terreon y Toxeon). Tampoco aparecen en las líneas evolutivas, así que Eevee ya no muestra ramas hacia ellas. Una especie sin sprite de token pero con retrato (Zygarde 10%, un Fakemon del Fakemon Studio) sigue saliendo con el retrato.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatSeenSpecies, countsForPokedex, evolutionFamily, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { combatSeenSpecies, countsForPokedex, dexFilterOptions, evolutionFamily, evolutionStages, gmDexMarks, matchesDexFilters, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -132,4 +132,26 @@ test("species without an image are left out, with the evolutions that lead to th
     [{ from: "eevee", to: "vaporeon" }, { from: "eevee", to: "aereon" }], new Set(["aereon"]));
   assert.deepEqual(listed.species.map(entry => entry.id), ["eevee", "vaporeon"]);
   assert.deepEqual(listed.evolutions, [{ from: "eevee", to: "vaporeon" }]);
+});
+
+test("the list filters by state, region, biome, egg group and type, and never through an unseen species", () => {
+  const charmander = { id: "charmander", name: "Charmander", dexNumber: 4, types: ["fire"],
+    habitat: { nativeRegion: "Kanto", regions: ["Johto"], biomes: ["volcano", "bandland"] }, biology: { eggGroups: ["monster", "dragon"] } };
+  const psyduck = { id: "psyduck", name: "Psyduck", dexNumber: 54, types: ["water"],
+    habitat: { nativeRegion: "Kanto", regions: [], biomes: ["lake"] }, biology: { eggGroups: ["water 1", "field"] } };
+  const vulpix = { id: "vulpix", name: "Vulpix", dexNumber: 37, types: ["fire"], habitat: { regions: ["Alola"], biomes: [] }, biology: {} };
+  const dex = [charmander, psyduck, vulpix];
+  const shown = filters => pokedexEntries(dex, { seen: ["psyduck"], caught: ["charmander"] })
+    .filter(entry => matchesDexFilters(entry, filters)).map(entry => entry.id);
+  assert.deepEqual(shown({}), ["charmander", "vulpix", "psyduck"]);
+  assert.deepEqual(shown({ state: "seen" }), ["charmander", "psyduck"]);
+  assert.deepEqual(shown({ state: "caught" }), ["charmander"]);
+  assert.deepEqual(shown({ type: "fire" }), ["charmander"], "the unseen Vulpix does not give away its type");
+  assert.deepEqual(shown({ region: "Johto" }), ["charmander"]);
+  assert.deepEqual(shown({ region: "Kanto", eggGroup: "field" }), ["psyduck"]);
+  assert.deepEqual(shown({ biome: "badland" }), ["charmander"]);
+  assert.deepEqual(dexFilterOptions(dex), {
+    region: ["Alola", "Johto", "Kanto"], biome: ["badland", "lake", "volcano"],
+    eggGroup: ["dragon", "field", "monster", "water 1"], type: ["fire", "water"]
+  });
 });
