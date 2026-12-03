@@ -88,7 +88,7 @@ const LABELS = {
       "gender unknown": "Sin género", grass: "Planta", "human-like": "Humanoide", mineral: "Mineral", monster: "Monstruo",
       undiscovered: "Desconocido", "water 1": "Agua 1", "water 2": "Agua 2", "water 3": "Agua 3"
     },
-    counts: (seen, caught, total) => `Capturados ${caught} · Solo vistos ${seen - caught} · de ${total} (${percent(caught, total)})`,
+    counts: (seen, caught, total) => `${caught} capturados · ${seen - caught} solo vistos · ${percent(caught, total)} de la Pokédex`,
     progress: (caught, total) => `${percent(caught, total)} de la Pokédex capturado`,
     gap: count => (count === 1 ? "1 sin registrar" : `${count} sin registrar`),
     sizes: { tiny: "Diminuto", small: "Pequeño", medium: "Mediano", large: "Grande", huge: "Enorme", gargantuan: "Gargantuesco", varies: "Variable" },
@@ -212,7 +212,7 @@ const LABELS = {
     ],
     biomes: {},
     eggGroups: {},
-    counts: (seen, caught, total) => `Caught ${caught} · Seen only ${seen - caught} · of ${total} (${percent(caught, total)})`,
+    counts: (seen, caught, total) => `${caught} caught · ${seen - caught} seen only · ${percent(caught, total)} of the Pokédex`,
     progress: (caught, total) => `${percent(caught, total)} of the Pokédex caught`,
     gap: count => (count === 1 ? "1 not registered" : `${count} not registered`),
     sizes: { tiny: "Tiny", small: "Small", medium: "Medium", large: "Large", huge: "Huge", gargantuan: "Gargantuan", varies: "Varies" },
@@ -465,7 +465,9 @@ function evolutionsMarkup(entry, data) {
     });
     return `<li><ol class="poke5e-pokedex__evo-stage">${members.join("")}</ol></li>`;
   });
-  return `<h4>${text.evolutions}</h4><ol class="poke5e-pokedex__evo-tree">${rows.join("")}</ol>`;
+  // A line without branches reads left to right, so a three-stage family fits the page without scrolling.
+  const line = stages.every(stage => stage.length === 1) ? " is-line" : "";
+  return `<h4>${text.evolutions}</h4><ol class="poke5e-pokedex__evo-tree${line}">${rows.join("")}</ol>`;
 }
 
 function stateLabel(state) {
@@ -653,7 +655,7 @@ function filtersMarkup(filters, options, open) {
 function progressMarkup(seen, caught, total) {
   const text = labels();
   const share = part => (total ? (part * 100) / total : 0);
-  return `<p class="poke5e-pokedex__counts"><span>${text.counts(seen, caught, total)}</span><span data-dex-showing hidden></span></p>
+  return `<p class="poke5e-pokedex__counts"><span data-dex-counts>${text.counts(seen, caught, total)}</span><span data-dex-showing hidden></span></p>
     <div class="poke5e-pokedex__progress" role="img" aria-label="${text.progress(caught, total)}" title="${text.progress(caught, total)}"
       style="--seen: ${share(seen)}%; --caught: ${share(caught)}%"></div>`;
 }
@@ -952,6 +954,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     for (const button of clear) {button.disabled = active === 0;}
     const showing = this.element.querySelector("[data-dex-showing]");
     showing.hidden = !active && !searching;
+    // One line of progress at a time: what a search or filter leaves takes the place of the party's tally.
+    this.element.querySelector("[data-dex-counts]").hidden = !showing.hidden;
     // Out of what this reader can find: a player's registered species, the GM's whole Pokédex.
     showing.textContent = text.showing(shown, this.data.entries.filter(entry => entry.species).length, !game.user.isGM);
     this.#showPosition();
@@ -1103,6 +1107,13 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   }
 
   #onKeyDown(event) {
+    // Tab is the browser's, to move between the window's controls: Foundry takes it on window to cycle the scene view.
+    // In the help, the one control there is its own close button, so Tab stays on it.
+    if (event.key === "Tab") {
+      if (this.#helpOpen) {event.preventDefault();}
+      event.stopPropagation();
+      return;
+    }
     const typing = event.target.matches?.("input, select, textarea");
     let handled;
     if (this.#helpOpen) {
