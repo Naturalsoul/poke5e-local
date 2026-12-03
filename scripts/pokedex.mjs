@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { countsForPokedex, DEX_STATES, evolutionFamily, gmDexMarks, pokedexEntries } from "./pokedex-entries.mjs";
+import { combatSeenSpecies, DEX_STATES, evolutionFamily, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -92,12 +92,16 @@ function markedCaughtSpecies() {
   return game.settings.get(MODULE_ID, CAUGHT_SETTING) ?? [];
 }
 
-// shortcut: only Pokémon a trainer holds now count, so one released or deleted stops counting; keep a list when the table asks.
+const isPokemon = actor => actor?.getFlag(MODULE_ID, "kind") === "pokemon";
+
+function pokemonView(actor) {
+  const owner = actor.getFlag(MODULE_ID, "trainerOwnerUuid");
+  return { sourceId: String(actor.getFlag(MODULE_ID, "sourceId") ?? ""), trainer: owner ? fromUuidSync(owner, { strict: false }) : null };
+}
+
+// What the players hold now. The caught list keeps them afterwards, so evolving or releasing one does not undo the catch.
 function caughtSpecies() {
-  return game.actors.filter(actor => {
-    const owner = actor.getFlag(MODULE_ID, "trainerOwnerUuid");
-    return actor.getFlag(MODULE_ID, "kind") === "pokemon" && owner && countsForPokedex(fromUuidSync(owner)?.name);
-  }).map(actor => String(actor.getFlag(MODULE_ID, "sourceId") ?? "")).filter(Boolean);
+  return playerHeldSpecies(game.actors.filter(isPokemon).map(pokemonView));
 }
 
 function spriteMarkup(species) {
@@ -364,6 +368,26 @@ function rerender() {
   if (app?.rendered) {app.render();}
 }
 
+// One client writes, and only a GM can write world settings.
+const isActiveGm = () => game.users.activeGM?.isSelf === true;
+
+function addSpecies(setting, found) {
+  const next = withNewIds(game.settings.get(MODULE_ID, setting) ?? [], found);
+  if (next) {game.settings.set(MODULE_ID, setting, next).catch(error => console.error(`[poke5e-local] ${APP_ID}`, error));}
+}
+
+// shortcut: with no GM online, a catch that evolves or is released before a GM joins is not recorded; add a player-side request if that bites.
+function recordCaught() {
+  if (isActiveGm()) {addSpecies(CAUGHT_SETTING, caughtSpecies());}
+}
+
+function recordCombatSeen(combat) {
+  if (!isActiveGm() || !combat.started) {return;}
+  const combatants = combat.combatants.filter(combatant => isPokemon(combatant.actor))
+    .map(combatant => ({ ...pokemonView(combatant.actor), hidden: combatant.hidden }));
+  addSpecies(SEEN_SETTING, combatSeenSpecies(combatants));
+}
+
 export function registerPokedex() {
   game.settings.register(MODULE_ID, SEEN_SETTING, {
     name: labels().settingName,
@@ -375,10 +399,19 @@ export function registerPokedex() {
     scope: "world", config: false, type: Array, default: [],
     onChange: rerender
   });
-  for (const hook of ["createActor", "deleteActor"]) {Hooks.on(hook, rerender);}
-  // HP and the rest change all combat long; only who holds which species matters here.
+  Hooks.once("ready", recordCaught);
+  Hooks.on("deleteActor", rerender);
+  Hooks.on("createActor", () => {
+    recordCaught();
+    rerender();
+  });
+  // HP and the rest change all combat long; only who holds which species matters here. Evolving changes sourceId.
   Hooks.on("updateActor", (actor, changes) => {
     const flags = changes.flags?.[MODULE_ID] ?? {};
-    if (["kind", "trainerOwnerUuid", "sourceId"].some(key => key in flags || `-=${key}` in flags)) {rerender();}
+    if (!["kind", "trainerOwnerUuid", "sourceId"].some(key => key in flags || `-=${key}` in flags)) {return;}
+    recordCaught();
+    rerender();
   });
+  // Every turn, so a combatant the GM reveals mid-fight counts from the next turn on.
+  Hooks.on("updateCombat", recordCombatSeen);
 }
