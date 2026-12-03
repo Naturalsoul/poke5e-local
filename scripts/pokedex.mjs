@@ -2,8 +2,9 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, evolutionStages, gmDexMarks, matchesDexFilters, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
+import { calculatePokemonDefenses } from "./types.mjs";
 
 const MODULE_ID = "poke5e-local";
 const APP_ID = "poke5e-pokedex";
@@ -52,7 +53,6 @@ const LABELS = {
     speed: "Velocidad",
     sr: "SR",
     minLevel: "Nivel mínimo",
-    abilities: "Habilidades",
     hidden: "oculta",
     evolutions: "Línea evolutiva",
     noEvolutions: "No evoluciona.",
@@ -76,7 +76,34 @@ const LABELS = {
     backLabel: "Volver a la lista (Esc)",
     previous: "Especie anterior (←)",
     next: "Especie siguiente (→)",
-    tabs: { info: "Datos", stats: "Estadísticas", evolutions: "Evoluciones" },
+    tabs: { info: "Datos", stats: "Estadísticas", abilities: "Habilidades", moves: "Movimientos", matchups: "Tipos", evolutions: "Evoluciones" },
+    noAbilities: "No tiene habilidades registradas.",
+    moveLists: { level: "Por nivel", tm: "MT", egg: "Huevo" },
+    moveListsLabel: "Lista de movimientos",
+    noMoves: { level: "No aprende movimientos por nivel.", tm: "No aprende ninguna MT.", egg: "No tiene movimientos huevo." },
+    levelTag: level => `Nv. ${level}`,
+    tmTag: number => `MT${String(number).padStart(2, "0")}`,
+    pp: "PP",
+    activation: "Uso",
+    range: "Alcance",
+    duration: "Duración",
+    higherLevels: "A niveles superiores",
+    moveAbilities: "Característica",
+    abilityShort: { str: "FUE", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR" },
+    abilityNames: { str: "Fuerza", dex: "Destreza", con: "Constitución", int: "Inteligencia", wis: "Sabiduría", cha: "Carisma" },
+    abilityOr: " o ",
+    abilityKinds: { none: "Ninguna", any: "Cualquiera", varies: "Varía" },
+    catchForMore: "Captúralo para ver sus estadísticas, habilidades, movimientos, tipos y evoluciones.",
+    // The data writes a move's use, range and duration in English, from these few words.
+    moveWords: {
+      "bonus action": "acción adicional", "while in battle": "mientras dure el combate", action: "acción", reaction: "reacción",
+      charge: "carga", recharge: "recarga", concentration: "concentración", instantaneous: "instantáneo", varies: "variable",
+      minute: "minuto", minutes: "minutos", round: "ronda", rounds: "rondas", turns: "turnos", self: "personal",
+      melee: "cuerpo a cuerpo", reach: "alcance", cone: "cono", line: "línea", radius: "radio"
+    },
+    matchups: { vulnerabilities: "Débil a (×2)", resistances: "Resiste (×½)", immunities: "Inmune a (×0)" },
+    matchupsNote: "Daño que recibe según el tipo del ataque.",
+    noMatchup: "Ninguno.",
     pages: "Secciones de la ficha",
     failed: "No se pudo cargar la Pokédex. Revisa la consola (F12) para ver el detalle.",
     retry: "Reintentar",
@@ -114,7 +141,6 @@ const LABELS = {
     speed: "Speed",
     sr: "SR",
     minLevel: "Minimum level",
-    abilities: "Abilities",
     hidden: "hidden",
     evolutions: "Evolution line",
     noEvolutions: "Does not evolve.",
@@ -138,7 +164,28 @@ const LABELS = {
     backLabel: "Back to the list (Esc)",
     previous: "Previous species (←)",
     next: "Next species (→)",
-    tabs: { info: "Info", stats: "Stats", evolutions: "Evolutions" },
+    tabs: { info: "Info", stats: "Stats", abilities: "Abilities", moves: "Moves", matchups: "Matchups", evolutions: "Evolutions" },
+    noAbilities: "No abilities on record.",
+    moveLists: { level: "By level", tm: "TM", egg: "Egg" },
+    moveListsLabel: "Move list",
+    noMoves: { level: "Learns no moves by level.", tm: "Learns no TMs.", egg: "Has no egg moves." },
+    levelTag: level => `Lv. ${level}`,
+    tmTag: number => `TM${String(number).padStart(2, "0")}`,
+    pp: "PP",
+    activation: "Use",
+    range: "Range",
+    duration: "Duration",
+    higherLevels: "At higher levels",
+    moveAbilities: "Ability",
+    abilityShort: { str: "STR", dex: "DEX", con: "CON", int: "INT", wis: "WIS", cha: "CHA" },
+    abilityNames: { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" },
+    abilityOr: " or ",
+    abilityKinds: { none: "None", any: "Any", varies: "Varies" },
+    catchForMore: "Catch it to see its stats, abilities, moves, matchups and evolutions.",
+    moveWords: {},
+    matchups: { vulnerabilities: "Weak to (×2)", resistances: "Resists (×½)", immunities: "Immune to (×0)" },
+    matchupsNote: "Damage it takes by the attack's type.",
+    noMatchup: "None.",
     pages: "Entry sections",
     failed: "The Pokédex could not be loaded. Check the console (F12) for details.",
     retry: "Retry",
@@ -186,10 +233,18 @@ function spriteMarkup(species) {
   return `<img src="${escapeHtml(token)}" data-fallback="${escapeHtml(portrait)}" alt="" loading="lazy" draggable="false">`;
 }
 
+const typeChip = type => `<span class="poke5e-pc__type" data-type="${escapeHtml(String(type).toLowerCase())}">${escapeHtml(localizedType(type))}</span>`;
+
 function typesMarkup(species) {
-  return `<p class="poke5e-pokedex__types">${(species.types ?? []).map(type =>
-    `<span class="poke5e-pc__type" data-type="${escapeHtml(String(type).toLowerCase())}">${escapeHtml(localizedType(type))}</span>`).join("")}</p>`;
+  return `<p class="poke5e-pokedex__types">${(species.types ?? []).map(typeChip).join("")}</p>`;
 }
+
+// A text in the reader's language as paragraphs; moves keep theirs as a list, abilities as one string.
+const paragraphs = value => [].concat(textOf(value) || []).filter(Boolean).map(line => `<p>${escapeHtml(line)}</p>`).join("");
+
+const factsMarkup = facts => (facts.length
+  ? `<dl class="poke5e-pokedex__facts">${facts.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(String(value))}</dd>`).join("")}</dl>`
+  : "");
 
 function statsMarkup(species) {
   const text = labels();
@@ -204,16 +259,81 @@ function statsMarkup(species) {
     [text.sr, species.sr], [text.minLevel, species.minimumLevel]
   ].filter(([, value]) => value !== undefined && value !== null && value !== "");
   return `<ul class="poke5e-pokedex__scores">${scores.join("")}</ul>
-    <dl class="poke5e-pokedex__facts">${facts.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(String(value))}</dd>`).join("")}</dl>`;
+    ${factsMarkup(facts)}`;
 }
 
 function abilitiesMarkup(species, abilities) {
   const text = labels();
-  const names = (species.abilities ?? []).map(({ id, hidden }) => {
-    const name = textOf(abilities.get(id)?.name) || id;
-    return `<li>${escapeHtml(name)}${hidden ? ` <small>(${text.hidden})</small>` : ""}</li>`;
+  const items = (species.abilities ?? []).map(({ id, hidden }) => {
+    const ability = abilities.get(id);
+    return `<li class="poke5e-pokedex__ability"><h4>${escapeHtml(textOf(ability?.name) || id)}${hidden ? ` <small>(${text.hidden})</small>` : ""}</h4>
+      ${paragraphs(ability?.description)}</li>`;
   });
-  return names.length ? `<h4>${text.abilities}</h4><ul class="poke5e-pokedex__abilities">${names.join("")}</ul>` : "";
+  return items.length ? `<ul class="poke5e-pokedex__ability-list">${items.join("")}</ul>` : `<p class="poke5e-pokedex__muted">${text.noAbilities}</p>`;
+}
+
+function moveTag({ level, tm }) {
+  const text = labels();
+  if (level !== undefined) {return text.levelTag(level);}
+  return tm === undefined ? "" : text.tmTag(tm);
+}
+
+// The ability scores a move is used with: "STR/DEX" in its row, "Strength or Dexterity" when open.
+function moveAbilities(move, short) {
+  const text = labels();
+  const value = move?.powerAbilities;
+  if (!Array.isArray(value)) {return text.abilityKinds[value] ?? "";}
+  const names = short ? text.abilityShort : text.abilityNames;
+  return value.map(key => names[key] ?? String(key).toUpperCase()).join(short ? "/" : text.abilityOr);
+}
+
+function moveSummary(tag, id, move) {
+  return `${tag ? `<span class="poke5e-pokedex__move-tag">${escapeHtml(tag)}</span>` : ""}
+    <span class="poke5e-pokedex__move-name">${escapeHtml(textOf(move?.name) || id)}</span>
+    <span class="poke5e-pokedex__move-abilities" title="${labels().moveAbilities}">${escapeHtml(moveAbilities(move, true))}</span>
+    ${move?.type ? typeChip(move.type) : ""}
+    ${move?.pp ? `<span class="poke5e-pokedex__move-pp">${labels().pp} ${escapeHtml(String(move.pp))}</span>` : ""}`;
+}
+
+// One move as a row that opens to what it does.
+function moveMarkup(item, move) {
+  const text = labels();
+  const tag = moveTag(item);
+  const facts = [[text.activation, move?.activation?.raw], [text.range, move?.range?.raw], [text.duration, move?.duration]]
+    .filter(([, value]) => value).map(([label, value]) => [label, replaceWords(String(value), text.moveWords)]);
+  const abilities = moveAbilities(move, false);
+  if (abilities) {facts.unshift([text.moveAbilities, abilities]);}
+  const higher = textOf(move?.higherLevels);
+  return `<li><details class="poke5e-pokedex__move" data-dex-move="${escapeHtml(item.id)}"><summary>
+${moveSummary(tag, item.id, move)}</summary>
+    <div class="poke5e-pokedex__move-body">${paragraphs(move?.description)}
+      ${higher ? `<p><b>${text.higherLevels}.</b> ${escapeHtml(higher)}</p>` : ""}
+      ${factsMarkup(facts)}
+    </div></details></li>`;
+}
+
+function movesMarkup(species, moves, view) {
+  const text = labels();
+  const lists = learnsetLists(species.learnset);
+  const name = item => textOf(moves.get(item.id)?.name) || item.id;
+  // Egg moves have no order of their own: alphabetical, in the reader's language.
+  const items = view === "egg" ? [...lists.egg].sort((a, b) => name(a).localeCompare(name(b))) : lists[view];
+  const switcher = MOVE_LISTS.map(key => `<button type="button" class="poke5e-pokedex__move-list" data-dex-moves="${key}" data-dex-focus="moves-${key}"
+    aria-pressed="${key === view}" tabindex="${key === view ? 0 : -1}">${text.moveLists[key]} <small>${lists[key].length}</small></button>`);
+  const body = items.length
+    ? `<ol class="poke5e-pokedex__moves">${items.map(item => moveMarkup(item, moves.get(item.id))).join("")}</ol>`
+    : `<p class="poke5e-pokedex__muted">${text.noMoves[view]}</p>`;
+  return `<div class="poke5e-pokedex__move-lists" role="group" aria-label="${text.moveListsLabel}">${switcher.join("")}</div>${body}`;
+}
+
+// Defensive matchups, in the table's terms: a double weakness or resistance counts once, as dnd5e applies it.
+function matchupsMarkup(species) {
+  const text = labels();
+  const defenses = calculatePokemonDefenses(species.types ?? []);
+  const groups = ["vulnerabilities", "resistances", "immunities"].map(key => `<h4>${text.matchups[key]}</h4>${defenses[key].length
+    ? `<p class="poke5e-pokedex__types">${defenses[key].map(typeChip).join("")}</p>`
+    : `<p class="poke5e-pokedex__muted">${text.noMatchup}</p>`}`);
+  return `<p class="poke5e-pokedex__muted">${text.matchupsNote}</p>${groups.join("")}`;
 }
 
 // What a step needs, in words: "Lv. 16", "Knowing Rollout + By day". Unknown kinds (and the "special" ones) show their text.
@@ -260,7 +380,8 @@ function stateLabel(state) {
   return { [DEX_STATES.caught]: text.caught, [DEX_STATES.seen]: text.seen, [DEX_STATES.unknown]: text.notSeen }[state];
 }
 
-const TABS = ["info", "stats", "evolutions"];
+// The item after (or before) `current`, wrapping around.
+const neighbour = (items, current, direction) => items[(items.indexOf(current) + direction + items.length) % items.length];
 
 function marksMarkup(entry, data) {
   const text = labels();
@@ -271,29 +392,40 @@ function marksMarkup(entry, data) {
   return buttons.length ? `<div class="poke5e-pokedex__marks">${buttons.join("")}</div>` : "";
 }
 
-function pageMarkup(entry, data, tab) {
+function infoMarkup(entry, data) {
   const text = labels();
   const { species } = entry;
-  if (tab === "stats") {return `${statsMarkup(species)}${abilitiesMarkup(species, data.abilities)}`;}
-  if (tab === "evolutions") {return evolutionsMarkup(entry, data);}
   return `<p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
     ${typesMarkup(species)}
     <p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(localize(CONFIG.DND5E.actorSizes?.[species.size], species.size ?? "—"))}</p>
     ${textOf(species.description) ? `<p class="poke5e-pokedex__description">${escapeHtml(textOf(species.description))}</p>` : ""}
+    ${entryTabs(entry.state, game.user.isGM).length === 1 ? `<p class="poke5e-pokedex__muted poke5e-pokedex__catch-note">${text.catchForMore}</p>` : ""}
     ${marksMarkup(entry, data)}`;
 }
 
+const PAGES = {
+  info: infoMarkup,
+  stats: entry => statsMarkup(entry.species),
+  abilities: (entry, data) => abilitiesMarkup(entry.species, data.abilities),
+  moves: (entry, data, view) => movesMarkup(entry.species, data.moves, view.moves),
+  matchups: entry => matchupsMarkup(entry.species),
+  evolutions: evolutionsMarkup
+};
+
 // The species' screen: back to the list, step to the neighbours, its portrait, and one section at a time.
-function entryMarkup(entry, data, tab) {
+function entryMarkup(entry, data, view) {
   const text = labels();
   if (!entry) {return "";}
+  const allowed = entryTabs(entry.state, game.user.isGM);
+  // A tab this species does not show yet falls back to its info; the choice stays for the next species that has it.
+  const tab = allowed.includes(view.tab) ? view.tab : allowed[0];
   const { species } = entry;
   const name = species ? escapeHtml(species.name) : text.unknown;
-  const tabs = TABS.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
+  const tabs = allowed.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
     id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}">${text.tabs[id]}</button>`);
   const body = species
     ? `<div class="poke5e-pokedex__tabs" role="tablist" aria-label="${text.pages}">${tabs.join("")}</div>
-      <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${pageMarkup(entry, data, tab)}</div>`
+      <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${PAGES[tab](entry, data, { ...view, tab })}</div>`
     : `<p class="poke5e-pokedex__muted">${text.unknownEntry}</p>`;
   return `<header class="poke5e-pokedex__bar">
       <button type="button" class="poke5e-pokedex__back" data-dex-back data-dex-focus="back" aria-label="${text.backLabel}" data-tooltip="${text.backLabel}">
@@ -386,6 +518,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   filtersOpen = false;
   view = "list";
   tab = "info";
+  moves = "level";
 
   get title() {
     return labels().title;
@@ -434,7 +567,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
           <div class="poke5e-pokedex__empty" role="status" hidden><p>${text.noMatches}</p>
             <button type="button" class="poke5e-pokedex__clear" data-dex-clear>${text.clearFilters}</button></div>
         </section>
-        <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.tab)}</section>
+        <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.#view)}</section>
       </div>
       <div class="poke5e-pokedex__panel" aria-hidden="true">
         <span class="poke5e-pokedex__lights"><i></i><i></i><i></i></span>
@@ -443,13 +576,25 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     </div>`;
   }
 
+  get #view() {
+    return { tab: this.tab, moves: this.moves };
+  }
+
   _replaceHTML(result, content) {
     const focused = content.contains(document.activeElement) ? document.activeElement : null;
     let restore = focused?.dataset.dexFocus ? `[data-dex-focus="${focused.dataset.dexFocus}"]` : null;
     if (focused?.matches(".poke5e-pokedex__row")) {restore = ".poke5e-pokedex__row[aria-current]";}
+    // A redraw mid-read keeps the page where it was, with the same moves open.
+    const page = content.querySelector("[data-dex-page]");
+    const scrolled = page?.scrollTop ?? 0;
+    const open = [...content.querySelectorAll("[data-dex-move][open]")].map(move => move.dataset.dexMove);
     content.innerHTML = result;
+    for (const id of open) {content.querySelector(`[data-dex-move="${CSS.escape(id)}"]`)?.setAttribute("open", "");}
     this.#filter();
-    if (restore) {content.querySelector(restore)?.focus();}
+    // Focus first, without scrolling to it, then put the page back: focusing would scroll it.
+    if (restore) {content.querySelector(restore)?.focus({ preventScroll: true });}
+    const redrawn = content.querySelector("[data-dex-page]");
+    if (redrawn) {redrawn.scrollTop = scrolled;}
     content.querySelector(".poke5e-pokedex__row[aria-current]")?.scrollIntoView({ block: "nearest" });
   }
 
@@ -538,9 +683,11 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   }
 
   #onClick(event) {
-    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear], [data-dex-filters-toggle]");
+    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear], [data-dex-filters-toggle], [data-dex-moves]");
     if (!target) {return;}
-    if (target.matches("[data-dex-filters-toggle]")) {
+    if (target.dataset.dexMoves) {
+      this.#showMoves(target.dataset.dexMoves);
+    } else if (target.matches("[data-dex-filters-toggle]")) {
       this.#toggleFilters();
     } else if (target.matches("[data-dex-clear]")) {
       this.#clearFilters();
@@ -574,7 +721,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   #drawEntry(enter = "species") {
     const section = this.element.querySelector("[data-dex-view='entry']");
     section.setAttribute("data-enter", enter);
-    section.innerHTML = entryMarkup(this.data.byId.get(this.selectedId), this.data, this.tab);
+    section.innerHTML = entryMarkup(this.data.byId.get(this.selectedId), this.data, this.#view);
   }
 
   #open(id, { focus = "back" } = {}) {
@@ -608,8 +755,18 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     this.#open(next.dataset.dexPick, { focus: `[data-dex-step="${direction}"]` });
   }
 
+  #showMoves(list) {
+    this.moves = MOVE_LISTS.includes(list) ? list : "level";
+    this.#drawEntry("tab");
+    this.element.querySelector(`[data-dex-moves="${this.moves}"]`)?.focus();
+  }
+
+  get #tabs() {
+    return entryTabs(this.data.byId.get(this.selectedId)?.state, game.user.isGM);
+  }
+
   #showTab(tab) {
-    this.tab = TABS.includes(tab) ? tab : "info";
+    this.tab = this.#tabs.includes(tab) ? tab : "info";
     this.#drawEntry("tab");
     this.element.querySelector(`[data-dex-tab="${this.tab}"]`)?.focus();
   }
@@ -626,11 +783,13 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const sideways = event.key === "ArrowLeft" || event.key === "ArrowRight";
     const direction = event.key === "ArrowRight" ? 1 : -1;
     const tab = event.target.closest?.("[data-dex-tab]");
+    const list = event.target.closest?.("[data-dex-moves]");
     if (event.key === "Escape") {
       this.#showList();
     } else if (tab && sideways) {
-      const index = TABS.indexOf(tab.dataset.dexTab) + direction;
-      this.#showTab(TABS[(index + TABS.length) % TABS.length]);
+      this.#showTab(neighbour(this.#tabs, tab.dataset.dexTab, direction));
+    } else if (list && sideways) {
+      this.#showMoves(neighbour(MOVE_LISTS, list.dataset.dexMoves, direction));
     } else if (sideways && !event.target.matches?.("input, select, textarea")) {
       this.#step(direction);
     } else {

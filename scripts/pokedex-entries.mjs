@@ -110,6 +110,43 @@ export function matchesDexFilters(entry, filters) {
   return Object.entries(FILTER_VALUES).every(([key, read]) => !filters[key] || (entry.species !== null && read(entry.species).includes(filters[key])));
 }
 
+export const ENTRY_TABS = Object.freeze(["info", "stats", "abilities", "moves", "matchups", "evolutions"]);
+
+/** The tabs of an entry: a player sees only the general info of a species until the party catches one; the GM sees all. */
+export function entryTabs(state, isGM) {
+  return isGM || state === DEX_STATES.caught ? ENTRY_TABS : ENTRY_TABS.slice(0, 1);
+}
+
+export const MOVE_LISTS = Object.freeze(["level", "tm", "egg"]);
+
+/**
+ * A species' learnset as the three lists the Moves page shows: by level (lowest first, a move per row with its level),
+ * by TM (by number) and egg moves (each once). A missing list is empty.
+ */
+export function learnsetLists(learnset = {}) {
+  const level = [...(learnset.level ?? [])].sort((a, b) => a.level - b.level)
+    .flatMap(({ level: at, moveIds }) => (moveIds ?? []).map(id => ({ id, level: at })));
+  const tm = [...(learnset.tms ?? [])].sort((a, b) => a.id - b.id).map(({ id, moveId }) => ({ id: moveId, tm: id }));
+  const egg = [...new Set(learnset.eggMoveIds ?? [])].map(id => ({ id }));
+  return { level, tm, egg };
+}
+
+/**
+ * `text` with each whole word or phrase of `dictionary` replaced, longest first, whatever its capitals; a replaced word
+ * that started with a capital keeps one. Words the dictionary lacks stay as they are.
+ */
+export function replaceWords(text, dictionary) {
+  const keys = Object.keys(dictionary).sort((a, b) => b.length - a.length);
+  if (!text || !keys.length) {return text;}
+  const escaped = keys.map(key => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
+  return String(text).replace(pattern, found => {
+    const word = dictionary[found.toLowerCase()];
+    const capital = found[0] !== found[0].toLowerCase();
+    return capital ? word[0].toUpperCase() + word.slice(1) : word;
+  });
+}
+
 /**
  * The marks the GM may flip by hand on a species. None while a trainer holds one: that catch is not the GM's to undo.
  * One the GM marked caught can only be unmarked, which leaves it as seen or not as it was before.

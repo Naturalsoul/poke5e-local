@@ -4,6 +4,17 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.94.0] — 2026-12-03
+
+- **Más pestañas en la ficha de la Pokédex:**
+  - **Habilidades:** cada habilidad con su descripción, marcando las ocultas. Salen de la pestaña Estadísticas.
+  - **Movimientos:** un selector entre Por nivel, MT y Huevo, con cuántos tiene cada lista. Cada movimiento muestra su nivel o número de MT, tipo y PP, y al abrirlo, qué hace, cómo mejora a niveles superiores, su uso, alcance y duración. Los movimientos huevo salen en orden alfabético. El uso, el alcance y la duración se muestran en español cuando el módulo está en español.
+  - **Tipos:** a qué tipos es débil, cuáles resiste y a cuáles es inmune, como los aplica la mesa (una doble debilidad cuenta una vez).
+- **Para los jugadores, una especie solo vista muestra únicamente la pestaña Datos,** con un aviso de que al capturarla verán el resto. Las demás pestañas aparecen cuando el grupo la captura. El DM sigue viendo todas.
+- **Cada movimiento indica con qué característica se lanza:** abreviada en la fila (FUE/DES) y completa al abrirlo (Fuerza o Destreza), o Ninguna, Cualquiera o Varía según el movimiento.
+- Las pestañas pasan a una segunda fila si la ventana es estrecha. Las flechas izquierda y derecha cambian de lista en el selector de movimientos.
+- Si la Pokédex se redibuja mientras lees (por ejemplo, porque un jugador captura un Pokémon), la página conserva el desplazamiento y los movimientos abiertos.
+
 ## [0.93.0] — 2026-12-03
 
 - **La pantalla de la Pokédex parece una pantalla OLED de verdad:** fondo negro puro en lugar del tablero rojo, bisel de vidrio negro brillante con luz en el borde superior, una rejilla de píxeles muy fina, el reflejo del vidrio en diagonal, sombra en los bordes y un leve brillo propio en el texto y en las líneas doradas. La rejilla y el reflejo no bloquean los clics.

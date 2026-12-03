@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatSeenSpecies, countsForPokedex, dexFilterOptions, evolutionFamily, evolutionStages, gmDexMarks, matchesDexFilters, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, learnsetLists, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -154,4 +154,32 @@ test("the list filters by state, region, biome, egg group and type, and never th
     region: ["Alola", "Johto", "Kanto"], biome: ["badland", "lake", "volcano"],
     eggGroup: ["dragon", "field", "monster", "water 1"], type: ["fire", "water"]
   });
+});
+
+test("the learnset splits into moves by level, by TM and egg moves, each in order", () => {
+  const lists = learnsetLists({
+    level: [{ level: 6, moveIds: ["scary-face"] }, { level: 1, moveIds: ["growl", "scratch"] }],
+    tms: [{ id: 10, moveId: "hidden-power" }, { id: 2, moveId: "dragon-claw" }],
+    eggMoveIds: ["bite", "counter", "bite"]
+  });
+  assert.deepEqual(lists.level, [{ id: "growl", level: 1 }, { id: "scratch", level: 1 }, { id: "scary-face", level: 6 }]);
+  assert.deepEqual(lists.tm, [{ id: "dragon-claw", tm: 2 }, { id: "hidden-power", tm: 10 }]);
+  assert.deepEqual(lists.egg, [{ id: "bite" }, { id: "counter" }]);
+  assert.deepEqual(learnsetLists(undefined), { level: [], tm: [], egg: [] });
+});
+
+test("move facts translate word by word, phrases first, unknown words kept", () => {
+  const words = { "bonus action": "acción adicional", action: "acción", minute: "minuto", concentration: "concentración", self: "personal", cone: "cono" };
+  assert.equal(replaceWords("1 bonus action", words), "1 acción adicional");
+  assert.equal(replaceWords("1 minute, concentration", words), "1 minuto, concentración");
+  assert.equal(replaceWords("Self (15ft cone)", words), "Personal (15ft cono)");
+  assert.equal(replaceWords("1 action, recharge", words), "1 acción, recharge");
+  assert.equal(replaceWords(undefined, words), undefined);
+});
+
+test("a seen species shows players only its general info; a caught one, and the GM, every tab", () => {
+  assert.deepEqual(entryTabs("seen", false), ["info"]);
+  assert.deepEqual(entryTabs("caught", false), ENTRY_TABS);
+  assert.deepEqual(entryTabs("seen", true), ENTRY_TABS);
+  assert.deepEqual(entryTabs("unknown", true), ENTRY_TABS);
 });
