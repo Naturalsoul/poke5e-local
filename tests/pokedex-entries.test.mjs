@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listPosition, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -270,4 +270,12 @@ test("matchesQuery finds a species by its number, with or without # and zeros, o
   assert.equal(matchesQuery("pikachu", 25, "26"), false);
   assert.equal(matchesQuery("porygon2", 233, "2"), true);
   assert.equal(matchesQuery(undefined, undefined, "25"), false);
+});
+
+test("listPosition places the open species among the rows a search leaves, and says when stepping goes nowhere", () => {
+  assert.deepEqual(listPosition(["a", "b", "c"], "b", 3), { label: null, alone: false });
+  assert.deepEqual(listPosition(["a", "b"], "b", 10), { label: "2/2", alone: false });
+  assert.deepEqual(listPosition(["a"], "a", 10), { label: "1/1", alone: true });
+  assert.deepEqual(listPosition(["a"], "z", 10), { label: "–/1", alone: false });
+  assert.deepEqual(listPosition([], "z", 10), { label: "–/0", alone: true });
 });

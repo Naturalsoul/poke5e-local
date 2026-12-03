@@ -94,6 +94,17 @@ export function matchesQuery(name, number, query) {
   return String(name ?? "").includes(query);
 }
 
+/**
+ * Where the open species sits among the rows a search or filter leaves: "2/7", or no label for the whole list.
+ * `alone` when stepping could only land on the open species again.
+ */
+export function listPosition(shownIds, id, total) {
+  const index = shownIds.indexOf(id);
+  const alone = !shownIds.length || (shownIds.length === 1 && index === 0);
+  if (shownIds.length >= total) {return { label: null, alone };}
+  return { label: `${index < 0 ? "–" : index + 1}/${shownIds.length}`, alone };
+}
+
 /** Whether a text kept per language has no translation for `language`: only English, or the same words in both. */
 export function isUntranslated(value, language) {
   if (language === "en" || !value || typeof value !== "object" || !value.en) {return false;}

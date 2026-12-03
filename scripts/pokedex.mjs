@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, matchesQuery, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, listPosition, ENTRY_TABS, matchesQuery, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
@@ -56,7 +56,7 @@ const LABELS = {
     showFilters: "Mostrar filtros",
     hideFilters: "Ocultar filtros",
     activeFilters: count => (count === 1 ? "1 filtro activo" : `${count} filtros activos`),
-    showing: (shown, total) => `Mostrando ${shown} de ${total}`,
+    showing: (shown, total, registered) => `Mostrando ${shown} de ${total}${registered ? " registrados" : ""}`,
     noMatches: "Ningún Pokémon coincide con la búsqueda o los filtros.",
     onlyRegistered: "La Pokédex solo muestra las especies que el grupo ya ha visto.",
     clearSearch: "Borrar búsqueda",
@@ -88,7 +88,7 @@ const LABELS = {
       "gender unknown": "Sin género", grass: "Planta", "human-like": "Humanoide", mineral: "Mineral", monster: "Monstruo",
       undiscovered: "Desconocido", "water 1": "Agua 1", "water 2": "Agua 2", "water 3": "Agua 3"
     },
-    counts: (seen, caught, total) => `Capturados ${caught}/${total} (${percent(caught, total)}) · Vistos ${seen}`,
+    counts: (seen, caught, total) => `Capturados ${caught} · Solo vistos ${seen - caught} · de ${total} (${percent(caught, total)})`,
     progress: (caught, total) => `${percent(caught, total)} de la Pokédex capturado`,
     gap: count => (count === 1 ? "1 sin registrar" : `${count} sin registrar`),
     sizes: { tiny: "Diminuto", small: "Pequeño", medium: "Mediano", large: "Grande", huge: "Enorme", gargantuan: "Gargantuesco", varies: "Variable" },
@@ -119,10 +119,12 @@ const LABELS = {
       loyalty: value => `Lealtad ${value}`,
       "move-type": value => `Sabiendo un Move de tipo ${value}`
     },
-    markSeen: "Marcar como visto",
-    unmarkSeen: "Quitar de vistos",
-    markCaught: "Marcar como capturado",
-    unmarkCaught: "Quitar de capturados",
+    gmMarks: "Registro del grupo · solo GM",
+    markSeen: "Visto",
+    markCaught: "Capturado",
+    marked: (name, mark, on) => `${name}: ${on ? "marcado" : "ya no está marcado"} como ${mark.toLowerCase()} para el grupo.`,
+    locked: "Clasificado: captúralo para verlo",
+    classified: "Datos clasificados",
     list: "Especies",
     back: "Lista",
     backLabel: "Volver a la lista (Esc)",
@@ -146,7 +148,7 @@ const LABELS = {
     abilityNames: { str: "Fuerza", dex: "Destreza", con: "Constitución", int: "Inteligencia", wis: "Sabiduría", cha: "Carisma" },
     abilityOr: " o ",
     abilityKinds: { none: "Ninguna", any: "Cualquiera", varies: "Varía" },
-    catchForMore: "Captúralo para ver sus estadísticas, habilidades, movimientos, tipos y evoluciones.",
+    catchForMore: "Captúralo para desbloquear estos datos.",
     // Distances: the data writes "30 ft" and "100ft".
     feet: value => withFeet(value, "pies"),
     // The data writes a move's use, range and duration in English, from these few words.
@@ -187,7 +189,7 @@ const LABELS = {
     showFilters: "Show filters",
     hideFilters: "Hide filters",
     activeFilters: count => (count === 1 ? "1 active filter" : `${count} active filters`),
-    showing: (shown, total) => `Showing ${shown} of ${total}`,
+    showing: (shown, total, registered) => `Showing ${shown} of ${total}${registered ? " registered" : ""}`,
     noMatches: "No Pokémon matches the search or the filters.",
     onlyRegistered: "The Pokédex shows only the species the party has seen.",
     clearSearch: "Clear search",
@@ -210,7 +212,7 @@ const LABELS = {
     ],
     biomes: {},
     eggGroups: {},
-    counts: (seen, caught, total) => `Caught ${caught}/${total} (${percent(caught, total)}) · Seen ${seen}`,
+    counts: (seen, caught, total) => `Caught ${caught} · Seen only ${seen - caught} · of ${total} (${percent(caught, total)})`,
     progress: (caught, total) => `${percent(caught, total)} of the Pokédex caught`,
     gap: count => (count === 1 ? "1 not registered" : `${count} not registered`),
     sizes: { tiny: "Tiny", small: "Small", medium: "Medium", large: "Large", huge: "Huge", gargantuan: "Gargantuan", varies: "Varies" },
@@ -241,10 +243,12 @@ const LABELS = {
       loyalty: value => `Loyalty ${value}`,
       "move-type": value => `Knowing a ${value}-type Move`
     },
-    markSeen: "Mark as seen",
-    unmarkSeen: "Remove from seen",
-    markCaught: "Mark as caught",
-    unmarkCaught: "Remove from caught",
+    gmMarks: "Party record · GM only",
+    markSeen: "Seen",
+    markCaught: "Caught",
+    marked: (name, mark, on) => `${name}: ${on ? "marked" : "no longer marked"} as ${mark.toLowerCase()} for the party.`,
+    locked: "Classified: catch it to see it",
+    classified: "Classified data",
     list: "Species",
     back: "List",
     backLabel: "Back to the list (Esc)",
@@ -268,7 +272,7 @@ const LABELS = {
     abilityNames: { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" },
     abilityOr: " or ",
     abilityKinds: { none: "None", any: "Any", varies: "Varies" },
-    catchForMore: "Catch it to see its stats, abilities, moves, matchups and evolutions.",
+    catchForMore: "Catch it to unlock this data.",
     moveWords: {},
     feet: value => String(value),
     matchups: { vulnerabilities: "Weak to (×2)", resistances: "Resists (×½)", immunities: "Immune to (×0)" },
@@ -472,13 +476,27 @@ function stateLabel(state) {
 // The item after (or before) `current`, wrapping around.
 const neighbour = (items, current, direction) => items[(items.indexOf(current) + direction + items.length) % items.length];
 
+// The GM's switches for what the party has met, apart from what is read: each shows whether it is on.
 function marksMarkup(entry, data) {
   const text = labels();
   const marks = game.user.isGM ? gmDexMarks(entry.id, data) : [];
+  const toggle = (action, focus, label, on) => `<button type="button" class="poke5e-pokedex__mark" data-action="${action}"
+    data-dex-focus="${focus}" aria-pressed="${on}"><i class="poke5e-pokedex__led" aria-hidden="true"></i>${label}</button>`;
   const buttons = marks.map(mark => (mark === DEX_STATES.seen
-    ? `<button type="button" data-action="toggleSeen" data-dex-focus="seen">${entry.state === DEX_STATES.seen ? text.unmarkSeen : text.markSeen}</button>`
-    : `<button type="button" data-action="toggleCaught" data-dex-focus="caught">${data.markedCaught.has(entry.id) ? text.unmarkCaught : text.markCaught}</button>`));
-  return buttons.length ? `<div class="poke5e-pokedex__marks">${buttons.join("")}</div>` : "";
+    ? toggle("toggleSeen", "seen", text.markSeen, entry.state === DEX_STATES.seen)
+    : toggle("toggleCaught", "caught", text.markCaught, data.markedCaught.has(entry.id))));
+  return buttons.length ? `<div class="poke5e-pokedex__marks" role="group" aria-labelledby="${APP_ID}-marks">
+    <span class="poke5e-pokedex__marks-title" id="${APP_ID}-marks">${text.gmMarks}</span>${buttons.join("")}</div>` : "";
+}
+
+// What catching it would show, blacked out like a stolen file: the locked tabs' names over redaction bars.
+function classifiedMarkup(entry) {
+  const text = labels();
+  const locked = ENTRY_TABS.filter(id => !entryTabs(entry.state, game.user.isGM).includes(id));
+  if (!locked.length) {return "";}
+  return `<div class="poke5e-pokedex__classified"><p class="poke5e-pokedex__classified-title">${text.classified}</p>
+    <ul>${locked.map(id => `<li><span>${text.tabs[id]}</span><i aria-hidden="true"></i></li>`).join("")}</ul>
+    <p class="poke5e-pokedex__catch-note">${text.catchForMore}</p></div>`;
 }
 
 // The species' text; one the data has only in English says so, in English, rather than pass for a translation.
@@ -505,20 +523,18 @@ function valueLabel(key, value) {
 function habitatMarkup(species) {
   const text = labels();
   const { regions, biomes, eggGroups } = habitatFacts(species);
-  const facts = [[text.habitat.regions, regions, "region"], [text.habitat.biomes, biomes, "biome"], [text.habitat.eggGroups, eggGroups, "eggGroup"]]
+  const size = [text.size, [text.sizes[species.size] ?? species.size ?? "—"], "size"];
+  const facts = [size, [text.habitat.regions, regions, "region"], [text.habitat.biomes, biomes, "biome"], [text.habitat.eggGroups, eggGroups, "eggGroup"]]
     .filter(([, values]) => values.length)
     .map(([label, values, key]) => [label, values.map(value => valueLabel(key, value)).join(", ")]);
   return factsMarkup(facts);
 }
 
-function infoMarkup(entry, data) {
-  const text = labels();
+function infoMarkup(entry) {
   const { species } = entry;
-  return `<p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(text.sizes[species.size] ?? species.size ?? "—")}</p>
-    ${descriptionMarkup(species.description)}
+  return `${descriptionMarkup(species.description)}
     ${habitatMarkup(species)}
-    ${entryTabs(entry.state, game.user.isGM).length === 1 ? `<p class="poke5e-pokedex__muted poke5e-pokedex__catch-note">${text.catchForMore}</p>` : ""}
-    ${marksMarkup(entry, data)}`;
+    ${classifiedMarkup(entry)}`;
 }
 
 const PAGES = {
@@ -556,10 +572,15 @@ function entryMarkup(entry, data, view) {
   const tab = allowed.includes(view.tab) ? view.tab : allowed[0];
   const { species } = entry;
   const name = species ? escapeHtml(species.name) : text.unknown;
-  const tabs = allowed.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
-    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tooltip="${text.tabs[id]}" data-tooltip-direction="UP">
+  // A tab not yet open to this reader stays in place, locked, so catching the species has a visible reward.
+  const tabs = ENTRY_TABS.map(id => (allowed.includes(id)
+    ? `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
+    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}">
     <i class="fa-solid ${TAB_ICONS[id]}" aria-hidden="true"></i><span aria-hidden="true">${text.tabsShort[id]}</span>
-    <span class="poke5e-pokedex__sr">${text.tabs[id]}</span></button>`);
+    <span class="poke5e-pokedex__sr">${text.tabs[id]}</span></button>`
+    : `<button type="button" role="tab" class="poke5e-pokedex__tab is-locked" aria-disabled="true" aria-selected="false" tabindex="-1"
+    data-tooltip="${text.locked}"><i class="fa-solid fa-lock" aria-hidden="true"></i><span aria-hidden="true">${text.tabsShort[id]}</span>
+    <span class="poke5e-pokedex__sr">${text.tabs[id]} · ${text.locked}</span></button>`));
   const body = species
     ? `<div class="poke5e-pokedex__tabs" role="tablist" aria-label="${text.pages}">${tabs.join("")}</div>
       <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${PAGES[tab](entry, data, { ...view, tab })}</div>`
@@ -569,17 +590,19 @@ function entryMarkup(entry, data, view) {
         <i class="fa-solid fa-caret-left" aria-hidden="true"></i> ${text.back}</button>
       <button type="button" class="poke5e-pokedex__step" data-dex-step="-1" data-dex-focus="previous" aria-label="${text.previous}" data-tooltip="${text.previous}">
         <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-      <h2 class="poke5e-pokedex__title" aria-live="polite">${name} <span>${dexNumber(entry.number)}</span></h2>
+      <h2 class="poke5e-pokedex__title" aria-live="polite">${name} <span>${dexNumber(entry.number)}</span>
+        <span class="poke5e-pokedex__position" data-dex-position hidden></span></h2>
       <button type="button" class="poke5e-pokedex__step" data-dex-step="1" data-dex-focus="next" aria-label="${text.next}" data-tooltip="${text.next}">
         <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </header>
     <div class="poke5e-pokedex__entry-body">
       <div class="poke5e-pokedex__aside">
         ${species
-    ? `<button type="button" class="poke5e-pokedex__portrait" data-dex-cry data-dex-focus="cry" aria-label="${text.cry}" data-tooltip="${text.cry}" data-tooltip-direction="UP">
+    ? `<button type="button" class="poke5e-pokedex__portrait" data-dex-cry data-dex-focus="cry" aria-label="${text.cry}" data-tooltip="${text.cry}" data-tooltip-direction="DOWN">
           ${spriteMarkup(species)}<i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>`
     : `<div class="poke5e-pokedex__portrait"></div>`}
         ${species ? summaryMarkup(entry) : ""}
+        ${species ? marksMarkup(entry, data) : ""}
       </div>
       <div class="poke5e-pokedex__sections">${body}</div>
     </div>`;
@@ -930,7 +953,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const showing = this.element.querySelector("[data-dex-showing]");
     showing.hidden = !active && !searching;
     // Out of what this reader can find: a player's registered species, the GM's whole Pokédex.
-    showing.textContent = text.showing(shown, this.data.entries.filter(entry => entry.species).length);
+    showing.textContent = text.showing(shown, this.data.entries.filter(entry => entry.species).length, !game.user.isGM);
+    this.#showPosition();
     const empty = this.element.querySelector(".poke5e-pokedex__empty");
     empty.hidden = shown > 0;
     // An empty list would push the notice to the bottom of the screen; the notice takes its place.
@@ -1004,6 +1028,21 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const section = this.element.querySelector("[data-dex-view='entry']");
     section.setAttribute("data-enter", enter);
     section.innerHTML = entryMarkup(this.data.byId.get(this.selectedId), this.data, this.#view);
+    this.#showPosition();
+  }
+
+  // With the list narrowed, the bar says where the open species sits in it, and the steps rest when there is nowhere to go.
+  #showPosition() {
+    const position = this.element.querySelector("[data-dex-position]");
+    if (!position) {return;}
+    const shown = this.#visibleRows().map(row => row.dataset.dexPick);
+    const { label, alone } = listPosition(shown, this.selectedId, this.element.querySelectorAll(".poke5e-pokedex__row").length);
+    position.hidden = !label;
+    position.textContent = label ? `· ${label}` : "";
+    const steps = [...this.element.querySelectorAll("[data-dex-step]")];
+    // A step button that turns off while focused would drop the keyboard onto the page, where Esc closes the window.
+    if (alone && steps.includes(document.activeElement)) {this.element.querySelector("[data-dex-back]")?.focus();}
+    for (const step of steps) {step.disabled = alone;}
   }
 
   #open(id, { focus = "back", enter = "species" } = {}) {
@@ -1030,7 +1069,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
 
   #step(direction) {
     const rows = this.#visibleRows();
-    if (!rows.length) {return;}
+    if (listPosition(rows.map(row => row.dataset.dexPick), this.selectedId, Infinity).alone) {return;}
     const index = rows.findIndex(row => row.dataset.dexPick === this.selectedId);
     // A search or a filter may have hidden the open species: then the list's first or last is the neighbour.
     let from = index;
@@ -1210,14 +1249,24 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
 
   static async #toggleSeen() {
     const seen = new Set(seenSpecies());
-    if (!seen.delete(this.selectedId)) {seen.add(this.selectedId);}
+    const on = !seen.delete(this.selectedId);
+    if (on) {seen.add(this.selectedId);}
     await game.settings.set(MODULE_ID, SEEN_SETTING, [...seen]);
+    this.#notifyMark(labels().markSeen, on);
   }
 
   static async #toggleCaught() {
     const caught = new Set(markedCaughtSpecies());
-    if (!caught.delete(this.selectedId)) {caught.add(this.selectedId);}
+    const on = !caught.delete(this.selectedId);
+    if (on) {caught.add(this.selectedId);}
     await game.settings.set(MODULE_ID, CAUGHT_SETTING, [...caught]);
+    this.#notifyMark(labels().markCaught, on);
+  }
+
+  // A mark changes every player's Pokédex at once, so the GM is told what changed.
+  #notifyMark(mark, on) {
+    const name = this.data?.byId.get(this.selectedId)?.species?.name ?? labels().unknown;
+    ui.notifications.info(labels().marked(name, mark, on));
   }
 
   static #retry() {
