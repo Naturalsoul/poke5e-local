@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.90.0] — 2026-12-03
+
+- **La pestaña Evoluciones de la Pokédex muestra un diagrama.** Va de arriba abajo, una fila por etapa, con una flecha y lo que hace falta para evolucionar: el nivel, el Move o el tipo de Move que debe saber, el objeto, el momento del día, el género, la lealtad, o el texto especial de las evoluciones raras. Cuando hay dos condiciones se unen con "+". Las ramas (Eevee, Wurmple…) van una al lado de otra, y si la etapa anterior tiene varias formas se indica desde cuál evoluciona. Un jugador ve "?" en lugar de la condición de una especie que el grupo aún no ha visto.
+- **Cambiar de pestaña en la ficha ya no repite el escaneo del Pokémon:** solo aparece la página nueva. El escaneo se mantiene al abrir otra especie.
+- **Las casillas de atributos y de habilidades tienen todas la misma altura,** también cuando una habilidad oculta tiene un nombre largo.
+
 ## [0.89.0] — 2026-12-03
 
 - **La Pokédex es ahora un aparato del Team Rocket,** inspirado en la Pokédex horizontal de Hoenn de la sexta generación: carcasa negra con una banda roja y detalles dorados, una lente con forma de Poké Ball y la R a la izquierda, y luces y altavoz a la derecha.

@@ -358,11 +358,15 @@
   list-style: none;
 }
 
+/* Fixed heights: every box the same, whatever the theme adds to the last item of a list. */
 .poke5e-pokedex__scores li {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2px 0;
+  justify-content: center;
+  height: 50px;
+  margin: 0;
+  padding: 0;
   background: var(--pc-field);
   border: 1px solid var(--pc-hover);
 }
@@ -392,10 +396,11 @@
   margin: 0;
 }
 
-.poke5e-pokedex__abilities,
-.poke5e-pokedex__evolutions {
-  display: flex;
-  flex-wrap: wrap;
+/* Rows of equal height, so a hidden ability's longer label does not make its box taller than the rest. */
+.poke5e-pokedex__abilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-auto-rows: 1fr;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -403,12 +408,67 @@
 }
 
 .poke5e-pokedex__abilities li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: 0;
   padding: 2px 8px;
   background: var(--pc-field);
   border: 1px solid var(--pc-hover);
 }
 
 .poke5e-pokedex__abilities small {
+  color: var(--pc-muted);
+}
+
+/* ---------- Evolution diagram: one row per stage, each evolution under an arrow with what it takes ---------- */
+
+.poke5e-pokedex__evo-tree,
+.poke5e-pokedex__evo-stage {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-pokedex__evo-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.poke5e-pokedex__evo-stage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.poke5e-pokedex__evo-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 132px;
+}
+
+.poke5e-pokedex__evo-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--pc-edge);
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.poke5e-pokedex__evo-step i {
+  font-size: 16px;
+  color: var(--pc-red);
+}
+
+.poke5e-pokedex__evo-step small {
   color: var(--pc-muted);
 }
 
@@ -598,7 +658,7 @@
   }
 
   /* A picked species is scanned: the line sweeps down while the silhouette fills in, then the sprite hops. */
-  [data-enter] .poke5e-pokedex__portrait::after {
+  [data-enter="species"] .poke5e-pokedex__portrait::after {
     content: "";
     animation: poke5e-dex-scan 0.45s steps(9) both;
   }
@@ -609,7 +669,7 @@
     to { top: calc(100% - 4px); opacity: 0; }
   }
 
-  [data-enter] .poke5e-pokedex__portrait img {
+  [data-enter="species"] .poke5e-pokedex__portrait img {
     animation:
       poke5e-dex-reveal 0.45s steps(3) both,
       poke5e-dex-hop 0.3s steps(4) 0.45s both;
@@ -627,8 +687,10 @@
   }
 
   /* The text of the card prints in after the scan, top to bottom. */
-  [data-enter] :is(.poke5e-pokedex__title, .poke5e-pokedex__state, .poke5e-pokedex__types, .poke5e-pokedex__size,
-    .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__abilities, .poke5e-pokedex__evolutions) {
+  /* A new tab of the same species prints only its page, without the scan. */
+  [data-enter="species"] .poke5e-pokedex__title,
+  [data-enter] .poke5e-pokedex__page :is(.poke5e-pokedex__state, .poke5e-pokedex__types, .poke5e-pokedex__size,
+    .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__abilities, .poke5e-pokedex__evo-tree) {
     animation: poke5e-dex-print 0.2s steps(4) 0.3s both;
   }
 
