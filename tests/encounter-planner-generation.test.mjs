@@ -131,19 +131,22 @@ test("a rival aims at its chance to win: higher ratio and a lower level gap win 
   assert.ok(rivalWinChance(1) < 0.01 && rivalWinChance(6) > 0.99);
   assert.ok(rivalWinChance(3.2, 0) > rivalWinChance(3, 0) && rivalWinChance(3, -1) > rivalWinChance(3, 0) && rivalWinChance(3, 1) < rivalWinChance(3, 0));
   const rank = getTrainerRank("boss");
-  const party = { size: 4, level: 8, team: 4, pokemon: [], strongest: null, participants: 4 };
-  const levels = rankLevels(party.level, rank);
-  const roll = chance => {
-    const state = { trainerRandomCount: "auto", trainerRandomPokemonCount: "auto", trainerRandomOnField: "auto",
-      trainerRandomArchetype: "generic", bossWinChance: chance };
-    const { generatedTrainers: [boss], missedTarget } = rollTrainerEncounter({ state, party, rank, levels, boosts: rank.extras, candidates,
-      pokemonTypes: () => ["normal"] });
-    const rows = boss.pokemon.map(pokemon => ({ ...pokemon, types: ["normal"] }));
-    const { win } = encounterDifficulty(party, rows, { onField: fieldedActions([boss], () => rows.length), boosts: rank.extras });
-    const { winFrom, winTo } = winRange(Number(chance));
-    assert.ok((win >= winFrom - 1e-9 && win <= winTo + 1e-9) || missedTarget?.wanted === `que el boss gane un ${chance} %`, `${chance}: ${win}`);
-  };
-  ["60", "90"].forEach(roll);
+  // A party of 2 too: where the old Deadly sketch of the boss used to miss.
+  for (const size of [2, 4]) {
+    const party = { size, level: 8, team: 4, pokemon: [], strongest: null, participants: size };
+    const levels = rankLevels(party.level, rank);
+    const roll = chance => {
+      const state = { trainerRandomCount: "auto", trainerRandomPokemonCount: "auto", trainerRandomOnField: "auto",
+        trainerRandomArchetype: "generic", bossWinChance: chance };
+      const { generatedTrainers: [boss], missedTarget } = rollTrainerEncounter({ state, party, rank, levels, boosts: rank.extras, candidates,
+        pokemonTypes: () => ["normal"] });
+      const rows = boss.pokemon.map(pokemon => ({ ...pokemon, types: ["normal"] }));
+      const { win } = encounterDifficulty(party, rows, { onField: fieldedActions([boss], () => rows.length), boosts: rank.extras });
+      const { winFrom, winTo } = winRange(Number(chance));
+      assert.ok((win >= winFrom - 1e-9 && win <= winTo + 1e-9) || missedTarget?.wanted === `que el boss gane un ${chance} %`, `${size}: ${chance}: ${win}`);
+    };
+    ["60", "90"].forEach(roll);
+  }
 });
 
 test("a boss keeps a team over 6: asked for 12 it gets 12, and a reroll on auto keeps its size", async () => {
