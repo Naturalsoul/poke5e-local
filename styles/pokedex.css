@@ -982,11 +982,13 @@
 
 .poke5e-pokedex .poke5e-pokedex__row {
   display: grid;
-  grid-template-columns: 52px 40px minmax(0, 1fr) 16px;
+  /* The state mark sits by the name it belongs to, not across the screen. */
+  grid-template-columns: 52px 32px minmax(0, max-content) 16px;
+  justify-content: start;
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 44px;
+  height: 36px;
   padding: 0 8px;
   background: transparent;
   border: 0;
@@ -994,6 +996,42 @@
   color: var(--pc-ink);
   font-size: 18px;
   text-align: left;
+}
+
+/* The species Enter opens while a search is typed: a gold edge and an arrow. */
+.poke5e-pokedex .poke5e-pokedex__row.is-search-target {
+  position: relative;
+  box-shadow: inset 0 0 0 2px var(--pc-edge);
+}
+
+.poke5e-pokedex .poke5e-pokedex__row.is-search-target::after {
+  content: "↵";
+  position: absolute;
+  right: 12px;
+  color: var(--pc-edge);
+  font-size: 15px;
+}
+
+/* The screen holds the keyboard after a click on a blank part; it draws no ring of its own. */
+.poke5e-pokedex .poke5e-pokedex__screen:focus {
+  outline: none;
+}
+
+/* A text the data has only in English, said so with a small tag. */
+.poke5e-pokedex__description.is-untranslated {
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex__lang {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--pc-hover);
+  color: var(--pc-edge);
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: none;
+  vertical-align: 1px;
 }
 
 .poke5e-pokedex__row[data-state="unknown"] {
@@ -1038,10 +1076,15 @@
 }
 
 /* A type's heading while the list is ordered by type. */
+/* A type's heading while the list is ordered by type; it stays at the top while its species scroll by. */
 .poke5e-pokedex__group {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
   margin: 8px 0 2px;
-  padding: 0 8px 2px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--pc-hover);
+  background: var(--dex-display);
 }
 
 .poke5e-pokedex__group[hidden],
@@ -1051,8 +1094,8 @@
 
 .poke5e-pokedex__thumb {
   display: block;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
 }
 
 .poke5e-pokedex__thumb img {

@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
@@ -43,6 +43,8 @@ const LABELS = {
     sorts: { number: "Por número", name: "Por nombre", type: "Por tipo" },
     habitat: { regions: "Regiones", biomes: "Biomas", eggGroups: "Grupos huevo" },
     cry: "Escuchar su grito",
+    untranslated: "Texto original en inglés: aún no está traducido",
+    searchTarget: "Enter abre esta especie",
     noCry: "No hay grito: los gritos están desactivados o esta especie no tiene archivo.",
     filters: { state: "Estado", region: "Región", biome: "Bioma", eggGroup: "Grupo huevo", type: "Tipo" },
     filterLabel: "Filtros de la lista",
@@ -153,6 +155,8 @@ const LABELS = {
     sorts: { number: "By number", name: "By name", type: "By type" },
     habitat: { regions: "Regions", biomes: "Biomes", eggGroups: "Egg groups" },
     cry: "Hear its cry",
+    untranslated: "Original English text",
+    searchTarget: "Enter opens this species",
     noCry: "No cry: cries are turned off or this species has no file.",
     filters: { state: "State", region: "Region", biome: "Biome", eggGroup: "Egg group", type: "Type" },
     filterLabel: "List filters",
@@ -439,6 +443,16 @@ function marksMarkup(entry, data) {
   return buttons.length ? `<div class="poke5e-pokedex__marks">${buttons.join("")}</div>` : "";
 }
 
+// The species' text; one the data has only in English says so, in English, rather than pass for a translation.
+function descriptionMarkup(description) {
+  const text = textOf(description);
+  if (!text) {return "";}
+  if (!isUntranslated(description, getLanguage())) {return `<p class="poke5e-pokedex__description">${escapeHtml(text)}</p>`;}
+  const note = labels().untranslated;
+  return `<p class="poke5e-pokedex__description is-untranslated" lang="en"><abbr class="poke5e-pokedex__lang" title="${note}"
+    aria-label="${note}">EN</abbr> ${escapeHtml(text)}</p>`;
+}
+
 const capitalized = value => value.replace(/(^|[\s-])\p{L}/gu, letter => letter.toUpperCase());
 
 // A region, biome, egg group or type as the reader's label, for the filters and the Data page alike.
@@ -463,7 +477,7 @@ function infoMarkup(entry, data) {
   const text = labels();
   const { species } = entry;
   return `<p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(text.sizes[species.size] ?? species.size ?? "—")}</p>
-    ${textOf(species.description) ? `<p class="poke5e-pokedex__description">${escapeHtml(textOf(species.description))}</p>` : ""}
+    ${descriptionMarkup(species.description)}
     ${habitatMarkup(species)}
     ${entryTabs(entry.state, game.user.isGM).length === 1 ? `<p class="poke5e-pokedex__muted poke5e-pokedex__catch-note">${text.catchForMore}</p>` : ""}
     ${marksMarkup(entry, data)}`;
@@ -625,6 +639,10 @@ function showGroupHeadings(list) {
   }
 }
 
+// Where the window was when last closed: the species, the page and how the list was searched, filtered and sorted.
+const remembered = {};
+const REMEMBERED_KEYS = ["view", "selectedId", "tab", "moves", "query", "filters", "filtersOpen", "sort"];
+
 export class Pokedex extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
@@ -639,6 +657,12 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     }
   };
 
+  constructor(options) {
+    super(options);
+    // Like a handheld, it picks up where the party left it.
+    Object.assign(this, structuredClone(remembered));
+  }
+
   database = null;
   data = null;
   selectedId = null;
@@ -649,6 +673,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   // The digits typed on the list to jump to a number, and when they are dropped.
   typed = "";
   typedTimer = null;
+  // The row Enter opens from the search, while one is typed.
+  searchTarget = null;
   view = "list";
   tab = "info";
   moves = "level";
@@ -689,7 +715,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const entry = this.view === "entry" ? byId.get(this.selectedId) : null;
     return `<div class="poke5e-pokedex__device">
       <div class="poke5e-pokedex__hinge" aria-hidden="true"><span class="poke5e-pokedex__lens"></span></div>
-      <div class="poke5e-pokedex__screen">
+      <div class="poke5e-pokedex__screen" tabindex="-1" data-dex-screen>
         <section class="poke5e-pokedex__index" data-dex-view="list" ${entry ? "hidden" : ""}>
           <header class="poke5e-pokedex__header">
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.searchHint}" aria-label="${text.search}" aria-keyshortcuts="/">
@@ -739,9 +765,19 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     content.querySelector(".poke5e-pokedex__row[aria-current]")?.scrollIntoView({ block: "nearest" });
   }
 
+  _onClose(options) {
+    super._onClose(options);
+    for (const key of REMEMBERED_KEYS) {remembered[key] = structuredClone(this[key]);}
+  }
+
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    // A click on a blank part of the window would leave the keyboard to the page behind it, where Esc closes the window
+    // and the arrows pan the canvas. The screen keeps it here instead.
+    root.addEventListener("pointerup", () => {
+      if (!root.contains(document.activeElement)) {root.querySelector("[data-dex-screen]")?.focus({ preventScroll: true });}
+    });
     root.classList.add("is-booting");
     // Image errors do not bubble.
     root.addEventListener("error", event => {
@@ -790,9 +826,23 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     // A party that has met nothing yet still sees its list of gaps, not the "no matches" notice.
     if (unfiltered) {shown += gaps.length;}
     showGroupHeadings(this.element.querySelector(".poke5e-pokedex__list"));
+    this.#markSearchTarget(query);
     // Tab must still reach the list when the current species is filtered out.
     if (firstShown && this.element.querySelector(".poke5e-pokedex__row[aria-current]")?.parentElement.hidden !== false) {firstShown.tabIndex = 0;}
     this.#showFilterState(shown, Boolean(query));
+  }
+
+  // While a search is typed, the row Enter would open wears a mark; with no search, none does.
+  #markSearchTarget(query) {
+    const rows = this.#visibleRows();
+    const index = query ? searchTarget(rows.map(row => row.dataset.dexName ?? ""), query) : -1;
+    this.searchTarget = rows[index] ?? null;
+    for (const row of this.element.querySelectorAll(".poke5e-pokedex__row.is-search-target")) {
+      row.classList.remove("is-search-target");
+      row.removeAttribute("title");
+    }
+    this.searchTarget?.classList.add("is-search-target");
+    this.searchTarget?.setAttribute("title", labels().searchTarget);
   }
 
   // What the filters leave: the active count on the toggle, the clear buttons, and how many species are showing.
@@ -826,6 +876,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     toggle.title = open ? text.hideFilters : text.showFilters;
     this.element.querySelector(`#${FILTERS_ID}`).hidden = !open;
     (open ? this.element.querySelector("[data-dex-filter]") : toggle).focus();
+    // The panel takes or gives back room: keep the picked species in sight.
+    this.element.querySelector(".poke5e-pokedex__row[aria-current]")?.scrollIntoView({ block: "nearest" });
   }
 
   #clearFilters() {
@@ -976,7 +1028,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
 
   // From the search: Enter opens the first species shown, the down arrow goes to it in the list.
   #fromSearch(key) {
-    const first = key === "Enter" || key === "ArrowDown" ? this.#visibleRows()[0] : null;
+    const first = key === "Enter" || key === "ArrowDown" ? this.searchTarget ?? this.#visibleRows()[0] : null;
     if (!first) {return false;}
     if (key === "Enter") {
       this.#open(first.dataset.dexPick);
