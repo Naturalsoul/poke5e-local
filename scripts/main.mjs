@@ -1,5 +1,6 @@
 import { registerPokemonBondService } from "./pokemon-bond-service.mjs";
 import { registerPokemonPc, togglePokemonPc } from "./pokemon-pc.mjs";
+import { registerPokedex, togglePokedex } from "./pokedex.mjs";
 import { registerMoveAnimations } from "./move-animations.mjs";
 import { registerEncounterXpSettings } from "./encounter-xp-service.mjs";
 import { registerSheetDesign } from "./ui-theme.mjs";
@@ -463,6 +464,7 @@ Hooks.once(
     registerTrainerCombatReactions();
     registerPokemonBondService();
     registerPokemonPc();
+    registerPokedex();
     registerTrainerBag();
     registerBattleHotbar();
     registerPassiveAbilityEngine();
@@ -707,6 +709,16 @@ Hooks.on(
         button: true,
         visible: true,
         onChange: togglePokemonPc
+      };
+
+      controls.tokens.tools.poke5ePokedex = {
+        name: "poke5ePokedex",
+        title: "Pokédex",
+        icon: "poke5e-icon-dex",
+        order: Object.keys(controls.tokens.tools).length,
+        button: true,
+        visible: true,
+        onChange: togglePokedex
       };
 
       controls.tokens.tools.poke5eBag = {

@@ -1,0 +1,390 @@
+/* ============================================================
+ * POKE5E — POKÉDEX
+ * The species card on the left, the index on the right.
+ *
+ * Always the Pixel Team Rocket palette of the Pokémon sheet
+ * (pokemon-sheet-pc.css), whatever design the table picked: this
+ * is the Rocket's own Pokédex. Jersey 25 comes from pokemon-pc.css.
+ * ============================================================ */
+
+.poke5e-pokedex {
+  color-scheme: dark;
+  --pc-ink: #efe8d8;
+  --pc-paper: #171a21;
+  --pc-paper-shade: #2a2e38;
+  --pc-muted: #b7bcc5;
+  --pc-red: #c43d3d;
+  --pc-edge: #c7af73;
+  --pc-field: #0d0f14;
+  --pc-hover: #3a3f4c;
+  --pc-screen: #2a1014;
+  --pc-screen-alt: #33141a;
+  --pc-outline: 0 0 0 2px #050507, 0 0 0 4px #c43d3d, 0 0 0 6px #050507;
+  min-width: 560px;
+  min-height: 420px;
+}
+
+.poke5e-pokedex .window-content,
+.poke5e-pokedex .window-content :is(button, input, h3, h4, b, dt) {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-weight: 400;
+  font-synthesis: none;
+  font-variant-ligatures: none;
+}
+
+.poke5e-pokedex .window-content {
+  padding: 0;
+  overflow: hidden;
+  background: var(--pc-screen);
+  color: var(--pc-ink);
+  font-size: 16px;
+}
+
+.poke5e-pokedex__layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  padding: 16px;
+  background: repeating-conic-gradient(var(--pc-screen) 0 25%, var(--pc-screen-alt) 0 50%) 0 0 / 32px 32px;
+}
+
+.poke5e-pokedex__detail,
+.poke5e-pokedex__index,
+.poke5e-pokedex__message {
+  min-height: 0;
+  margin: 6px;
+  background: var(--pc-paper);
+  box-shadow: var(--pc-outline);
+}
+
+.poke5e-pokedex__message {
+  grid-column: 1 / -1;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.poke5e-pokedex__message p {
+  margin: 0;
+}
+
+/* ---------- Species card ---------- */
+
+.poke5e-pokedex__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+/* The R on the hideout's wall, as on the Rocket Pokémon sheet, beside the sprite. */
+.poke5e-pokedex__portrait {
+  position: relative;
+  flex: none;
+  height: 160px;
+  background:
+    radial-gradient(ellipse 96px 20px at 50% 88%, #7c2a2a 0 96%, transparent 100%),
+    linear-gradient(#565b69 0 60%, #3f4350 60% 100%);
+  box-shadow: inset 0 0 0 2px #050507;
+}
+
+.poke5e-pokedex__portrait::before {
+  content: "R";
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 56px;
+  line-height: 1;
+  color: var(--pc-red);
+}
+
+.poke5e-pokedex__portrait img {
+  position: relative;
+  display: block;
+  height: calc(100% - 8px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-pokedex__nameplate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--pc-edge);
+}
+
+.poke5e-pokedex .poke5e-pokedex__nameplate h3 {
+  margin: 0;
+  border: 0;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+  color: var(--pc-ink);
+}
+
+.poke5e-pokedex__nameplate span {
+  flex: none;
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex__state {
+  margin: 0;
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex__state[data-state="caught"] {
+  color: var(--pc-edge);
+}
+
+.poke5e-pokedex__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.poke5e-pokedex .poke5e-pc__type {
+  border-color: #050507;
+}
+
+.poke5e-pokedex__size,
+.poke5e-pokedex__description,
+.poke5e-pokedex__muted {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.poke5e-pokedex__muted {
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex .window-content h4 {
+  margin: 4px 0 0;
+  border: 0;
+  font-size: 18px;
+  color: var(--pc-edge);
+}
+
+.poke5e-pokedex__scores {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-pokedex__scores li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0;
+  background: var(--pc-field);
+  border: 1px solid var(--pc-hover);
+}
+
+.poke5e-pokedex__scores b {
+  font-size: 13px;
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex__scores span {
+  font-size: 20px;
+}
+
+.poke5e-pokedex__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.poke5e-pokedex__facts dt {
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex__facts dd {
+  margin: 0;
+}
+
+.poke5e-pokedex__abilities,
+.poke5e-pokedex__evolutions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-pokedex__abilities li {
+  padding: 2px 8px;
+  background: var(--pc-field);
+  border: 1px solid var(--pc-hover);
+}
+
+.poke5e-pokedex__abilities small {
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex .poke5e-pokedex__evo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  min-height: 76px;
+  padding: 2px;
+  background: var(--pc-field);
+  border: 1px solid var(--pc-hover);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.poke5e-pokedex__evo[aria-current] {
+  border-color: var(--pc-red);
+  box-shadow: inset 0 0 0 1px var(--pc-red);
+}
+
+.poke5e-pokedex__evo img {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-pokedex .window-content button[data-action] {
+  flex: none;
+  height: 36px;
+  margin-top: 4px;
+  background: var(--pc-paper-shade);
+  border: 2px solid var(--pc-edge);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 16px;
+}
+
+.poke5e-pokedex .window-content :is(button:hover, .poke5e-pokedex__row:hover) {
+  background: var(--pc-hover);
+}
+
+/* ---------- Index ---------- */
+
+.poke5e-pokedex__index {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.poke5e-pokedex__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-bottom: 2px solid var(--pc-edge);
+}
+
+.poke5e-pokedex .poke5e-pokedex__header input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  background: var(--pc-field);
+  border: 2px solid var(--pc-hover);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 16px;
+}
+
+.poke5e-pokedex__header p {
+  flex: none;
+  margin: 0;
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.poke5e-pokedex .poke5e-pokedex__row {
+  display: grid;
+  grid-template-columns: 52px 40px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 18px;
+  text-align: left;
+}
+
+.poke5e-pokedex__row[data-state="unknown"] {
+  color: var(--pc-muted);
+}
+
+.poke5e-pokedex .poke5e-pokedex__row[aria-current] {
+  background: var(--pc-red);
+  color: #fff;
+}
+
+.poke5e-pokedex .window-content :is(button, input):focus-visible {
+  outline: 2px solid var(--pc-edge);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.poke5e-pokedex__number {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+.poke5e-pokedex__thumb {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.poke5e-pokedex__thumb img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-pokedex__row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A Poké Ball: red top, white bottom, ink band. */
+.poke5e-pokedex__ball {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #050507;
+  border-radius: 50%;
+  background: linear-gradient(var(--pc-red) 0 42%, #050507 42% 58%, #f4f1e8 58%);
+}
