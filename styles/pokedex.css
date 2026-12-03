@@ -32,7 +32,7 @@
 }
 
 .poke5e-pokedex .window-content,
-.poke5e-pokedex .window-content :is(button, input, h3, h4, b, dt) {
+.poke5e-pokedex .window-content :is(button, input, h2, h3, h4, b, dt) {
   font-family: "Jersey 25", var(--font-primary, sans-serif);
   font-weight: 400;
   font-synthesis: none;
@@ -275,7 +275,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  container: dex-sections / inline-size;
 }
 
 /* The portrait and, under it, what stays true on every tab: caught or seen, and the types. */
@@ -293,21 +292,24 @@
   gap: 6px;
 }
 
-/* Six tabs on one row. When the page is narrow, the tabs not picked show only their icon. */
+/* Six equal tabs on one row: an icon over a short name, so none moves when another is picked. */
 .poke5e-pokedex__tabs {
   display: flex;
   gap: 4px;
 }
 
 .poke5e-pokedex .window-content .poke5e-pokedex__tab {
-  display: inline-flex;
-  flex: 1 1 auto;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
-  padding: 0 8px;
+  height: 42px;
+  padding: 0 2px;
   border-bottom: 0;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -315,21 +317,20 @@
   font-size: 13px;
 }
 
-@container dex-sections (max-width: 620px) {
-  .poke5e-pokedex .window-content .poke5e-pokedex__tab:not([aria-selected="true"]) {
-    flex: 0 0 36px;
-    padding: 0;
-  }
+.poke5e-pokedex__tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-  /* Still read out: the label is the tab's name. */
-  .poke5e-pokedex__tab:not([aria-selected="true"]) span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+/* Read out, not shown: the tab's full name, where the screen shows the short one. */
+.poke5e-pokedex .poke5e-pokedex__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .poke5e-pokedex .window-content .poke5e-pokedex__tab[aria-selected="true"] {
@@ -448,6 +449,11 @@
 .poke5e-pokedex__muted {
   margin: 0;
   line-height: 1.25;
+}
+
+/* The longest text on the screen gets room between its lines. */
+.poke5e-pokedex .poke5e-pokedex__description {
+  line-height: 1.4;
 }
 
 .poke5e-pokedex__muted {
@@ -885,10 +891,11 @@
   box-shadow: 0 0 6px -1px var(--dex-edge-glow);
 }
 
+/* A grid, so a filter alone on the last row keeps the width of the others. */
 .poke5e-pokedex__filters {
-  display: flex;
+  display: grid;
   flex-basis: 100%;
-  flex-wrap: wrap;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   align-items: end;
   gap: 8px;
 }
@@ -1135,13 +1142,20 @@
   }
 
   /* The text of the card prints in after the scan, top to bottom. */
-  /* A new tab of the same species prints only its page, without the scan. */
+  /* A new tab, or the next species stepped to, prints at once: a lookup should not wait on the show. */
   [data-enter="species"] .poke5e-pokedex__title,
   [data-enter="species"] .poke5e-pokedex__summary,
-  [data-enter] .poke5e-pokedex__page :is(.poke5e-pokedex__state, .poke5e-pokedex__types, .poke5e-pokedex__size,
+  [data-enter] .poke5e-pokedex__page :is(.poke5e-pokedex__types, .poke5e-pokedex__size,
     .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__evo-tree,
     .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves) {
     animation: poke5e-dex-print 0.2s steps(4) 0.3s both;
+  }
+
+  [data-enter]:not([data-enter="species"]) .poke5e-pokedex__page :is(.poke5e-pokedex__types, .poke5e-pokedex__size,
+    .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__evo-tree,
+    .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves) {
+    animation-duration: 0.12s;
+    animation-delay: 0s;
   }
 
   @keyframes poke5e-dex-print {
@@ -1151,6 +1165,10 @@
   [data-enter] .poke5e-pokedex__scores li {
     animation: poke5e-dex-pop 0.2s steps(3) both;
     animation-delay: calc(0.35s + var(--i, 0) * 50ms);
+  }
+
+  [data-enter]:not([data-enter="species"]) .poke5e-pokedex__scores li {
+    animation-delay: calc(var(--i, 0) * 20ms);
   }
 
   @keyframes poke5e-dex-pop {

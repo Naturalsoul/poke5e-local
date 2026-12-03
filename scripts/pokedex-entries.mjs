@@ -94,6 +94,11 @@ export function closestNumber(numbers, wanted) {
   return best;
 }
 
+/** `text` with each distance in feet ("30 ft", "100ft") written with `word` instead: "30 pies". */
+export function withFeet(text, word) {
+  return String(text ?? "").replace(/(\d)\s?ft\b/g, `$1 ${word}`);
+}
+
 /** The mark a list row shows for its state: a Poké Ball once caught, an eye once only seen, nothing before. */
 export function rowMark(state) {
   return { [DEX_STATES.caught]: "ball", [DEX_STATES.seen]: "eye" }[state] ?? null;

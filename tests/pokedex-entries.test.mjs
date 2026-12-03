@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -228,4 +228,11 @@ test("a typed number goes to the closest one listed, the first on a tie", () => 
   assert.equal(closestNumber([1, 7, 20, 25], 4), 0);
   assert.equal(closestNumber([7, 20], 13), 0);
   assert.equal(closestNumber([], 5), -1);
+});
+
+test("distances in feet take the reader's word, spaced or not, and nothing else changes", () => {
+  assert.equal(withFeet("100ft", "pies"), "100 pies");
+  assert.equal(withFeet("Nado 30 ft, line 15ft", "pies"), "Nado 30 pies, line 15 pies");
+  assert.equal(withFeet("soft left", "pies"), "soft left");
+  assert.equal(withFeet(undefined, "pies"), "");
 });
