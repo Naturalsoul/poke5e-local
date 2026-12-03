@@ -102,8 +102,9 @@ function statsMarkup(species) {
   const combat = species.combat ?? {};
   const scores = Object.entries(combat.attributes ?? {}).map(([key, value]) =>
     `<li><b>${escapeHtml(localize(CONFIG.DND5E.abilities[key]?.abbreviation, key.toUpperCase()))}</b><span>${value}</span></li>`);
+  // Walking is the plain speed; dnd5e labels it "Speed", which would repeat the row's label.
   const speeds = (combat.speed ?? []).map(({ type, value, unit }) =>
-    `${localize(CONFIG.DND5E.movementTypes?.[SPEED_KEYS[type]], type)} ${value} ${unit ?? ""}`.trim());
+    `${type === "walking" ? "" : localize(CONFIG.DND5E.movementTypes?.[SPEED_KEYS[type]], type)} ${value} ${unit ?? ""}`.trim());
   const facts = [
     [text.ac, combat.ac], [text.hp, combat.hp], [text.hitDie, combat.hitDie], [text.speed, speeds.join(", ")],
     [text.sr, species.sr], [text.minLevel, species.minimumLevel]

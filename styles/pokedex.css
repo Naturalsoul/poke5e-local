@@ -196,6 +196,7 @@
 
 .poke5e-pokedex__scores b {
   font-size: 13px;
+  text-transform: uppercase;
   color: var(--pc-muted);
 }
 
