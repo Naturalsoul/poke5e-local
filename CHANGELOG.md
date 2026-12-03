@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.89.0] — 2026-12-03
+
+- **La Pokédex es ahora un aparato del Team Rocket,** inspirado en la Pokédex horizontal de Hoenn de la sexta generación: carcasa negra con una banda roja y detalles dorados, una lente con forma de Poké Ball y la R a la izquierda, y luces y altavoz a la derecha.
+- **La pantalla muestra la lista o la ficha, como en el juego.** Al elegir una especie se abre su ficha, con las pestañas Datos, Estadísticas y Evoluciones. Las flechas ‹ › (o ← →) pasan a la especie anterior o siguiente de la lista, también con un filtro de búsqueda activo. "Lista" (o Esc) vuelve a la lista en el mismo sitio.
+
 ## [0.88.0] — 2026-12-03
 
 - **Las capturas de la Pokédex ya no se pierden.** Al evolucionar un Pokémon, la Pokédex marca como capturada la evolución y la especie anterior sigue capturada. Pasa lo mismo al liberarlo o borrarlo, al guardarlo en el PC o al cambiarlo a otro jugador. Las capturas las guarda el GM: con un GM conectado se guardan al momento, y al entrar el GM se guardan las de los Pokémon que los entrenadores ya tienen. Si un Pokémon evoluciona o se libera mientras no hay ningún GM conectado, la especie anterior no queda guardada. El GM puede quitar una captura guardada con "Quitar de capturados" cuando ningún entrenador tiene esa especie.

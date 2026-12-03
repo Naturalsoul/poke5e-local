@@ -21,7 +21,6 @@ const LABELS = {
     seen: "Visto",
     caught: "Capturado",
     notSeen: "No visto",
-    pick: "Elige una especie de la lista.",
     unknownEntry: "El grupo todavía no ha visto este Pokémon.",
     size: "Tamaño",
     ac: "CA",
@@ -39,6 +38,12 @@ const LABELS = {
     markCaught: "Marcar como capturado",
     unmarkCaught: "Quitar de capturados",
     list: "Especies",
+    back: "Lista",
+    backLabel: "Volver a la lista (Esc)",
+    previous: "Especie anterior (←)",
+    next: "Especie siguiente (→)",
+    tabs: { info: "Datos", stats: "Estadísticas", evolutions: "Evoluciones" },
+    pages: "Secciones de la ficha",
     failed: "No se pudo cargar la Pokédex. Revisa la consola (F12) para ver el detalle.",
     retry: "Reintentar",
     openFailed: "No se pudo abrir la Pokédex.",
@@ -53,7 +58,6 @@ const LABELS = {
     seen: "Seen",
     caught: "Caught",
     notSeen: "Not seen",
-    pick: "Pick a species from the list.",
     unknownEntry: "The party has not seen this Pokémon yet.",
     size: "Size",
     ac: "AC",
@@ -71,6 +75,12 @@ const LABELS = {
     markCaught: "Mark as caught",
     unmarkCaught: "Remove from caught",
     list: "Species",
+    back: "List",
+    backLabel: "Back to the list (Esc)",
+    previous: "Previous species (←)",
+    next: "Next species (→)",
+    tabs: { info: "Info", stats: "Stats", evolutions: "Evolutions" },
+    pages: "Entry sections",
     failed: "The Pokédex could not be loaded. Check the console (F12) for details.",
     retry: "Retry",
     openFailed: "The Pokédex could not be opened.",
@@ -158,30 +168,54 @@ function stateLabel(state) {
   return { [DEX_STATES.caught]: text.caught, [DEX_STATES.seen]: text.seen, [DEX_STATES.unknown]: text.notSeen }[state];
 }
 
-function detailMarkup(entry, data) {
+const TABS = ["info", "stats", "evolutions"];
+
+function marksMarkup(entry, data) {
   const text = labels();
-  if (!entry) {return `<p class="poke5e-pokedex__muted">${text.pick}</p>`;}
-  const { species } = entry;
-  if (!species) {
-    return `<div class="poke5e-pokedex__portrait"></div>
-      <div class="poke5e-pokedex__nameplate"><h3>${text.unknown}</h3><span>${dexNumber(entry.number)}</span></div>
-      <p class="poke5e-pokedex__muted">${text.unknownEntry}</p>`;
-  }
   const marks = game.user.isGM ? gmDexMarks(entry.id, data) : [];
   const buttons = marks.map(mark => (mark === DEX_STATES.seen
-    ? `<button type="button" data-action="toggleSeen">${entry.state === DEX_STATES.seen ? text.unmarkSeen : text.markSeen}</button>`
-    : `<button type="button" data-action="toggleCaught">${data.markedCaught.has(entry.id) ? text.unmarkCaught : text.markCaught}</button>`));
-  const toggle = buttons.length ? `<div class="poke5e-pokedex__marks">${buttons.join("")}</div>` : "";
-  return `<div class="poke5e-pokedex__portrait">${spriteMarkup(species)}</div>
-    <div class="poke5e-pokedex__nameplate"><h3>${escapeHtml(species.name)}</h3><span>${dexNumber(entry.number)}</span></div>
-    <p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
+    ? `<button type="button" data-action="toggleSeen" data-dex-focus="seen">${entry.state === DEX_STATES.seen ? text.unmarkSeen : text.markSeen}</button>`
+    : `<button type="button" data-action="toggleCaught" data-dex-focus="caught">${data.markedCaught.has(entry.id) ? text.unmarkCaught : text.markCaught}</button>`));
+  return buttons.length ? `<div class="poke5e-pokedex__marks">${buttons.join("")}</div>` : "";
+}
+
+function pageMarkup(entry, data, tab) {
+  const text = labels();
+  const { species } = entry;
+  if (tab === "stats") {return `${statsMarkup(species)}${abilitiesMarkup(species, data.abilities)}`;}
+  if (tab === "evolutions") {return evolutionsMarkup(entry, data.byId, data.evolutions);}
+  return `<p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
     ${typesMarkup(species)}
     <p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(localize(CONFIG.DND5E.actorSizes?.[species.size], species.size ?? "—"))}</p>
     ${textOf(species.description) ? `<p class="poke5e-pokedex__description">${escapeHtml(textOf(species.description))}</p>` : ""}
-    ${statsMarkup(species)}
-    ${abilitiesMarkup(species, data.abilities)}
-    ${evolutionsMarkup(entry, data.byId, data.evolutions)}
-    ${toggle}`;
+    ${marksMarkup(entry, data)}`;
+}
+
+// The species' screen: back to the list, step to the neighbours, its portrait, and one section at a time.
+function entryMarkup(entry, data, tab) {
+  const text = labels();
+  if (!entry) {return "";}
+  const { species } = entry;
+  const name = species ? escapeHtml(species.name) : text.unknown;
+  const tabs = TABS.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
+    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}">${text.tabs[id]}</button>`);
+  const body = species
+    ? `<div class="poke5e-pokedex__tabs" role="tablist" aria-label="${text.pages}">${tabs.join("")}</div>
+      <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${pageMarkup(entry, data, tab)}</div>`
+    : `<p class="poke5e-pokedex__muted">${text.unknownEntry}</p>`;
+  return `<header class="poke5e-pokedex__bar">
+      <button type="button" class="poke5e-pokedex__back" data-dex-back data-dex-focus="back" aria-label="${text.backLabel}" data-tooltip="${text.backLabel}">
+        <i class="fa-solid fa-caret-left" aria-hidden="true"></i> ${text.back}</button>
+      <button type="button" class="poke5e-pokedex__step" data-dex-step="-1" data-dex-focus="previous" aria-label="${text.previous}" data-tooltip="${text.previous}">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+      <h3 class="poke5e-pokedex__title" aria-live="polite">${name} <span>${dexNumber(entry.number)}</span></h3>
+      <button type="button" class="poke5e-pokedex__step" data-dex-step="1" data-dex-focus="next" aria-label="${text.next}" data-tooltip="${text.next}">
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+    </header>
+    <div class="poke5e-pokedex__entry-body">
+      <div class="poke5e-pokedex__portrait">${species ? spriteMarkup(species) : ""}</div>
+      <div class="poke5e-pokedex__sections">${body}</div>
+    </div>`;
 }
 
 function rowMarkup(entry, selected) {
@@ -201,7 +235,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     id: APP_ID,
     classes: ["poke5e-pokedex"],
     tagName: "div",
-    position: { width: 900, height: 680 },
+    position: { width: 980, height: 640 },
     window: { frame: true, positioned: true, resizable: true, icon: "poke5e-icon-dex" },
     actions: {
       toggleSeen: Pokedex.#toggleSeen,
@@ -214,6 +248,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   data = null;
   selectedId = null;
   query = "";
+  view = "list";
+  tab = "info";
 
   get title() {
     return labels().title;
@@ -243,21 +279,31 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     if (!byId.has(this.selectedId)) {this.selectedId = entries.find(entry => entry.species)?.id ?? entries[0]?.id ?? null;}
     const seen = entries.filter(entry => entry.state !== DEX_STATES.unknown).length;
     const caught = entries.filter(entry => entry.state === DEX_STATES.caught).length;
-    return `<section class="poke5e-pokedex__detail" data-dex-detail aria-live="polite">${detailMarkup(byId.get(this.selectedId), this.data)}</section>
-      <section class="poke5e-pokedex__index">
-        <header class="poke5e-pokedex__header">
-          <input type="search" data-dex-search value="${escapeHtml(this.query)}" placeholder="${text.search}" aria-label="${text.search}">
-          <p>${text.counts(seen, caught)}</p>
-        </header>
-        <ol class="poke5e-pokedex__list" aria-label="${text.list}">${entries.map(entry => rowMarkup(entry, entry.id === this.selectedId)).join("")}</ol>
-      </section>`;
+    const entry = this.view === "entry" ? byId.get(this.selectedId) : null;
+    return `<div class="poke5e-pokedex__device">
+      <div class="poke5e-pokedex__hinge" aria-hidden="true"><span class="poke5e-pokedex__lens"></span></div>
+      <div class="poke5e-pokedex__screen">
+        <section class="poke5e-pokedex__index" data-dex-view="list" ${entry ? "hidden" : ""}>
+          <header class="poke5e-pokedex__header">
+            <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.search}" aria-label="${text.search}">
+            <p>${text.counts(seen, caught)}</p>
+          </header>
+          <ol class="poke5e-pokedex__list" aria-label="${text.list}">${entries.map(each => rowMarkup(each, each.id === this.selectedId)).join("")}</ol>
+        </section>
+        <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.tab)}</section>
+      </div>
+      <div class="poke5e-pokedex__panel" aria-hidden="true">
+        <span class="poke5e-pokedex__lights"><i></i><i></i><i></i></span>
+        <span class="poke5e-pokedex__grille"></span>
+      </div>
+    </div>`;
   }
 
   _replaceHTML(result, content) {
     const focused = content.contains(document.activeElement) ? document.activeElement : null;
-    let restore = focused?.dataset.dexPick ? ".poke5e-pokedex__row[aria-current]" : null;
-    if (focused?.matches("[data-dex-search]")) {restore = "[data-dex-search]";}
-    content.innerHTML = `<div class="poke5e-pokedex__layout">${result}</div>`;
+    let restore = focused?.dataset.dexFocus ? `[data-dex-focus="${focused.dataset.dexFocus}"]` : null;
+    if (focused?.matches(".poke5e-pokedex__row")) {restore = ".poke5e-pokedex__row[aria-current]";}
+    content.innerHTML = result;
     this.#filter();
     if (restore) {content.querySelector(restore)?.focus();}
     content.querySelector(".poke5e-pokedex__row[aria-current]")?.scrollIntoView({ block: "nearest" });
@@ -274,14 +320,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       const next = image.getAttribute("src") === image.dataset.fallback ? FALLBACK_SPRITE : image.dataset.fallback;
       if (next && next !== image.getAttribute("src")) {image.src = next;}
     }, true);
-    root.addEventListener("click", event => {
-      const pick = event.target.closest("[data-dex-pick]");
-      if (!pick) {return;}
-      const inCard = pick.closest("[data-dex-detail]");
-      this.#select(pick.dataset.dexPick);
-      // The card was redrawn under the button: keep the focus on the same species in it.
-      if (inCard) {this.element.querySelector("[data-dex-detail] [aria-current]")?.focus();}
-    });
+    root.addEventListener("click", event => this.#onClick(event));
     root.addEventListener("input", event => {
       if (!event.target.matches("[data-dex-search]")) {return;}
       this.query = event.target.value;
@@ -297,38 +336,116 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     }
   }
 
-  // Redraws only the card and the marker: a full render would rebuild a thousand rows.
-  #select(id) {
-    const entry = this.data?.byId.get(id);
-    if (!entry) {return;}
+  #onClick(event) {
+    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab]");
+    if (!target) {return;}
+    if (target.dataset.dexTab) {
+      this.#showTab(target.dataset.dexTab);
+    } else if (target.matches("[data-dex-back]")) {
+      this.#showList();
+    } else if (target.dataset.dexStep) {
+      this.#step(Number(target.dataset.dexStep));
+    } else {
+      // From the evolution line the reader stays on the entry's tabs; from the list, Back is the next thing to reach.
+      this.#open(target.dataset.dexPick, { focus: target.closest("[data-dex-view='entry']") ? "[data-dex-tab][aria-selected='true']" : "back" });
+    }
+  }
+
+  #visibleRows() {
+    return [...this.element.querySelectorAll(".poke5e-pokedex__row")].filter(row => !row.parentElement.hidden);
+  }
+
+  // Moves the list's marker without redrawing it: a full render would rebuild a thousand rows.
+  #mark(id) {
     this.selectedId = id;
-    const root = this.element;
-    for (const row of root.querySelectorAll(".poke5e-pokedex__row")) {
+    for (const row of this.element.querySelectorAll(".poke5e-pokedex__row")) {
       const current = row.dataset.dexPick === id;
       row.toggleAttribute("aria-current", current);
       row.tabIndex = current ? 0 : -1;
     }
-    root.querySelector(".poke5e-pokedex__row[aria-current]")?.scrollIntoView({ block: "nearest" });
-    const detail = root.querySelector("[data-dex-detail]");
-    // Only a species the user picks plays the scan, not the redraws that follow an actor update.
-    detail.setAttribute("data-enter", "");
-    detail.innerHTML = detailMarkup(entry, this.data);
-    detail.scrollTop = 0;
+  }
+
+  // Only a species the user opens plays the scan, not the redraws that follow an actor update.
+  #drawEntry() {
+    const section = this.element.querySelector("[data-dex-view='entry']");
+    section.setAttribute("data-enter", "");
+    section.innerHTML = entryMarkup(this.data.byId.get(this.selectedId), this.data, this.tab);
+  }
+
+  #open(id, { focus = "back" } = {}) {
+    if (!this.data?.byId.has(id)) {return;}
+    this.#mark(id);
+    this.view = "entry";
+    this.#drawEntry();
+    this.element.querySelector("[data-dex-view='list']").hidden = true;
+    this.element.querySelector("[data-dex-view='entry']").hidden = false;
+    const selector = focus === "back" ? "[data-dex-back]" : focus;
+    this.element.querySelector(`[data-dex-view='entry'] ${selector}`)?.focus();
+  }
+
+  #showList() {
+    this.view = "list";
+    this.element.querySelector("[data-dex-view='entry']").hidden = true;
+    this.element.querySelector("[data-dex-view='list']").hidden = false;
+    const row = this.element.querySelector(".poke5e-pokedex__row[aria-current]");
+    row?.scrollIntoView({ block: "nearest" });
+    row?.focus();
+  }
+
+  #step(direction) {
+    const rows = this.#visibleRows();
+    if (!rows.length) {return;}
+    const index = rows.findIndex(row => row.dataset.dexPick === this.selectedId);
+    // A search may have hidden the open species: then the list's first or last is the neighbour.
+    let from = index;
+    if (from < 0) {from = direction > 0 ? -1 : rows.length;}
+    const next = rows[(from + direction + rows.length) % rows.length];
+    this.#open(next.dataset.dexPick, { focus: `[data-dex-step="${direction}"]` });
+  }
+
+  #showTab(tab) {
+    this.tab = TABS.includes(tab) ? tab : "info";
+    this.#drawEntry();
+    this.element.querySelector(`[data-dex-tab="${this.tab}"]`)?.focus();
   }
 
   #onKeyDown(event) {
+    const handled = this.view === "entry" ? this.#onEntryKey(event) : this.#onListKey(event);
+    if (!handled) {return;}
+    // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  #onEntryKey(event) {
+    const sideways = event.key === "ArrowLeft" || event.key === "ArrowRight";
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const tab = event.target.closest?.("[data-dex-tab]");
+    if (event.key === "Escape") {
+      this.#showList();
+    } else if (tab && sideways) {
+      const index = TABS.indexOf(tab.dataset.dexTab) + direction;
+      this.#showTab(TABS[(index + TABS.length) % TABS.length]);
+    } else if (sideways && !event.target.matches?.("input, select, textarea")) {
+      this.#step(direction);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  #onListKey(event) {
     const row = event.target.closest?.(".poke5e-pokedex__row");
-    if (!row || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {return;}
-    const rows = [...this.element.querySelectorAll(".poke5e-pokedex__row")].filter(each => !each.parentElement.hidden);
+    if (!row || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {return false;}
+    const rows = this.#visibleRows();
     const index = rows.indexOf(row);
     const next = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: rows.length - 1 }[event.key];
     const target = rows[Math.max(0, Math.min(rows.length - 1, next))];
-    // Foundry pans the canvas with the arrow keys from a listener on window.
-    event.preventDefault();
-    event.stopPropagation();
-    if (!target) {return;}
-    this.#select(target.dataset.dexPick);
-    target.focus();
+    if (target) {
+      this.#mark(target.dataset.dexPick);
+      target.focus();
+    }
+    return true;
   }
 
   static async #toggleSeen() {
