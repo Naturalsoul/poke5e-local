@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.88.0] — 2026-12-03
+
+- **Las capturas de la Pokédex ya no se pierden.** Al evolucionar un Pokémon, la Pokédex marca como capturada la evolución y la especie anterior sigue capturada. Pasa lo mismo al liberarlo o borrarlo, al guardarlo en el PC o al cambiarlo a otro jugador. Las capturas las guarda el GM: con un GM conectado se guardan al momento, y al entrar el GM se guardan las de los Pokémon que los entrenadores ya tienen. Si un Pokémon evoluciona o se libera mientras no hay ningún GM conectado, la especie anterior no queda guardada. El GM puede quitar una captura guardada con "Quitar de capturados" cuando ningún entrenador tiene esa especie.
+- **Los Pokémon de los entrenadores rivales del GM ya no cuentan como capturados.** Solo cuentan los entrenadores que tienen un jugador como dueño, y el entrenador "test" sigue fuera.
+- **Los Pokémon que participan en un combate quedan como vistos,** sean salvajes, de un rival o del grupo. Se registran al empezar el combate y en cada turno. Un combatiente oculto no cuenta hasta que el GM lo muestra. Hace falta un GM conectado.
+
 ## [0.87.0] — 2026-12-03
 
 - **El GM puede marcar una especie como capturada en la Pokédex,** con el botón "Marcar como capturado" de la ficha, junto a "Marcar como visto". Sirve para lo que el grupo capturó y ya no tiene, o para lo que se capturó fuera de Foundry. "Quitar de capturados" deshace la marca y la especie vuelve a vista o a "???", como estaba. Las especies que un entrenador tiene ahora no muestran botones: esa captura no se puede quitar a mano.

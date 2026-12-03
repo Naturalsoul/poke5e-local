@@ -61,3 +61,24 @@ export function gmDexMarks(id, { held, markedCaught }) {
   if (held.has(id)) {return [];}
   return markedCaught.has(id) ? [DEX_STATES.caught] : [DEX_STATES.seen, DEX_STATES.caught];
 }
+
+const uniqueIds = list => [...new Set(list.map(({ sourceId }) => sourceId))];
+
+/**
+ * The species the players hold, from views of Pokémon actors ({ sourceId, trainer }): those of a trainer a player owns.
+ * Wild Pokémon have no trainer and the GM's rivals have no player owner, so neither counts; nor does the test trainer.
+ */
+export function playerHeldSpecies(pokemon) {
+  return uniqueIds(pokemon.filter(({ sourceId, trainer }) => sourceId && trainer?.hasPlayerOwner && countsForPokedex(trainer.name)));
+}
+
+/** The species of a started combat the table can see: every Pokémon combatant not hidden, but the test trainer's. */
+export function combatSeenSpecies(combatants) {
+  return uniqueIds(combatants.filter(({ sourceId, trainer, hidden }) => sourceId && !hidden && countsForPokedex(trainer?.name)));
+}
+
+/** `stored` with what `found` adds, or null when nothing is new, so that nothing gets written. */
+export function withNewIds(stored, found) {
+  const missing = found.filter(id => !stored.includes(id));
+  return missing.length ? [...stored, ...missing] : null;
+}

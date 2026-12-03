@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countsForPokedex, evolutionFamily, gmDexMarks, pokedexEntries } from "../scripts/pokedex-entries.mjs";
+import { combatSeenSpecies, countsForPokedex, evolutionFamily, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -46,4 +46,68 @@ test("the GM marks seen and caught by hand, but not a catch a trainer holds", ()
   assert.deepEqual(gmDexMarks("pikachu", context), []);
   assert.deepEqual(gmDexMarks("eevee", context), ["caught"]);
   assert.deepEqual(gmDexMarks("abra", context), ["seen", "caught"]);
+});
+
+// A table: two players' trainers, a GM rival, the GM's test trainer. A Pokémon is { sourceId, trainer }.
+const ash = { name: "Ash", hasPlayerOwner: true };
+const misty = { name: "Misty", hasPlayerOwner: true };
+const rival = { name: "Gary", hasPlayerOwner: false };
+const tester = { name: "test", hasPlayerOwner: true };
+const mon = (sourceId, trainer = null) => ({ sourceId, trainer });
+
+// What the GM's client keeps, then what the Pokédex shows: held now plus everything recorded.
+function record(stored, pokemon) {
+  return withNewIds(stored, playerHeldSpecies(pokemon)) ?? stored;
+}
+function stateOf(id, { held, stored, seen = [] }) {
+  const dex = [{ id: "charmander" }, { id: "charmeleon" }, { id: "pidgey" }, { id: "eevee" }, { id: "rattata" }, { id: "onix" }]
+    .map(each => ({ ...each, name: each.id, dexNumber: 1 }));
+  return pokedexEntries(dex, { seen, caught: [...playerHeldSpecies(held), ...stored] }).find(entry => entry.id === id).state;
+}
+
+test("only players' trainers catch: wild, rival and test Pokémon do not count", () => {
+  assert.deepEqual(playerHeldSpecies([mon("pidgey"), mon("onix", rival), mon("rattata", tester), mon("eevee", ash), mon("eevee", misty)]), ["eevee"]);
+});
+
+test("an evolved Pokémon is caught, and so stays the species it evolved from", () => {
+  let stored = record([], [mon("charmander", ash)]);
+  const evolved = [mon("charmeleon", ash)];
+  stored = record(stored, evolved);
+  assert.deepEqual(stored, ["charmander", "charmeleon"]);
+  assert.equal(stateOf("charmeleon", { held: evolved, stored }), "caught");
+  assert.equal(stateOf("charmander", { held: evolved, stored }), "caught");
+});
+
+test("releasing, boxing or trading a Pokémon does not undo its catch", () => {
+  const stored = record([], [mon("pidgey", ash)]);
+  assert.equal(withNewIds(stored, playerHeldSpecies([])), null, "a release writes nothing");
+  assert.equal(stateOf("pidgey", { held: [], stored }), "caught");
+  // In the PC it keeps its trainer; traded, it has another player's trainer.
+  assert.equal(stateOf("pidgey", { held: [mon("pidgey", ash)], stored: [] }), "caught");
+  assert.equal(stateOf("pidgey", { held: [mon("pidgey", misty)], stored: [] }), "caught");
+});
+
+test("a rival's or the test trainer's Pokémon is never caught, even after a battle", () => {
+  const stored = record([], [mon("onix", rival), mon("rattata", tester)]);
+  assert.deepEqual(stored, []);
+  assert.equal(stateOf("onix", { held: [mon("onix", rival)], stored }), "unknown");
+});
+
+test("the GM can undo a recorded catch once no player holds it, but not while one does", () => {
+  const stored = record([], [mon("charmander", ash)]);
+  const context = held => ({ held: new Set(playerHeldSpecies(held)), markedCaught: new Set(stored) });
+  assert.deepEqual(gmDexMarks("charmander", context([mon("charmander", ash)])), []);
+  assert.deepEqual(gmDexMarks("charmander", context([mon("charmeleon", ash)])), ["caught"]);
+});
+
+test("a combat shows its wild, rival and players' Pokémon, but not hidden ones or the test trainer's", () => {
+  const combatants = [
+    { ...mon("pidgey"), hidden: false }, { ...mon("onix", rival), hidden: false }, { ...mon("eevee", ash), hidden: false },
+    { ...mon("rattata"), hidden: true }, { ...mon("charmander", tester), hidden: false }, { ...mon("pidgey"), hidden: false }
+  ];
+  const seen = combatSeenSpecies(combatants);
+  assert.deepEqual(seen, ["pidgey", "onix", "eevee"]);
+  assert.equal(stateOf("onix", { held: [], stored: [], seen }), "seen");
+  assert.equal(stateOf("rattata", { held: [], stored: [], seen }), "unknown");
+  assert.deepEqual(withNewIds(["pidgey", "onix", "eevee"], seen), null, "the next turn writes nothing new");
 });
