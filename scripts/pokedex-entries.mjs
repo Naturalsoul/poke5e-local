@@ -105,6 +105,18 @@ export function listPosition(shownIds, id, total) {
   return { label: `${index < 0 ? "–" : index + 1}/${shownIds.length}`, alone };
 }
 
+/** The sizes from smallest to largest, for the size gauge; "varies" has no place on it. */
+export const SIZE_STEPS = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
+
+/** A gender ratio as the data writes it, female to male ("1:7"), as percents to one decimal; null for none ("0:0"). */
+export function genderShares(ratio) {
+  const match = /^(\d+):(\d+)$/.exec(String(ratio ?? "").trim());
+  const [female, male] = match ? [Number(match[1]), Number(match[2])] : [0, 0];
+  if (!female && !male) {return null;}
+  const share = Math.round((female * 1000) / (female + male)) / 10;
+  return { female: share, male: Math.round((100 - share) * 10) / 10 };
+}
+
 /** Whether a text kept per language has no translation for `language`: only English, or the same words in both. */
 export function isUntranslated(value, language) {
   if (language === "en" || !value || typeof value !== "object" || !value.en) {return false;}

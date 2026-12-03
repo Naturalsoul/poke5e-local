@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.103.0] — 2026-12-03
+
+- **La ficha se viste del tipo de la especie:** iconos, medidores y sellos toman el color de su primer tipo (naranja en Charizard, verde en Bulbasaur); los tipos oscuros se aclaran para que se lean sobre la pantalla negra.
+- **Estadísticas como un aparato de medida:** CA, PG, dado de golpe, SR y nivel mínimo en indicadores grandes; las seis características como barras segmentadas que se cargan al abrir, con la marca "TS" en las tiradas de salvación en que es competente; debajo, velocidades y sentidos con su icono y las competencias en habilidades.
+- **Datos con más que leer:** un medidor de tamaño, la proporción de machos y hembras en una barra (o "Sin género") y las regiones, biomas y grupos huevo como etiquetas, con la región de origen marcada.
+- **Cada habilidad con su sello:** un rombo con estrella; el de la habilidad oculta, rojo y discontinuo, con la etiqueta "Oculta".
+
 ## [0.102.0] — 2026-12-03
 
 - **Tab recorre los botones de la Pokédex:** antes no avanzaba desde un botón y además cambiaba la vista de la escena detrás de la ventana. Con la ayuda abierta, Tab se queda en su botón Cerrar.

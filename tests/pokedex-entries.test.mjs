@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listPosition, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, genderShares, gmDexMarks, habitatFacts, learnsetLists, listPosition, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -278,4 +278,13 @@ test("listPosition places the open species among the rows a search leaves, and s
   assert.deepEqual(listPosition(["a"], "a", 10), { label: "1/1", alone: true });
   assert.deepEqual(listPosition(["a"], "z", 10), { label: "–/1", alone: false });
   assert.deepEqual(listPosition([], "z", 10), { label: "–/0", alone: true });
+});
+
+test("genderShares reads the data's female to male ratio as percents, and none for a species without gender", () => {
+  assert.deepEqual(genderShares("1:7"), { female: 12.5, male: 87.5 });
+  assert.deepEqual(genderShares("1:1"), { female: 50, male: 50 });
+  assert.deepEqual(genderShares("1:0"), { female: 100, male: 0 });
+  assert.deepEqual(genderShares("0:1"), { female: 0, male: 100 });
+  assert.equal(genderShares("0:0"), null);
+  assert.equal(genderShares(undefined), null);
 });
