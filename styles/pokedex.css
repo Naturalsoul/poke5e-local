@@ -268,8 +268,14 @@
   image-rendering: pixelated;
 }
 
+.poke5e-pokedex__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .poke5e-pokedex .window-content button[data-action] {
-  flex: none;
+  flex: 1 1 auto;
   height: 36px;
   margin-top: 4px;
   background: var(--pc-paper-shade);

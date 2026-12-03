@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countsForPokedex, evolutionFamily, pokedexEntries } from "../scripts/pokedex-entries.mjs";
+import { countsForPokedex, evolutionFamily, gmDexMarks, pokedexEntries } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -39,4 +39,11 @@ test("the test trainer's Pokémon do not count, whatever its capitals", () => {
   assert.equal(countsForPokedex(" Test "), false);
   assert.equal(countsForPokedex("Tester"), true);
   assert.equal(countsForPokedex(undefined), true);
+});
+
+test("the GM marks seen and caught by hand, but not a catch a trainer holds", () => {
+  const context = { held: new Set(["pikachu"]), markedCaught: new Set(["eevee"]) };
+  assert.deepEqual(gmDexMarks("pikachu", context), []);
+  assert.deepEqual(gmDexMarks("eevee", context), ["caught"]);
+  assert.deepEqual(gmDexMarks("abra", context), ["seen", "caught"]);
 });

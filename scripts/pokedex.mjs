@@ -2,12 +2,13 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { countsForPokedex, DEX_STATES, evolutionFamily, pokedexEntries } from "./pokedex-entries.mjs";
+import { countsForPokedex, DEX_STATES, evolutionFamily, gmDexMarks, pokedexEntries } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 
 const MODULE_ID = "poke5e-local";
 const APP_ID = "poke5e-pokedex";
 const SEEN_SETTING = "pokedexSeen";
+const CAUGHT_SETTING = "pokedexCaught";
 const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
 const SPEED_KEYS = { walking: "walk", flying: "fly", swimming: "swim", climbing: "climb", burrowing: "burrow" };
 
@@ -35,11 +36,14 @@ const LABELS = {
     noEvolutions: "No evoluciona.",
     markSeen: "Marcar como visto",
     unmarkSeen: "Quitar de vistos",
+    markCaught: "Marcar como capturado",
+    unmarkCaught: "Quitar de capturados",
     list: "Especies",
     failed: "No se pudo cargar la Pokédex. Revisa la consola (F12) para ver el detalle.",
     retry: "Reintentar",
     openFailed: "No se pudo abrir la Pokédex.",
-    settingName: "Pokédex: especies vistas"
+    settingName: "Pokédex: especies vistas",
+    caughtSettingName: "Pokédex: especies marcadas como capturadas"
   },
   en: {
     title: "Pokédex",
@@ -64,11 +68,14 @@ const LABELS = {
     noEvolutions: "Does not evolve.",
     markSeen: "Mark as seen",
     unmarkSeen: "Remove from seen",
+    markCaught: "Mark as caught",
+    unmarkCaught: "Remove from caught",
     list: "Species",
     failed: "The Pokédex could not be loaded. Check the console (F12) for details.",
     retry: "Retry",
     openFailed: "The Pokédex could not be opened.",
-    settingName: "Pokédex: seen species"
+    settingName: "Pokédex: seen species",
+    caughtSettingName: "Pokédex: species marked as caught"
   }
 };
 
@@ -79,6 +86,10 @@ const textOf = value => (typeof value === "string" ? value : value?.[getLanguage
 
 function seenSpecies() {
   return game.settings.get(MODULE_ID, SEEN_SETTING) ?? [];
+}
+
+function markedCaughtSpecies() {
+  return game.settings.get(MODULE_ID, CAUGHT_SETTING) ?? [];
 }
 
 // shortcut: only Pokémon a trainer holds now count, so one released or deleted stops counting; keep a list when the table asks.
@@ -152,8 +163,11 @@ function detailMarkup(entry, data) {
       <div class="poke5e-pokedex__nameplate"><h3>${text.unknown}</h3><span>${dexNumber(entry.number)}</span></div>
       <p class="poke5e-pokedex__muted">${text.unknownEntry}</p>`;
   }
-  const toggle = game.user.isGM && entry.state !== DEX_STATES.caught
-    ? `<button type="button" data-action="toggleSeen">${entry.state === DEX_STATES.seen ? text.unmarkSeen : text.markSeen}</button>` : "";
+  const marks = game.user.isGM ? gmDexMarks(entry.id, data) : [];
+  const buttons = marks.map(mark => (mark === DEX_STATES.seen
+    ? `<button type="button" data-action="toggleSeen">${entry.state === DEX_STATES.seen ? text.unmarkSeen : text.markSeen}</button>`
+    : `<button type="button" data-action="toggleCaught">${data.markedCaught.has(entry.id) ? text.unmarkCaught : text.markCaught}</button>`));
+  const toggle = buttons.length ? `<div class="poke5e-pokedex__marks">${buttons.join("")}</div>` : "";
   return `<div class="poke5e-pokedex__portrait">${spriteMarkup(species)}</div>
     <div class="poke5e-pokedex__nameplate"><h3>${escapeHtml(species.name)}</h3><span>${dexNumber(entry.number)}</span></div>
     <p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
@@ -187,6 +201,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     window: { frame: true, positioned: true, resizable: true, icon: "poke5e-icon-dex" },
     actions: {
       toggleSeen: Pokedex.#toggleSeen,
+      toggleCaught: Pokedex.#toggleCaught,
       retry: Pokedex.#retry
     }
   };
@@ -205,9 +220,13 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     try {
       // The species do not change while the window is open; who has seen or caught them does.
       this.database ??= await loadDatabase();
-      const entries = pokedexEntries(this.database.pokemon, { seen: seenSpecies(), caught: caughtSpecies(), isGM: game.user.isGM });
+      const held = new Set(caughtSpecies());
+      const markedCaught = new Set(markedCaughtSpecies());
+      const entries = pokedexEntries(this.database.pokemon, { seen: seenSpecies(), caught: [...held, ...markedCaught], isGM: game.user.isGM });
       this.data = {
         entries,
+        held,
+        markedCaught,
         byId: new Map(entries.map(entry => [entry.id, entry])),
         abilities: new Map(this.database.abilities.map(ability => [ability.id, ability])),
         evolutions: this.database.evolutions ?? []
@@ -314,6 +333,12 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     await game.settings.set(MODULE_ID, SEEN_SETTING, [...seen]);
   }
 
+  static async #toggleCaught() {
+    const caught = new Set(markedCaughtSpecies());
+    if (!caught.delete(this.selectedId)) {caught.add(this.selectedId);}
+    await game.settings.set(MODULE_ID, CAUGHT_SETTING, [...caught]);
+  }
+
   static #retry() {
     this.database = null;
     this.render();
@@ -342,6 +367,11 @@ function rerender() {
 export function registerPokedex() {
   game.settings.register(MODULE_ID, SEEN_SETTING, {
     name: labels().settingName,
+    scope: "world", config: false, type: Array, default: [],
+    onChange: rerender
+  });
+  game.settings.register(MODULE_ID, CAUGHT_SETTING, {
+    name: labels().caughtSettingName,
     scope: "world", config: false, type: Array, default: [],
     onChange: rerender
   });

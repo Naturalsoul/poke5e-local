@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.87.0] — 2026-12-03
+
+- **El GM puede marcar una especie como capturada en la Pokédex,** con el botón "Marcar como capturado" de la ficha, junto a "Marcar como visto". Sirve para lo que el grupo capturó y ya no tiene, o para lo que se capturó fuera de Foundry. "Quitar de capturados" deshace la marca y la especie vuelve a vista o a "???", como estaba. Las especies que un entrenador tiene ahora no muestran botones: esa captura no se puede quitar a mano.
+
 ## [0.86.0] — 2026-12-03
 
 - **La Pokédex tiene animaciones.** La pantalla se enciende al abrirla. Al elegir una especie, una línea roja la escanea mientras la silueta se llena de color, el sprite da un salto y la ficha se imprime de arriba abajo. El sprite de la especie elegida se mueve en la lista, la Poké Ball de las capturadas se sacude y la "R" parpadea de vez en cuando. Si el sistema pide reducir el movimiento, no hay animaciones.
