@@ -83,6 +83,17 @@ export function searchTarget(names, query) {
   return Math.max(word, 0);
 }
 
+/**
+ * Whether a list row answers a search: its name holds the text, or the text is its national number ("25", "#025").
+ * An empty search lets every row through.
+ */
+export function matchesQuery(name, number, query) {
+  if (!query) {return true;}
+  const digits = query.replace(/^#/, "");
+  if (/^\d+$/.test(digits) && Number(digits) === number) {return true;}
+  return String(name ?? "").includes(query);
+}
+
 /** Whether a text kept per language has no translation for `language`: only English, or the same words in both. */
 export function isUntranslated(value, language) {
   if (language === "en" || !value || typeof value !== "object" || !value.en) {return false;}

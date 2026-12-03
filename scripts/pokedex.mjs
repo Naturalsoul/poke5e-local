@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, matchesQuery, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
@@ -58,6 +58,25 @@ const LABELS = {
     activeFilters: count => (count === 1 ? "1 filtro activo" : `${count} filtros activos`),
     showing: (shown, total) => `Mostrando ${shown} de ${total}`,
     noMatches: "Ningún Pokémon coincide con la búsqueda o los filtros.",
+    onlyRegistered: "La Pokédex solo muestra las especies que el grupo ya ha visto.",
+    clearSearch: "Borrar búsqueda",
+    help: "Atajos y leyenda",
+    helpClose: "Cerrar",
+    helpKeys: [
+      ["/", "Buscar"],
+      ["Letras", "Empezar a buscar desde la lista"],
+      ["Enter · ↓", "Desde la búsqueda: abrir o ir a la especie marcada con ↵"],
+      ["↑ ↓ · Inicio · Fin", "Moverse por la lista"],
+      ["Números", "Saltar a ese número: 2, 5 → #025"],
+      ["← →", "En la ficha: especie anterior o siguiente; sobre las pestañas, cambiar de pestaña"],
+      ["Esc", "Volver a la lista, plegar los filtros o cerrar esta ayuda"],
+      ["?", "Abrir esta ayuda"]
+    ],
+    helpLegend: [
+      ["ball", "Capturado: se ven todas sus pestañas"],
+      ["eye", "Visto: solo sus datos generales"],
+      ["gap", "#009–#019 · 11 sin registrar: números que el grupo aún no ha visto"]
+    ],
     biomes: {
       abyss: "Abismo", badland: "Tierras baldías", beach: "Playa", cave: "Cueva", city: "Ciudad", desert: "Desierto",
       field: "Campo", forest: "Bosque", glacier: "Glaciar", grassland: "Pradera", industrial: "Zona industrial", jungle: "Jungla",
@@ -170,6 +189,25 @@ const LABELS = {
     activeFilters: count => (count === 1 ? "1 active filter" : `${count} active filters`),
     showing: (shown, total) => `Showing ${shown} of ${total}`,
     noMatches: "No Pokémon matches the search or the filters.",
+    onlyRegistered: "The Pokédex shows only the species the party has seen.",
+    clearSearch: "Clear search",
+    help: "Shortcuts and legend",
+    helpClose: "Close",
+    helpKeys: [
+      ["/", "Search"],
+      ["Letters", "Start a search from the list"],
+      ["Enter · ↓", "From the search: open or go to the species marked ↵"],
+      ["↑ ↓ · Home · End", "Move through the list"],
+      ["Numbers", "Jump to that number: 2, 5 → #025"],
+      ["← →", "On an entry: previous or next species; on the tabs, change tab"],
+      ["Esc", "Back to the list, fold the filters or close this help"],
+      ["?", "Open this help"]
+    ],
+    helpLegend: [
+      ["ball", "Caught: every tab shows"],
+      ["eye", "Seen: only its general info"],
+      ["gap", "#009–#019 · 11 not registered: numbers the party has not seen yet"]
+    ],
     biomes: {},
     eggGroups: {},
     counts: (seen, caught, total) => `Caught ${caught}/${total} (${percent(caught, total)}) · Seen ${seen}`,
@@ -519,7 +557,7 @@ function entryMarkup(entry, data, view) {
   const { species } = entry;
   const name = species ? escapeHtml(species.name) : text.unknown;
   const tabs = allowed.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
-    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tooltip="${text.tabs[id]}">
+    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tooltip="${text.tabs[id]}" data-tooltip-direction="UP">
     <i class="fa-solid ${TAB_ICONS[id]}" aria-hidden="true"></i><span aria-hidden="true">${text.tabsShort[id]}</span>
     <span class="poke5e-pokedex__sr">${text.tabs[id]}</span></button>`);
   const body = species
@@ -538,7 +576,7 @@ function entryMarkup(entry, data, view) {
     <div class="poke5e-pokedex__entry-body">
       <div class="poke5e-pokedex__aside">
         ${species
-    ? `<button type="button" class="poke5e-pokedex__portrait" data-dex-cry data-dex-focus="cry" aria-label="${text.cry}" data-tooltip="${text.cry}">
+    ? `<button type="button" class="poke5e-pokedex__portrait" data-dex-cry data-dex-focus="cry" aria-label="${text.cry}" data-tooltip="${text.cry}" data-tooltip-direction="UP">
           ${spriteMarkup(species)}<i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>`
     : `<div class="poke5e-pokedex__portrait"></div>`}
         ${species ? summaryMarkup(entry) : ""}
@@ -614,6 +652,31 @@ function stateMarkMarkup(state, { decorative = false } = {}) {
   return mark === "ball" ? `<i class="poke5e-pokedex__ball" ${named}></i>` : `<i class="poke5e-pokedex__eye fa-solid fa-eye" ${named}></i>`;
 }
 
+// When nothing shows: why, and the ways back. A player is told the list holds only what the party has seen.
+function emptyMarkup() {
+  const text = labels();
+  return `<div class="poke5e-pokedex__empty" role="status" hidden><p>${text.noMatches}</p>
+    ${game.user.isGM ? "" : `<p class="poke5e-pokedex__muted">${text.onlyRegistered}</p>`}
+    <button type="button" class="poke5e-pokedex__clear" data-dex-clear-search>${text.clearSearch}</button>
+    <button type="button" class="poke5e-pokedex__clear" data-dex-clear>${text.clearFilters}</button></div>`;
+}
+
+// The shortcuts and what the list's marks mean, over the screen until closed.
+function helpMarkup() {
+  const text = labels();
+  const mark = {
+    ball: '<i class="poke5e-pokedex__ball" aria-hidden="true"></i>',
+    eye: '<i class="poke5e-pokedex__eye fa-solid fa-eye" aria-hidden="true"></i>',
+    gap: '<span class="poke5e-pokedex__help-gap" aria-hidden="true">#009</span>'
+  };
+  return `<div class="poke5e-pokedex__help" role="dialog" aria-modal="true" aria-labelledby="${APP_ID}-help-title" data-dex-help hidden>
+    <h2 id="${APP_ID}-help-title">${text.help}</h2>
+    <dl class="poke5e-pokedex__help-keys">${text.helpKeys.map(([keys, what]) => `<dt><kbd>${keys}</kbd></dt><dd>${what}</dd>`).join("")}</dl>
+    <ul class="poke5e-pokedex__help-legend">${text.helpLegend.map(([key, what]) => `<li>${mark[key]}<span>${what}</span></li>`).join("")}</ul>
+    <button type="button" class="poke5e-pokedex__clear" data-dex-help-close>${text.helpClose}</button>
+  </div>`;
+}
+
 function rowMarkup(entry, selected) {
   const name = entry.species?.name ?? labels().unknown;
   const searchable = entry.species ? `data-dex-name="${escapeHtml(name.toLowerCase())}"` : "";
@@ -623,6 +686,7 @@ function rowMarkup(entry, selected) {
     <span class="poke5e-pokedex__thumb">${entry.species ? spriteMarkup(entry.species) : ""}</span>
     <span class="poke5e-pokedex__row-name">${escapeHtml(name)}</span>
     ${stateMarkMarkup(entry.state)}
+    <span class="poke5e-pokedex__row-types">${(entry.species?.types ?? []).map(typeChip).join("")}</span>
   </button></li>`;
 }
 
@@ -721,14 +785,16 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.searchHint}" aria-label="${text.search}" aria-keyshortcuts="/">
             ${sortMarkup(this.sort)}
             ${filterToggleMarkup(this.filters, this.filtersOpen)}
+            <button type="button" class="poke5e-pokedex__help-toggle" data-dex-help-toggle data-dex-focus="help" aria-label="${text.help}"
+              data-tooltip="${text.help} (?)" aria-keyshortcuts="?" aria-haspopup="dialog">?</button>
             ${progressMarkup(seen, caught, entries.length)}
             ${filtersMarkup(this.filters, this.data.options, this.filtersOpen)}
           </header>
           <ol class="poke5e-pokedex__list" aria-label="${text.list}">${sortedRows(entries, this.sort, localizedType).map(row => this.#rowMarkup(row)).join("")}</ol>
-          <div class="poke5e-pokedex__empty" role="status" hidden><p>${text.noMatches}</p>
-            <button type="button" class="poke5e-pokedex__clear" data-dex-clear>${text.clearFilters}</button></div>
+          ${emptyMarkup()}
         </section>
         <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.#view)}</section>
+        ${helpMarkup()}
       </div>
       <div class="poke5e-pokedex__panel" aria-hidden="true">
         <span class="poke5e-pokedex__lights"><i></i><i></i><i></i></span>
@@ -773,6 +839,9 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    // The keyboard starts in the window, not on the map behind it.
+    const start = this.view === "entry" ? root.querySelector("[data-dex-back]") : root.querySelector(".poke5e-pokedex__row[aria-current]");
+    (start ?? root.querySelector("[data-dex-screen]"))?.focus({ preventScroll: true });
     // A click on a blank part of the window would leave the keyboard to the page behind it, where Esc closes the window
     // and the arrows pan the canvas. The screen keeps it here instead.
     root.addEventListener("pointerup", () => {
@@ -811,7 +880,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     let shown = 0;
     let firstShown = null;
     for (const row of this.element.querySelectorAll(".poke5e-pokedex__row")) {
-      const named = !query || row.dataset.dexName?.includes(query);
+      const named = matchesQuery(row.dataset.dexName, this.data.byId.get(row.dataset.dexPick)?.number, query);
       row.parentElement.hidden = !(named && matchesDexFilters(this.data.byId.get(row.dataset.dexPick), this.filters));
       row.tabIndex = row.hasAttribute("aria-current") ? 0 : -1;
       if (!row.parentElement.hidden) {
@@ -860,12 +929,14 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     for (const button of clear) {button.disabled = active === 0;}
     const showing = this.element.querySelector("[data-dex-showing]");
     showing.hidden = !active && !searching;
-    showing.textContent = text.showing(shown, this.data.entries.length);
+    // Out of what this reader can find: a player's registered species, the GM's whole Pokédex.
+    showing.textContent = text.showing(shown, this.data.entries.filter(entry => entry.species).length);
     const empty = this.element.querySelector(".poke5e-pokedex__empty");
     empty.hidden = shown > 0;
     // An empty list would push the notice to the bottom of the screen; the notice takes its place.
     this.element.querySelector(".poke5e-pokedex__list").hidden = shown === 0;
     empty.querySelector("[data-dex-clear]").hidden = active === 0;
+    empty.querySelector("[data-dex-clear-search]").hidden = !searching;
   }
 
   #toggleFilters(open = !this.filtersOpen) {
@@ -888,9 +959,13 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   }
 
   #onClick(event) {
-    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear], [data-dex-filters-toggle], [data-dex-moves], [data-dex-cry]");
+    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear], [data-dex-filters-toggle], [data-dex-moves], [data-dex-cry], [data-dex-clear-search], [data-dex-help-toggle], [data-dex-help-close]");
     if (!target) {return;}
-    if (target.matches("[data-dex-cry]")) {
+    if (target.matches("[data-dex-help-toggle], [data-dex-help-close]")) {
+      this.#toggleHelp();
+    } else if (target.matches("[data-dex-clear-search]")) {
+      this.#clearSearch();
+    } else if (target.matches("[data-dex-cry]")) {
       this.#cry();
     } else if (target.dataset.dexMoves) {
       this.#showMoves(target.dataset.dexMoves);
@@ -991,7 +1066,15 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   #onKeyDown(event) {
     const typing = event.target.matches?.("input, select, textarea");
     let handled;
-    if (event.key === "/" && !typing) {handled = this.#focusSearch();} else {handled = this.view === "entry" ? this.#onEntryKey(event) : this.#onListKey(event);}
+    if (this.#helpOpen) {
+      handled = event.key === "Escape" || event.key === "?" ? this.#toggleHelp(false) : false;
+    } else if (event.key === "?" && !typing) {
+      handled = this.#toggleHelp(true);
+    } else if (event.key === "/" && !typing) {
+      handled = this.#focusSearch();
+    } else {
+      handled = this.view === "entry" ? this.#onEntryKey(event) : this.#onListKey(event);
+    }
     if (!handled) {return;}
     // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
     event.preventDefault();
@@ -1023,6 +1106,49 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const search = this.element.querySelector("[data-dex-search]");
     search?.focus();
     search?.select();
+    return true;
+  }
+
+  // The picked row, or the first one shown when the picked species is filtered out.
+  #currentRow() {
+    const current = this.element.querySelector(".poke5e-pokedex__row[aria-current]");
+    return current && !current.parentElement.hidden ? current : this.#visibleRows()[0] ?? null;
+  }
+
+  // A letter typed on the list starts a search with it.
+  #typeAhead(event) {
+    if (event.key.length !== 1 || !/\p{L}/u.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) {return false;}
+    const search = this.element.querySelector("[data-dex-search]");
+    search.focus();
+    search.value = `${search.value}${event.key}`;
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+
+  #clearSearch() {
+    const search = this.element.querySelector("[data-dex-search]");
+    search.value = "";
+    this.query = "";
+    this.#filter();
+    search.focus();
+  }
+
+  get #helpOpen() {
+    return this.element.querySelector("[data-dex-help]")?.hidden === false;
+  }
+
+  // The help over the screen: open it from where the reader was, and give the keyboard back there when it closes.
+  #toggleHelp(open = !this.#helpOpen) {
+    const help = this.element.querySelector("[data-dex-help]");
+    if (!help) {return false;}
+    if (open) {
+      this.helpReturn = document.activeElement;
+      help.hidden = false;
+      help.querySelector("[data-dex-help-close]").focus();
+    } else {
+      help.hidden = true;
+      (this.element.contains(this.helpReturn) ? this.helpReturn : this.element.querySelector("[data-dex-screen]"))?.focus();
+    }
     return true;
   }
 
@@ -1061,9 +1187,16 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       return true;
     }
     if (event.target.matches?.("[data-dex-search]")) {return this.#fromSearch(event.key);}
-    const row = event.target.closest?.(".poke5e-pokedex__row");
-    if (row && /^[0-9]$/.test(event.key)) {return this.#jumpToNumber(event);}
-    if (!row || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {return false;}
+    // With the keyboard on the screen itself (after a click on a blank part, or on opening), the keys act on the list.
+    const row = event.target.closest?.(".poke5e-pokedex__row") ?? (event.target.matches?.("[data-dex-screen]") ? this.#currentRow() : null);
+    return row ? this.#onRowKey(event, row) : false;
+  }
+
+  // A key on a list row: a letter starts a search, digits jump to a number, the arrows, Home and End move.
+  #onRowKey(event, row) {
+    if (this.#typeAhead(event)) {return true;}
+    if (/^[0-9]$/.test(event.key)) {return this.#jumpToNumber(event);}
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {return false;}
     const rows = this.#visibleRows();
     const index = rows.indexOf(row);
     const next = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: rows.length - 1 }[event.key];
