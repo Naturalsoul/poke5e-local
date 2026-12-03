@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.92.0] — 2026-12-03
+
+- **Los filtros de la Pokédex se muestran y ocultan con un botón "Filtros"** junto a la búsqueda, y empiezan ocultos. Con los filtros ocultos, el botón muestra cuántos hay activos, para que se note que la lista está filtrada.
+- **Mejor experiencia de filtrado:** el contador indica "Mostrando N de M" mientras haya una búsqueda o un filtro; los filtros activos se resaltan; "Limpiar filtros" queda desactivado si no hay ninguno y también aparece en el aviso de lista vacía; Esc dentro de los filtros los oculta sin cerrar la ventana.
+
 ## [0.91.0] — 2026-12-03
 
 - **Filtros en la lista de la Pokédex:** debajo de la búsqueda hay filtros por estado (vistos o capturados), región, bioma, grupo huevo y tipo, que se combinan entre sí y con la búsqueda por nombre, más un botón para limpiarlos. Una especie que el grupo no ha visto no aparece al filtrar por datos, para no revelar su tipo o su hábitat. Las flechas de la ficha recorren solo las especies que quedan en la lista.

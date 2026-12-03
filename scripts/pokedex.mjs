@@ -22,6 +22,11 @@ const LABELS = {
     seenFilter: "Vistos",
     caughtFilter: "Capturados",
     clearFilters: "Limpiar filtros",
+    filtersButton: "Filtros",
+    showFilters: "Mostrar filtros",
+    hideFilters: "Ocultar filtros",
+    activeFilters: count => (count === 1 ? "1 filtro activo" : `${count} filtros activos`),
+    showing: (shown, total) => `Mostrando ${shown} de ${total}`,
     noMatches: "Ningún Pokémon coincide con la búsqueda.",
     biomes: {
       abyss: "Abismo", badland: "Tierras baldías", beach: "Playa", cave: "Cueva", city: "Ciudad", desert: "Desierto",
@@ -88,6 +93,11 @@ const LABELS = {
     seenFilter: "Seen",
     caughtFilter: "Caught",
     clearFilters: "Clear filters",
+    filtersButton: "Filters",
+    showFilters: "Show filters",
+    hideFilters: "Hide filters",
+    activeFilters: count => (count === 1 ? "1 active filter" : `${count} active filters`),
+    showing: (shown, total) => `Showing ${shown} of ${total}`,
     noMatches: "No Pokémon matches the search.",
     biomes: {},
     eggGroups: {},
@@ -316,14 +326,30 @@ function filterChoices(options) {
   return { state: [[DEX_STATES.seen, text.seenFilter], [DEX_STATES.caught, text.caughtFilter]], ...choices };
 }
 
-function filtersMarkup(filters, options) {
+const FILTERS_ID = `${APP_ID}-filters`;
+const activeFilterCount = filters => DEX_FILTER_KEYS.filter(key => filters[key]).length;
+
+// The button that shows and hides the filters; its badge tells how many are on while they are hidden.
+function filterToggleMarkup(filters, open) {
+  const text = labels();
+  const active = activeFilterCount(filters);
+  return `<button type="button" class="poke5e-pokedex__filter-toggle" data-dex-filters-toggle data-dex-focus="filters-toggle"
+    aria-expanded="${open}" aria-controls="${FILTERS_ID}" title="${open ? text.hideFilters : text.showFilters}">
+    <i class="fa-solid fa-filter" aria-hidden="true"></i><span>${text.filtersButton}</span>
+    <span class="poke5e-pokedex__filter-count" data-dex-filter-count ${active ? "" : "hidden"} title="${text.activeFilters(active)}"
+      aria-label="${text.activeFilters(active)}">${active}</span></button>`;
+}
+
+function filtersMarkup(filters, options, open) {
   const text = labels();
   const choices = filterChoices(options);
   const select = key => `<label class="poke5e-pokedex__filter"><span>${text.filters[key]}</span>
-    <select data-dex-filter="${key}" data-dex-focus="filter-${key}"><option value="">${text.any}</option>${choices[key]
+    <select data-dex-filter="${key}" data-dex-focus="filter-${key}" class="${filters[key] ? "is-active" : ""}"><option value="">${text.any}</option>${choices[key]
     .map(([value, label]) => `<option value="${escapeHtml(value)}" ${filters[key] === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>`;
-  return `<div class="poke5e-pokedex__filters" role="group" aria-label="${text.filterLabel}">${DEX_FILTER_KEYS.map(select).join("")}
-    <button type="button" class="poke5e-pokedex__clear" data-dex-clear data-dex-focus="clear">${text.clearFilters}</button></div>`;
+  return `<div class="poke5e-pokedex__filters" id="${FILTERS_ID}" role="group" aria-label="${text.filterLabel}" ${open ? "" : "hidden"}>
+    ${DEX_FILTER_KEYS.map(select).join("")}
+    <button type="button" class="poke5e-pokedex__clear" data-dex-clear data-dex-focus="clear" ${activeFilterCount(filters) ? "" : "disabled"}>
+      ${text.clearFilters}</button></div>`;
 }
 
 function rowMarkup(entry, selected) {
@@ -357,6 +383,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   selectedId = null;
   query = "";
   filters = {};
+  filtersOpen = false;
   view = "list";
   tab = "info";
 
@@ -399,11 +426,13 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         <section class="poke5e-pokedex__index" data-dex-view="list" ${entry ? "hidden" : ""}>
           <header class="poke5e-pokedex__header">
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.search}" aria-label="${text.search}">
-            <p>${text.counts(seen, caught)}</p>
-            ${filtersMarkup(this.filters, this.data.options)}
+            ${filterToggleMarkup(this.filters, this.filtersOpen)}
+            <p class="poke5e-pokedex__counts"><span>${text.counts(seen, caught)}</span><span data-dex-showing hidden></span></p>
+            ${filtersMarkup(this.filters, this.data.options, this.filtersOpen)}
           </header>
           <ol class="poke5e-pokedex__list" aria-label="${text.list}">${entries.map(each => rowMarkup(each, each.id === this.selectedId)).join("")}</ol>
-          <p class="poke5e-pokedex__empty" role="status" hidden>${text.noMatches}</p>
+          <div class="poke5e-pokedex__empty" role="status" hidden><p>${text.noMatches}</p>
+            <button type="button" class="poke5e-pokedex__clear" data-dex-clear>${text.clearFilters}</button></div>
         </section>
         <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.tab)}</section>
       </div>
@@ -465,20 +494,55 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     }
     // Tab must still reach the list when the current species is filtered out.
     if (firstShown && this.element.querySelector(".poke5e-pokedex__row[aria-current]")?.parentElement.hidden !== false) {firstShown.tabIndex = 0;}
+    this.#showFilterState(shown, Boolean(query));
+  }
+
+  // What the filters leave: the active count on the toggle, the clear buttons, and how many species are showing.
+  #showFilterState(shown, searching) {
+    const text = labels();
+    const active = activeFilterCount(this.filters);
+    const badge = this.element.querySelector("[data-dex-filter-count]");
+    if (!badge) {return;}
+    badge.hidden = active === 0;
+    badge.textContent = String(active);
+    badge.title = text.activeFilters(active);
+    badge.setAttribute("aria-label", text.activeFilters(active));
+    for (const select of this.element.querySelectorAll("[data-dex-filter]")) {select.classList.toggle("is-active", Boolean(select.value));}
+    const clear = this.element.querySelectorAll("[data-dex-clear]");
+    for (const button of clear) {button.disabled = active === 0;}
+    const showing = this.element.querySelector("[data-dex-showing]");
+    showing.hidden = !active && !searching;
+    showing.textContent = text.showing(shown, this.data.entries.length);
     const empty = this.element.querySelector(".poke5e-pokedex__empty");
-    if (empty) {empty.hidden = shown > 0;}
+    empty.hidden = shown > 0;
+    // An empty list would push the notice to the bottom of the screen; the notice takes its place.
+    this.element.querySelector(".poke5e-pokedex__list").hidden = shown === 0;
+    empty.querySelector("[data-dex-clear]").hidden = active === 0;
+  }
+
+  #toggleFilters(open = !this.filtersOpen) {
+    const text = labels();
+    this.filtersOpen = open;
+    const toggle = this.element.querySelector("[data-dex-filters-toggle]");
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.title = open ? text.hideFilters : text.showFilters;
+    this.element.querySelector(`#${FILTERS_ID}`).hidden = !open;
+    (open ? this.element.querySelector("[data-dex-filter]") : toggle).focus();
   }
 
   #clearFilters() {
     this.filters = {};
     for (const select of this.element.querySelectorAll("[data-dex-filter]")) {select.value = "";}
     this.#filter();
+    this.element.querySelector("[data-dex-search]")?.focus();
   }
 
   #onClick(event) {
-    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear]");
+    const target = event.target.closest("[data-dex-pick], [data-dex-back], [data-dex-step], [data-dex-tab], [data-dex-clear], [data-dex-filters-toggle]");
     if (!target) {return;}
-    if (target.matches("[data-dex-clear]")) {
+    if (target.matches("[data-dex-filters-toggle]")) {
+      this.#toggleFilters();
+    } else if (target.matches("[data-dex-clear]")) {
       this.#clearFilters();
     } else if (target.dataset.dexTab) {
       this.#showTab(target.dataset.dexTab);
@@ -576,6 +640,11 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   }
 
   #onListKey(event) {
+    // Esc in the filters folds them away instead of closing the window.
+    if (event.key === "Escape" && event.target.closest?.(`#${FILTERS_ID}`)) {
+      this.#toggleFilters(false);
+      return true;
+    }
     const row = event.target.closest?.(".poke5e-pokedex__row");
     if (!row || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {return false;}
     const rows = this.#visibleRows();
