@@ -52,3 +52,12 @@ export function evolutionFamily(id, evolutions) {
   }
   return family;
 }
+
+/**
+ * The marks the GM may flip by hand on a species. None while a trainer holds one: that catch is not the GM's to undo.
+ * One the GM marked caught can only be unmarked, which leaves it as seen or not as it was before.
+ */
+export function gmDexMarks(id, { held, markedCaught }) {
+  if (held.has(id)) {return [];}
+  return markedCaught.has(id) ? [DEX_STATES.caught] : [DEX_STATES.seen, DEX_STATES.caught];
+}
