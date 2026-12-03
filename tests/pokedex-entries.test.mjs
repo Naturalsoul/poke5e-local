@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -235,4 +235,29 @@ test("distances in feet take the reader's word, spaced or not, and nothing else 
   assert.equal(withFeet("Nado 30 ft, line 15ft", "pies"), "Nado 30 pies, line 15 pies");
   assert.equal(withFeet("soft left", "pies"), "soft left");
   assert.equal(withFeet(undefined, "pies"), "");
+});
+
+test("a gap counts numbers, not forms, and leaves out a number the list already shows", () => {
+  const dex = [
+    { id: "raticate", name: "Raticate", dexNumber: 20 }, { id: "alolan-raticate", name: "Alolan Raticate", dexNumber: 20 },
+    { id: "spearow", name: "Spearow", dexNumber: 21 }, { id: "fearow", name: "Fearow", dexNumber: 22 },
+    { id: "galarian-fearow", name: "Galarian Fearow", dexNumber: 22 }, { id: "pikachu", name: "Pikachu", dexNumber: 25 }
+  ];
+  const rows = listRows(pokedexEntries(dex, { seen: ["alolan-raticate", "pikachu"] }));
+  assert.deepEqual(rows.map(row => row.gap ?? row.entry.id), ["alolan-raticate", { from: 21, to: 22, count: 2 }, "pikachu"]);
+});
+
+test("Enter from the search opens the first name that starts with the search, else the first shown", () => {
+  assert.equal(searchTarget(["chimchar", "charmander", "pecharunt"], "char"), 1);
+  assert.equal(searchTarget(["pecharunt"], "char"), 0);
+  assert.equal(searchTarget(["parasect", "alolan raticate"], "ra"), 1);
+  assert.equal(searchTarget([], "char"), -1);
+});
+
+test("a text is untranslated when the language has none or the same words as English", () => {
+  assert.equal(isUntranslated({ en: "A mouse.", es: "A mouse." }, "es"), true);
+  assert.equal(isUntranslated({ en: "A mouse." }, "es"), true);
+  assert.equal(isUntranslated({ en: "A mouse.", es: "Un ratón." }, "es"), false);
+  assert.equal(isUntranslated({ en: "A mouse.", es: "A mouse." }, "en"), false);
+  assert.equal(isUntranslated("plain", "es"), false);
 });

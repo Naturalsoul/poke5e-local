@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.99.0] — 2026-12-03
+
+- **La Pokédex recuerda dónde la dejaste:** al cerrarla y reabrirla vuelve a la misma especie, pestaña, búsqueda, filtros y orden.
+- **El teclado ya no se escapa:** un clic en una parte vacía de la ventana deja el foco en la pantalla, así Esc vuelve a la lista en vez de cerrar la Pokédex, y las flechas y `/` siguen funcionando.
+- **Las descripciones que los datos solo tienen en inglés lo dicen:** en español llevan una pequeña etiqueta "EN" y un tono más tenue, en lugar de pasar por una traducción.
+- **Los tramos sin registrar cuadran:** cuentan números, no formas, y no repiten un número que la lista ya muestra (una forma regional comparte el de su especie).
+- **Buscar es más directo:** mientras escribes, la especie que abrirá Enter lleva un borde dorado y "↵", y gana la primera cuyo nombre empieza por lo escrito ("char" → Charmander antes que Chimchar).
+- **La lista es más densa:** filas más bajas y la marca de estado junto al nombre; al ordenar por tipo, el encabezado del tipo queda fijo arriba mientras pasan sus especies. Al abrir o cerrar los filtros, la especie elegida sigue a la vista.
+
 ## [0.98.0] — 2026-12-03
 
 - **Las pestañas de la ficha siempre muestran su nombre:** seis pestañas iguales, con el icono sobre un nombre corto (Datos · Estad. · Hab. · Movs. · Tipos · Evol.). Ya no se ensancha la elegida ni se mueven las demás al cambiar.

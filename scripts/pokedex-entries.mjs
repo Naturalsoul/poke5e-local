@@ -46,23 +46,47 @@ export function pokedexEntries(species, { seen = [], caught = [], isGM = false }
 
 /**
  * The list's rows: each entry with data on its own, and each run of entries the player knows nothing about folded into
- * one gap ({ from, to, count }, by national number), so the list is not a wall of "???". Unnumbered species (Fakemon)
- * get a gap of their own. The GM's list has no gaps.
+ * one gap ({ from, to, count }, by national number), so the list is not a wall of "???". A gap counts numbers, not
+ * forms, and leaves out a number the list already shows (a regional form shares its species' number), so its range
+ * and count agree with the rows around it. Unnumbered species (Fakemon) get a gap of their own, counted one by one.
+ * The GM's list has no gaps.
  */
 export function listRows(entries) {
+  const shown = new Set(entries.filter(entry => entry.species && entry.number).map(entry => entry.number));
   const rows = [];
   for (const entry of entries) {
     const last = rows.at(-1);
     if (entry.species) {
       rows.push({ entry });
+    } else if (shown.has(entry.number)) {
+      continue;
     } else if (last?.gap && (last.gap.to === 0) === (entry.number === 0)) {
+      // Entries come in number order, so a new number is one the gap has not counted yet.
+      if (entry.number === 0 || entry.number !== last.gap.to) {last.gap.count += 1;}
       last.gap.to = entry.number;
-      last.gap.count += 1;
     } else {
       rows.push({ gap: { from: entry.number, to: entry.number, count: 1 } });
     }
   }
   return rows;
+}
+
+/**
+ * The row Enter opens from the search: the first name that starts with what was typed, else the first with a word that
+ * does ("ra" finds "alolan raticate"), else the first one shown.
+ */
+export function searchTarget(names, query) {
+  if (!names.length) {return -1;}
+  const words = name => String(name).split(/[\s-]+/);
+  const start = names.findIndex(name => String(name).startsWith(query));
+  const word = start === -1 ? names.findIndex(name => words(name).some(part => part.startsWith(query))) : start;
+  return Math.max(word, 0);
+}
+
+/** Whether a text kept per language has no translation for `language`: only English, or the same words in both. */
+export function isUntranslated(value, language) {
+  if (language === "en" || !value || typeof value !== "object" || !value.en) {return false;}
+  return !value[language] || JSON.stringify(value[language]) === JSON.stringify(value.en);
 }
 
 export const DEX_SORTS = Object.freeze(["number", "name", "type"]);
