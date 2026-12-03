@@ -22,8 +22,9 @@
   --pc-edge: #c7af73;
   --pc-field: #0d0f14;
   --pc-hover: #3a3f4c;
-  --pc-screen: #2a1014;
-  --pc-screen-alt: #33141a;
+  --dex-display: #020203;
+  --dex-glow: rgba(239, 232, 216, 0.22);
+  --dex-edge-glow: rgba(199, 175, 115, 0.45);
   --dex-shell: #1b1d24;
   --dex-shell-light: #2c2f39;
   min-width: 640px;
@@ -141,15 +142,40 @@
   opacity: 0.85;
 }
 
-/* The screen sits in a bezel; behind its panels runs the hideout's red checkerboard. */
+/*
+ * The screen is an OLED panel under glass. The bezel is glossy black glass, lit along its top edge. The panel inside is
+ * true black, as an OLED is where its pixels are off. What it shows gives off a little light of its own. Over it all
+ * lie a fine pixel grid and the glare of the glass; neither takes clicks.
+ */
 .poke5e-pokedex__screen {
   position: relative;
   display: flex;
   min-height: 0;
-  padding: 12px;
-  border-radius: 10px;
-  background: repeating-conic-gradient(var(--pc-screen) 0 25%, var(--pc-screen-alt) 0 50%) 0 0 / 32px 32px;
-  box-shadow: 0 0 0 3px #050507, 0 0 0 6px #3a3f4c, 0 0 0 8px #050507, inset 0 0 18px rgba(0, 0, 0, 0.6);
+  padding: 14px;
+  border-radius: 14px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.09), transparent 18%),
+    linear-gradient(160deg, #1d1f26, #08090c 55%, #111318);
+  box-shadow:
+    0 0 0 2px #050507,
+    0 0 0 4px #2c2f39,
+    0 0 0 6px #050507,
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.poke5e-pokedex__screen::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  z-index: 2;
+  border-radius: 6px;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.075) 0 22%, rgba(255, 255, 255, 0.02) 22% 30%, transparent 46%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75), inset 0 0 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
 }
 
 .poke5e-pokedex__index,
@@ -158,8 +184,15 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background: var(--pc-paper);
-  box-shadow: 0 0 0 2px #050507, 0 0 0 4px var(--pc-red);
+  border-radius: 6px;
+  background: var(--dex-display);
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(255, 255, 255, 0.05);
+  text-shadow: 0 0 6px var(--dex-glow);
+}
+
+/* The gold rules under the list's header and the entry's bar are lit pixels too. */
+.poke5e-pokedex :is(.poke5e-pokedex__header, .poke5e-pokedex__bar) {
+  box-shadow: 0 2px 8px -2px var(--dex-edge-glow);
 }
 
 .poke5e-pokedex__screen > [hidden] {
