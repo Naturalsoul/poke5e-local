@@ -7,6 +7,13 @@
 
 export const DEX_STATES = Object.freeze({ caught: "caught", seen: "seen", unknown: "unknown" });
 
+// The GM's test trainer: what it holds is not the party's.
+const IGNORED_TRAINERS = new Set(["test"]);
+
+export function countsForPokedex(trainerName) {
+  return !IGNORED_TRAINERS.has(String(trainerName ?? "").trim().toLowerCase());
+}
+
 // Species without a national number (Fakemon, unofficial forms) go after the numbered ones.
 function compareSpecies(left, right) {
   const a = Number(left.dexNumber) || Infinity;

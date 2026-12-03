@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.86.0] — 2026-12-03
+
+- **La Pokédex tiene animaciones.** La pantalla se enciende al abrirla. Al elegir una especie, una línea roja la escanea mientras la silueta se llena de color, el sprite da un salto y la ficha se imprime de arriba abajo. El sprite de la especie elegida se mueve en la lista, la Poké Ball de las capturadas se sacude y la "R" parpadea de vez en cuando. Si el sistema pide reducir el movimiento, no hay animaciones.
+- **Los Pokémon del entrenador "test" ya no cuentan como capturados en la Pokédex.** Si el GM marcó a mano una especie como vista, sigue vista.
+
 ## [0.85.0] — 2026-12-03
 
 - **Pokédex nueva, con el diseño Pixel Team Rocket.** Se abre con el botón junto al PC y la Mochila en los controles de tokens, o desde la cabecera de la hoja Pixel del entrenador. Lista todas las especies, oficiales y Fakemon, con su sprite estático. Cada ficha muestra tipos, tamaño, descripción, atributos, CA, HP, velocidades, SR, nivel mínimo, habilidades y la línea evolutiva.
