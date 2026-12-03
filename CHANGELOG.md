@@ -4,6 +4,16 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.101.0] — 2026-12-03
+
+- **Anterior y siguiente dicen dónde estás:** con la lista acotada por una búsqueda o un filtro, la ficha muestra "2/7" junto al nombre, y las flechas se apagan cuando no hay otra especie a la que ir.
+- **Los tooltips ya no tapan el nombre:** las pestañas no llevan tooltip (ya muestran su nombre) y el del grito sale hacia abajo.
+- **Se ve dónde está el teclado:** tras un clic en una parte vacía, la fila sobre la que actúan las flechas lleva un borde discontinuo.
+- **Las cifras cuadran:** "Capturados 73 · Solo vistos 3 · de 1143 (6 %)"; un jugador ve "Mostrando 1 de 76 registrados". En la lista, un nombre solo visto es un tono más tenue que uno capturado.
+- **Franja del GM:** "Visto" y "Capturado" pasan bajo el retrato como interruptores con su luz encendida o apagada, y al usarlos un aviso dice qué cambió para el grupo.
+- **Datos clasificados:** en una especie solo vista, las demás pestañas siguen a la vista con candado, y la ficha lista lo que capturarla desbloquearía tras barras de censura con un sello "Datos clasificados".
+- El tamaño pasa a la lista de datos junto a regiones, biomas y grupos huevo.
+
 ## [0.100.0] — 2026-12-03
 
 - **La lista se maneja con el teclado desde cualquier sitio:** tras un clic en una parte vacía, las flechas, Inicio/Fin, escribir un nombre o teclear un número siguen moviendo la selección; al abrir la Pokédex el foco ya está en la especie elegida.
