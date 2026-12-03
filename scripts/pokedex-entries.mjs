@@ -69,14 +69,20 @@ export const DEX_SORTS = Object.freeze(["number", "name", "type"]);
 
 /**
  * The list's rows in the chosen order. By number, as listRows gives them. By name or by type (the first one, by its
- * label; then by number) only the species with data are listed: a gap means nothing outside the number order.
+ * label; then by number) only the species with data are listed: a gap means nothing outside the number order. By type,
+ * a { group: type } row heads each type's run.
  */
 export function sortedRows(entries, sort, typeLabel = type => type) {
   if (sort !== "name" && sort !== "type") {return listRows(entries);}
   const known = entries.filter(entry => entry.species);
   const key = entry => (sort === "name" ? entry.species.name : typeLabel(entry.species.types?.[0] ?? ""));
   // Array sort is stable, so equal keys keep the Pokédex order.
-  return known.sort((a, b) => String(key(a)).localeCompare(String(key(b)))).map(entry => ({ entry }));
+  const sorted = known.sort((a, b) => String(key(a)).localeCompare(String(key(b))));
+  if (sort === "name") {return sorted.map(entry => ({ entry }));}
+  return sorted.flatMap((entry, index) => {
+    const type = entry.species.types?.[0] ?? "";
+    return index === 0 || type !== (sorted[index - 1].species.types?.[0] ?? "") ? [{ group: type }, { entry }] : [{ entry }];
+  });
 }
 
 /** The index of the number closest to `wanted` (the first on a tie), or -1 when there are none. */

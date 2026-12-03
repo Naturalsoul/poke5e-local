@@ -1030,6 +1030,14 @@
   font-size: 15px;
 }
 
+/* A type's heading while the list is ordered by type. */
+.poke5e-pokedex__group {
+  margin: 8px 0 2px;
+  padding: 0 8px 2px;
+  border-bottom: 1px solid var(--pc-hover);
+}
+
+.poke5e-pokedex__group[hidden],
 .poke5e-pokedex__gap[hidden] {
   display: none;
 }

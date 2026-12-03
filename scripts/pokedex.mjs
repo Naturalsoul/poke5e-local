@@ -28,6 +28,7 @@ const LABELS = {
     sorts: { number: "Por número", name: "Por nombre", type: "Por tipo" },
     habitat: { regions: "Regiones", biomes: "Biomas", eggGroups: "Grupos huevo" },
     cry: "Escuchar su grito",
+    noCry: "No hay grito: los gritos están desactivados o esta especie no tiene archivo.",
     filters: { state: "Estado", region: "Región", biome: "Bioma", eggGroup: "Grupo huevo", type: "Tipo" },
     filterLabel: "Filtros de la lista",
     any: "Todos",
@@ -134,6 +135,7 @@ const LABELS = {
     sorts: { number: "By number", name: "By name", type: "By type" },
     habitat: { regions: "Regions", biomes: "Biomes", eggGroups: "Egg groups" },
     cry: "Hear its cry",
+    noCry: "No cry: cries are turned off or this species has no file.",
     filters: { state: "State", region: "Region", biome: "Biome", eggGroup: "Egg group", type: "Type" },
     filterLabel: "List filters",
     any: "All",
@@ -589,6 +591,19 @@ function rowMarkup(entry, selected) {
   </button></li>`;
 }
 
+// A type heading shows only while some species under it does.
+function showGroupHeadings(list) {
+  let group = null;
+  for (const item of list?.children ?? []) {
+    if (item.matches("[data-dex-group]")) {
+      group = item;
+      group.hidden = true;
+    } else if (group && !item.hidden) {
+      group.hidden = false;
+    }
+  }
+}
+
 export class Pokedex extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
@@ -661,7 +676,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
             ${progressMarkup(seen, caught, entries.length)}
             ${filtersMarkup(this.filters, this.data.options, this.filtersOpen)}
           </header>
-          <ol class="poke5e-pokedex__list" aria-label="${text.list}">${sortedRows(entries, this.sort, localizedType).map(row => (row.gap ? gapMarkup(row.gap) : rowMarkup(row.entry, row.entry.id === this.selectedId))).join("")}</ol>
+          <ol class="poke5e-pokedex__list" aria-label="${text.list}">${sortedRows(entries, this.sort, localizedType).map(row => this.#rowMarkup(row)).join("")}</ol>
           <div class="poke5e-pokedex__empty" role="status" hidden><p>${text.noMatches}</p>
             <button type="button" class="poke5e-pokedex__clear" data-dex-clear>${text.clearFilters}</button></div>
         </section>
@@ -672,6 +687,12 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         <span class="poke5e-pokedex__grille"></span>
       </div>
     </div>`;
+  }
+
+  #rowMarkup(row) {
+    if (row.gap) {return gapMarkup(row.gap);}
+    if (row.group !== undefined) {return `<li class="poke5e-pokedex__group" data-dex-group>${row.group ? typeChip(row.group) : "—"}</li>`;}
+    return rowMarkup(row.entry, row.entry.id === this.selectedId);
   }
 
   get #view() {
@@ -746,6 +767,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     for (const gap of gaps) {gap.hidden = !unfiltered;}
     // A party that has met nothing yet still sees its list of gaps, not the "no matches" notice.
     if (unfiltered) {shown += gaps.length;}
+    showGroupHeadings(this.element.querySelector(".poke5e-pokedex__list"));
     // Tab must still reach the list when the current species is filtered out.
     if (firstShown && this.element.querySelector(".poke5e-pokedex__row[aria-current]")?.parentElement.hidden !== false) {firstShown.tabIndex = 0;}
     this.#showFilterState(shown, Boolean(query));
@@ -885,9 +907,11 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   }
 
   // The cry service reads the species from an actor's flag; the Pokédex has only the species.
-  #cry() {
+  async #cry() {
     const id = this.selectedId;
-    playPokemonCry({ getFlag: (scope, key) => (scope === MODULE_ID && key === "sourceId" ? id : undefined) });
+    const played = await playPokemonCry({ getFlag: (scope, key) => (scope === MODULE_ID && key === "sourceId" ? id : undefined) })
+      .catch(error => console.error(`[poke5e-local] ${APP_ID} cry`, error));
+    if (!played) {ui.notifications.info(labels().noCry);}
   }
 
   #onKeyDown(event) {

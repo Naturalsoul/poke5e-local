@@ -217,9 +217,10 @@ test("the list sorts by number with gaps, or by name or type with only the known
   ];
   assert.equal(sortedRows(entries, "number").length, 4);
   assert.deepEqual(sortedRows(entries, "name").map(row => row.entry.id), ["c", "d", "a"]);
-  // Same type keeps the Pokédex order.
-  assert.deepEqual(sortedRows(entries, "type").map(row => row.entry.id), ["a", "d", "c"]);
-  assert.deepEqual(sortedRows(entries, "type", type => ({ poison: "Veneno", psychic: "Psíquico" })[type]).map(row => row.entry.id), ["c", "a", "d"]);
+  // Same type keeps the Pokédex order, and each type's run starts with its heading.
+  const ids = rows => rows.map(row => row.entry?.id ?? `[${row.group}]`);
+  assert.deepEqual(ids(sortedRows(entries, "type")), ["[poison]", "a", "d", "[psychic]", "c"]);
+  assert.deepEqual(ids(sortedRows(entries, "type", type => ({ poison: "Veneno", psychic: "Psíquico" })[type])), ["[psychic]", "c", "[poison]", "a", "d"]);
 });
 
 test("a typed number goes to the closest one listed, the first on a tie", () => {

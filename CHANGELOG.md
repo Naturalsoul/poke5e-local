@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.97.1] — 2026-12-03
+
+- **Al ordenar la Pokédex por tipo, cada tipo lleva su encabezado,** así se ve dónde empieza cada grupo. Un encabezado se oculta si los filtros o la búsqueda dejan su grupo vacío.
+- **Tocar el retrato avisa si no hay grito,** porque los gritos están desactivados o la especie no tiene archivo, en lugar de no hacer nada.
+
 ## [0.97.0] — 2026-12-03
 
 - **Datos muestra dónde vive y cría cada especie:** sus regiones (la nativa primero), biomas y grupos huevo.
