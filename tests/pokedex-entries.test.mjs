@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evolutionFamily, pokedexEntries } from "../scripts/pokedex-entries.mjs";
+import { countsForPokedex, evolutionFamily, pokedexEntries } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -33,4 +33,10 @@ test("the evolution family starts at the earliest form and follows every branch"
   assert.deepEqual(evolutionFamily("venusaur", evolutions), ["bulbasaur", "ivysaur", "venusaur"]);
   assert.deepEqual(evolutionFamily("jolteon", evolutions), ["eevee", "vaporeon", "jolteon"]);
   assert.deepEqual(evolutionFamily("pikachu", evolutions), ["pikachu"]);
+});
+
+test("the test trainer's Pokémon do not count, whatever its capitals", () => {
+  assert.equal(countsForPokedex(" Test "), false);
+  assert.equal(countsForPokedex("Tester"), true);
+  assert.equal(countsForPokedex(undefined), true);
 });

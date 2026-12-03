@@ -389,3 +389,120 @@
   border-radius: 50%;
   background: linear-gradient(var(--pc-red) 0 42%, #050507 42% 58%, #f4f1e8 58%);
 }
+
+/* ---------- Motion ---------- */
+
+/* The scan line that reads a species in; drawn only while a newly picked card plays. */
+.poke5e-pokedex__portrait::after {
+  content: none;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--pc-red);
+  box-shadow: 0 0 8px 2px rgba(196, 61, 61, 0.6);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Everything moves in steps, like a sprite does. `translate` and `scale` leave any inline `transform` alone. */
+
+  /* The screen switches on, once per opening. */
+  .poke5e-pokedex.is-booting .window-content {
+    animation: poke5e-dex-boot 0.3s steps(6) both;
+  }
+
+  @keyframes poke5e-dex-boot {
+    from { clip-path: inset(50% 0); filter: brightness(2.2); }
+    55% { clip-path: inset(0); filter: brightness(1.5); }
+    to { clip-path: inset(0); filter: brightness(1); }
+  }
+
+  /* A picked species is scanned: the line sweeps down while the silhouette fills in, then the sprite hops. */
+  [data-enter] .poke5e-pokedex__portrait::after {
+    content: "";
+    animation: poke5e-dex-scan 0.45s steps(9) both;
+  }
+
+  @keyframes poke5e-dex-scan {
+    from { top: 0; opacity: 1; }
+    90% { top: calc(100% - 4px); opacity: 1; }
+    to { top: calc(100% - 4px); opacity: 0; }
+  }
+
+  [data-enter] .poke5e-pokedex__portrait img {
+    animation:
+      poke5e-dex-reveal 0.45s steps(3) both,
+      poke5e-dex-hop 0.3s steps(4) 0.45s both;
+  }
+
+  @keyframes poke5e-dex-reveal {
+    from { filter: brightness(0); }
+    to { filter: brightness(1); }
+  }
+
+  @keyframes poke5e-dex-hop {
+    from { translate: 0 0; }
+    50% { translate: 0 -14px; }
+    to { translate: 0 0; }
+  }
+
+  /* The text of the card prints in after the scan, top to bottom. */
+  [data-enter] :is(.poke5e-pokedex__nameplate, .poke5e-pokedex__state, .poke5e-pokedex__types, .poke5e-pokedex__size,
+    .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__abilities, .poke5e-pokedex__evolutions) {
+    animation: poke5e-dex-print 0.2s steps(4) 0.3s both;
+  }
+
+  @keyframes poke5e-dex-print {
+    from { translate: -12px 0; opacity: 0; }
+  }
+
+  [data-enter] .poke5e-pokedex__scores li {
+    animation: poke5e-dex-pop 0.2s steps(3) both;
+    animation-delay: calc(0.35s + var(--i, 0) * 50ms);
+  }
+
+  @keyframes poke5e-dex-pop {
+    from { scale: 0.4; opacity: 0; }
+    70% { scale: 1.15; opacity: 1; }
+  }
+
+  /* The Rocket R flickers now and then, like a sign that has seen better days. */
+  .poke5e-pokedex__portrait::before {
+    animation: poke5e-dex-flicker 5s steps(1) infinite;
+  }
+
+  @keyframes poke5e-dex-flicker {
+    0%, 91%, 94%, 100% { opacity: 1; }
+    92%, 95% { opacity: 0.35; }
+  }
+
+  /* Sprites answer to the cursor; the picked one bobs in place. */
+  .poke5e-pokedex :is(.poke5e-pokedex__thumb, .poke5e-pokedex__evo) img {
+    transition: translate 0.1s steps(2);
+  }
+
+  .poke5e-pokedex :is(.poke5e-pokedex__row:hover .poke5e-pokedex__thumb, .poke5e-pokedex__evo:hover) img {
+    translate: 0 -3px;
+  }
+
+  .poke5e-pokedex .poke5e-pokedex__row[aria-current] .poke5e-pokedex__thumb img {
+    animation: poke5e-dex-bob 0.5s steps(2, jump-none) infinite alternate;
+  }
+
+  @keyframes poke5e-dex-bob {
+    from { translate: 0 0; }
+    to { translate: 0 -3px; }
+  }
+
+  /* The Poké Ball of a caught species rocks like one that has just been thrown. */
+  .poke5e-pokedex__row[aria-current] .poke5e-pokedex__ball {
+    animation: poke5e-dex-rock 1.6s steps(1) infinite;
+  }
+
+  @keyframes poke5e-dex-rock {
+    0%, 60%, 100% { rotate: 0deg; }
+    66% { rotate: -20deg; }
+    72% { rotate: 20deg; }
+    78% { rotate: -10deg; }
+  }
+}

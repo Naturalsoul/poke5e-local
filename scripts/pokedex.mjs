@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { DEX_STATES, evolutionFamily, pokedexEntries } from "./pokedex-entries.mjs";
+import { countsForPokedex, DEX_STATES, evolutionFamily, pokedexEntries } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -83,8 +83,10 @@ function seenSpecies() {
 
 // shortcut: only Pokémon a trainer holds now count, so one released or deleted stops counting; keep a list when the table asks.
 function caughtSpecies() {
-  return game.actors.filter(actor => actor.getFlag(MODULE_ID, "kind") === "pokemon" && actor.getFlag(MODULE_ID, "trainerOwnerUuid"))
-    .map(actor => String(actor.getFlag(MODULE_ID, "sourceId") ?? "")).filter(Boolean);
+  return game.actors.filter(actor => {
+    const owner = actor.getFlag(MODULE_ID, "trainerOwnerUuid");
+    return actor.getFlag(MODULE_ID, "kind") === "pokemon" && owner && countsForPokedex(fromUuidSync(owner)?.name);
+  }).map(actor => String(actor.getFlag(MODULE_ID, "sourceId") ?? "")).filter(Boolean);
 }
 
 function spriteMarkup(species) {
@@ -100,8 +102,8 @@ function typesMarkup(species) {
 function statsMarkup(species) {
   const text = labels();
   const combat = species.combat ?? {};
-  const scores = Object.entries(combat.attributes ?? {}).map(([key, value]) =>
-    `<li><b>${escapeHtml(localize(CONFIG.DND5E.abilities[key]?.abbreviation, key.toUpperCase()))}</b><span>${value}</span></li>`);
+  const scores = Object.entries(combat.attributes ?? {}).map(([key, value], index) =>
+    `<li style="--i:${index}"><b>${escapeHtml(localize(CONFIG.DND5E.abilities[key]?.abbreviation, key.toUpperCase()))}</b><span>${value}</span></li>`);
   // Walking is the plain speed; dnd5e labels it "Speed", which would repeat the row's label.
   const speeds = (combat.speed ?? []).map(({ type, value, unit }) =>
     `${type === "walking" ? "" : localize(CONFIG.DND5E.movementTypes?.[SPEED_KEYS[type]], type)} ${value} ${unit ?? ""}`.trim());
@@ -241,6 +243,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
+    root.classList.add("is-booting");
     // Image errors do not bubble.
     root.addEventListener("error", event => {
       const image = event.target;
@@ -283,7 +286,11 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       row.tabIndex = current ? 0 : -1;
     }
     root.querySelector(".poke5e-pokedex__row[aria-current]")?.scrollIntoView({ block: "nearest" });
-    root.querySelector("[data-dex-detail]").innerHTML = detailMarkup(entry, this.data);
+    const detail = root.querySelector("[data-dex-detail]");
+    // Only a species the user picks plays the scan, not the redraws that follow an actor update.
+    detail.setAttribute("data-enter", "");
+    detail.innerHTML = detailMarkup(entry, this.data);
+    detail.scrollTop = 0;
   }
 
   #onKeyDown(event) {
