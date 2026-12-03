@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatSeenSpecies, countsForPokedex, evolutionFamily, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { combatSeenSpecies, countsForPokedex, evolutionFamily, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -125,4 +125,11 @@ test("evolution stages carry each step's parent and conditions, branches side by
   assert.deepEqual(stages[2][1], { id: "dustox", from: "cascoon", conditions: level(7) });
   assert.deepEqual(evolutionStages("gholdengo", evolutions)[1], [{ id: "gholdengo", from: "gimmighoul", conditions: [{ type: "special", value: "999 coins" }] }]);
   assert.deepEqual(evolutionStages("pikachu", evolutions), [[{ id: "pikachu", from: null, conditions: [] }]]);
+});
+
+test("species without an image are left out, with the evolutions that lead to them", () => {
+  const listed = speciesWithSprites([{ id: "eevee" }, { id: "vaporeon" }, { id: "aereon" }],
+    [{ from: "eevee", to: "vaporeon" }, { from: "eevee", to: "aereon" }], new Set(["aereon"]));
+  assert.deepEqual(listed.species.map(entry => entry.id), ["eevee", "vaporeon"]);
+  assert.deepEqual(listed.evolutions, [{ from: "eevee", to: "vaporeon" }]);
 });
