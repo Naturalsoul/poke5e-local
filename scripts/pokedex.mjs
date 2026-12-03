@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, listPosition, ENTRY_TABS, matchesQuery, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, genderShares, SIZE_STEPS, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, listPosition, ENTRY_TABS, matchesQuery, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
@@ -106,6 +106,23 @@ const LABELS = {
     sr: "SR",
     minLevel: "Nivel mínimo",
     hidden: "oculta",
+    gender: "Género",
+    genderless: "Sin género",
+    male: "Macho",
+    female: "Hembra",
+    nativeRegion: "región de origen",
+    saveShort: "TS",
+    saveProficient: "Competente en esta tirada de salvación",
+    walk: "Andar",
+    sensesLabel: "Sentidos",
+    skillsLabel: "Competencias",
+    senses: { darkvision: "Visión en la oscuridad", tremorsense: "Sentido de la vibración", tremmorsense: "Sentido de la vibración", blindsight: "Vista ciega", truesight: "Visión verdadera" },
+    skills: {
+      acrobatics: "Acrobacias", "animal handling": "Trato con animales", arcana: "Arcanos", athletics: "Atletismo", deception: "Engaño",
+      history: "Historia", insight: "Perspicacia", intimidation: "Intimidación", investigation: "Investigación", medicine: "Medicina",
+      nature: "Naturaleza", perception: "Percepción", performance: "Interpretación", persuasion: "Persuasión", persuaion: "Persuasión",
+      religion: "Religión", "sleight of hand": "Juego de manos", stealth: "Sigilo", survival: "Supervivencia"
+    },
     evolutions: "Línea evolutiva",
     noEvolutions: "No evoluciona.",
     from: name => `desde ${name}`,
@@ -230,6 +247,18 @@ const LABELS = {
     sr: "SR",
     minLevel: "Minimum level",
     hidden: "hidden",
+    gender: "Gender",
+    genderless: "Genderless",
+    male: "Male",
+    female: "Female",
+    nativeRegion: "native region",
+    saveShort: "ST",
+    saveProficient: "Proficient in this saving throw",
+    walk: "Walk",
+    sensesLabel: "Senses",
+    skillsLabel: "Skills",
+    senses: { darkvision: "Darkvision", tremorsense: "Tremorsense", tremmorsense: "Tremorsense", blindsight: "Blindsight", truesight: "Truesight" },
+    skills: { persuaion: "Persuasion" },
     evolutions: "Evolution line",
     noEvolutions: "Does not evolve.",
     from: name => `from ${name}`,
@@ -337,30 +366,58 @@ const factsMarkup = facts => (facts.length
   ? `<dl class="poke5e-pokedex__facts">${facts.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(String(value))}</dd>`).join("")}</dl>`
   : "");
 
+// A small labelled chip, with an icon when the value has a kind to show (a speed, a sense).
+const tagMarkup = (label, icon) => `<li class="poke5e-pokedex__tag">${icon ? `<i class="fa-solid ${icon}" aria-hidden="true"></i>` : ""}${escapeHtml(label)}</li>`;
+
+// A row of chips under its name; a list the data leaves empty is left out.
+function tagRowsMarkup(rows) {
+  const shown = rows.filter(([, tags]) => tags.length);
+  return shown.length ? `<dl class="poke5e-pokedex__tag-rows">${shown.map(([label, tags]) =>
+    `<dt>${label}</dt><dd><ul class="poke5e-pokedex__tags">${tags.join("")}</ul></dd>`).join("")}</dl>` : "";
+}
+
+const SPEED_ICONS = { walking: "fa-person-walking", flying: "fa-feather", swimming: "fa-water", climbing: "fa-mountain", burrowing: "fa-person-digging", hover: "fa-wind" };
+
+// The numbers asked for in a fight, read off at a glance: each with its icon over its name.
+function readoutsMarkup(species) {
+  const text = labels();
+  const combat = species.combat ?? {};
+  const readouts = [["fa-shield-halved", text.ac, combat.ac], ["fa-heart", text.hp, combat.hp], ["fa-dice-d20", text.hitDie, combat.hitDie],
+    ["fa-skull", text.sr, species.sr], ["fa-signal", text.minLevel, species.minimumLevel]]
+    .filter(([, , value]) => value !== undefined && value !== null && value !== "");
+  return `<ul class="poke5e-pokedex__readouts">${readouts.map(([icon, label, value]) =>
+    `<li><i class="fa-solid ${icon}" aria-hidden="true"></i><b>${escapeHtml(String(value))}</b><span>${label}</span></li>`).join("")}</ul>`;
+}
+
 function statsMarkup(species) {
   const text = labels();
   const combat = species.combat ?? {};
+  const saves = new Set(combat.savingThrows ?? []);
   // The module's own words, not dnd5e's: those follow Foundry's language, which may not be the module's.
-  const scores = Object.entries(combat.attributes ?? {}).map(([key, value], index) =>
-    `<li style="--i:${index}"><b>${escapeHtml(text.abilityShort[key] ?? key.toUpperCase())}</b><span>${escapeHtml(String(value))}</span>
-      <small>${abilityModifier(value)}</small></li>`);
-  // Walking is the plain speed: a label would repeat the row's.
+  // Each score fills a meter out of 30, the most a score can be.
+  const scores = Object.entries(combat.attributes ?? {}).map(([key, value], index) => `<li style="--i:${index}; --score:${Math.min(Math.max(Number(value) || 0, 0), 30)}">
+      <abbr title="${text.abilityNames[key] ?? key}">${escapeHtml(text.abilityShort[key] ?? key.toUpperCase())}</abbr>
+      <span class="poke5e-pokedex__meter" aria-hidden="true"></span>
+      <span class="poke5e-pokedex__score">${escapeHtml(String(value))}</span><small>${abilityModifier(value)}</small>
+      ${saves.has(key) ? `<abbr class="poke5e-pokedex__save" title="${text.saveProficient}">${text.saveShort}</abbr>` : ""}</li>`);
   const speeds = (combat.speed ?? []).map(({ type, value, unit }) =>
-    text.feet(`${type === "walking" ? "" : text.speeds[type] ?? type} ${value} ${unit ?? ""}`.trim()));
-  const facts = [
-    [text.ac, combat.ac], [text.hp, combat.hp], [text.hitDie, combat.hitDie], [text.speed, speeds.join(", ")],
-    [text.sr, species.sr], [text.minLevel, species.minimumLevel]
-  ].filter(([, value]) => value !== undefined && value !== null && value !== "");
-  return `<ul class="poke5e-pokedex__scores">${scores.join("")}</ul>
-    ${factsMarkup(facts)}`;
+    tagMarkup(text.feet(`${type === "walking" ? text.walk : text.speeds[type] ?? type} ${value} ${unit ?? ""}`.trim()), SPEED_ICONS[type] ?? SPEED_ICONS.walking));
+  const senses = (combat.senses ?? []).map(({ type, value }) => tagMarkup(text.feet(`${text.senses[type] ?? capitalized(type)} ${value} ft`), "fa-eye"));
+  const skills = (combat.skills ?? []).map(id => tagMarkup(text.skills[id] ?? capitalized(id)));
+  return `${readoutsMarkup(species)}
+    <ul class="poke5e-pokedex__meters">${scores.join("")}</ul>
+    ${tagRowsMarkup([[text.speed, speeds], [text.sensesLabel, senses], [text.skillsLabel, skills]])}`;
 }
 
 function abilitiesMarkup(species, abilities) {
   const text = labels();
   const items = (species.abilities ?? []).map(({ id, hidden }) => {
     const ability = abilities.get(id);
-    return `<li class="poke5e-pokedex__ability"><h4>${escapeHtml(textOf(ability?.name) || id)}${hidden ? ` <small>(${text.hidden})</small>` : ""}</h4>
-      ${paragraphs(ability?.description)}</li>`;
+    // A hidden ability is the rare one: its seal is red and broken, the others gold.
+    return `<li class="poke5e-pokedex__ability${hidden ? " is-hidden" : ""}">
+      <span class="poke5e-pokedex__ability-seal" aria-hidden="true"><i class="fa-solid ${hidden ? "fa-eye-slash" : "fa-star"}"></i></span>
+      <div><h4>${escapeHtml(textOf(ability?.name) || id)}${hidden ? ` <span class="poke5e-pokedex__hidden-tag">${text.hidden}</span>` : ""}</h4>
+      ${paragraphs(ability?.description)}</div></li>`;
   });
   return items.length ? `<ul class="poke5e-pokedex__ability-list">${items.join("")}</ul>` : `<p class="poke5e-pokedex__muted">${text.noAbilities}</p>`;
 }
@@ -521,20 +578,46 @@ function valueLabel(key, value) {
   return key === "type" ? localizedType(value) : value;
 }
 
-// Where it lives and breeds; a list the data leaves empty is left out.
+// Where it lives and breeds, as chips; the region it comes from first and marked.
 function habitatMarkup(species) {
   const text = labels();
   const { regions, biomes, eggGroups } = habitatFacts(species);
-  const size = [text.size, [text.sizes[species.size] ?? species.size ?? "—"], "size"];
-  const facts = [size, [text.habitat.regions, regions, "region"], [text.habitat.biomes, biomes, "biome"], [text.habitat.eggGroups, eggGroups, "eggGroup"]]
-    .filter(([, values]) => values.length)
-    .map(([label, values, key]) => [label, values.map(value => valueLabel(key, value)).join(", ")]);
-  return factsMarkup(facts);
+  const native = species.habitat?.nativeRegion;
+  const regionTags = [...regions].sort((a, b) => (b === native) - (a === native)).map(region => (region === native
+    ? `<li class="poke5e-pokedex__tag is-native"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${escapeHtml(valueLabel("region", region))}
+      <span class="poke5e-pokedex__sr">(${text.nativeRegion})</span></li>`
+    : tagMarkup(valueLabel("region", region))));
+  return tagRowsMarkup([[text.habitat.regions, regionTags], [text.habitat.biomes, biomes.map(biome => tagMarkup(valueLabel("biome", biome)))],
+    [text.habitat.eggGroups, eggGroups.map(group => tagMarkup(valueLabel("eggGroup", group)))]]);
+}
+
+// The size as a meter of rising bars, lit up to this species' size.
+function sizeMarkup(size) {
+  const text = labels();
+  const step = SIZE_STEPS.indexOf(size);
+  const bars = SIZE_STEPS.map((id, index) => `<i class="${index <= step ? "is-on" : ""}" style="--h:${index + 1}"></i>`).join("");
+  return `<div class="poke5e-pokedex__trait"><span class="poke5e-pokedex__trait-label">${text.size}</span>
+    <span class="poke5e-pokedex__size-gauge" aria-hidden="true">${bars}</span>
+    <b>${escapeHtml(text.sizes[size] ?? size ?? "—")}</b></div>`;
+}
+
+// How many of its kind are male and female, as one split bar; a species without gender says so.
+function genderMarkup(ratio) {
+  const text = labels();
+  const shares = genderShares(ratio);
+  const share = (value, icon, label) => `<span><i class="fa-solid ${icon}" aria-hidden="true"></i><span class="poke5e-pokedex__sr">${label}</span>
+    ${value.toLocaleString(getLanguage())} %</span>`;
+  const body = shares
+    ? `<span class="poke5e-pokedex__gender-bar" style="--female:${shares.female}%" aria-hidden="true"></span>
+      <span class="poke5e-pokedex__gender-split">${share(shares.male, "fa-mars", text.male)}${share(shares.female, "fa-venus", text.female)}</span>`
+    : `<b>${text.genderless}</b>`;
+  return `<div class="poke5e-pokedex__trait"><span class="poke5e-pokedex__trait-label">${text.gender}</span>${body}</div>`;
 }
 
 function infoMarkup(entry) {
   const { species } = entry;
   return `${descriptionMarkup(species.description)}
+    <div class="poke5e-pokedex__traits">${sizeMarkup(species.size)}${genderMarkup(species.biology?.genderRatio)}</div>
     ${habitatMarkup(species)}
     ${classifiedMarkup(entry)}`;
 }
@@ -585,7 +668,7 @@ function entryMarkup(entry, data, view) {
     <span class="poke5e-pokedex__sr">${text.tabs[id]} · ${text.locked}</span></button>`));
   const body = species
     ? `<div class="poke5e-pokedex__tabs" role="tablist" aria-label="${text.pages}">${tabs.join("")}</div>
-      <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${PAGES[tab](entry, data, { ...view, tab })}</div>`
+      <div class="poke5e-pokedex__page" data-type="${escapeHtml(String(species?.primaryType ?? species?.types?.[0] ?? "").toLowerCase())}" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${PAGES[tab](entry, data, { ...view, tab })}</div>`
     : `<p class="poke5e-pokedex__muted">${text.unknownEntry}</p>`;
   return `<header class="poke5e-pokedex__bar">
       <button type="button" class="poke5e-pokedex__back" data-dex-back data-dex-focus="back" aria-label="${text.backLabel}" data-tooltip="${text.backLabel}">

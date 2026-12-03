@@ -474,36 +474,244 @@
   color: var(--pc-edge);
 }
 
-.poke5e-pokedex__scores {
+/* ---------- Data, stats and abilities: the page wears its species' first type ---------- */
+
+/* The type's own hue, raised to a floor of lightness so the darker types (Dark, Ghost, Dragon) still read on the black screen. */
+.poke5e-pokedex__page {
+  --dex-accent: color-mix(in srgb, var(--pc-type, var(--pc-edge)) 70%, #fff);
+  --dex-panel: color-mix(in srgb, var(--pc-paper-shade) 55%, var(--pc-field));
+}
+
+/* The page takes only its type's color: the white text of the darker types would pass down to the other types' chips. */
+.poke5e-pokedex .poke5e-pokedex__page[data-type] {
+  --pc-type-text: initial;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .poke5e-pokedex__page {
+    --dex-accent: oklch(from var(--pc-type, var(--pc-edge)) max(l, 0.74) max(c, 0.06) h);
+  }
+}
+
+/* The numbers asked for in a fight: a strip of readouts, the type's color along their top. */
+.poke5e-pokedex__readouts {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
   gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Fixed heights: every box the same, whatever the theme adds to the last item of a list. */
-.poke5e-pokedex__scores li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 64px;
+.poke5e-pokedex__readouts li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
   margin: 0;
-  padding: 0;
-  background: var(--pc-field);
+  padding: 5px 4px;
+  background: var(--dex-panel);
+  border: 1px solid var(--pc-hover);
+  border-top: 2px solid var(--dex-accent);
+}
+
+.poke5e-pokedex__readouts i {
+  color: var(--dex-accent);
+  font-size: 13px;
+}
+
+.poke5e-pokedex__readouts b {
+  color: var(--pc-ink);
+  font-size: 24px;
+  font-weight: normal;
+  line-height: 1;
+}
+
+.poke5e-pokedex__readouts span {
+  color: var(--pc-muted);
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* The six scores as segmented meters out of 30, like the device's own gauges. */
+.poke5e-pokedex__meters {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 7px 10px;
+  list-style: none;
+  background: var(--dex-panel);
   border: 1px solid var(--pc-hover);
 }
 
-.poke5e-pokedex__scores b {
-  font-size: 13px;
-  text-transform: uppercase;
+.poke5e-pokedex__meters li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 24px 26px 28px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.poke5e-pokedex__meters abbr {
+  color: var(--pc-muted);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.poke5e-pokedex__meter {
+  --segments: repeating-linear-gradient(90deg, currentColor 0 calc(100% / 30 - 2px), transparent calc(100% / 30 - 2px) calc(100% / 30));
+  position: relative;
+  height: 10px;
+  color: color-mix(in srgb, var(--pc-hover) 55%, var(--pc-field));
+  background: var(--segments);
+}
+
+.poke5e-pokedex__meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  color: var(--dex-accent);
+  background: var(--segments);
+  clip-path: inset(0 calc(100% - var(--score) * 100% / 30) 0 0);
+}
+
+.poke5e-pokedex__score {
+  color: var(--pc-ink);
+  font-size: 19px;
+  text-align: right;
+}
+
+.poke5e-pokedex__meters small {
+  color: var(--pc-muted);
+  font-size: 15px;
+}
+
+.poke5e-pokedex .poke5e-pokedex__save {
+  justify-self: start;
+  padding: 0 3px;
+  border: 1px solid var(--dex-accent);
+  color: var(--dex-accent);
+  font-size: 12px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+/* Chips under a name: speeds, senses, skills, regions, biomes, egg groups. */
+.poke5e-pokedex__tag-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.poke5e-pokedex__tag-rows dt {
   color: var(--pc-muted);
 }
 
-.poke5e-pokedex__scores span {
-  font-size: 20px;
+.poke5e-pokedex__tag-rows dd {
+  margin: 0;
+}
+
+.poke5e-pokedex__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-pokedex__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 1px 7px;
+  background: var(--dex-panel);
+  border: 1px solid var(--pc-hover);
+  line-height: 1.25;
+}
+
+.poke5e-pokedex__tag i {
+  color: var(--dex-accent);
+  font-size: 11px;
+}
+
+.poke5e-pokedex__tag.is-native {
+  border-color: var(--dex-accent);
+}
+
+/* Size and gender side by side, each a small instrument. */
+.poke5e-pokedex__traits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.poke5e-pokedex__trait {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  background: var(--dex-panel);
+  border: 1px solid var(--pc-hover);
+}
+
+.poke5e-pokedex__trait-label {
+  grid-column: 1 / -1;
+  color: var(--pc-muted);
+  font-size: 14px;
+}
+
+.poke5e-pokedex__trait b {
+  color: var(--pc-ink);
+  font-size: 19px;
+  font-weight: normal;
+  line-height: 1;
+}
+
+.poke5e-pokedex__size-gauge {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+}
+
+.poke5e-pokedex__size-gauge i {
+  width: 9px;
+  height: calc(var(--h) * 4px + 2px);
+  background: var(--pc-hover);
+}
+
+.poke5e-pokedex__size-gauge i.is-on {
+  background: var(--dex-accent);
+}
+
+/* Male and female as the games color them: the palette's Water blue and Psychic pink. */
+.poke5e-pokedex__gender-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  background: linear-gradient(90deg, #6390f0 0 calc(100% - var(--female)), #f95587 0);
+}
+
+.poke5e-pokedex__gender-split {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.poke5e-pokedex__gender-split .fa-mars {
+  margin-right: 4px;
+  color: #6390f0;
+}
+
+.poke5e-pokedex__gender-split .fa-venus {
+  margin-right: 4px;
+  color: #f95587;
 }
 
 .poke5e-pokedex__facts {
@@ -539,19 +747,58 @@
   padding: 0;
 }
 
+/* Each ability beside a diamond seal in the type's color; the hidden one's seal is red and broken. */
 .poke5e-pokedex__ability {
-  padding: 6px 10px 8px;
-  background: var(--pc-paper-shade);
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--dex-panel);
   border: 1px solid var(--pc-hover);
 }
 
-.poke5e-pokedex .window-content .poke5e-pokedex__ability h4 {
-  margin: 0 0 2px;
+.poke5e-pokedex__ability-seal {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 5px 4px;
+  background: var(--pc-field);
+  border: 2px solid var(--dex-accent);
+  color: var(--dex-accent);
+  rotate: 45deg;
 }
 
-.poke5e-pokedex__ability small {
-  color: var(--pc-muted);
-  font-size: 14px;
+.poke5e-pokedex__ability-seal i {
+  font-size: 11px;
+  rotate: -45deg;
+}
+
+.poke5e-pokedex__ability.is-hidden {
+  border-style: dashed;
+}
+
+.is-hidden .poke5e-pokedex__ability-seal {
+  border-style: dashed;
+  border-color: var(--pc-red);
+  color: var(--pc-red);
+}
+
+.poke5e-pokedex .window-content .poke5e-pokedex__ability h4 {
+  margin: 0 0 4px;
+  font-size: 21px;
+}
+
+.poke5e-pokedex__hidden-tag {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--pc-red);
+  color: var(--pc-red);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 3px;
 }
 
 :is(.poke5e-pokedex__ability, .poke5e-pokedex__move-body) p {
@@ -1305,10 +1552,6 @@
   opacity: 0.85;
 }
 
-.poke5e-pokedex__scores small {
-  color: var(--pc-muted);
-  font-size: 14px;
-}
 
 /* A run of unknown species: one quiet line where there would be a wall of "???". */
 .poke5e-pokedex__gap {
@@ -1440,13 +1683,15 @@
   [data-enter="species"] .poke5e-pokedex__summary,
   [data-enter] .poke5e-pokedex__page :is(.poke5e-pokedex__types, .poke5e-pokedex__size,
     .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__evo-tree,
-    .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves) {
+    .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves,
+    .poke5e-pokedex__readouts, .poke5e-pokedex__traits, .poke5e-pokedex__tag-rows) {
     animation: poke5e-dex-print 0.2s steps(4) 0.3s both;
   }
 
   [data-enter]:not([data-enter="species"]) .poke5e-pokedex__page :is(.poke5e-pokedex__types, .poke5e-pokedex__size,
     .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__evo-tree,
-    .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves) {
+    .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves,
+    .poke5e-pokedex__readouts, .poke5e-pokedex__traits, .poke5e-pokedex__tag-rows) {
     animation-duration: 0.12s;
     animation-delay: 0s;
   }
@@ -1455,18 +1700,19 @@
     from { translate: -12px 0; opacity: 0; }
   }
 
-  [data-enter] .poke5e-pokedex__scores li {
-    animation: poke5e-dex-pop 0.2s steps(3) both;
-    animation-delay: calc(0.35s + var(--i, 0) * 50ms);
+  /* The meters charge up one after another, in the device's steps. */
+  [data-enter] .poke5e-pokedex__meter::after {
+    animation: poke5e-dex-charge 0.4s steps(8) both;
+    animation-delay: calc(0.35s + var(--i, 0) * 60ms);
   }
 
-  [data-enter]:not([data-enter="species"]) .poke5e-pokedex__scores li {
-    animation-delay: calc(var(--i, 0) * 20ms);
+  [data-enter]:not([data-enter="species"]) .poke5e-pokedex__meter::after {
+    animation-duration: 0.24s;
+    animation-delay: calc(var(--i, 0) * 30ms);
   }
 
-  @keyframes poke5e-dex-pop {
-    from { scale: 0.4; opacity: 0; }
-    70% { scale: 1.15; opacity: 1; }
+  @keyframes poke5e-dex-charge {
+    from { clip-path: inset(0 100% 0 0); }
   }
 
   /* The Rocket R flickers now and then, like a sign that has seen better days. */
