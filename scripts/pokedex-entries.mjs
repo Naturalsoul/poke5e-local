@@ -65,6 +65,29 @@ export function listRows(entries) {
   return rows;
 }
 
+export const DEX_SORTS = Object.freeze(["number", "name", "type"]);
+
+/**
+ * The list's rows in the chosen order. By number, as listRows gives them. By name or by type (the first one, by its
+ * label; then by number) only the species with data are listed: a gap means nothing outside the number order.
+ */
+export function sortedRows(entries, sort, typeLabel = type => type) {
+  if (sort !== "name" && sort !== "type") {return listRows(entries);}
+  const known = entries.filter(entry => entry.species);
+  const key = entry => (sort === "name" ? entry.species.name : typeLabel(entry.species.types?.[0] ?? ""));
+  // Array sort is stable, so equal keys keep the Pokédex order.
+  return known.sort((a, b) => String(key(a)).localeCompare(String(key(b)))).map(entry => ({ entry }));
+}
+
+/** The index of the number closest to `wanted` (the first on a tie), or -1 when there are none. */
+export function closestNumber(numbers, wanted) {
+  let best = -1;
+  numbers.forEach((number, index) => {
+    if (best === -1 || Math.abs(number - wanted) < Math.abs(numbers[best] - wanted)) {best = index;}
+  });
+  return best;
+}
+
 /** The mark a list row shows for its state: a Poké Ball once caught, an eye once only seen, nothing before. */
 export function rowMark(state) {
   return { [DEX_STATES.caught]: "ball", [DEX_STATES.seen]: "eye" }[state] ?? null;
@@ -126,6 +149,12 @@ const FILTER_VALUES = {
 };
 
 export const DEX_FILTER_KEYS = Object.freeze(["state", ...Object.keys(FILTER_VALUES)]);
+
+/** Where a species lives and breeds, for its Data page: its regions (native first), biomes and egg groups, each once. */
+export function habitatFacts(species) {
+  const unique = key => [...new Set(FILTER_VALUES[key](species))];
+  return { regions: unique("region"), biomes: unique("biome"), eggGroups: unique("eggGroup") };
+}
 
 /** The values each data filter offers, sorted: every one that some listed species has. */
 export function dexFilterOptions(species) {

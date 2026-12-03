@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -200,4 +200,31 @@ test("ability modifiers are signed and round down", () => {
 
 test("a list row marks a caught species with a ball, a seen one with an eye, an unknown one with nothing", () => {
   assert.deepEqual(["caught", "seen", "unknown"].map(rowMark), ["ball", "eye", null]);
+});
+
+test("habitat facts list each region, biome and egg group once, native region first, with the biome alias fixed", () => {
+  const facts = habitatFacts({ habitat: { nativeRegion: "Kanto", regions: ["Johto", "Kanto"], biomes: ["bandland", "badland", "forest"] }, biology: { eggGroups: ["monster"] } });
+  assert.deepEqual(facts, { regions: ["Kanto", "Johto"], biomes: ["badland", "forest"], eggGroups: ["monster"] });
+  assert.deepEqual(habitatFacts({}), { regions: [], biomes: [], eggGroups: [] });
+});
+
+test("the list sorts by number with gaps, or by name or type with only the known species", () => {
+  const entries = [
+    { id: "a", number: 1, species: { name: "Zubat", types: ["poison"] } },
+    { id: "b", number: 2, species: null },
+    { id: "c", number: 3, species: { name: "Abra", types: ["psychic"] } },
+    { id: "d", number: 4, species: { name: "Ekans", types: ["poison"] } }
+  ];
+  assert.equal(sortedRows(entries, "number").length, 4);
+  assert.deepEqual(sortedRows(entries, "name").map(row => row.entry.id), ["c", "d", "a"]);
+  // Same type keeps the Pokédex order.
+  assert.deepEqual(sortedRows(entries, "type").map(row => row.entry.id), ["a", "d", "c"]);
+  assert.deepEqual(sortedRows(entries, "type", type => ({ poison: "Veneno", psychic: "Psíquico" })[type]).map(row => row.entry.id), ["c", "a", "d"]);
+});
+
+test("a typed number goes to the closest one listed, the first on a tie", () => {
+  assert.equal(closestNumber([1, 7, 20, 25], 25), 3);
+  assert.equal(closestNumber([1, 7, 20, 25], 4), 0);
+  assert.equal(closestNumber([7, 20], 13), 0);
+  assert.equal(closestNumber([], 5), -1);
 });

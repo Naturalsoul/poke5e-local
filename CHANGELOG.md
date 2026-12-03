@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.97.0] — 2026-12-03
+
+- **Datos muestra dónde vive y cría cada especie:** sus regiones (la nativa primero), biomas y grupos huevo.
+- **La lista se puede ordenar** por número (con los tramos sin registrar), por nombre o por tipo.
+- **Atajos de teclado:** `/` lleva a la búsqueda desde cualquier parte de la Pokédex, y escribir un número sobre la lista salta a la especie más cercana (2, 5 → #025).
+- **Tocar el retrato reproduce el grito de la especie,** si los gritos están activados y el archivo existe. Un altavoz en la esquina lo indica.
+
 ## [0.96.0] — 2026-12-03
 
 - **La ficha de la Pokédex reparte mejor el espacio:** los costados del aparato son más estrechos y el retrato ocupa menos, así que la pantalla gana ancho.

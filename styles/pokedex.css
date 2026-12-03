@@ -378,6 +378,36 @@
   color: var(--pc-red);
 }
 
+/* The portrait is a button: a tap plays the cry. A speaker in the corner says so. */
+.poke5e-pokedex .window-content button.poke5e-pokedex__portrait {
+  display: block;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.poke5e-pokedex .window-content button.poke5e-pokedex__portrait:focus-visible {
+  outline: 2px solid var(--pc-edge);
+  outline-offset: 2px;
+}
+
+.poke5e-pokedex__portrait > i {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  color: var(--pc-muted);
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.poke5e-pokedex__portrait:is(:hover, :focus-visible) > i {
+  color: var(--pc-edge);
+  opacity: 1;
+}
+
 .poke5e-pokedex__portrait img {
   position: relative;
   display: block;
@@ -717,7 +747,7 @@
 }
 
 /* The red of the current tab and row stays under the cursor. */
-.poke5e-pokedex .window-content :is(button, .poke5e-pokedex__row):hover:not([aria-selected="true"], [aria-current]) {
+.poke5e-pokedex .window-content :is(button, .poke5e-pokedex__row):hover:not([aria-selected="true"], [aria-current], .poke5e-pokedex__portrait) {
   background: var(--pc-hover);
 }
 
@@ -761,6 +791,35 @@
 
 .poke5e-pokedex__counts [data-dex-showing] {
   color: var(--pc-edge);
+}
+
+/* The order, beside the filters: its label is read out, the options say what they do. */
+.poke5e-pokedex__sort {
+  flex: none;
+}
+
+.poke5e-pokedex__sort-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.poke5e-pokedex .poke5e-pokedex__sort select {
+  width: auto;
+  height: 32px;
+  background: var(--pc-paper-shade);
+  border: 2px solid var(--pc-hover);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 14px;
+}
+
+.poke5e-pokedex .poke5e-pokedex__sort select:focus-visible {
+  outline: 2px solid var(--pc-edge);
+  outline-offset: 1px;
 }
 
 .poke5e-pokedex .poke5e-pokedex__filter-toggle {
