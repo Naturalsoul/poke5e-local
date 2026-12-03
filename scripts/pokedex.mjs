@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
@@ -18,6 +18,21 @@ function percent(part, total) {
   const value = total ? Math.round((part * 100) / total) : 0;
   return part > 0 && value === 0 ? "<1 %" : `${value} %`;
 }
+
+// The evolution items, as the Spanish games name them; the data gives only the English name.
+const EVOLUTION_ITEMS_ES = {
+  "Ice Stone": "Piedra Hielo", "Fire Stone": "Piedra Fuego", "Thunder Stone": "Piedra Trueno", "Water Stone": "Piedra Agua",
+  "Leaf Stone": "Piedra Hoja", "Moon Stone": "Piedra Lunar", "Sun Stone": "Piedra Solar", "Dusk Stone": "Piedra Noche",
+  "Shiny Stone": "Piedra Día", "Dawn Stone": "Piedra Alba", "Oval Stone": "Piedra Oval", "Alola Stone": "Piedra de Alola",
+  "Toxic Stone": "Piedra Tóxica", "Deep Sea Scale": "Escama Marina", "Deep Sea Tooth": "Diente Marino",
+  "Auspicious Armor": "Armadura Auspiciosa", "Malicious Armor": "Armadura Maldita", "Metal Alloy": "Metal Compuesto",
+  "Reaper Cloth": "Tela Terrible", "Electirizer": "Electrizador", "Magmarizer": "Magmatizador", "Prism Scale": "Escama Bella",
+  "Galarica Wreath": "Corona Galanuez", "Razor Fang": "Colmillo Agudo", "Razor Claw": "Garra Afilada",
+  "Scroll of Waters": "Rollo del Agua", "Scroll of Darkness": "Rollo del Mal", "Sweet": "Confite", "Metal Coat": "Revestimiento Metálico",
+  "King's Rock": "Roca del Rey", "Unremarkable Teacup": "Cuenco Mediocre", "Cracked Pot": "Tetera Agrietada", "Upgrade": "Mejora",
+  "Dubious Disc": "Disco Extraño", "Protector": "Protector", "Black Augurite": "Mineral Negro", "Dragon Scale": "Escama Dragón",
+  "Sachet": "Saquito Fragante", "Whipped Dream": "Dulce de Nata", "Peat Block": "Bloque de Turba"
+};
 
 const LABELS = {
   es: {
@@ -40,7 +55,7 @@ const LABELS = {
     hideFilters: "Ocultar filtros",
     activeFilters: count => (count === 1 ? "1 filtro activo" : `${count} filtros activos`),
     showing: (shown, total) => `Mostrando ${shown} de ${total}`,
-    noMatches: "Ningún Pokémon coincide con la búsqueda.",
+    noMatches: "Ningún Pokémon coincide con la búsqueda o los filtros.",
     biomes: {
       abyss: "Abismo", badland: "Tierras baldías", beach: "Playa", cave: "Cueva", city: "Ciudad", desert: "Desierto",
       field: "Campo", forest: "Bosque", glacier: "Glaciar", grassland: "Pradera", industrial: "Zona industrial", jungle: "Jungla",
@@ -77,7 +92,7 @@ const LABELS = {
     conditions: {
       level: value => `Nv. ${value}`,
       move: value => `Sabiendo ${value}`,
-      item: value => `Con ${value}`,
+      item: value => `Con ${EVOLUTION_ITEMS_ES[value] ?? value}`,
       time: value => ({ day: "De día", night: "De noche", morning: "Por la mañana", afternoon: "Por la tarde" }[value] ?? value),
       gender: value => (value === "female" ? "Solo hembras" : "Solo machos"),
       loyalty: value => `Lealtad ${value}`,
@@ -93,6 +108,7 @@ const LABELS = {
     previous: "Especie anterior (←)",
     next: "Especie siguiente (→)",
     tabs: { info: "Datos", stats: "Estadísticas", abilities: "Habilidades", moves: "Movimientos", matchups: "Tipos", evolutions: "Evoluciones" },
+    tabsShort: { info: "Datos", stats: "Estad.", abilities: "Hab.", moves: "Movs.", matchups: "Tipos", evolutions: "Evol." },
     noAbilities: "No tiene habilidades registradas.",
     moveLists: { level: "Por nivel", tm: "MT", egg: "Huevo" },
     moveListsLabel: "Lista de movimientos",
@@ -110,6 +126,8 @@ const LABELS = {
     abilityOr: " o ",
     abilityKinds: { none: "Ninguna", any: "Cualquiera", varies: "Varía" },
     catchForMore: "Captúralo para ver sus estadísticas, habilidades, movimientos, tipos y evoluciones.",
+    // Distances: the data writes "30 ft" and "100ft".
+    feet: value => withFeet(value, "pies"),
     // The data writes a move's use, range and duration in English, from these few words.
     moveWords: {
       "bonus action": "acción adicional", "while in battle": "mientras dure el combate", action: "acción", reaction: "reacción",
@@ -147,7 +165,7 @@ const LABELS = {
     hideFilters: "Hide filters",
     activeFilters: count => (count === 1 ? "1 active filter" : `${count} active filters`),
     showing: (shown, total) => `Showing ${shown} of ${total}`,
-    noMatches: "No Pokémon matches the search.",
+    noMatches: "No Pokémon matches the search or the filters.",
     biomes: {},
     eggGroups: {},
     counts: (seen, caught, total) => `Caught ${caught}/${total} (${percent(caught, total)}) · Seen ${seen}`,
@@ -191,6 +209,7 @@ const LABELS = {
     previous: "Previous species (←)",
     next: "Next species (→)",
     tabs: { info: "Info", stats: "Stats", abilities: "Abilities", moves: "Moves", matchups: "Matchups", evolutions: "Evolutions" },
+    tabsShort: { info: "Info", stats: "Stats", abilities: "Abil.", moves: "Moves", matchups: "Types", evolutions: "Evol." },
     noAbilities: "No abilities on record.",
     moveLists: { level: "By level", tm: "TM", egg: "Egg" },
     moveListsLabel: "Move list",
@@ -209,6 +228,7 @@ const LABELS = {
     abilityKinds: { none: "None", any: "Any", varies: "Varies" },
     catchForMore: "Catch it to see its stats, abilities, moves, matchups and evolutions.",
     moveWords: {},
+    feet: value => String(value),
     matchups: { vulnerabilities: "Weak to (×2)", resistances: "Resists (×½)", immunities: "Immune to (×0)" },
     matchupsNote: "Damage it takes by the attack's type.",
     noMatchup: "None.",
@@ -280,7 +300,7 @@ function statsMarkup(species) {
       <small>${abilityModifier(value)}</small></li>`);
   // Walking is the plain speed: a label would repeat the row's.
   const speeds = (combat.speed ?? []).map(({ type, value, unit }) =>
-    `${type === "walking" ? "" : text.speeds[type] ?? type} ${value} ${unit ?? ""}`.trim());
+    text.feet(`${type === "walking" ? "" : text.speeds[type] ?? type} ${value} ${unit ?? ""}`.trim()));
   const facts = [
     [text.ac, combat.ac], [text.hp, combat.hp], [text.hitDie, combat.hitDie], [text.speed, speeds.join(", ")],
     [text.sr, species.sr], [text.minLevel, species.minimumLevel]
@@ -327,7 +347,7 @@ function moveMarkup(item, move) {
   const text = labels();
   const tag = moveTag(item);
   const facts = [[text.activation, move?.activation?.raw], [text.range, move?.range?.raw], [text.duration, move?.duration]]
-    .filter(([, value]) => value).map(([label, value]) => [label, replaceWords(String(value), text.moveWords)]);
+    .filter(([, value]) => value).map(([label, value]) => [label, text.feet(replaceWords(String(value), text.moveWords))]);
   const abilities = moveAbilities(move, false);
   if (abilities) {facts.unshift([text.moveAbilities, abilities]);}
   const higher = textOf(move?.higherLevels);
@@ -458,7 +478,7 @@ const PAGES = {
   evolutions: evolutionsMarkup
 };
 
-// Each tab's icon: a tab that is not picked shows only its icon when the page is narrow.
+// Each tab's icon, over its short name.
 const TAB_ICONS = {
   info: "fa-circle-info",
   stats: "fa-chart-simple",
@@ -486,7 +506,8 @@ function entryMarkup(entry, data, view) {
   const name = species ? escapeHtml(species.name) : text.unknown;
   const tabs = allowed.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
     id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tooltip="${text.tabs[id]}">
-    <i class="fa-solid ${TAB_ICONS[id]}" aria-hidden="true"></i><span>${text.tabs[id]}</span></button>`);
+    <i class="fa-solid ${TAB_ICONS[id]}" aria-hidden="true"></i><span aria-hidden="true">${text.tabsShort[id]}</span>
+    <span class="poke5e-pokedex__sr">${text.tabs[id]}</span></button>`);
   const body = species
     ? `<div class="poke5e-pokedex__tabs" role="tablist" aria-label="${text.pages}">${tabs.join("")}</div>
       <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${PAGES[tab](entry, data, { ...view, tab })}</div>`
@@ -496,7 +517,7 @@ function entryMarkup(entry, data, view) {
         <i class="fa-solid fa-caret-left" aria-hidden="true"></i> ${text.back}</button>
       <button type="button" class="poke5e-pokedex__step" data-dex-step="-1" data-dex-focus="previous" aria-label="${text.previous}" data-tooltip="${text.previous}">
         <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-      <h3 class="poke5e-pokedex__title" aria-live="polite">${name} <span>${dexNumber(entry.number)}</span></h3>
+      <h2 class="poke5e-pokedex__title" aria-live="polite">${name} <span>${dexNumber(entry.number)}</span></h2>
       <button type="button" class="poke5e-pokedex__step" data-dex-step="1" data-dex-focus="next" aria-label="${text.next}" data-tooltip="${text.next}">
         <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </header>
@@ -654,7 +675,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         abilities: new Map(this.database.abilities.map(ability => [ability.id, ability])),
         moves: new Map((this.database.moves ?? []).map(move => [move.id, move])),
         evolutions: listed.evolutions,
-        options: dexFilterOptions(listed.species)
+        // A player is offered only what the party has met: other values would match nothing and tell what is out there.
+        options: dexFilterOptions(game.user.isGM ? listed.species : entries.flatMap(entry => (entry.species ? [entry.species] : [])))
       };
     } catch (error) {
       console.error(`[poke5e-local] ${APP_ID}`, error);
@@ -857,11 +879,11 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     section.innerHTML = entryMarkup(this.data.byId.get(this.selectedId), this.data, this.#view);
   }
 
-  #open(id, { focus = "back" } = {}) {
+  #open(id, { focus = "back", enter = "species" } = {}) {
     if (!this.data?.byId.has(id)) {return;}
     this.#mark(id);
     this.view = "entry";
-    this.#drawEntry();
+    this.#drawEntry(enter);
     this.element.querySelector("[data-dex-view='list']").hidden = true;
     this.element.querySelector("[data-dex-view='entry']").hidden = false;
     const selector = focus === "back" ? "[data-dex-back]" : focus;
@@ -887,7 +909,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     let from = index;
     if (from < 0) {from = direction > 0 ? -1 : rows.length;}
     const next = rows[(from + direction + rows.length) % rows.length];
-    this.#open(next.dataset.dexPick, { focus: `[data-dex-step="${direction}"]` });
+    this.#open(next.dataset.dexPick, { focus: `[data-dex-step="${direction}"]`, enter: "step" });
   }
 
   #showMoves(list) {
@@ -952,8 +974,22 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     return true;
   }
 
+  // From the search: Enter opens the first species shown, the down arrow goes to it in the list.
+  #fromSearch(key) {
+    const first = key === "Enter" || key === "ArrowDown" ? this.#visibleRows()[0] : null;
+    if (!first) {return false;}
+    if (key === "Enter") {
+      this.#open(first.dataset.dexPick);
+    } else {
+      this.#mark(first.dataset.dexPick);
+      first.focus();
+    }
+    return true;
+  }
+
   // Digits typed on the list jump to the closest number shown: "2", "5" goes to #025.
-  #jumpToNumber(digit) {
+  #jumpToNumber({ key: digit, ctrlKey, metaKey, altKey }) {
+    if (ctrlKey || metaKey || altKey) {return false;}
     clearTimeout(this.typedTimer);
     this.typed = `${this.typed}${digit}`.slice(-4);
     this.typedTimer = setTimeout(() => {this.typed = "";}, 900);
@@ -972,8 +1008,9 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       this.#toggleFilters(false);
       return true;
     }
+    if (event.target.matches?.("[data-dex-search]")) {return this.#fromSearch(event.key);}
     const row = event.target.closest?.(".poke5e-pokedex__row");
-    if (row && /^[0-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {return this.#jumpToNumber(event.key);}
+    if (row && /^[0-9]$/.test(event.key)) {return this.#jumpToNumber(event);}
     if (!row || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {return false;}
     const rows = this.#visibleRows();
     const index = rows.indexOf(row);

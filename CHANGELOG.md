@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.98.0] — 2026-12-03
+
+- **Las pestañas de la ficha siempre muestran su nombre:** seis pestañas iguales, con el icono sobre un nombre corto (Datos · Estad. · Hab. · Movs. · Tipos · Evol.). Ya no se ensancha la elegida ni se mueven las demás al cambiar.
+- **La búsqueda lleva a los resultados:** Enter abre la primera especie que coincide y la flecha abajo baja a ella en la lista.
+- **Consultar es más rápido:** el escaneo se ve solo al abrir una especie desde la lista; al cambiar de pestaña o pasar a la siguiente especie la página aparece al instante.
+- **Los filtros del jugador ofrecen solo lo que el grupo ha registrado,** sin regiones ni biomas que no darían resultados ni adelantarían lo que hay en el mundo. El aviso sin resultados nombra la búsqueda o los filtros.
+- **Más español en la ficha:** los objetos de evolución con su nombre de los juegos (Piedra Fuego, Revestimiento Metálico…) y las distancias en pies.
+- **Detalles:** el nombre de la especie es un encabezado de segundo nivel, la descripción tiene más interlineado y el último filtro ya no se estira a lo ancho.
+
 ## [0.97.1] — 2026-12-03
 
 - **Al ordenar la Pokédex por tipo, cada tipo lleva su encabezado,** así se ve dónde empieza cada grupo. Un encabezado se oculta si los filtros o la búsqueda dejan su grupo vacío.
