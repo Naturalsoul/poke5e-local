@@ -65,6 +65,11 @@ export function listRows(entries) {
   return rows;
 }
 
+/** The mark a list row shows for its state: a Poké Ball once caught, an eye once only seen, nothing before. */
+export function rowMark(state) {
+  return { [DEX_STATES.caught]: "ball", [DEX_STATES.seen]: "eye" }[state] ?? null;
+}
+
 /** An ability score's modifier, signed: 14 gives "+2", 8 gives "-1". */
 export function abilityModifier(score) {
   const modifier = Math.floor((Number(score) - 10) / 2);

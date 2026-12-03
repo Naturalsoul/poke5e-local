@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.96.0] — 2026-12-03
+
+- **La ficha de la Pokédex reparte mejor el espacio:** los costados del aparato son más estrechos y el retrato ocupa menos, así que la pantalla gana ancho.
+- **Bajo el retrato, en todas las pestañas:** si la especie está capturada o solo vista, y sus tipos.
+- **Las seis pestañas caben en una fila:** cada una lleva un icono, y cuando la página es estrecha las no elegidas muestran solo el icono (el nombre sigue en el tooltip y para lectores de pantalla).
+- **La lista marca el estado de cada especie:** una Poké Ball si está capturada y un ojo si solo se ha visto.
+- **La fila elegida es más discreta:** un borde rojo y un fondo tenue en lugar del bloque rojo entero.
+
 ## [0.95.0] — 2026-12-03
 
 - **La lista de la Pokédex muestra el progreso del grupo:** "Capturados 73/1143 (6 %) · Vistos 73" y una barra dorada con lo capturado y, más tenue, lo visto sin capturar.

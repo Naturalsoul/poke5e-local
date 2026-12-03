@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
 
@@ -409,9 +409,7 @@ function marksMarkup(entry, data) {
 function infoMarkup(entry, data) {
   const text = labels();
   const { species } = entry;
-  return `<p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
-    ${typesMarkup(species)}
-    <p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(text.sizes[species.size] ?? species.size ?? "—")}</p>
+  return `<p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(text.sizes[species.size] ?? species.size ?? "—")}</p>
     ${textOf(species.description) ? `<p class="poke5e-pokedex__description">${escapeHtml(textOf(species.description))}</p>` : ""}
     ${entryTabs(entry.state, game.user.isGM).length === 1 ? `<p class="poke5e-pokedex__muted poke5e-pokedex__catch-note">${text.catchForMore}</p>` : ""}
     ${marksMarkup(entry, data)}`;
@@ -426,6 +424,23 @@ const PAGES = {
   evolutions: evolutionsMarkup
 };
 
+// Each tab's icon: a tab that is not picked shows only its icon when the page is narrow.
+const TAB_ICONS = {
+  info: "fa-circle-info",
+  stats: "fa-chart-simple",
+  abilities: "fa-star",
+  moves: "fa-hand-fist",
+  matchups: "fa-shield-halved",
+  evolutions: "fa-angles-up"
+};
+
+// Under the portrait, on every tab: whether the party has caught or only seen it, and its types.
+function summaryMarkup(entry) {
+  return `<div class="poke5e-pokedex__summary">
+      <p class="poke5e-pokedex__state" data-state="${entry.state}">${stateMarkMarkup(entry.state, { decorative: true })}${stateLabel(entry.state)}</p>
+      ${typesMarkup(entry.species)}</div>`;
+}
+
 // The species' screen: back to the list, step to the neighbours, its portrait, and one section at a time.
 function entryMarkup(entry, data, view) {
   const text = labels();
@@ -436,7 +451,8 @@ function entryMarkup(entry, data, view) {
   const { species } = entry;
   const name = species ? escapeHtml(species.name) : text.unknown;
   const tabs = allowed.map(id => `<button type="button" role="tab" class="poke5e-pokedex__tab" data-dex-tab="${id}" data-dex-focus="tab-${id}"
-    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}">${text.tabs[id]}</button>`);
+    id="poke5e-dex-tab-${id}" aria-controls="poke5e-dex-page" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tooltip="${text.tabs[id]}">
+    <i class="fa-solid ${TAB_ICONS[id]}" aria-hidden="true"></i><span>${text.tabs[id]}</span></button>`);
   const body = species
     ? `<div class="poke5e-pokedex__tabs" role="tablist" aria-label="${text.pages}">${tabs.join("")}</div>
       <div class="poke5e-pokedex__page" id="poke5e-dex-page" role="tabpanel" aria-labelledby="poke5e-dex-tab-${tab}" data-dex-page>${PAGES[tab](entry, data, { ...view, tab })}</div>`
@@ -451,7 +467,10 @@ function entryMarkup(entry, data, view) {
         <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </header>
     <div class="poke5e-pokedex__entry-body">
-      <div class="poke5e-pokedex__portrait">${species ? spriteMarkup(species) : ""}</div>
+      <div class="poke5e-pokedex__aside">
+        <div class="poke5e-pokedex__portrait">${species ? spriteMarkup(species) : ""}</div>
+        ${species ? summaryMarkup(entry) : ""}
+      </div>
       <div class="poke5e-pokedex__sections">${body}</div>
     </div>`;
 }
@@ -514,6 +533,16 @@ function gapMarkup({ from, to, count }) {
     <span>${labels().gap(count)}</span></li>`;
 }
 
+// A Poké Ball for a caught species, an eye for one only seen; nothing for one not seen. Beside its written state the mark
+// is only decoration, so a screen reader does not say it twice.
+function stateMarkMarkup(state, { decorative = false } = {}) {
+  const mark = rowMark(state);
+  if (!mark) {return "";}
+  const label = stateLabel(state);
+  const named = decorative ? "aria-hidden=\"true\"" : `role="img" title="${label}" aria-label="${label}"`;
+  return mark === "ball" ? `<i class="poke5e-pokedex__ball" ${named}></i>` : `<i class="poke5e-pokedex__eye fa-solid fa-eye" ${named}></i>`;
+}
+
 function rowMarkup(entry, selected) {
   const name = entry.species?.name ?? labels().unknown;
   const searchable = entry.species ? `data-dex-name="${escapeHtml(name.toLowerCase())}"` : "";
@@ -522,7 +551,7 @@ function rowMarkup(entry, selected) {
     <span class="poke5e-pokedex__number">${dexNumber(entry.number)}</span>
     <span class="poke5e-pokedex__thumb">${entry.species ? spriteMarkup(entry.species) : ""}</span>
     <span class="poke5e-pokedex__row-name">${escapeHtml(name)}</span>
-    ${entry.state === DEX_STATES.caught ? `<i class="poke5e-pokedex__ball" title="${labels().caught}" aria-label="${labels().caught}"></i>` : ""}
+    ${stateMarkMarkup(entry.state)}
   </button></li>`;
 }
 

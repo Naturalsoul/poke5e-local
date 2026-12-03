@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -196,4 +196,8 @@ test("a player's list folds each run of unknown species into one gap; the GM's h
 
 test("ability modifiers are signed and round down", () => {
   assert.deepEqual([14, 10, 9, 8, 1, 20].map(abilityModifier), ["+2", "+0", "-1", "-1", "-5", "+5"]);
+});
+
+test("a list row marks a caught species with a ball, a seen one with an eye, an unknown one with nothing", () => {
+  assert.deepEqual(["caught", "seen", "unknown"].map(rowMark), ["ball", "eye", null]);
 });
