@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatSeenSpecies, countsForPokedex, evolutionFamily, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { combatSeenSpecies, countsForPokedex, evolutionFamily, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -110,4 +110,19 @@ test("a combat shows its wild, rival and players' Pokémon, but not hidden ones 
   assert.equal(stateOf("onix", { held: [], stored: [], seen }), "seen");
   assert.equal(stateOf("rattata", { held: [], stored: [], seen }), "unknown");
   assert.deepEqual(withNewIds(["pidgey", "onix", "eevee"], seen), null, "the next turn writes nothing new");
+});
+
+test("evolution stages carry each step's parent and conditions, branches side by side", () => {
+  const level = value => [{ type: "level", value }];
+  const evolutions = [
+    { from: "wurmple", to: "silcoon", conditions: level(4) }, { from: "wurmple", to: "cascoon", conditions: level(4) },
+    { from: "silcoon", to: "beautifly", conditions: level(7) }, { from: "cascoon", to: "dustox", conditions: level(7) },
+    { from: "gimmighoul", to: "gholdengo", conditions: [{ type: "special", value: "999 coins" }] },
+    { from: "gimmighoul-roaming", to: "gholdengo", conditions: [] }
+  ];
+  const stages = evolutionStages("dustox", evolutions);
+  assert.deepEqual(stages.map(stage => stage.map(member => member.id)), [["wurmple"], ["silcoon", "cascoon"], ["beautifly", "dustox"]]);
+  assert.deepEqual(stages[2][1], { id: "dustox", from: "cascoon", conditions: level(7) });
+  assert.deepEqual(evolutionStages("gholdengo", evolutions)[1], [{ id: "gholdengo", from: "gimmighoul", conditions: [{ type: "special", value: "999 coins" }] }]);
+  assert.deepEqual(evolutionStages("pikachu", evolutions), [[{ id: "pikachu", from: null, conditions: [] }]]);
 });

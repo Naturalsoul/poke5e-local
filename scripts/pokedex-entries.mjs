@@ -37,7 +37,9 @@ export function pokedexEntries(species, { seen = [], caught = [], isGM = false }
 
 /** Every species in the evolution family of `id`, from its earliest form down every branch, in that order. */
 export function evolutionFamily(id, evolutions) {
-  const parentOf = new Map(evolutions.map(evolution => [evolution.to, evolution.from]));
+  // A species with two pre-evolutions (Gholdengo) climbs through the first one listed.
+  const parentOf = new Map();
+  for (const { from, to } of evolutions) {if (!parentOf.has(to)) {parentOf.set(to, from);}}
   let root = id;
   const climbed = new Set([root]);
   while (parentOf.has(root) && !climbed.has(parentOf.get(root))) {
@@ -51,6 +53,24 @@ export function evolutionFamily(id, evolutions) {
     }
   }
   return family;
+}
+
+/**
+ * The family of `id` as stages, from its earliest form down: each member with the species it evolves from and the
+ * conditions of that step. A member reached from two forms keeps the first one met.
+ */
+export function evolutionStages(id, evolutions) {
+  const family = evolutionFamily(id, evolutions);
+  const depth = new Map([[family[0], 0]]);
+  const stages = [[{ id: family[0], from: null, conditions: [] }]];
+  // The family lists every parent before its children, so a member's parent already has a stage.
+  for (const member of family.slice(1)) {
+    const link = evolutions.find(evolution => evolution.to === member && depth.has(evolution.from));
+    const stage = depth.get(link.from) + 1;
+    depth.set(member, stage);
+    (stages[stage] ??= []).push({ id: member, from: link.from, conditions: link.conditions ?? [] });
+  }
+  return stages;
 }
 
 /**

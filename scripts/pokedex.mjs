@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "./builder.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
-import { combatSeenSpecies, DEX_STATES, evolutionFamily, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "./pokedex-entries.mjs";
+import { combatSeenSpecies, DEX_STATES, evolutionStages, gmDexMarks, playerHeldSpecies, pokedexEntries, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -33,6 +33,17 @@ const LABELS = {
     hidden: "oculta",
     evolutions: "Línea evolutiva",
     noEvolutions: "No evoluciona.",
+    from: name => `desde ${name}`,
+    unknownCondition: "?",
+    conditions: {
+      level: value => `Nv. ${value}`,
+      move: value => `Sabiendo ${value}`,
+      item: value => `Con ${value}`,
+      time: value => ({ day: "De día", night: "De noche", morning: "Por la mañana", afternoon: "Por la tarde" }[value] ?? value),
+      gender: value => (value === "female" ? "Solo hembras" : "Solo machos"),
+      loyalty: value => `Lealtad ${value}`,
+      "move-type": value => `Sabiendo un Move de tipo ${value}`
+    },
     markSeen: "Marcar como visto",
     unmarkSeen: "Quitar de vistos",
     markCaught: "Marcar como capturado",
@@ -70,6 +81,17 @@ const LABELS = {
     hidden: "hidden",
     evolutions: "Evolution line",
     noEvolutions: "Does not evolve.",
+    from: name => `from ${name}`,
+    unknownCondition: "?",
+    conditions: {
+      level: value => `Lv. ${value}`,
+      move: value => `Knowing ${value}`,
+      item: value => `With ${value}`,
+      time: value => ({ day: "By day", night: "At night", morning: "In the morning", afternoon: "In the afternoon" }[value] ?? value),
+      gender: value => (value === "female" ? "Females only" : "Males only"),
+      loyalty: value => `Loyalty ${value}`,
+      "move-type": value => `Knowing a ${value}-type Move`
+    },
     markSeen: "Mark as seen",
     unmarkSeen: "Remove from seen",
     markCaught: "Mark as caught",
@@ -149,18 +171,43 @@ function abilitiesMarkup(species, abilities) {
   return names.length ? `<h4>${text.abilities}</h4><ul class="poke5e-pokedex__abilities">${names.join("")}</ul>` : "";
 }
 
-function evolutionsMarkup(entry, byId, evolutions) {
+// What a step needs, in words: "Lv. 16", "Knowing Rollout + By day". Unknown kinds (and the "special" ones) show their text.
+function conditionText({ type, value }, moves) {
+  const format = labels().conditions[type];
+  if (type === "move") {return format(textOf(moves.get(value)?.name) || value);}
+  if (type === "move-type") {return format(localizedType(value));}
+  return format ? format(value) : String(value ?? type);
+}
+
+function evolutionCard(id, byId, current) {
+  const member = byId.get(id);
+  const here = id === current ? "aria-current=\"true\"" : "";
+  if (!member?.species) {return `<span class="poke5e-pokedex__evo" ${here}>${labels().unknown}</span>`;}
+  return `<button type="button" class="poke5e-pokedex__evo" data-dex-pick="${escapeHtml(id)}" ${here}>
+    ${spriteMarkup(member.species)}<span>${escapeHtml(member.species.name)}</span></button>`;
+}
+
+// The family top to bottom: each stage a row, each evolution under an arrow saying what it takes.
+function evolutionsMarkup(entry, data) {
   const text = labels();
-  const family = evolutionFamily(entry.id, evolutions);
-  if (family.length < 2) {return `<h4>${text.evolutions}</h4><p class="poke5e-pokedex__muted">${text.noEvolutions}</p>`;}
-  const members = family.map(id => {
-    const member = byId.get(id);
-    const current = id === entry.id ? "aria-current=\"true\"" : "";
-    if (!member?.species) {return `<li><span class="poke5e-pokedex__evo" ${current}>${text.unknown}</span></li>`;}
-    return `<li><button type="button" class="poke5e-pokedex__evo" data-dex-pick="${escapeHtml(id)}" ${current}>
-      ${spriteMarkup(member.species)}<span>${escapeHtml(member.species.name)}</span></button></li>`;
+  const { byId, evolutions, moves } = data;
+  const stages = evolutionStages(entry.id, evolutions);
+  if (stages.length < 2) {return `<h4>${text.evolutions}</h4><p class="poke5e-pokedex__muted">${text.noEvolutions}</p>`;}
+  const rows = stages.map((stage, index) => {
+    const several = index > 1 && stages[index - 1].length > 1;
+    const members = stage.map(({ id, from, conditions }) => {
+      if (!from) {return `<li class="poke5e-pokedex__evo-member">${evolutionCard(id, byId, entry.id)}</li>`;}
+      // A player learns how a species evolves only once the party has seen it.
+      const how = byId.get(id)?.species ? conditions.map(condition => conditionText(condition, moves)).join(" + ") : text.unknownCondition;
+      const parent = several ? `<small>${escapeHtml(text.from(byId.get(from)?.species?.name ?? text.unknown))}</small>` : "";
+      return `<li class="poke5e-pokedex__evo-member">
+        <span class="poke5e-pokedex__evo-step"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+          <span>${escapeHtml(how)}</span>${parent}</span>
+        ${evolutionCard(id, byId, entry.id)}</li>`;
+    });
+    return `<li><ol class="poke5e-pokedex__evo-stage">${members.join("")}</ol></li>`;
   });
-  return `<h4>${text.evolutions}</h4><ol class="poke5e-pokedex__evolutions">${members.join("")}</ol>`;
+  return `<h4>${text.evolutions}</h4><ol class="poke5e-pokedex__evo-tree">${rows.join("")}</ol>`;
 }
 
 function stateLabel(state) {
@@ -183,7 +230,7 @@ function pageMarkup(entry, data, tab) {
   const text = labels();
   const { species } = entry;
   if (tab === "stats") {return `${statsMarkup(species)}${abilitiesMarkup(species, data.abilities)}`;}
-  if (tab === "evolutions") {return evolutionsMarkup(entry, data.byId, data.evolutions);}
+  if (tab === "evolutions") {return evolutionsMarkup(entry, data);}
   return `<p class="poke5e-pokedex__state" data-state="${entry.state}">${stateLabel(entry.state)}</p>
     ${typesMarkup(species)}
     <p class="poke5e-pokedex__size">${text.size}: ${escapeHtml(localize(CONFIG.DND5E.actorSizes?.[species.size], species.size ?? "—"))}</p>
@@ -269,6 +316,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         markedCaught,
         byId: new Map(entries.map(entry => [entry.id, entry])),
         abilities: new Map(this.database.abilities.map(ability => [ability.id, ability])),
+        moves: new Map((this.database.moves ?? []).map(move => [move.id, move])),
         evolutions: this.database.evolutions ?? []
       };
     } catch (error) {
@@ -365,10 +413,10 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     }
   }
 
-  // Only a species the user opens plays the scan, not the redraws that follow an actor update.
-  #drawEntry() {
+  // A species the user opens plays the scan; a tab of the same one only prints its page. Redraws after an actor update play nothing.
+  #drawEntry(enter = "species") {
     const section = this.element.querySelector("[data-dex-view='entry']");
-    section.setAttribute("data-enter", "");
+    section.setAttribute("data-enter", enter);
     section.innerHTML = entryMarkup(this.data.byId.get(this.selectedId), this.data, this.tab);
   }
 
@@ -405,7 +453,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
 
   #showTab(tab) {
     this.tab = TABS.includes(tab) ? tab : "info";
-    this.#drawEntry();
+    this.#drawEntry("tab");
     this.element.querySelector(`[data-dex-tab="${this.tab}"]`)?.focus();
   }
 
