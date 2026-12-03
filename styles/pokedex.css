@@ -401,7 +401,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 50px;
+  height: 64px;
   margin: 0;
   padding: 0;
   background: var(--pc-field);
@@ -770,6 +770,17 @@
   display: none;
 }
 
+/* The party's progress: caught in gold, seen-but-not-caught dimmer, the rest unlit. */
+.poke5e-pokedex__progress {
+  flex-basis: 100%;
+  height: 6px;
+  background: linear-gradient(90deg,
+    var(--pc-edge) 0 var(--caught),
+    rgba(199, 175, 115, 0.35) var(--caught) var(--seen),
+    var(--pc-hover) var(--seen));
+  box-shadow: 0 0 6px -1px var(--dex-edge-glow);
+}
+
 .poke5e-pokedex__filters {
   display: flex;
   flex-basis: 100%;
@@ -892,6 +903,29 @@
 .poke5e-pokedex__number {
   font-size: 15px;
   opacity: 0.85;
+}
+
+.poke5e-pokedex__scores small {
+  color: var(--pc-muted);
+  font-size: 14px;
+}
+
+/* A run of unknown species: one quiet line where there would be a wall of "???". */
+.poke5e-pokedex__gap {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  margin: 2px 0;
+  padding: 0 8px;
+  border: 1px dashed var(--pc-hover);
+  color: var(--pc-muted);
+  font-size: 15px;
+}
+
+.poke5e-pokedex__gap[hidden] {
+  display: none;
 }
 
 .poke5e-pokedex__thumb {

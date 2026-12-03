@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, learnsetLists, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, speciesWithSprites, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -182,4 +182,18 @@ test("a seen species shows players only its general info; a caught one, and the 
   assert.deepEqual(entryTabs("caught", false), ENTRY_TABS);
   assert.deepEqual(entryTabs("seen", true), ENTRY_TABS);
   assert.deepEqual(entryTabs("unknown", true), ENTRY_TABS);
+});
+
+test("a player's list folds each run of unknown species into one gap; the GM's has none", () => {
+  const dex = [1, 2, 3, 4, 5, 7].map(number => ({ id: `s${number}`, name: `S${number}`, dexNumber: number }))
+    .concat({ id: "fakemon", name: "Fakemon", dexNumber: 0 });
+  const rows = listRows(pokedexEntries(dex, { seen: ["s4"], caught: ["s5"] }));
+  assert.deepEqual(rows.map(row => row.gap ?? row.entry.id), [
+    { from: 1, to: 3, count: 3 }, "s4", "s5", { from: 7, to: 7, count: 1 }, { from: 0, to: 0, count: 1 }
+  ]);
+  assert.ok(listRows(pokedexEntries(dex, { isGM: true })).every(row => row.entry));
+});
+
+test("ability modifiers are signed and round down", () => {
+  assert.deepEqual([14, 10, 9, 8, 1, 20].map(abilityModifier), ["+2", "+0", "-1", "-1", "-5", "+5"]);
 });

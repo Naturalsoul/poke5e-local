@@ -44,6 +44,33 @@ export function pokedexEntries(species, { seen = [], caught = [], isGM = false }
   });
 }
 
+/**
+ * The list's rows: each entry with data on its own, and each run of entries the player knows nothing about folded into
+ * one gap ({ from, to, count }, by national number), so the list is not a wall of "???". Unnumbered species (Fakemon)
+ * get a gap of their own. The GM's list has no gaps.
+ */
+export function listRows(entries) {
+  const rows = [];
+  for (const entry of entries) {
+    const last = rows.at(-1);
+    if (entry.species) {
+      rows.push({ entry });
+    } else if (last?.gap && (last.gap.to === 0) === (entry.number === 0)) {
+      last.gap.to = entry.number;
+      last.gap.count += 1;
+    } else {
+      rows.push({ gap: { from: entry.number, to: entry.number, count: 1 } });
+    }
+  }
+  return rows;
+}
+
+/** An ability score's modifier, signed: 14 gives "+2", 8 gives "-1". */
+export function abilityModifier(score) {
+  const modifier = Math.floor((Number(score) - 10) / 2);
+  return modifier >= 0 ? `+${modifier}` : String(modifier);
+}
+
 /** Every species in the evolution family of `id`, from its earliest form down every branch, in that order. */
 export function evolutionFamily(id, evolutions) {
   // A species with two pre-evolutions (Gholdengo) climbs through the first one listed.
