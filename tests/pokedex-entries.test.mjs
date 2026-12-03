@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, gmDexMarks, habitatFacts, learnsetLists, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },
@@ -260,4 +260,14 @@ test("a text is untranslated when the language has none or the same words as Eng
   assert.equal(isUntranslated({ en: "A mouse.", es: "Un ratón." }, "es"), false);
   assert.equal(isUntranslated({ en: "A mouse.", es: "A mouse." }, "en"), false);
   assert.equal(isUntranslated("plain", "es"), false);
+});
+
+test("matchesQuery finds a species by its number, with or without # and zeros, or by part of its name", () => {
+  assert.equal(matchesQuery("pikachu", 25, "25"), true);
+  assert.equal(matchesQuery("pikachu", 25, "#025"), true);
+  assert.equal(matchesQuery("pikachu", 25, "kach"), true);
+  assert.equal(matchesQuery("pikachu", 25, ""), true);
+  assert.equal(matchesQuery("pikachu", 25, "26"), false);
+  assert.equal(matchesQuery("porygon2", 233, "2"), true);
+  assert.equal(matchesQuery(undefined, undefined, "25"), false);
 });

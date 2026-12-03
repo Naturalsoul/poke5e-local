@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.100.0] — 2026-12-03
+
+- **La lista se maneja con el teclado desde cualquier sitio:** tras un clic en una parte vacía, las flechas, Inicio/Fin, escribir un nombre o teclear un número siguen moviendo la selección; al abrir la Pokédex el foco ya está en la especie elegida.
+- **Buscar por número:** "25" o "#025" encuentra a Pikachu, además de buscar por nombre.
+- **Cuando la búsqueda no encuentra nada lo explica:** un botón "Borrar búsqueda" junto a "Quitar filtros", y en la vista de jugador un aviso de que solo aparecen las especies registradas.
+- **Cada fila muestra sus tipos** a la derecha, sin abrir la ficha.
+- **Ayuda de atajos:** el botón "?" (o la tecla ?) abre una lista de atajos y la leyenda de las marcas (capturado, visto, sin registrar); Esc la cierra.
+- **Menos saltos:** la línea "Mostrando X de N" guarda su sitio aunque no se vea, los tramos sin registrar son más bajos y los tooltips de pestañas y grito salen hacia arriba.
+
 ## [0.99.0] — 2026-12-03
 
 - **La Pokédex recuerda dónde la dejaste:** al cerrarla y reabrirla vuelve a la misma especie, pestaña, búsqueda, filtros y orden.
