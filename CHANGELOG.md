@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.85.0] — 2026-12-03
+
+- **Pokédex nueva, con el diseño Pixel Team Rocket.** Se abre con el botón junto al PC y la Mochila en los controles de tokens, o desde la cabecera de la hoja Pixel del entrenador. Lista todas las especies, oficiales y Fakemon, con su sprite estático. Cada ficha muestra tipos, tamaño, descripción, atributos, CA, HP, velocidades, SR, nivel mínimo, habilidades y la línea evolutiva.
+- **Los jugadores solo ven lo que el grupo ha visto o capturado.** El resto sale como "???". Una especie cuenta como capturada si algún entrenador tiene ahora un Pokémon de ella. El GM ve todas y marca a mano las especies vistas con el botón de la ficha.
+
 ## [0.84.0] — 2026-12-03
 
 - **Al desplegar un Pokémon con un combate preparado pero sin empezar, llega un susurro con un botón "Tirar iniciativa".** Lo ven el GM y el entrenador del Pokémon. El botón tira la iniciativa del Pokémon y lo añade a ese combate. Si el combate ya empezó, o si el Pokémon entra por un cambio, no sale el susurro.

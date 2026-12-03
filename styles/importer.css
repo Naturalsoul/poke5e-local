@@ -91,6 +91,7 @@
  * itself, so only an <i> takes the size, and the button keeps its own background color and states.
  */
 .poke5e-icon-pc,
+.poke5e-icon-dex,
 .poke5e-icon-bag {
   background-position: center !important;
   background-size: 19px 19px !important;
@@ -101,11 +102,16 @@
   background-image: url("../assets/ui/pc.svg") !important;
 }
 
+.poke5e-icon-dex {
+  background-image: url("../assets/ui/pokedex.svg") !important;
+}
+
 .poke5e-icon-bag {
   background-image: url("../assets/ui/bag.svg") !important;
 }
 
 i.poke5e-icon-pc,
+i.poke5e-icon-dex,
 i.poke5e-icon-bag {
   display: inline-block;
   flex: none;

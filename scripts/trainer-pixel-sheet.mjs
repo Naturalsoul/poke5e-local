@@ -1,4 +1,5 @@
 import { getLanguage } from "./i18n.mjs";
+import { togglePokedex } from "./pokedex.mjs";
 import { togglePokemonPc } from "./pokemon-pc.mjs";
 import { openTrainerBag } from "./trainer-bag.mjs";
 import { getTrainerLevel } from "./trainer-service.mjs";
@@ -22,8 +23,8 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/actors`;
 const SIZE = Object.freeze({ width: 900, height: 720 });
 
 const TEXT = {
-  es: { bag: "Mochila", pc: "PC Pokémon", noEffects: "Sin efectos activos." },
-  en: { bag: "Bag", pc: "Pokémon PC", noEffects: "No active effects." }
+  es: { bag: "Mochila", pc: "PC Pokémon", pokedex: "Pokédex", noEffects: "Sin efectos activos." },
+  en: { bag: "Bag", pc: "Pokémon PC", pokedex: "Pokédex", noEffects: "No active effects." }
 };
 
 const CharacterActorSheet = globalThis.dnd5e.applications.actor.CharacterActorSheet;
@@ -48,6 +49,7 @@ export class TrainerPixelSheet extends CharacterActorSheet {
       deleteEffect: TrainerPixelSheet.#deleteEffect,
       openBag: TrainerPixelSheet.#openBag,
       openPc: TrainerPixelSheet.#openPc,
+      openPokedex: TrainerPixelSheet.#openPokedex,
       toggleEffect: TrainerPixelSheet.#toggleEffect
     }
   };
@@ -133,6 +135,10 @@ export class TrainerPixelSheet extends CharacterActorSheet {
 
   static #openPc() {
     void togglePokemonPc();
+  }
+
+  static #openPokedex() {
+    void togglePokedex();
   }
 
   static #openBag() {
