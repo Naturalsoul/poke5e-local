@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.102.0] — 2026-12-03
+
+- **Tab recorre los botones de la Pokédex:** antes no avanzaba desde un botón y además cambiaba la vista de la escena detrás de la ventana. Con la ayuda abierta, Tab se queda en su botón Cerrar.
+- **El buscador ya no se encoge:** guarda sitio para un nombre (antes se quedaba en "Busc") y las cifras bajan a su propia línea, sobre la barra.
+- **Una sola línea de progreso:** "73 capturados · 4 solo vistos · 6 % de la Pokédex"; con una búsqueda o un filtro, "Mostrando X de N" ocupa su lugar en vez de sumarse debajo.
+- **Los textos largos se leen mejor:** las descripciones de especies, movimientos y habilidades van en una fuente de texto; la fuente pixel queda para nombres, números, pestañas y chips.
+- **Las evoluciones sin ramas van de izquierda a derecha,** así una familia de tres etapas cabe sin desplazarse.
+
 ## [0.101.0] — 2026-12-03
 
 - **Anterior y siguiente dicen dónde estás:** con la lista acotada por una búsqueda o un filtro, la ficha muestra "2/7" junto al nombre, y las flechas se apagan cuando no hay otra especie a la que ir.
