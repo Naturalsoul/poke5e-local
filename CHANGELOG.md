@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.93.0] — 2026-12-03
+
+- **La pantalla de la Pokédex parece una pantalla OLED de verdad:** fondo negro puro en lugar del tablero rojo, bisel de vidrio negro brillante con luz en el borde superior, una rejilla de píxeles muy fina, el reflejo del vidrio en diagonal, sombra en los bordes y un leve brillo propio en el texto y en las líneas doradas. La rejilla y el reflejo no bloquean los clics.
+
 ## [0.92.0] — 2026-12-03
 
 - **Los filtros de la Pokédex se muestran y ocultan con un botón "Filtros"** junto a la búsqueda, y empiezan ocultos. Con los filtros ocultos, el botón muestra cuántos hay activos, para que se note que la lista está filtrada.
