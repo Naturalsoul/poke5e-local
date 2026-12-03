@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.84.0] — 2026-12-03
+
+- **Al desplegar un Pokémon con un combate preparado pero sin empezar, llega un susurro con un botón "Tirar iniciativa".** Lo ven el GM y el entrenador del Pokémon. El botón tira la iniciativa del Pokémon y lo añade a ese combate. Si el combate ya empezó, o si el Pokémon entra por un cambio, no sale el susurro.
+
 ## [0.83.0] — 2026-12-02
 
 - **Dormido, Paralizado y Congelado muestran el número que salió,** como ya lo hacía la Confusión: "Chequeo de Dormido (con 11 o más despierta): 7 — Snorlax continúa dormido." El mensaje sale cuando Dice So Nice termina de mostrar el dado. Congelado indica también la CD, y ahora espera la animación antes de resolver.

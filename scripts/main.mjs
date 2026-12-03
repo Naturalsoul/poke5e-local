@@ -10,6 +10,7 @@ import { registerBattleHotbar, useBattleHotbarMacro } from "./battle-hotbar.mjs"
 import { registerPassiveAbilityEngine } from "./passive-ability-engine.mjs";
 import { registerActiveAbilityService } from "./active-ability-service.mjs";
 import { registerIllusionAbilityService } from "./illusion-ability-service.mjs";
+import { registerDeployInitiativePrompt } from "./deploy-initiative-prompt.mjs";
 import { registerRerollAbilityEngine } from "./reroll-ability-engine.mjs";
 import { registerBerryAbilityEngine } from "./berry-ability-engine.mjs";
 import { registerRiderAbilityEngine } from "./rider-ability-engine.mjs";
@@ -467,6 +468,7 @@ Hooks.once(
     registerPassiveAbilityEngine();
     registerActiveAbilityService();
     registerIllusionAbilityService();
+    registerDeployInitiativePrompt();
     registerRerollAbilityEngine();
     registerBerryAbilityEngine();
     registerRiderAbilityEngine();
