@@ -25,7 +25,7 @@
   --pc-screen-alt: #416da0;
   --pc-outline: 0 0 0 2px var(--pc-ink), 0 0 0 4px var(--pc-paper), 0 0 0 6px var(--pc-ink);
   /* The constants are the space the rest of the window takes, so the box and the party fit the screen without scrolling. */
-  --pc-slot: clamp(44px, min((100vw - 442px) / 6, (100vh - 330px) / 6), 89px);
+  --pc-slot: clamp(44px, min((100vw - 442px) / 6, (100vh - 368px) / 6), 89px);
   max-width: min(100vw - 16px, 6 * var(--pc-slot) + 426px);
   max-height: calc(100vh - 16px);
 }
@@ -40,6 +40,13 @@
   font-weight: 400;
   font-synthesis: none;
   font-variant-ligatures: none;
+}
+
+/* What is read rather than named takes the text face: hints, places, the text box, messages and the trainer picker. */
+.poke5e-pc .window-content :is(.poke5e-pc__hint, .poke5e-pc__item, .poke5e-pc__place, .poke5e-pc__statuses, .poke5e-pc__status,
+  .poke5e-pc__message p, .poke5e-pc__trainer, .poke5e-pc__trainer select, .poke5e-pc__trainer option) {
+  font-family: "Signika", var(--font-primary, sans-serif);
+  font-size: 15px;
 }
 
 .poke5e-pc .window-content {
@@ -243,6 +250,19 @@
   color: var(--pc-muted);
 }
 
+/* Deployed is a rule, not a detail: it cannot leave the party, so it reads as a red chip. */
+.poke5e-pc .poke5e-pc__place.is-deployed {
+  align-self: flex-start;
+  padding: 0 8px;
+  background: var(--pc-red);
+  color: #fff;
+}
+
+/* An empty slot keeps the stage, with nobody on it. */
+.poke5e-pc__portrait.is-empty {
+  opacity: 0.55;
+}
+
 .poke5e-pc__hint {
   margin: 0;
   color: var(--pc-muted);
@@ -322,6 +342,49 @@
   letter-spacing: 0.04em;
   overflow-wrap: anywhere;
   color: var(--pc-ink);
+}
+
+.poke5e-pc__count {
+  font-size: 16px;
+  letter-spacing: 0;
+  color: var(--pc-muted);
+}
+
+/* Every box in a row: filled ones dark, the open one red, each a click away. */
+.poke5e-pc__boxes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: -6px;
+}
+
+.poke5e-pc .poke5e-pc__box-pick {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  background: var(--pc-paper);
+  border: 2px solid var(--pc-ink);
+  border-radius: 0;
+  color: var(--pc-muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.poke5e-pc .poke5e-pc__box-pick.is-filled {
+  background: var(--pc-paper-shade);
+  color: var(--pc-ink);
+  box-shadow: inset 0 -4px 0 var(--pc-ink);
+}
+
+.poke5e-pc .poke5e-pc__box-pick[aria-current] {
+  background: var(--pc-red);
+  border-color: var(--pc-ink);
+  color: #fff;
+}
+
+.poke5e-pc .poke5e-pc__box-pick:hover {
+  filter: brightness(1.08);
 }
 
 .poke5e-pc__title small {
@@ -481,6 +544,27 @@
 
 .poke5e-pc__slot.is-fainted img {
   filter: grayscale(1);
+}
+
+/* Out on the field: a red frame and corner, so nobody tries to box it. */
+.poke5e-pc .poke5e-pc__slot.is-deployed {
+  border-color: var(--pc-red);
+  background-image: linear-gradient(135deg, var(--pc-red) 0 12px, transparent 12px);
+}
+
+/* While a Pokémon is held, where it cannot go sits back under red hatching. */
+.poke5e-pc .poke5e-pc__slot.is-blocked {
+  cursor: not-allowed;
+  background-image: repeating-linear-gradient(45deg, rgba(191, 58, 48, 0.35) 0 4px, transparent 4px 9px);
+}
+
+.poke5e-pc__slot.is-blocked img {
+  opacity: 0.4;
+}
+
+.poke5e-pc .poke5e-pc__slot.is-deployed.is-blocked {
+  background-image: linear-gradient(135deg, var(--pc-red) 0 12px, transparent 12px),
+    repeating-linear-gradient(45deg, rgba(191, 58, 48, 0.35) 0 4px, transparent 4px 9px);
 }
 
 .poke5e-pc .poke5e-pc__slot.is-shiny::after {

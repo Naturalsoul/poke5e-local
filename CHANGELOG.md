@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.106.0] — 2026-12-04
+
+- **El PC no suelta el teclado:** Tab recorre los controles de la ventana en lugar de seleccionar tokens del mapa (y con ello cambiar la barra de macros), y las letras pulsadas dentro del PC ya no activan los atajos de Foundry. Esc sigue cerrando la ventana cuando no se sujeta a nadie.
+- **El Pokémon desplegado se ve:** su casilla del equipo lleva marco y esquina rojos, el lector de pantalla lo anuncia, y en la ficha "Desplegado" aparece como una etiqueta roja.
+- **Antes de soltar, el PC dice qué pasará:** mientras sujetas a un Pokémon, las casillas a las que no puede ir aparecen rayadas en rojo, y la línea de texto dice qué haría soltarlo en la casilla señalada ("Soltar aquí: Pikachu ↔ Eevee") o por qué no se puede.
+- **Las cajas a la vista:** la cabecera dice cuántos Pokémon hay en la caja abierta (12/30) y debajo hay una tira con todas las cajas, rellenas las que tienen a alguien, para saltar a cualquiera con un clic. Al pasar el ratón por una casilla, la línea de texto dice su nombre y nivel.
+- **Ficha de casilla vacía:** al pasar por una casilla vacía, la ficha mantiene la plataforma y dice dónde está ("Caja 1 · fila 5, columna 1") en lugar de quedarse en una sola línea.
+- **Texto legible y ayuda completa:** la pista, el objeto, el lugar, los estados, la línea de texto, los mensajes y el selector de entrenador pasan a Signika; la ayuda explica flechas, Enter o arrastrar, Esc, doble clic y RePág/AvPág. En español, "Party" pasa a ser "Equipo". El nombre ya no arrastra "(Lvl. 10)".
+
 ## [0.105.1] — 2026-12-04
 
 - **El grito de la Pokédex solo lo oye quien lo pulsa:** al tocar el retrato para escuchar el grito de una especie, suena únicamente para ese jugador, no para toda la mesa. Los gritos del combate y de la subida de experiencia siguen sonando para todos.

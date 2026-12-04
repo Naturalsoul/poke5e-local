@@ -6,7 +6,7 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => undefined } };
 globalThis.fromUuidSync = uuid => game.actors.find(each => each.uuid === uuid) ?? null;
-const { BOX_SIZE, moveSlot, pcBoxCount, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
+const { BOX_SIZE, boxOccupancy, boxSlotPlace, moveSlot, pcBoxCount, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
 
 function actor(name, flags, extra = {}) {
   const document = createFlagDocument({ uuid: `Actor.${name}`, documentName: "Actor", flags: { [MODULE_ID]: flags } });
@@ -49,6 +49,7 @@ test("a sprite is shifted until its feet rest on the ground, however much blank 
 test("the shown name drops the level suffix of imported actors, and nothing else", () => {
   assert.equal(pcDisplayName("Eevee (Lv. 6)"), "Eevee");
   assert.equal(pcDisplayName("Eevee (Nv. 12)"), "Eevee");
+  assert.equal(pcDisplayName("Harambe (Lvl. 10)"), "Harambe");
   assert.equal(pcDisplayName("Porygon (2)"), "Porygon (2)");
   assert.equal(pcDisplayName("Rocky"), "Rocky");
 });
@@ -58,6 +59,17 @@ test("the layout keeps saved places, fills gaps with the rest, and forgets who l
   assert.deepEqual(resolvePcLayout(stored("a", "b", "c"), [null, "b", null, "a"]), ["c", "b", null, "a"]);
   assert.deepEqual(resolvePcLayout(stored("a"), ["gone", "a"]), [null, "a"]);
   assert.deepEqual(resolvePcLayout(stored("a"), ["a", "a"]), ["a"], "a duplicated uuid keeps its first place");
+});
+
+test("each box counts what it holds, and each slot knows its box, row and column", () => {
+  const slots = [];
+  slots[0] = "a";
+  slots[29] = "b";
+  slots[31] = "c";
+  assert.deepEqual(boxOccupancy(slots, 3), [2, 1, 0]);
+  assert.deepEqual(boxSlotPlace(0), { box: 1, row: 1, column: 1 });
+  assert.deepEqual(boxSlotPlace(29), { box: 1, row: 5, column: 6 });
+  assert.deepEqual(boxSlotPlace(37), { box: 2, row: 2, column: 2 });
 });
 
 test("every trainer has 8 boxes of 30, and more only if their PC outgrows them", () => {
