@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.109.0] — 2026-12-04
+
+- **El PC es una terminal de laboratorio Rocket:** la carcasa pasa a ser blanca perla con un bisel fino, una barra superior rayada al estilo de los primeros ordenadores de escritorio, la R grabada y un piloto rojo.
+- **Pantalla clara retroiluminada:** la pantalla deja el negro y pasa a un cristal gris perla que brilla desde el centro y se apaga hacia los bordes, con un reflejo suave. Así pega con la carcasa blanca y cansa menos la vista.
+- **Se siente como mirar una pantalla:** el cristal tiene una retícula fina de píxeles, bordes que se oscurecen, el grosor del cristal bajo el marco y un reflejo que se desplaza al mover el ratón, como la luz de la sala sobre una pantalla de verdad. Al abrir el PC, la pantalla se enciende desde una línea brillante. Quien tenga activado "reducir movimiento" en su sistema ve el reflejo quieto y sin encendido.
+- **Un azul de laboratorio:** el cursor, el botón Mover, los niveles y las etiquetas usan un azul petróleo; el rojo queda para Rocket, el Pokémon desplegado y lo que no se puede hacer. La banda de cada caja lleva el color de su tipo con toda su fuerza.
+
 ## [0.108.0] — 2026-12-04
 
 - **Cajas con tema:** cada caja tiene un tema de tipo (Agua, Planta, Fuego, Eléctrico, Psíquico, Hielo, Dragón, Fantasma… o Rocket) que pinta su fondo con un motivo propio: olas, hojas, llamas, rayos y demás. Las ocho cajas empiezan con temas distintos, y la tira de cajas enseña el color de cada una.
