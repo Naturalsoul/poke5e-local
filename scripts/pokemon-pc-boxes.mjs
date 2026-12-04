@@ -167,6 +167,16 @@ export async function applyPcMove({ trainer, party, pokemon }, plan) {
   await setTrainerPartyOrder(trainer, plan.party);
 }
 
+// Where an arrow key goes in the PC, whose party row sits above the box: Up from the box's first row climbs into it, Down comes back.
+export function pcArrowTarget({ zone, index }, key, partyCount) {
+  if (zone === "party") {
+    if (key === "ArrowDown") {return { zone: "box", index: Math.min(index, BOX_COLUMNS - 1) };}
+    return { zone, index: moveSlot(index, key, partyCount, partyCount) };
+  }
+  if (key === "ArrowUp" && index < BOX_COLUMNS && partyCount > 0) {return { zone: "party", index: Math.min(index, partyCount - 1) };}
+  return { zone, index: moveSlot(index, key, BOX_COLUMNS, BOX_SIZE) };
+}
+
 // The slot an arrow key lands on; it stops at the edges of the grid. Other keys leave it where it is.
 export function moveSlot(index, key, columns, count) {
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[key] ?? 0;

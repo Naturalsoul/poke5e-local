@@ -1,0 +1,583 @@
+/* ============================================================
+ * POKE5E — POKÉMON PC, ROCKET TERMINAL
+ * The PC as a handheld of the Pokédex's family: black plastic,
+ * the red band, brass trim, lights and a grille around a black
+ * OLED screen where only what is lit shines.
+ *
+ * On the screen: the party row on top, the box on the left and
+ * the chosen Pokémon on the right. Every rule here is scoped to
+ * .poke5e-pc--oled, because the Bag (trainer-bag.mjs) still
+ * wears the paper look of pokemon-pc.css.
+ * ============================================================ */
+
+.poke5e-pc.poke5e-pc--oled {
+  color-scheme: dark;
+  --pc-ink: #efe8d8;
+  --pc-muted: #b7bcc5;
+  --pc-red: #c43d3d;
+  --pc-red-dark: #8d271f;
+  --pc-brass: #c7af73;
+  --pc-line: #2a2e38;
+  --pc-oled: #000;
+  --pc-shell: #1b1d24;
+  --pc-shell-light: #2c2f39;
+  /* What the slots leave: title bar, shell, deck, party row, box header, strip and status line. */
+  --pc-slot: clamp(44px, (100vh - 452px) / 5, 76px);
+  max-width: calc(100vw - 16px);
+}
+
+.poke5e-pc.poke5e-pc--oled .window-content {
+  padding: 0;
+  background: #0b0c10;
+  color: var(--pc-ink);
+  scrollbar-color: #3a3f4c #0b0c10;
+}
+
+.poke5e-pc--oled .window-content ::selection {
+  background: var(--pc-brass);
+  color: #000;
+}
+
+/* ---------- The shell ---------- */
+
+.poke5e-pc--oled .poke5e-pc__device {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100%;
+  padding: 24px 14px 14px;
+  border-radius: 24px;
+  background:
+    linear-gradient(var(--pc-red) 0 10px, var(--pc-red-dark) 10px 14px, transparent 14px),
+    linear-gradient(160deg, var(--pc-shell-light), var(--pc-shell) 45%, #121318);
+  box-shadow: inset 0 0 0 2px #050507, inset 0 0 0 4px rgba(199, 175, 115, 0.35);
+}
+
+.poke5e-pc--oled .poke5e-pc__deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px;
+}
+
+.poke5e-pc--oled .poke5e-pc__lights,
+.poke5e-pc--oled .poke5e-pc__grille {
+  display: flex;
+  gap: 7px;
+}
+
+.poke5e-pc--oled .poke5e-pc__lights i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid #050507;
+  border-radius: 50%;
+  background: #3fae5a;
+  box-shadow: 0 0 6px rgba(63, 174, 90, 0.7);
+}
+
+.poke5e-pc--oled .poke5e-pc__lights i:nth-child(2) {
+  background: #2f7f45;
+  box-shadow: none;
+}
+
+.poke5e-pc--oled .poke5e-pc__lights i:nth-child(3) {
+  background: var(--pc-red);
+  box-shadow: 0 0 6px rgba(196, 61, 61, 0.6);
+}
+
+.poke5e-pc--oled .poke5e-pc__grille {
+  gap: 4px;
+}
+
+.poke5e-pc--oled .poke5e-pc__grille i {
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: #050507;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.poke5e-pc--oled .poke5e-pc__brand {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pc-brass);
+}
+
+/* ---------- The OLED screen ---------- */
+
+/* True black: the panel is off where nothing is drawn, and what is drawn glows a little. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__layout {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  grid-template-areas:
+    "party party"
+    "storage preview"
+    "status status";
+  gap: 10px 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--pc-oled);
+  box-shadow: inset 0 0 0 2px #050507, 0 0 0 3px #08090c, 0 0 0 4px rgba(199, 175, 115, 0.25);
+}
+
+/* Faint scanlines, over everything and in the way of nothing. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__layout::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__message {
+  background: transparent;
+  box-shadow: none;
+  color: var(--pc-ink);
+}
+
+/* ---------- Party row ---------- */
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__party {
+  grid-area: party;
+  grid-template-columns: repeat(var(--pc-seats, 6), minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__party .poke5e-pc__slot {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  min-height: 0;
+  aspect-ratio: auto;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid var(--pc-line);
+  border-radius: 999px;
+  background: #07080a;
+  color: var(--pc-ink);
+  text-align: left;
+}
+
+.poke5e-pc--oled .poke5e-pc__party .poke5e-pc__slot img {
+  width: 36px;
+  height: 36px;
+}
+
+/* An empty seat is the outline of one. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__party .poke5e-pc__slot:not([data-uuid]) {
+  border-style: dashed;
+  background: transparent;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__party .poke5e-pc__slot:not([data-uuid])::after {
+  content: none;
+}
+
+.poke5e-pc--oled .poke5e-pc__capsule {
+  display: grid;
+  grid-column: 2;
+  gap: 2px;
+  min-width: 0;
+}
+
+.poke5e-pc--oled .poke5e-pc__slot:not([data-uuid]) .poke5e-pc__capsule {
+  grid-column: 1 / -1;
+  padding-left: 6px;
+  color: var(--pc-muted);
+}
+
+.poke5e-pc--oled .poke5e-pc__capsule-name {
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.poke5e-pc--oled .poke5e-pc__capsule small {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--pc-brass);
+}
+
+.poke5e-pc--oled .poke5e-pc__slot:not([data-uuid]) .poke5e-pc__capsule small {
+  color: var(--pc-muted);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__capsule .poke5e-pc__hp-bar {
+  flex: none;
+  height: 4px;
+  margin-top: 2px;
+}
+
+/* ---------- Storage ---------- */
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__storage {
+  grid-area: storage;
+  gap: 8px;
+  margin: 0;
+}
+
+.poke5e-pc--oled .poke5e-pc__trainer {
+  color: var(--pc-muted);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__trainer select {
+  background: #07080a;
+  border: 1px solid var(--pc-brass);
+  border-radius: 6px;
+  color: var(--pc-ink);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__header {
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  background: none;
+  box-shadow: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__title {
+  padding: 2px 0;
+  font-size: 26px;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--pc-ink);
+  text-shadow: 0 0 6px rgba(239, 232, 216, 0.35);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__count {
+  font-size: 17px;
+  color: var(--pc-brass);
+  text-shadow: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__title small {
+  font-family: "Signika", var(--font-primary, sans-serif);
+  font-size: 13px;
+  color: var(--pc-muted);
+  text-shadow: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__arrow {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--pc-brass);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 20px;
+  color: var(--pc-brass);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__arrow:hover {
+  background: var(--pc-brass);
+  color: #000;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__boxes {
+  gap: 6px;
+  margin: 0;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box-pick {
+  width: 28px;
+  height: 22px;
+  border: 1px solid #3a3f4c;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: #8a8f9c;
+  font-size: 15px;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box-pick.is-filled {
+  border-color: var(--pc-red-dark);
+  background: #1c1416;
+  color: var(--pc-ink);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box-pick[aria-current] {
+  border-color: var(--pc-brass);
+  background: var(--pc-brass);
+  color: #000;
+  box-shadow: 0 0 8px rgba(199, 175, 115, 0.55);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box-pick:hover {
+  border-color: var(--pc-brass);
+  filter: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box {
+  grid-template-columns: repeat(6, var(--pc-slot));
+  gap: 4px;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #1d2028;
+}
+
+/* Each box keeps its own wallpaper, drawn in dim light so the Pokémon stay the brightest thing on the panel. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="0"] {
+  background: radial-gradient(circle at 2px 2px, rgba(78, 170, 98, 0.34) 1.2px, transparent 1.8px) 0 0 / 10px 10px, var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="1"] {
+  background: radial-gradient(ellipse 22px 8px at 50% 100%, transparent 86%, rgba(79, 136, 184, 0.34) 90% 100%, transparent 100%) 0 0 / 44px 22px, var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="2"] {
+  background: repeating-linear-gradient(135deg, rgba(184, 106, 77, 0.2) 0 2px, transparent 2px 14px), var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="3"] {
+  background:
+    linear-gradient(135deg, rgba(199, 175, 115, 0.12) 25%, transparent 25%) 0 0 / 32px 32px,
+    linear-gradient(225deg, rgba(199, 175, 115, 0.12) 25%, transparent 25%) 0 0 / 32px 32px,
+    var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="4"] {
+  background: radial-gradient(circle, transparent 0 6px, rgba(160, 160, 176, 0.22) 6px 7px, transparent 8px) 0 0 / 34px 34px, var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="5"] {
+  background:
+    radial-gradient(circle at 20% 30%, rgba(207, 200, 236, 0.6) 0 1.2px, transparent 1.8px) 0 0 / 46px 46px,
+    radial-gradient(circle at 70% 75%, rgba(207, 200, 236, 0.4) 0 1px, transparent 1.5px) 0 0 / 46px 46px,
+    radial-gradient(ellipse at 70% 30%, rgba(90, 79, 133, 0.3), transparent 65%),
+    var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="6"] {
+  background: repeating-linear-gradient(90deg, rgba(79, 154, 150, 0.18) 0 2px, transparent 2px 22px), var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box[data-wallpaper="7"] {
+  background: radial-gradient(circle, rgba(196, 96, 127, 0.34) 0 2px, transparent 3px) 0 0 / 18px 18px, var(--pc-oled);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box-empty {
+  padding: 6px 14px;
+  border: 1px solid var(--pc-line);
+  border-radius: 6px;
+  background: #07080a;
+  box-shadow: none;
+  font-family: "Signika", var(--font-primary, sans-serif);
+  font-size: 15px;
+  color: var(--pc-muted);
+}
+
+/* ---------- Slots ---------- */
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot {
+  border: 1px solid rgba(239, 232, 216, 0.07);
+  border-radius: 7px;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot:hover {
+  background-color: rgba(239, 232, 216, 0.07);
+}
+
+.poke5e-pc--oled .poke5e-pc__slot img {
+  filter: drop-shadow(0 0 5px rgba(239, 232, 216, 0.16));
+}
+
+.poke5e-pc--oled .poke5e-pc__slot.is-fainted img {
+  filter: grayscale(1) brightness(0.7);
+}
+
+/* The cursor is a lit brass frame; the keyboard's focus adds a white ring around it. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-selected {
+  border-color: var(--pc-brass);
+  background-color: rgba(199, 175, 115, 0.08);
+  box-shadow: 0 0 10px rgba(199, 175, 115, 0.45), inset 0 0 8px rgba(199, 175, 115, 0.2);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot:focus-visible::before,
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-selected::before {
+  content: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot:focus-visible {
+  border-color: var(--pc-brass);
+  outline: 2px solid var(--pc-ink);
+  outline-offset: 2px;
+}
+
+/* Out on the field: a red frame, and on the box grid a red corner. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-deployed {
+  border-color: var(--pc-red);
+  background-image: linear-gradient(135deg, var(--pc-red) 0 10px, transparent 10px);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__party .poke5e-pc__slot.is-deployed {
+  background-image: none;
+  box-shadow: 0 0 8px rgba(196, 61, 61, 0.5);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-blocked {
+  background-image: repeating-linear-gradient(45deg, rgba(196, 61, 61, 0.38) 0 3px, transparent 3px 8px);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-deployed.is-blocked {
+  background-image: linear-gradient(135deg, var(--pc-red) 0 10px, transparent 10px),
+    repeating-linear-gradient(45deg, rgba(196, 61, 61, 0.38) 0 3px, transparent 3px 8px);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__party .poke5e-pc__slot.is-deployed.is-blocked {
+  background-image: repeating-linear-gradient(45deg, rgba(196, 61, 61, 0.38) 0 3px, transparent 3px 8px);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-shiny::after {
+  text-shadow: 0 0 4px rgba(255, 216, 74, 0.8);
+}
+
+/* ---------- The chosen Pokémon ---------- */
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__preview {
+  grid-area: preview;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Its first type lights the dark stage from behind. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__portrait {
+  height: clamp(110px, 100vh - 620px, 190px);
+  border: 1px solid var(--pc-line);
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--pc-type, var(--pc-brass)) 24%, transparent), transparent 68%), var(--pc-oled);
+  box-shadow: none;
+}
+
+.poke5e-pc--oled .poke5e-pc__portrait img {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--pc-type, var(--pc-brass)) 45%, transparent));
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__nameplate {
+  border-bottom: 1px solid var(--pc-line);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__name {
+  font-size: 28px;
+  line-height: 1;
+  color: var(--pc-ink);
+  text-shadow: 0 0 8px rgba(239, 232, 216, 0.35);
+}
+
+.poke5e-pc--oled .poke5e-pc__level {
+  color: var(--pc-brass);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__type {
+  padding: 1px 10px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__hp-track {
+  padding: 0;
+  background: none;
+}
+
+.poke5e-pc--oled .poke5e-pc__hp-track b {
+  color: var(--pc-brass);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__hp-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #1a1c22;
+  overflow: hidden;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__hp-bar[data-state="high"] span { background: #3fae5a; box-shadow: 0 0 6px #3fae5a; }
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__hp-bar[data-state="mid"] span { background: #e0a030; box-shadow: 0 0 6px #e0a030; }
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__hp-bar[data-state="low"] span { background: #e8503f; box-shadow: 0 0 6px #e8503f; }
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__exp .poke5e-pc__hp-bar span { background: #4f8fd8; box-shadow: 0 0 6px #4f8fd8; }
+
+.poke5e-pc.poke5e-pc--oled :is(.poke5e-pc__fainted, .poke5e-pc__statuses) {
+  color: #ff8a7a;
+}
+
+.poke5e-pc.poke5e-pc--oled :is(.poke5e-pc__item, .poke5e-pc__hint) {
+  color: var(--pc-muted);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__place {
+  align-self: flex-start;
+  padding: 0 8px;
+  border: 1px solid var(--pc-brass);
+  border-radius: 4px;
+  color: var(--pc-brass);
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__place.is-deployed {
+  border-color: var(--pc-red);
+  background: rgba(196, 61, 61, 0.14);
+  color: #ff8a7a;
+}
+
+.poke5e-pc.poke5e-pc--oled :is(.poke5e-pc__actions, .poke5e-pc__message) button {
+  height: 34px;
+  border: 1px solid var(--pc-brass);
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pc-brass);
+  font-size: 17px;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__actions button[data-action="toggleMove"] {
+  background: var(--pc-brass);
+  color: #000;
+}
+
+.poke5e-pc.poke5e-pc--oled :is(.poke5e-pc__actions, .poke5e-pc__message) button:hover {
+  filter: brightness(1.15);
+}
+
+.poke5e-pc.poke5e-pc--oled :is(button, select):not([data-pc-slot]):focus-visible {
+  outline: 2px solid var(--pc-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- Status line ---------- */
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__status {
+  grid-area: status;
+  border: 1px solid var(--pc-line);
+  border-radius: 6px;
+  background: #07080a;
+  box-shadow: none;
+  color: var(--pc-ink);
+}
+
+/* One column when the window is narrow: the party seats wrap three by three. */
+@media (max-width: 800px) {
+  .poke5e-pc.poke5e-pc--oled {
+    --pc-slot: clamp(44px, min((100vw - 110px) / 6, (100vh - 452px) / 5), 76px);
+  }
+
+  .poke5e-pc.poke5e-pc--oled .poke5e-pc__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "party" "storage" "preview" "status";
+  }
+
+  .poke5e-pc.poke5e-pc--oled .poke5e-pc__party {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .poke5e-pc.poke5e-pc--oled .poke5e-pc__portrait {
+    height: 136px;
+  }
+}

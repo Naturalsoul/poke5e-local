@@ -6,7 +6,7 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => undefined } };
 globalThis.fromUuidSync = uuid => game.actors.find(each => each.uuid === uuid) ?? null;
-const { BOX_SIZE, boxOccupancy, boxSlotPlace, moveSlot, pcBoxCount, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
+const { BOX_SIZE, boxOccupancy, boxSlotPlace, moveSlot, pcArrowTarget, pcBoxCount, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
 
 function actor(name, flags, extra = {}) {
   const document = createFlagDocument({ uuid: `Actor.${name}`, documentName: "Actor", flags: { [MODULE_ID]: flags } });
@@ -152,4 +152,17 @@ test("a player only gets the trainers they own", () => {
   trainer("Mine", [], { testUserPermission: () => true });
   assert.deepEqual(trainerPcEntries().map(entry => entry.trainer.name), ["Mine"]);
   game.user.isGM = true;
+});
+
+test("arrows climb from the box into the party row above it and come back down", () => {
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 2 }, "ArrowUp", 6), { zone: "party", index: 2 });
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 5 }, "ArrowUp", 3), { zone: "party", index: 2 }, "a short party takes the nearest seat");
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 8 }, "ArrowUp", 6), { zone: "box", index: 2 });
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 1 }, "ArrowUp", 0), { zone: "box", index: 1 }, "no party, nowhere to climb");
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 29 }, "ArrowDown", 6), { zone: "box", index: 29 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 4 }, "ArrowDown", 6), { zone: "box", index: 4 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 7 }, "ArrowDown", 8), { zone: "box", index: 5 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 2 }, "ArrowRight", 6), { zone: "party", index: 3 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 5 }, "ArrowRight", 6), { zone: "party", index: 5 }, "the row's end stops it");
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 1 }, "ArrowUp", 6), { zone: "party", index: 1 });
 });

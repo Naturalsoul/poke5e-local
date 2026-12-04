@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.107.0] — 2026-12-04
+
+- **El PC es una terminal Rocket:** el PC Pokémon se ve como un aparato de la misma familia que la Pokédex: carcasa negra con la banda roja, filo de latón, luces y rejilla, y una pantalla negra tipo OLED donde solo brilla lo que está encendido.
+- **El equipo, arriba y a la vista:** el equipo va en una fila de cápsulas encima de la caja, cada una con el nombre, el nivel y la barra de HP; el Pokémon desplegado tiene el borde rojo. Con las flechas se sube de la primera fila de la caja al equipo y se vuelve a bajar.
+- **La ficha a la derecha:** el Pokémon elegido aparece en una columna al costado, iluminado con el color de su primer tipo.
+- **Cada caja conserva su fondo:** los ocho fondos siguen, ahora dibujados en luz tenue sobre el negro para que los Pokémon sean lo más brillante de la pantalla.
+- La Mochila no cambia: sigue con el aspecto de antes.
+
 ## [0.106.0] — 2026-12-04
 
 - **El PC no suelta el teclado:** Tab recorre los controles de la ventana en lugar de seleccionar tokens del mapa (y con ello cambiar la barra de macros), y las letras pulsadas dentro del PC ya no activan los atajos de Foundry. Esc sigue cerrando la ventana cuando no se sujeta a nadie.
