@@ -3,7 +3,7 @@ import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
-import { applyPcMove, BOX_SIZE, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcDisplayName, pcMoveContext, planPcMove, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
+import { applyPcMove, BOX_NAME_LENGTH, BOX_SIZE, BOX_THEMES, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcMoveContext, planPcMove, savePcBox, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
 import { getPokemonTypes } from "./pokemon-type-service.mjs";
 import { getPokemonShinyState } from "./shiny-runtime.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
@@ -11,7 +11,6 @@ import { isPokemonActive } from "./trainer-party-service.mjs";
 
 const APP_ID = "poke5e-pc";
 const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
-const WALLPAPERS = 8;
 
 const LABELS = {
   es: {
@@ -41,7 +40,14 @@ const LABELS = {
     active: name => `${name} está desplegado: retíralo antes de sacarlo del equipo.`,
     full: limit => `El equipo está lleno (${limit} Pokéslots).`,
     boxes: "Cajas",
-    boxSummary: (box, count) => `Caja ${box}: ${count} Pokémon`,
+    boxSummary: (box, count) => `${box}: ${count} Pokémon`,
+    boxDefault: box => `Caja ${box}`,
+    editBox: "Nombre y tema de la caja",
+    boxName: "Nombre",
+    boxTheme: "Tema",
+    rocket: "Rocket",
+    save: "Guardar",
+    saveFailed: "No se pudo guardar la caja.",
     boxPlace: ({ box, row, column }) => `Caja ${box} · fila ${row}, columna ${column}`,
     partyPlace: number => `Equipo · puesto ${number}`,
     seat: number => `Puesto ${number}`,
@@ -82,7 +88,14 @@ const LABELS = {
     active: name => `${name} is deployed: recall it before taking it out of the party.`,
     full: limit => `The party is full (${limit} Pokéslots).`,
     boxes: "Boxes",
-    boxSummary: (box, count) => `Box ${box}: ${count} Pokémon`,
+    boxSummary: (box, count) => `${box}: ${count} Pokémon`,
+    boxDefault: box => `Box ${box}`,
+    editBox: "Box name and theme",
+    boxName: "Name",
+    boxTheme: "Theme",
+    rocket: "Rocket",
+    save: "Save",
+    saveFailed: "The box could not be saved.",
     boxPlace: ({ box, row, column }) => `Box ${box} · row ${row}, column ${column}`,
     partyPlace: number => `Party · slot ${number}`,
     seat: number => `Slot ${number}`,
@@ -238,11 +251,13 @@ function statusMarkup(held, message = null) {
 }
 
 // The boxes at a glance: one cell each, filled when it holds anyone, to jump straight to it.
-function boxStripMarkup(counts, current) {
+function boxStripMarkup(counts, current, settings) {
   const text = labels();
-  return `<nav class="poke5e-pc__boxes" aria-label="${text.boxes}">${counts.map((count, box) =>
-    `<button type="button" class="poke5e-pc__box-pick${count ? " is-filled" : ""}" data-pc-box="${box}" data-pc-focus="box-pick-${box}"
-      aria-label="${text.boxSummary(box + 1, count)}" title="${text.boxSummary(box + 1, count)}" ${box === current ? "aria-current=\"true\"" : ""}>${box + 1}</button>`).join("")}</nav>`;
+  return `<nav class="poke5e-pc__boxes" aria-label="${text.boxes}">${counts.map((count, box) => {
+    const summary = escapeHtml(text.boxSummary(settings[box].name ?? text.boxDefault(box + 1), count));
+    return `<button type="button" class="poke5e-pc__box-pick${count ? " is-filled" : ""}" data-pc-box="${box}" data-pc-focus="box-pick-${box}"
+      data-type="${settings[box].theme}" aria-label="${summary}" title="${summary}" ${box === current ? "aria-current=\"true\"" : ""}>${box + 1}</button>`;
+  }).join("")}</nav>`;
 }
 
 export class PokemonPc extends foundry.applications.api.ApplicationV2 {
@@ -257,7 +272,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       nextBox: PokemonPc.#nextBox,
       openSheet: PokemonPc.#openSheet,
       toggleMove: PokemonPc.#toggleMove,
-      retry: PokemonPc.#retry
+      retry: PokemonPc.#retry,
+      editBox: PokemonPc.#editBox
     }
   };
 
@@ -311,19 +327,24 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       deployed: zone === "party" && Boolean(uuid) && isPokemonActive(entry.trainer, entry.pokemon.get(uuid))
     });
     const counts = boxOccupancy(entry.slots, boxes);
+    const settings = pcBoxSettings(entry.boxes, boxes);
+    const { name, theme } = settings[boxIndex];
+    const boxLabel = escapeHtml(name ?? text.box(boxIndex + 1, boxes));
+    const subtitle = [name && text.box(boxIndex + 1, boxes), entries.length > 1 ? null : escapeHtml(entry.trainer.name)].filter(Boolean).join(" · ");
     return `
       <div class="poke5e-pc__party" role="group" aria-label="${text.party}" style="--pc-seats:${partyUuids.length}">
         ${partyUuids.map((uuid, index) => slot(uuid, BOX_SIZE + index, "party", index, `party-${index}`)).join("")}
       </div>
-      <section class="poke5e-pc__storage">
+      <section class="poke5e-pc__storage" data-type="${theme}">
         ${trainerPickerMarkup(entries, entry)}
         <header class="poke5e-pc__header">
           <button type="button" class="poke5e-pc__arrow" data-action="previousBox" data-pc-focus="previousBox" aria-label="${text.previous}" title="${text.previous}"><i class="fa-solid fa-caret-left" aria-hidden="true"></i></button>
-          <h2 class="poke5e-pc__title">${text.box(boxIndex + 1, boxes)} <span class="poke5e-pc__count">${counts[boxIndex]}/${BOX_SIZE}</span>${entries.length > 1 ? "" : `<small>${escapeHtml(entry.trainer.name)}</small>`}</h2>
+          <h2 class="poke5e-pc__title">${boxLabel} <span class="poke5e-pc__count">${counts[boxIndex]}/${BOX_SIZE}</span>${subtitle ? `<small>${subtitle}</small>` : ""}</h2>
+          <button type="button" class="poke5e-pc__rename" data-action="editBox" data-pc-focus="editBox" aria-label="${text.editBox}" title="${text.editBox}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
           <button type="button" class="poke5e-pc__arrow" data-action="nextBox" data-pc-focus="nextBox" aria-label="${text.next}" title="${text.next}"><i class="fa-solid fa-caret-right" aria-hidden="true"></i></button>
         </header>
-        ${boxStripMarkup(counts, boxIndex)}
-        <div class="poke5e-pc__box" data-wallpaper="${boxIndex % WALLPAPERS}" ${slide} role="group" aria-label="${text.box(boxIndex + 1, boxes)}">
+        ${boxStripMarkup(counts, boxIndex, settings)}
+        <div class="poke5e-pc__box" ${slide} role="group" aria-label="${boxLabel}">
           ${boxUuids.map((uuid, index) => slot(uuid, index, "box", offset + index, `box-${index}`)).join("")}
           ${boxUuids.some(Boolean) ? "" : `<p class="poke5e-pc__box-empty">${text.emptyBox}</p>`}
         </div>
@@ -597,6 +618,30 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   static #toggleMove() {
     this.#setHeld(this.heldUuid ? null : this.selectedUuid);
+  }
+
+  // The open box's name and theme, in a small form; saving writes the trainer's flag, whose update redraws the PC.
+  static async #editBox() {
+    const text = labels();
+    const { trainer } = this.entry;
+    const index = this.boxIndex;
+    const current = pcBoxSettings(this.entry.boxes, pcBoxCount(this.entry.slots))[index];
+    const themes = BOX_THEMES.map(theme => `<option value="${theme}" ${theme === current.theme ? "selected" : ""}>${escapeHtml(theme === "rocket" ? text.rocket : localizedType(theme))}</option>`);
+    const values = await foundry.applications.api.DialogV2.prompt({
+      window: { title: text.editBox },
+      content: `<div class="form-group"><label>${text.boxName}</label><input type="text" name="name" maxlength="${BOX_NAME_LENGTH}"
+          value="${escapeHtml(current.name ?? "")}" placeholder="${escapeHtml(text.boxDefault(index + 1))}" autofocus></div>
+        <div class="form-group"><label>${text.boxTheme}</label><select name="theme">${themes.join("")}</select></div>`,
+      rejectClose: false,
+      ok: { label: text.save, callback: (_event, button) => ({ name: button.form.elements.name.value, theme: button.form.elements.theme.value }) }
+    });
+    if (!values) {return;}
+    try {
+      await savePcBox(trainer, index, values);
+    } catch (error) {
+      console.error(`[poke5e-local] ${APP_ID}`, error);
+      ui.notifications.error(text.saveFailed);
+    }
   }
 
   static #retry() {

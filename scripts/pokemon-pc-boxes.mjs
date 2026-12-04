@@ -5,6 +5,7 @@ import { isTrainerActor } from "./trainer-service.mjs";
 
 const MODULE_ID = "poke5e-local";
 const SLOTS_FLAG = "pcSlots";
+const BOXES_FLAG = "pcBoxes";
 
 const SPRITE_SAMPLE = 96;
 // Where a sprite's feet touch the platform of a portrait, as a share of the image's height.
@@ -95,6 +96,30 @@ export function boxSlotPlace(index) {
   return { box: Math.floor(index / BOX_SIZE) + 1, row: Math.floor(within / BOX_COLUMNS) + 1, column: (within % BOX_COLUMNS) + 1 };
 }
 
+// A box's theme is a Pokémon type (or the Rocket's own colours): it paints the wallpaper and the name banner.
+export const BOX_THEMES = ["water", "grass", "fire", "electric", "psychic", "ice", "dragon", "ghost", "normal", "fighting", "flying",
+  "poison", "ground", "rock", "bug", "steel", "dark", "fairy", "rocket"];
+export const BOX_NAME_LENGTH = 16;
+
+/**
+ * Each box's name (null: the default "Box n") and theme, from what the trainer saved. A new box, or one saved with an
+ * unknown theme, takes the next type in line, so a fresh PC already has eight different boxes.
+ */
+export function pcBoxSettings(saved, boxes) {
+  return Array.from({ length: boxes }, (_, index) => {
+    const entry = Array.isArray(saved) ? saved[index] : null;
+    const name = String(entry?.name ?? "").trim().slice(0, BOX_NAME_LENGTH);
+    return { name: name || null, theme: BOX_THEMES.includes(entry?.theme) ? entry.theme : BOX_THEMES[index % 8] };
+  });
+}
+
+// Renames a box or changes its theme; the other boxes keep what they had.
+export async function savePcBox(trainer, index, { name, theme }) {
+  const boxes = pcBoxSettings(trainer.getFlag(MODULE_ID, BOXES_FLAG), Math.max(PC_BOXES, index + 1));
+  boxes[index] = { name: String(name ?? "").trim().slice(0, BOX_NAME_LENGTH) || null, theme: BOX_THEMES.includes(theme) ? theme : boxes[index].theme };
+  await trainer.setFlag(MODULE_ID, BOXES_FLAG, boxes);
+}
+
 // Every trainer has the same boxes; a PC that outgrows them gets more, so nobody is ever out of reach.
 export const pcBoxCount = slots => Math.max(PC_BOXES, Math.ceil(slots.length / BOX_SIZE));
 
@@ -113,6 +138,7 @@ export function trainerPcEntries() {
       limit,
       partySlots: Math.max(limit, party.length),
       slots: resolvePcLayout(stored, trainer.getFlag(MODULE_ID, SLOTS_FLAG)),
+      boxes: trainer.getFlag(MODULE_ID, BOXES_FLAG),
       pokemon: new Map([...party, ...stored].map(pokemon => [pokemon.uuid, pokemon]))
     };
   });
