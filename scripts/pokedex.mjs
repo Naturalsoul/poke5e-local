@@ -350,7 +350,7 @@ function caughtSpecies() {
 
 function spriteMarkup(species) {
   const { token, portrait } = buildPokemonMedia(species);
-  return `<img src="${escapeHtml(token)}" data-fallback="${escapeHtml(portrait)}" alt="" loading="lazy" draggable="false">`;
+  return `<img src="${escapeHtml(token)}" data-fallback="${escapeHtml(portrait)}" alt="" loading="lazy" decoding="async" draggable="false">`;
 }
 
 const typeChip = type => `<span class="poke5e-pc__type" data-type="${escapeHtml(String(type).toLowerCase())}">${escapeHtml(localizedType(type))}</span>`;
