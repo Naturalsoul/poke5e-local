@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.105.0] — 2026-12-04
+
+- **La Pokédex no suelta el teclado:** cuando la ventana se redibuja porque otra persona hizo algo (una especie vista en combate, un Pokémon nuevo), el foco vuelve al mismo control: una pestaña bloqueada, un Move, una tarjeta de evolución o los botones de la lista vacía. Si ese control ya no existe, lo recoge la pantalla, así que Esc vuelve a la lista en lugar de cerrar la ventana y las letras no llegan al mapa. Los tooltips ya no se quedan pegados al cerrar la ayuda o la ventana.
+- **Evoluciones ramificadas claras:** cuando una especie evoluciona en varias (Eevee), una sola flecha "desde Eevee" encabeza una rejilla de tarjetas, cada una con su condición debajo; ya no parece que una evolución lleve a la de al lado. La especie abierta se desplaza a la vista.
+- **Texto legible:** la ayuda, los avisos, la línea de recuento, las condiciones de evolución, las etiquetas de los filtros y los desplegables pasan a Signika; la fuente pixel queda en nombres, números, pestañas y chips. Los chips de tipo de la lista suben a 13 px.
+- **La lista del GM separa lo que el grupo no ha visto:** esas filas aparecen con el sprite atenuado, y el filtro Estado tiene la opción "No vistos" (solo para el GM).
+- **Filtros activos a la vista:** con el panel de filtros plegado, cada filtro activo se muestra como un chip con su × para quitarlo; mientras la lista está filtrada o buscada, la barra de progreso se oculta junto con el recuento.
+
 ## [0.104.0] — 2026-12-04
 
 - **Las condiciones de evolución siempre a la vista:** en la pestaña Evoluciones cada flecha dice qué hace falta para evolucionar (nivel, objeto, Move, hora…) aunque el grupo todavía no haya visto ni capturado esa especie; la especie sigue apareciendo como desconocida.

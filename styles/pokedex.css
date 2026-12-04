@@ -469,6 +469,18 @@
   font-size: 15px;
 }
 
+/* Notes, help, counts, conditions and the filters' words are read too, so they take the text face. */
+.poke5e-pokedex .window-content :is(.poke5e-pokedex__help-keys dd, .poke5e-pokedex__help-legend span, .poke5e-pokedex__empty p,
+  .poke5e-pokedex__muted, .poke5e-pokedex__counts, .poke5e-pokedex__evo-step, .poke5e-pokedex__move-body b, select) {
+  font-family: "Signika", var(--font-primary, sans-serif);
+  font-size: 14px;
+}
+
+.poke5e-pokedex .window-content :is(.poke5e-pokedex__filter > span, .poke5e-pokedex__evo-step small) {
+  font-family: "Signika", var(--font-primary, sans-serif);
+  font-size: 13px;
+}
+
 .poke5e-pokedex__muted {
   color: var(--pc-muted);
 }
@@ -801,7 +813,7 @@
   padding: 0 5px;
   border: 1px solid var(--pc-red);
   color: var(--pc-red);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   vertical-align: 3px;
@@ -958,6 +970,17 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+
+.poke5e-pokedex__evo-stage.is-branch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  justify-items: center;
+  gap: 10px 6px;
+}
+
+.poke5e-pokedex__evo-head {
+  margin: 2px 0 6px;
 }
 
 .poke5e-pokedex__evo-member {
@@ -1255,6 +1278,43 @@
   display: none;
 }
 
+/* The filters on while the panel is folded: a chip each, its cross to turn it off. */
+.poke5e-pokedex__active-filters {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.poke5e-pokedex__active-filters[hidden] {
+  display: none;
+}
+
+.poke5e-pokedex .window-content .poke5e-pokedex__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 26px;
+  padding: 0 8px;
+  background: var(--pc-paper-shade);
+  border: 1px solid var(--pc-edge);
+  border-radius: 0;
+  color: var(--pc-ink);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.poke5e-pokedex .window-content .poke5e-pokedex__chip:hover {
+  border-color: var(--pc-red);
+}
+
+.poke5e-pokedex .window-content .poke5e-pokedex__chip i {
+  margin: 0;
+  color: var(--pc-red);
+  font-size: 12px;
+}
+
 /* The party's progress: caught in gold, seen-but-not-caught dimmer, the rest unlit. */
 .poke5e-pokedex__progress {
   flex-basis: 100%;
@@ -1385,7 +1445,7 @@
 
 .poke5e-pokedex .poke5e-pokedex__row-types .poke5e-pc__type {
   padding: 0 5px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
 }
 
@@ -1533,6 +1593,11 @@
 
 .poke5e-pokedex__row[data-state="unknown"] {
   color: var(--pc-muted);
+}
+
+/* The GM's list: what the party has not met yet sits back, its sprite faded. */
+.poke5e-pokedex__row[data-state="unknown"] .poke5e-pokedex__thumb img {
+  opacity: 0.45;
 }
 
 /* Only seen sits between the two: the name a step dimmer than a caught one, beside its eye. */

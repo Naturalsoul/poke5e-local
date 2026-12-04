@@ -231,12 +231,14 @@ export function dexFilterOptions(species) {
 }
 
 /**
- * Whether an entry passes the list's filters (an empty value lets everything through). "seen" includes the caught. A
+ * Whether an entry passes the list's filters (an empty value lets everything through). "seen" includes the caught;
+ * "unknown" (the GM's) keeps only what the party has not seen. A
  * species the player has not seen carries no data, so a data filter leaves it out rather than give away what it is.
  */
 export function matchesDexFilters(entry, filters) {
   if (filters.state === DEX_STATES.seen && entry.state === DEX_STATES.unknown) {return false;}
   if (filters.state === DEX_STATES.caught && entry.state !== DEX_STATES.caught) {return false;}
+  if (filters.state === DEX_STATES.unknown && entry.state !== DEX_STATES.unknown) {return false;}
   return Object.entries(FILTER_VALUES).every(([key, read]) => !filters[key] || (entry.species !== null && read(entry.species).includes(filters[key])));
 }
 

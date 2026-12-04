@@ -146,6 +146,7 @@ test("the list filters by state, region, biome, egg group and type, and never th
   assert.deepEqual(shown({}), ["charmander", "vulpix", "psyduck"]);
   assert.deepEqual(shown({ state: "seen" }), ["charmander", "psyduck"]);
   assert.deepEqual(shown({ state: "caught" }), ["charmander"]);
+  assert.deepEqual(shown({ state: "unknown" }), ["vulpix"], "the GM's Not seen keeps only what the party has not met");
   assert.deepEqual(shown({ type: "fire" }), ["charmander"], "the unseen Vulpix does not give away its type");
   assert.deepEqual(shown({ region: "Johto" }), ["charmander"]);
   assert.deepEqual(shown({ region: "Kanto", eggGroup: "field" }), ["psyduck"]);
