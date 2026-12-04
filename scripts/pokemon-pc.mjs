@@ -356,10 +356,10 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   // Replacing the HTML drops the focus; a keyboard user has to stay on the same control.
   _replaceHTML(result, content) {
     const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
-    // The screen sits in the Rocket handheld's shell: lights, the maker's line and the speaker grille above it.
+    // The screen sits in the Rocket lab terminal's casing: the emblem and pilot light, the maker's line and the vents above it.
     content.innerHTML = `<div class="poke5e-pc__device">
-      <div class="poke5e-pc__deck" aria-hidden="true"><span class="poke5e-pc__lights"><i></i><i></i><i></i></span>
-        <span class="poke5e-pc__brand">${labels().brand}</span><span class="poke5e-pc__grille"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="poke5e-pc__deck" aria-hidden="true"><span class="poke5e-pc__lights"><span class="poke5e-pc__emblem">R</span><i></i></span>
+        <span class="poke5e-pc__brand">${labels().brand}</span><span class="poke5e-pc__grille"><i></i><i></i><i></i></span></div>
       <div class="poke5e-pc__layout">${result}</div></div>`;
     if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
     if (this.heldUuid) {this.#markTargets();}
@@ -369,6 +369,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     super._onFirstRender(context, options);
     const root = this.element;
     root.classList.add("is-booting");
+    // The screen powers on once: renders after the first must not replay it.
+    setTimeout(() => root.classList.remove("is-booting"), 700);
+    this.#followGlare(root);
     // Image errors do not bubble.
     root.addEventListener("error", event => this.#useFallback(event.target), true);
     root.addEventListener("load", event => this.#groundSprite(event.target), true);
@@ -402,6 +405,25 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     });
     root.addEventListener("dragend", () => {
       if (this.heldUuid) {this.#setHeld(null);}
+    });
+  }
+
+  // The glass catches the room's light: its glare drifts against the pointer, as a reflection on a real screen does.
+  #followGlare(root) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+    let frame = 0;
+    let last = null;
+    root.addEventListener("pointermove", event => {
+      last = event;
+      if (frame) {return;}
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const box = root.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (last.clientX - box.left) / box.width));
+        const y = Math.min(1, Math.max(0, (last.clientY - box.top) / box.height));
+        root.style.setProperty("--pc-glare-x", `${(40 - x * 30).toFixed(1)}%`);
+        root.style.setProperty("--pc-glare-y", `${(28 - y * 22).toFixed(1)}%`);
+      });
     });
   }
 
