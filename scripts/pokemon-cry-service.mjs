@@ -276,7 +276,8 @@ export async function resolvePokemonCryPath(
  * ============================================================ */
 
 export async function playPokemonCry(
-  pokemon
+  pokemon,
+  { broadcast = true } = {}
 ) {
 
   if (
@@ -323,9 +324,10 @@ export async function playPokemonCry(
 
       /*
        * Reproduce también para los
-       * demás clientes conectados.
+       * demás clientes conectados,
+       * salvo que se pida solo aquí.
        */
-      true
+      broadcast
     );
 
 

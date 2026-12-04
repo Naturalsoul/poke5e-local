@@ -1241,7 +1241,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   // The cry service reads the species from an actor's flag; the Pokédex has only the species.
   async #cry() {
     const id = this.selectedId;
-    const played = await playPokemonCry({ getFlag: (scope, key) => (scope === MODULE_ID && key === "sourceId" ? id : undefined) })
+    // Reading the Pokédex is private: only whoever pressed the cry hears it.
+    const played = await playPokemonCry({ getFlag: (scope, key) => (scope === MODULE_ID && key === "sourceId" ? id : undefined) }, { broadcast: false })
       .catch(error => console.error(`[poke5e-local] ${APP_ID} cry`, error));
     if (!played) {ui.notifications.info(labels().noCry);}
   }

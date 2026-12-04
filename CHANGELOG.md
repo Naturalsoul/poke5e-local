@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.105.1] — 2026-12-04
+
+- **El grito de la Pokédex solo lo oye quien lo pulsa:** al tocar el retrato para escuchar el grito de una especie, suena únicamente para ese jugador, no para toda la mesa. Los gritos del combate y de la subida de experiencia siguen sonando para todos.
+
 ## [0.105.0] — 2026-12-04
 
 - **La Pokédex no suelta el teclado:** cuando la ventana se redibuja porque otra persona hizo algo (una especie vista en combate, un Pokémon nuevo), el foco vuelve al mismo control: una pestaña bloqueada, un Move, una tarjeta de evolución o los botones de la lista vacía. Si ese control ya no existe, lo recoge la pantalla, así que Esc vuelve a la lista en lugar de cerrar la ventana y las letras no llegan al mapa. Los tooltips ya no se quedan pegados al cerrar la ayuda o la ventana.
