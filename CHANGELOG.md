@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.103.3] — 2026-12-04
+
+- **La Pokédex se minimiza:** al minimizarla (doble clic en la cabecera) la ventana se reduce a su barra de título, en lugar de quedarse a tamaño completo y vacía.
+
 ## [0.103.2] — 2026-12-04
 
 - **La Pokédex se desplaza con fluidez desde el primer momento:** los sprites de la lista se decodifican aparte, sin frenar el dibujo de la ventana; al desplazarse por primera vez la lista del GM pasa de unos 36 a unos 144 fotogramas por segundo.
