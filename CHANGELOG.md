@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.104.0] — 2026-12-04
+
+- **Las condiciones de evolución siempre a la vista:** en la pestaña Evoluciones cada flecha dice qué hace falta para evolucionar (nivel, objeto, Move, hora…) aunque el grupo todavía no haya visto ni capturado esa especie; la especie sigue apareciendo como desconocida.
+
 ## [0.103.3] — 2026-12-04
 
 - **La Pokédex se minimiza:** al minimizarla (doble clic en la cabecera) la ventana se reduce a su barra de título, en lugar de quedarse a tamaño completo y vacía.
