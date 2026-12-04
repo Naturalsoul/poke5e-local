@@ -59,7 +59,7 @@ export function groundSprite(image) {
 }
 
 // Imported actors carry their level in the name, and the PC already shows it on its own.
-export const pcDisplayName = name => String(name).replace(/\s*\((?:lv|nv)\.?\s*\d+\)\s*$/i, "");
+export const pcDisplayName = name => String(name).replace(/\s*\((?:lvl|lv|nv)\.?\s*\d+\)\s*$/i, "");
 
 const byName = (left, right) => left.name.localeCompare(right.name);
 
@@ -83,6 +83,16 @@ export function resolvePcLayout(stored, saved) {
     slots[free] = uuid;
   }
   return Array.from(slots, uuid => uuid ?? null);
+}
+
+// How many Pokémon each box holds, so a box can say what is inside before it is opened.
+export const boxOccupancy = (slots, boxes) =>
+  Array.from({ length: boxes }, (_, box) => slots.slice(box * BOX_SIZE, (box + 1) * BOX_SIZE).filter(Boolean).length);
+
+// Where a slot of the boxes sits, counted from 1: its box, then its row and column there.
+export function boxSlotPlace(index) {
+  const within = index % BOX_SIZE;
+  return { box: Math.floor(index / BOX_SIZE) + 1, row: Math.floor(within / BOX_COLUMNS) + 1, column: (within % BOX_COLUMNS) + 1 };
 }
 
 // Every trainer has the same boxes; a PC that outgrows them gets more, so nobody is ever out of reach.

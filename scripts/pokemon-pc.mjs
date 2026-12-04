@@ -3,7 +3,7 @@ import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
-import { applyPcMove, BOX_COLUMNS, BOX_SIZE, groundSprite, moveSlot, pcBoxCount, pcDisplayName, pcMoveContext, planPcMove, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
+import { applyPcMove, BOX_COLUMNS, BOX_SIZE, boxOccupancy, boxSlotPlace, groundSprite, moveSlot, pcBoxCount, pcDisplayName, pcMoveContext, planPcMove, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
 import { getPokemonTypes } from "./pokemon-type-service.mjs";
 import { getPokemonShinyState } from "./shiny-runtime.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
@@ -20,8 +20,8 @@ const LABELS = {
     trainer: "Entrenador",
     previous: "Caja anterior",
     next: "Caja siguiente",
-    party: "Party",
-    inParty: "En la party",
+    party: "Equipo",
+    inParty: "En el equipo",
     inPc: "En el PC",
     deployed: "Desplegado",
     level: "Nv.",
@@ -37,9 +37,15 @@ const LABELS = {
     move: "Mover",
     cancel: "Cancelar",
     moving: name => `Moviendo a ${name}: elige una casilla. Esc para cancelar.`,
-    keys: "Enter toma y suelta. RePág y AvPág cambian de caja.",
-    active: name => `${name} está desplegado: retíralo antes de sacarlo de la party.`,
-    full: limit => `La party está llena (${limit} Pokéslots).`,
+    keys: "Flechas: moverse · Enter o arrastrar: tomar y soltar · Esc: cancelar · Doble clic: abrir ficha · RePág/AvPág: caja",
+    active: name => `${name} está desplegado: retíralo antes de sacarlo del equipo.`,
+    full: limit => `El equipo está lleno (${limit} Pokéslots).`,
+    boxes: "Cajas",
+    boxSummary: (box, count) => `Caja ${box}: ${count} Pokémon`,
+    boxPlace: ({ box, row, column }) => `Caja ${box} · fila ${row}, columna ${column}`,
+    partyPlace: number => `Equipo · puesto ${number}`,
+    swap: (held, other) => `Soltar aquí: ${held} ↔ ${other}`,
+    moveTo: held => `Soltar aquí: ${held} pasa a esta casilla`,
     moveFailed: "No se pudo mover el Pokémon.",
     noTrainers: "No hay entrenadores que mostrar.",
     noTrainersPlayer: "No tienes ningún entrenador. Pídele al GM que te asigne uno.",
@@ -70,9 +76,15 @@ const LABELS = {
     move: "Move",
     cancel: "Cancel",
     moving: name => `Moving ${name}: pick a slot. Esc to cancel.`,
-    keys: "Enter picks up and drops. Page Up and Page Down change box.",
+    keys: "Arrows: move · Enter or drag: pick up and drop · Esc: cancel · Double-click: open sheet · Page Up/Down: box",
     active: name => `${name} is deployed: recall it before taking it out of the party.`,
     full: limit => `The party is full (${limit} Pokéslots).`,
+    boxes: "Boxes",
+    boxSummary: (box, count) => `Box ${box}: ${count} Pokémon`,
+    boxPlace: ({ box, row, column }) => `Box ${box} · row ${row}, column ${column}`,
+    partyPlace: number => `Party · slot ${number}`,
+    swap: (held, other) => `Drop here: ${held} ↔ ${other}`,
+    moveTo: held => `Drop here: ${held} moves to this slot`,
     moveFailed: "The Pokémon could not be moved.",
     noTrainers: "There are no trainers to show.",
     noTrainersPlayer: "You have no trainer. Ask the GM to assign you one.",
@@ -104,12 +116,13 @@ function spriteMarkup(pokemon) {
   return `<img src="${escapeHtml(staticSpriteSource(pokemon) ?? fallback)}" data-fallback="${escapeHtml(fallback)}" alt="" draggable="false">`;
 }
 
-function slotMarkup(pokemon, { zone, index, focus, tabStop, selected, held }) {
+function slotMarkup(pokemon, { zone, index, focus, tabStop, selected, held, deployed }) {
   const text = labels();
   const label = pokemon
-    ? [pcDisplayName(pokemon.name), `${text.level} ${pokemonLevel(pokemon)}`, isShiny(pokemon) && text.shiny, isFainted(pokemon) && text.fainted].filter(Boolean).join(", ")
+    ? [pcDisplayName(pokemon.name), `${text.level} ${pokemonLevel(pokemon)}`, deployed && text.deployed, isShiny(pokemon) && text.shiny,
+      isFainted(pokemon) && text.fainted].filter(Boolean).join(", ")
     : text.emptySlot;
-  const classes = ["poke5e-pc__slot", selected && "is-selected", held && "is-held",
+  const classes = ["poke5e-pc__slot", selected && "is-selected", held && "is-held", deployed && "is-deployed",
     pokemon && isFainted(pokemon) && "is-fainted", pokemon && isShiny(pokemon) && "is-shiny"].filter(Boolean).join(" ");
   return `<button type="button" class="${classes}" tabindex="${tabStop ? 0 : -1}" data-pc-slot data-pc-focus="${focus}"
     data-pc-zone="${zone}" data-pc-index="${index}" ${pokemon ? `data-uuid="${escapeHtml(pokemon.uuid)}" draggable="true" title="${escapeHtml(label)}"` : ""}
@@ -143,9 +156,19 @@ function placeLabel(entry, pokemon) {
   return isPokemonActive(entry.trainer, pokemon) ? text.deployed : text.inParty;
 }
 
-function previewMarkup(entry, pokemon, holding) {
+// Where a slot is, in words: its box, row and column, or its place in the party.
+function slotPlace({ zone, index }) {
+  return zone === "party" ? labels().partyPlace(index + 1) : labels().boxPlace(boxSlotPlace(index));
+}
+
+function previewMarkup(entry, pokemon, holding, place = null) {
   const text = labels();
-  if (!pokemon) {return `<p class="poke5e-pc__hint">${text.pick}</p>`;}
+  // An empty slot keeps the stage, so the panel does not collapse to one line while the cursor walks the box.
+  if (!pokemon) {
+    return `<div class="poke5e-pc__portrait is-empty"></div>
+      ${place ? `<div class="poke5e-pc__nameplate"><h3 class="poke5e-pc__name">${text.emptySlot}</h3></div><p class="poke5e-pc__item">${place}</p>` : ""}
+      <p class="poke5e-pc__hint">${text.pick}</p>`;
+  }
   let types = [];
   let item = null;
   let exp = "";
@@ -169,7 +192,7 @@ function previewMarkup(entry, pokemon, holding) {
     ${isFainted(pokemon) ? `<p class="poke5e-pc__fainted">${text.fainted}</p>` : ""}
     ${statusesMarkup(pokemon)}
     <p class="poke5e-pc__item">${item ? `${text.item}: ${escapeHtml(item.name)}` : text.noItem}</p>
-    <p class="poke5e-pc__place">${placeLabel(entry, pokemon)}</p>
+    <p class="poke5e-pc__place${isPokemonActive(entry.trainer, pokemon) && entry.party.includes(pokemon) ? " is-deployed" : ""}">${placeLabel(entry, pokemon)}</p>
     <div class="poke5e-pc__actions">
       <button type="button" data-action="toggleMove" data-pc-focus="move">${holding ? text.cancel : text.move}</button>
       <button type="button" data-action="openSheet" data-pc-focus="open">${text.open}</button>
@@ -188,9 +211,18 @@ function trainerPickerMarkup(entries, entry) {
     <select data-pc-trainer data-pc-focus="trainer">${options.join("")}</select></label>`;
 }
 
-function statusMarkup(held) {
+function statusMarkup(held, message = null) {
   const text = labels();
-  return held ? `<span class="poke5e-pc__sprite-small">${spriteMarkup(held)}</span><span>${escapeHtml(text.moving(pcDisplayName(held.name)))}</span>` : `<span>${text.keys}</span>`;
+  if (!held) {return `<span>${escapeHtml(message ?? text.keys)}</span>`;}
+  return `<span class="poke5e-pc__sprite-small">${spriteMarkup(held)}</span><span>${escapeHtml(message ?? text.moving(pcDisplayName(held.name)))}</span>`;
+}
+
+// The boxes at a glance: one cell each, filled when it holds anyone, to jump straight to it.
+function boxStripMarkup(counts, current) {
+  const text = labels();
+  return `<nav class="poke5e-pc__boxes" aria-label="${text.boxes}">${counts.map((count, box) =>
+    `<button type="button" class="poke5e-pc__box-pick${count ? " is-filled" : ""}" data-pc-box="${box}" data-pc-focus="box-pick-${box}"
+      aria-label="${text.boxSummary(box + 1, count)}" title="${text.boxSummary(box + 1, count)}" ${box === current ? "aria-current=\"true\"" : ""}>${box + 1}</button>`).join("")}</nav>`;
 }
 
 export class PokemonPc extends foundry.applications.api.ApplicationV2 {
@@ -213,6 +245,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   trainerUuid = null;
   boxIndex = 0;
   selectedUuid = null;
+  selectedPlace = null;
   heldUuid = null;
   slide = null;
 
@@ -254,17 +287,20 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const held = entry.pokemon.get(this.heldUuid) ?? null;
     const stop = Math.max(0, [...boxUuids, ...partyUuids].indexOf(this.selectedUuid));
     const slot = (uuid, position, zone, index, focus) => slotMarkup(entry.pokemon.get(uuid), {
-      zone, index, focus, tabStop: position === stop, selected: uuid && uuid === this.selectedUuid, held: uuid && uuid === this.heldUuid
+      zone, index, focus, tabStop: position === stop, selected: uuid && uuid === this.selectedUuid, held: uuid && uuid === this.heldUuid,
+      deployed: zone === "party" && Boolean(uuid) && isPokemonActive(entry.trainer, entry.pokemon.get(uuid))
     });
+    const counts = boxOccupancy(entry.slots, boxes);
     return `
-      <section class="poke5e-pc__preview" data-pc-preview>${selected ? previewMarkup(entry, selected, Boolean(held)) : ""}</section>
+      <section class="poke5e-pc__preview" data-pc-preview>${previewMarkup(entry, selected, Boolean(held))}</section>
       <section class="poke5e-pc__storage">
         ${trainerPickerMarkup(entries, entry)}
         <header class="poke5e-pc__header">
           <button type="button" class="poke5e-pc__arrow" data-action="previousBox" data-pc-focus="previousBox" aria-label="${text.previous}" title="${text.previous}"><i class="fa-solid fa-caret-left" aria-hidden="true"></i></button>
-          <h2 class="poke5e-pc__title">${text.box(boxIndex + 1, boxes)}${entries.length > 1 ? "" : `<small>${escapeHtml(entry.trainer.name)}</small>`}</h2>
+          <h2 class="poke5e-pc__title">${text.box(boxIndex + 1, boxes)} <span class="poke5e-pc__count">${counts[boxIndex]}/${BOX_SIZE}</span>${entries.length > 1 ? "" : `<small>${escapeHtml(entry.trainer.name)}</small>`}</h2>
           <button type="button" class="poke5e-pc__arrow" data-action="nextBox" data-pc-focus="nextBox" aria-label="${text.next}" title="${text.next}"><i class="fa-solid fa-caret-right" aria-hidden="true"></i></button>
         </header>
+        ${boxStripMarkup(counts, boxIndex)}
         <div class="poke5e-pc__box" data-wallpaper="${boxIndex % WALLPAPERS}" ${slide} role="group" aria-label="${text.box(boxIndex + 1, boxes)}">
           ${boxUuids.map((uuid, index) => slot(uuid, index, "box", offset + index, `box-${index}`)).join("")}
           ${boxUuids.some(Boolean) ? "" : `<p class="poke5e-pc__box-empty">${text.emptyBox}</p>`}
@@ -284,6 +320,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
     content.innerHTML = `<div class="poke5e-pc__layout">${result}</div>`;
     if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
+    if (this.heldUuid) {this.#markTargets();}
   }
 
   _onFirstRender(context, options) {
@@ -293,7 +330,20 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     // Image errors do not bubble.
     root.addEventListener("error", event => this.#useFallback(event.target), true);
     root.addEventListener("load", event => this.#groundSprite(event.target), true);
-    root.addEventListener("focusin", event => this.#selectSlot(event.target.closest?.("[data-pc-slot]")));
+    root.addEventListener("focusin", event => {
+      const slot = event.target.closest?.("[data-pc-slot]");
+      this.#selectSlot(slot);
+      if (slot) {this.#describe(slot);}
+    });
+    // The text box names what is under the pointer, and while a Pokémon is held, what dropping it there would do.
+    root.addEventListener("pointerover", event => {
+      const slot = event.target.closest?.("[data-pc-slot]");
+      if (slot) {this.#describe(slot);}
+    });
+    root.addEventListener("pointerout", event => {
+      if (!event.target.closest?.("[data-pc-slot]") || event.relatedTarget?.closest?.("[data-pc-slot]")) {return;}
+      this.#describe(document.activeElement?.closest?.("[data-pc-slot]") ?? null);
+    });
     root.addEventListener("click", event => this.#onClick(event));
     root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-pc-slot]")));
     root.addEventListener("keydown", event => this.#onKeyDown(event));
@@ -332,6 +382,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     slot.classList.toggle("is-selected", Boolean(pokemon));
     const changed = this.selectedUuid !== (pokemon?.uuid ?? null);
     this.selectedUuid = pokemon?.uuid ?? null;
+    this.selectedPlace = { zone: slot.dataset.pcZone, index: Number(slot.dataset.pcIndex) };
     // A render puts the focus back here too: that one must not replay the hop.
     this.#drawPreview(changed);
   }
@@ -340,7 +391,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const preview = this.element.querySelector("[data-pc-preview]");
     preview.toggleAttribute("data-enter", enter);
     const focusKey = preview.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
-    preview.innerHTML = previewMarkup(this.entry, this.entry.pokemon.get(this.selectedUuid) ?? null, Boolean(this.heldUuid));
+    const pokemon = this.entry.pokemon.get(this.selectedUuid) ?? null;
+    preview.innerHTML = previewMarkup(this.entry, pokemon, Boolean(this.heldUuid), !pokemon && this.selectedPlace ? slotPlace(this.selectedPlace) : null);
     if (focusKey) {preview.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
   }
 
@@ -351,18 +403,53 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     root.querySelector(".poke5e-pc__slot.is-held")?.classList.remove("is-held");
     if (uuid) {root.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`)?.classList.add("is-held");}
     root.querySelector("[data-pc-status]").innerHTML = statusMarkup(this.entry.pokemon.get(uuid) ?? null);
+    this.#markTargets();
     this.#drawPreview();
+  }
+
+  // What dropping the held Pokémon on `slot` would do: null when nothing, { error } when the rules refuse it.
+  #planFor(slot) {
+    return planPcMove(pcMoveContext(this.entry), this.heldUuid, { zone: slot.dataset.pcZone, index: Number(slot.dataset.pcIndex) });
+  }
+
+  #refusal(slot, held, error) {
+    const text = labels();
+    // Whoever is deployed: the Pokémon it would swap out of the party, or the one being dropped.
+    const blocker = slot.dataset.pcZone === "party" ? this.entry.pokemon.get(slot.dataset.uuid) : held;
+    return error === "full" ? text.full(this.entry.limit) : text.active(pcDisplayName(blocker.name));
+  }
+
+  // While a Pokémon is held, the slots it cannot go to sit back before anyone tries.
+  #markTargets() {
+    for (const slot of this.element.querySelectorAll("[data-pc-slot]")) {
+      slot.classList.toggle("is-blocked", Boolean(this.heldUuid && this.#planFor(slot)?.error));
+    }
+  }
+
+  #describe(slot) {
+    const status = this.element.querySelector("[data-pc-status]");
+    const held = this.entry?.pokemon.get(this.heldUuid) ?? null;
+    if (!status || !this.entry) {return;}
+    const pokemon = this.entry.pokemon.get(slot?.dataset.uuid) ?? null;
+    let message = null;
+    if (held && slot) {
+      const plan = this.#planFor(slot);
+      if (plan?.error) {message = this.#refusal(slot, held, plan.error);} else if (plan) {
+        message = pokemon ? labels().swap(pcDisplayName(held.name), pcDisplayName(pokemon.name)) : labels().moveTo(pcDisplayName(held.name));
+      }
+    } else if (pokemon) {
+      message = `${pcDisplayName(pokemon.name)} · ${labels().level} ${pokemonLevel(pokemon)}`;
+    }
+    status.innerHTML = statusMarkup(held, message);
   }
 
   async #dropOn(slot) {
     const text = labels();
     const held = this.entry.pokemon.get(this.heldUuid);
     if (!held) {return;}
-    const plan = planPcMove(pcMoveContext(this.entry), held.uuid, { zone: slot.dataset.pcZone, index: Number(slot.dataset.pcIndex) });
+    const plan = this.#planFor(slot);
     if (plan?.error) {
-      // Whoever is deployed: the Pokémon it would swap out of the party, or the one being dropped.
-      const blocker = slot.dataset.pcZone === "party" ? this.entry.pokemon.get(slot.dataset.uuid) : held;
-      ui.notifications.warn(plan.error === "full" ? text.full(this.entry.limit) : text.active(pcDisplayName(blocker.name)));
+      ui.notifications.warn(this.#refusal(slot, held, plan.error));
       return;
     }
     this.#setHeld(null);
@@ -385,13 +472,25 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   #changeBox(step) {
     const boxes = pcBoxCount(this.entry.slots);
-    this.boxIndex = (this.boxIndex + step + boxes) % boxes;
-    this.slide = step > 0 ? "next" : "previous";
+    this.#showBox((this.boxIndex + step + boxes) % boxes, step > 0 ? "next" : "previous");
+  }
+
+  #showBox(index, slide) {
+    if (index === this.boxIndex) {return;}
+    this.boxIndex = index;
+    this.slide = slide;
     this.selectedUuid = null;
+    this.selectedPlace = null;
     this.render();
   }
 
   #onClick(event) {
+    const pick = event.target.closest("[data-pc-box]");
+    if (pick) {
+      const index = Number(pick.dataset.pcBox);
+      this.#showBox(index, index > this.boxIndex ? "next" : "previous");
+      return;
+    }
     const slot = event.target.closest("[data-pc-slot]");
     // Enter and Space already acted on keydown; they also fire a click with detail 0.
     if (!slot || event.detail === 0) {return;}
@@ -418,7 +517,34 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   }
 
   #onKeyDown(event) {
-    if (!this.entry) {return;}
+    // Tab is the browser's, to move between the window's controls: Foundry takes it on window to cycle tokens.
+    if (event.key === "Tab") {
+      event.stopPropagation();
+      this.#wrapTab(event);
+      return;
+    }
+    if (this.entry && this.#handleKey(event)) {
+      // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
+      event.preventDefault();
+      event.stopPropagation();
+    } else if (event.key !== "Escape") {
+      // Letters would reach Foundry's shortcuts on window too (W pans the view, E goes up a level); Esc goes on, to close.
+      event.stopPropagation();
+    }
+  }
+
+  // The grid is the last stop in the window: Tab past either end goes round inside, never out to the page behind.
+  #wrapTab(event) {
+    const stops = [...this.element.querySelectorAll("button, select, [tabindex]")]
+      .filter(each => each.tabIndex >= 0 && !each.disabled && each.getClientRects().length);
+    const edge = event.shiftKey ? stops[0] : stops.at(-1);
+    if (event.target !== edge) {return;}
+    event.preventDefault();
+    (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+  }
+
+  // The window's own keys; false for any other, which it leaves alone.
+  #handleKey(event) {
     const slot = event.target.closest("[data-pc-slot]");
     if (event.key === "Escape" && this.heldUuid) {
       this.#setHeld(null);
@@ -430,11 +556,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       const slots = [...this.element.querySelectorAll("[data-pc-slot]")];
       slots[moveSlot(slots.indexOf(slot), event.key, BOX_COLUMNS, slots.length)].focus();
     } else {
-      return;
+      return false;
     }
-    // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
-    event.preventDefault();
-    event.stopPropagation();
+    return true;
   }
 
   static #previousBox() {
