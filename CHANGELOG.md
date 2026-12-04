@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.103.2] — 2026-12-04
+
+- **La Pokédex se desplaza con fluidez desde el primer momento:** los sprites de la lista se decodifican aparte, sin frenar el dibujo de la ventana; al desplazarse por primera vez la lista del GM pasa de unos 36 a unos 144 fotogramas por segundo.
+
 ## [0.103.1] — 2026-12-03
 
 - **Prueba del Planificador de encuentros sin fallos al azar:** la prueba de los rangos con dificultad fija ya no mide al boss contra "Mortal", porque desde la 0.72.0 el boss apunta a su probabilidad de ganar; con 2 jugadores menos de 1 tirada de cada ~126 llegaba a Mortal y la prueba fallaba 1 vez de cada ~20. La prueba del boss del Planificador cubre ahora también a un grupo de 2 jugadores.
