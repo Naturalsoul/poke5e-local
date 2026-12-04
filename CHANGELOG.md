@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.108.0] — 2026-12-04
+
+- **Cajas con tema:** cada caja tiene un tema de tipo (Agua, Planta, Fuego, Eléctrico, Psíquico, Hielo, Dragón, Fantasma… o Rocket) que pinta su fondo con un motivo propio: olas, hojas, llamas, rayos y demás. Las ocho cajas empiezan con temas distintos, y la tira de cajas enseña el color de cada una.
+- **Nombre y banda:** el título de la caja es una banda con el color y el motivo de su tema. El lápiz de la banda abre un pequeño formulario para cambiar el nombre de la caja (hasta 16 letras) y su tema; el número de caja sigue debajo del nombre.
+- **La caja se llena:** las casillas ocupan todo el ancho de la caja, sin el margen de antes.
+
 ## [0.107.0] — 2026-12-04
 
 - **El PC es una terminal Rocket:** el PC Pokémon se ve como un aparato de la misma familia que la Pokédex: carcasa negra con la banda roja, filo de latón, luces y rejilla, y una pantalla negra tipo OLED donde solo brilla lo que está encendido.

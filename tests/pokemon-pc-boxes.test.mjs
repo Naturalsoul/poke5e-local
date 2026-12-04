@@ -6,7 +6,7 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => undefined } };
 globalThis.fromUuidSync = uuid => game.actors.find(each => each.uuid === uuid) ?? null;
-const { BOX_SIZE, boxOccupancy, boxSlotPlace, moveSlot, pcArrowTarget, pcBoxCount, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
+const { BOX_SIZE, boxOccupancy, boxSlotPlace, BOX_THEMES, moveSlot, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
 
 function actor(name, flags, extra = {}) {
   const document = createFlagDocument({ uuid: `Actor.${name}`, documentName: "Actor", flags: { [MODULE_ID]: flags } });
@@ -165,4 +165,15 @@ test("arrows climb from the box into the party row above it and come back down",
   assert.deepEqual(pcArrowTarget({ zone: "party", index: 2 }, "ArrowRight", 6), { zone: "party", index: 3 });
   assert.deepEqual(pcArrowTarget({ zone: "party", index: 5 }, "ArrowRight", 6), { zone: "party", index: 5 }, "the row's end stops it");
   assert.deepEqual(pcArrowTarget({ zone: "party", index: 1 }, "ArrowUp", 6), { zone: "party", index: 1 });
+});
+
+test("each box keeps its saved name and theme, and new boxes take the next type in line", () => {
+  const boxes = pcBoxSettings([{ name: "  Agua  ", theme: "fire" }, null, { name: "", theme: "lava" }], 10);
+  assert.equal(boxes.length, 10);
+  assert.deepEqual(boxes[0], { name: "Agua", theme: "fire" });
+  assert.deepEqual(boxes[1], { name: null, theme: BOX_THEMES[1] });
+  assert.deepEqual(boxes[2], { name: null, theme: BOX_THEMES[2] }, "an unknown theme falls back to the default");
+  assert.equal(boxes[8].theme, BOX_THEMES[0], "the ninth box starts the line again");
+  assert.equal(pcBoxSettings([{ name: "x".repeat(40) }], 1)[0].name.length, 16);
+  assert.equal(new Set(pcBoxSettings(undefined, 8).map(box => box.theme)).size, 8, "a fresh PC has eight different themes");
 });
