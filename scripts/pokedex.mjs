@@ -126,7 +126,6 @@ const LABELS = {
     evolutions: "Línea evolutiva",
     noEvolutions: "No evoluciona.",
     from: name => `desde ${name}`,
-    unknownCondition: "?",
     conditions: {
       level: value => `Nv. ${value}`,
       move: value => `Sabiendo ${value}`,
@@ -262,7 +261,6 @@ const LABELS = {
     evolutions: "Evolution line",
     noEvolutions: "Does not evolve.",
     from: name => `from ${name}`,
-    unknownCondition: "?",
     conditions: {
       level: value => `Lv. ${value}`,
       move: value => `Knowing ${value}`,
@@ -512,8 +510,8 @@ function evolutionsMarkup(entry, data) {
     const several = index > 1 && stages[index - 1].length > 1;
     const members = stage.map(({ id, from, conditions }) => {
       if (!from) {return `<li class="poke5e-pokedex__evo-member">${evolutionCard(id, byId, entry.id)}</li>`;}
-      // A player learns how a species evolves only once the party has seen it.
-      const how = byId.get(id)?.species ? conditions.map(condition => conditionText(condition, moves)).join(" + ") : text.unknownCondition;
+      // How it evolves shows even while the species itself stays unknown.
+      const how = conditions.map(condition => conditionText(condition, moves)).join(" + ");
       const parent = several ? `<small>${escapeHtml(text.from(byId.get(from)?.species?.name ?? text.unknown))}</small>` : "";
       return `<li class="poke5e-pokedex__evo-member">
         <span class="poke5e-pokedex__evo-step"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
