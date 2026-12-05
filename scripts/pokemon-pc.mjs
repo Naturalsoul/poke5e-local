@@ -160,7 +160,7 @@ function socketMarkup(pokemon, index) {
   }
   const { value, max } = hpOf(pokemon);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball"></span></span>
+  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball"><i></i></span></span>
     <span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>${max > 0
     ? `<span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span>` : ""}</span>`;
 }
@@ -395,11 +395,11 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     // The party tray stands beside the screen, outside its glass; a message fills the screen alone.
     const { screen, tray = "" } = typeof result === "string" ? { screen: result } : result;
     const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
-    // The screen sits in the Rocket lab terminal's casing: the emblem and pilot light, the maker's line and the vents above it.
-    content.innerHTML = `<div class="poke5e-pc__device">
+    // The screen sits alone in the Rocket lab terminal's casing; the party tray is a unit of its own, joined to it by a tube.
+    content.innerHTML = `<div class="poke5e-pc__rig"><div class="poke5e-pc__device">
       <div class="poke5e-pc__deck" aria-hidden="true"><span class="poke5e-pc__lights"><span class="poke5e-pc__emblem">R</span><i></i></span>
         <span class="poke5e-pc__brand">${labels().brand}</span><span class="poke5e-pc__grille"><i></i><i></i><i></i></span></div>
-      <div class="poke5e-pc__body"><div class="poke5e-pc__layout">${screen}</div>${tray}</div></div>`;
+      <div class="poke5e-pc__layout">${screen}</div></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
     if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
     if (this.heldUuid) {this.#markTargets();}
   }
