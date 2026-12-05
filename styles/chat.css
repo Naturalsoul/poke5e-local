@@ -23,3 +23,156 @@
 .chat-message .poke5e-turn-message p + p {
   margin-top: 4px;
 }
+
+/* ============================================================
+ * POKE5E — CAPTURE
+ *
+ * The throw's card in chat, the right-click menu over a wild
+ * Pokémon and the GM's button in the token HUD. The card keeps the
+ * chat's colours, so it reads in Foundry's light and dark modes.
+ * ============================================================ */
+
+.chat-message .poke5e-capture {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-left: 3px solid var(--poke5e-ui-brass);
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--poke5e-ui-brass) 12%, transparent);
+}
+
+.chat-message .poke5e-capture__ball {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.45));
+}
+
+.chat-message .poke5e-capture__text {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.chat-message .poke5e-capture__controls {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+}
+
+.chat-message .poke5e-capture__controls p {
+  margin: 0;
+}
+
+.chat-message .poke5e-capture__status {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.chat-message .poke5e-capture__result {
+  font-weight: 700;
+}
+
+.chat-message .poke5e-capture__result.is-caught {
+  color: #2f7d3a;
+}
+
+.chat-message .poke5e-capture__result.is-escaped {
+  color: #b3261e;
+}
+
+/* Only the GM's screen draws this: the DC and how it adds up. */
+.chat-message .poke5e-capture__dc {
+  padding: 3px 6px;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  font-size: 0.9em;
+  opacity: 0.9;
+}
+
+.chat-message .poke5e-capture__dc span {
+  opacity: 0.8;
+}
+
+.chat-message .poke5e-capture__answer {
+  display: flex;
+  gap: 4px;
+}
+
+.chat-message .poke5e-capture__answer input {
+  width: 4em;
+}
+
+/* The menu a right-click opens over a wild Pokémon. */
+.poke5e-capture-menu {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  min-width: 190px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #000;
+  border-radius: 6px;
+  background: #1f1d1a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  color: #f2f0ea;
+  font-family: "Signika", var(--font-primary, sans-serif);
+}
+
+.poke5e-capture-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.poke5e-capture-menu button:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+.poke5e-capture-menu img {
+  width: 22px;
+  height: 22px;
+  border: 0;
+}
+
+.poke5e-capture-menu button span {
+  margin-left: auto;
+  opacity: 0.7;
+}
+
+.poke5e-capture-menu__open[aria-expanded="true"] {
+  font-weight: 700;
+}
+
+.poke5e-capture-menu__balls {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.poke5e-capture-menu h4 {
+  margin: 4px 8px 2px;
+  border: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.poke5e-capture-hud img {
+  width: 24px;
+  height: 24px;
+  border: 0;
+}

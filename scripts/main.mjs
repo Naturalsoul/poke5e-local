@@ -124,6 +124,7 @@ import { registerCombatEndRecovery } from "./pokemon-recovery-service.mjs";
 import { registerMoveCoverageNotice } from "./move-coverage-notice.mjs";
 import { registerEncounterReward } from "./encounter-xp-reward.mjs";
 import { registerChatHtmlGuard } from "./html.mjs";
+import { registerCaptureService } from "./capture-service.mjs";
 
 import {
   registerPokemonTargetedModifierEngine
@@ -466,6 +467,7 @@ Hooks.once(
     registerPokemonPc();
     registerPokedex();
     registerTrainerBag();
+    registerCaptureService();
     registerBattleHotbar();
     registerPassiveAbilityEngine();
     registerActiveAbilityService();

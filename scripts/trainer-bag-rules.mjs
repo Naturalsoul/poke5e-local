@@ -50,5 +50,5 @@ export function bagSlotCount(count) {
 
 export const isEquippable = item => EQUIPPABLE_TYPES.has(item.type);
 
-// Not only items with activities: a Poké Ball has none, its capture button comes on the chat card that using it posts.
+// Not only items with activities: a Poké Ball has none, using it throws it at the targeted wild Pokémon (capture-service.mjs).
 export const canUseBagItem = item => Number(item.system.quantity) > 0;

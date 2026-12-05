@@ -4,6 +4,16 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.116.0] — 2026-12-05
+
+- **Capturar Pokémon:** un entrenador lanza una Poké Ball a un Pokémon salvaje con la regla de poke5e. Es una prueba de Trato con Animales contra CD 10 + SR + nivel, que baja 5 si el Pokémon tiene menos de la mitad de los PG y otros 5 si tiene menos del 10 %. Cada Poké Ball aplica su propio modificador. Si el Pokémon está envenenado, inmovilizado, dormido, quemado, confuso, paralizado o congelado, la tirada va con ventaja.
+- **Dos formas de lanzar:** con clic derecho sobre el token salvaje (Capturar Pokémon y luego qué Poké Ball) o con el botón **Lanzar** de la Mochila, apuntando antes al Pokémon. El GM tiene el mismo menú en un botón del HUD del token.
+- **La tarjeta:** al lanzar se gasta una Poké Ball de la Mochila y aparece una tarjeta en el chat con el botón de Trato con Animales, que tira el jugador. Solo el GM ve la CD y su desglose. Con Cebo, Buceo, Ocaso y Turno, el GM confirma en la tarjeta si se aplica su modificador. El botón funciona también desde la notificación emergente del chat. La captura se resuelve en el cliente del GM activo; si su pestaña está en segundo plano, se resuelve igual a los 10 s de la tirada sin esperar a Dice So Nice.
+- **Animación en dos etapas:**
+  - al lanzar, la Poké Ball vuela hasta el Pokémon, lo encierra con un destello y queda balanceándose mientras se resuelve la tirada. Proyecta su sombra en el suelo, que se achica y se aclara mientras está en el aire;
+  - cuando Dice So Nice muestra el resultado, la Poké Ball suelta estrellitas y se desvanece si lo captura, o explota y el Pokémon vuelve a aparecer si falla.
+- **Al capturar:** el Pokémon pasa al entrenador con sus PG y estados del momento, al equipo si hay un Pokéslot libre o al PC si no, guardado en la Poké Ball con que se capturó. Su especie queda marcada en la Pokédex. No se puede capturar a un Pokémon debilitado, a uno de más nivel que el entrenador ni a uno que ya tenga dueño.
+
 ## [0.115.0] — 2026-12-05
 
 - **La Poké Ball de cada Pokémon:** cada Pokémon de la bandeja aparece en la Poké Ball en que fue capturado. Hay 24 Poké Balls renderizadas en 3D, una por cada Poké Ball del módulo: Super Ball, Ultra Ball, Master Ball, Ocaso, Lujo y las demás.
