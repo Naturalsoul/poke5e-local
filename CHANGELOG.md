@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.115.0] — 2026-12-05
+
+- **La Poké Ball de cada Pokémon:** cada Pokémon de la bandeja aparece en la Poké Ball en que fue capturado. Hay 24 Poké Balls renderizadas en 3D, una por cada Poké Ball del módulo: Super Ball, Ultra Ball, Master Ball, Ocaso, Lujo y las demás.
+- **Selector para el GM:** en el panel del Pokémon elegido, el GM elige su Poké Ball en un desplegable y el cambio se guarda en el Pokémon. Los jugadores ven cuál es, pero no pueden cambiarla. Un Pokémon sin Poké Ball asignada aparece en una Poké Ball normal.
+
 ## [0.114.0] — 2026-12-05
 
 - **Poké Balls que llenan su hueco:** cada Poké Ball de la bandeja es más grande y ocupa casi todo su hueco. Del hueco solo asoma el borde en relieve a su alrededor, y la bandeja mantiene su tamaño.

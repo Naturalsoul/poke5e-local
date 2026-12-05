@@ -1,6 +1,7 @@
 import { pokemonLevel } from "./encounter-difficulty.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
+import { getPokemonBall, POKE_BALLS, pokeBallImage, setPokemonBall } from "./pokemon-ball-service.mjs";
 import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
 import { applyPcMove, BOX_NAME_LENGTH, BOX_SIZE, BOX_THEMES, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcMoveContext, pcTransfers, planPcMove, savePcBox, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
@@ -29,6 +30,8 @@ const LABELS = {
     shiny: "Shiny",
     item: "Objeto",
     noItem: "Sin objeto",
+    ball: "Poké Ball",
+    ballFailed: "No se pudo cambiar la Poké Ball.",
     emptySlot: "Casilla vacía",
     emptyBox: "Esta caja está vacía.",
     pick: "Elige un Pokémon para ver sus datos.",
@@ -77,6 +80,8 @@ const LABELS = {
     shiny: "Shiny",
     item: "Item",
     noItem: "No item",
+    ball: "Poké Ball",
+    ballFailed: "The Poké Ball could not be changed.",
     emptySlot: "Empty slot",
     emptyBox: "This box is empty.",
     pick: "Pick a Pokémon to see its details.",
@@ -160,7 +165,7 @@ function socketMarkup(pokemon, index) {
   }
   const { value, max } = hpOf(pokemon);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball"><i></i></span></span>
+  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball" style="background-image: url('${pokeBallImage(getPokemonBall(pokemon))}')"><i></i></span></span>
     <span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>${max > 0
     ? `<span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span>` : ""}</span>`;
 }
@@ -228,11 +233,22 @@ function previewMarkup(entry, pokemon, holding, place = null) {
     ${isFainted(pokemon) ? `<p class="poke5e-pc__fainted">${text.fainted}</p>` : ""}
     ${statusesMarkup(pokemon)}
     <p class="poke5e-pc__item">${item ? `${text.item}: ${escapeHtml(item.name)}` : text.noItem}</p>
+    ${ballMarkup(pokemon)}
     <p class="poke5e-pc__place${isPokemonActive(entry.trainer, pokemon) && entry.party.includes(pokemon) ? " is-deployed" : ""}">${placeLabel(entry, pokemon)}</p>
     <div class="poke5e-pc__actions">
       <button type="button" data-action="toggleMove" data-pc-focus="move">${holding ? text.cancel : text.move}</button>
       <button type="button" data-action="openSheet" data-pc-focus="open">${text.open}</button>
     </div>`;
+}
+
+// The ball the Pokémon was caught in: the GM sets it here, everyone else reads it.
+function ballMarkup(pokemon) {
+  const text = labels();
+  const current = getPokemonBall(pokemon);
+  if (!game.user.isGM) {return `<p class="poke5e-pc__item">${text.ball}: ${POKE_BALLS[current]}</p>`;}
+  const options = Object.entries(POKE_BALLS).map(([id, name]) => `<option value="${id}" ${id === current ? "selected" : ""}>${name}</option>`);
+  return `<label class="poke5e-pc__item poke5e-pc__ball-pick">${text.ball}
+    <select data-pc-ball data-pc-focus="ball">${options.join("")}</select></label>`;
 }
 
 function messageMarkup(message, retry = false) {
@@ -610,6 +626,17 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   }
 
   #onChange(event) {
+    if (event.target.matches("[data-pc-ball]")) {
+      // The actor's update renders the PC again, so the tray shows the new ball.
+      const pokemon = this.entry?.pokemon.get(this.selectedUuid);
+      if (pokemon && game.user.isGM) {
+        setPokemonBall(pokemon, event.target.value).catch(error => {
+          console.error(`[poke5e-local] ${APP_ID}`, error);
+          ui.notifications.error(labels().ballFailed);
+        });
+      }
+      return;
+    }
     if (!event.target.matches("[data-pc-trainer]")) {return;}
     this.trainerUuid = event.target.value;
     this.boxIndex = 0;
