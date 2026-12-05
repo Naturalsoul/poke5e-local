@@ -1,3 +1,4 @@
+import { isPokeBallItem, throwFromBag } from "./capture-service.mjs";
 import { pokemonLevel } from "./encounter-difficulty.mjs";
 import { HELD_ITEM_LOAN } from "./held-item-loan-sync.mjs";
 import { escapeHtml } from "./html.mjs";
@@ -36,6 +37,7 @@ const LABELS = {
     less: "Quitar uno",
     more: "Añadir uno",
     use: "Usar",
+    throw: "Lanzar",
     give: "Dar a un Pokémon",
     cancel: "Cancelar",
     equip: "Equipar",
@@ -73,6 +75,7 @@ const LABELS = {
     less: "Remove one",
     more: "Add one",
     use: "Use",
+    throw: "Throw",
     give: "Give to a Pokémon",
     cancel: "Cancel",
     equip: "Equip",
@@ -159,7 +162,7 @@ function itemPreviewMarkup(item, { editable, giving }) {
   const lent = isLent(item);
   const button = (action, label, focus = action) => `<button type="button" data-action="${action}" data-pc-focus="${focus}">${label}</button>`;
   const actions = editable ? [
-    canUseBagItem(item) && button("useItem", text.use),
+    canUseBagItem(item) && button("useItem", isPokeBallItem(item) ? text.throw : text.use),
     canGive(item) && button("toggleGive", giving ? text.cancel : text.give),
     isEquippable(item) && button("toggleEquip", item.system.equipped ? text.unequip : text.equip),
     button("openItem", text.open),
@@ -562,9 +565,11 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     void this.#run(() => item.update({ "system.quantity": quantity }));
   }
 
+  // A Poké Ball is thrown at the wild Pokémon this user has targeted; other items use dnd5e's own card.
   static #useItem(event) {
     const item = this.#selectedItem;
-    if (item) {void this.#run(() => item.use({ event, legacy: false }));}
+    if (!item) {return;}
+    void this.#run(() => (isPokeBallItem(item) ? throwFromBag(this.#trainer, item) : item.use({ event, legacy: false })));
   }
 
   static #toggleGive() {
