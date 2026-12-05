@@ -223,7 +223,8 @@
 
 /*
  * The party is no picture on the screen: it is real Poké Balls resting in a tray of their own beside the terminal,
- * joined to it by a ribbed tube. The tray is a solid block turned a little toward the player, its edges in depth.
+ * joined to it by a ribbed tube. The tray is seen from straight above, lit from the top left: a bevelled slab whose
+ * four chamfers catch the light or fall into shade, with round wells sunk into it and the balls looking up out of them.
  */
 .poke5e-pc--oled .poke5e-pc__tube {
   position: relative;
@@ -257,22 +258,20 @@
   right: -2px;
 }
 
+/* The chamfers: the top and left ones face the light, the bottom and right ones turn away from it. */
 .poke5e-pc--oled .poke5e-pc__tray {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 116px;
+  width: 118px;
   flex: none;
-  padding: 10px 8px 12px;
-  border: 1px solid #5e5b53;
-  border-radius: 14px;
-  background: linear-gradient(100deg, #e2ded5, #f8f6f1 35%, #e7e4dc 70%, #d4d0c6);
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #b3afa4,
-    1px 1px 0 #b9b5aa, 2px 2px 0 #aeaa9f, 3px 3px 0 #a29e93, 4px 4px 0 #969287, 5px 5px 0 #8a867c, 6px 6px 0 #7e7a70,
-    6px 11px 18px rgba(0, 0, 0, 0.7);
-  transform: perspective(900px) rotateY(-9deg);
-  transform-origin: left center;
+  padding: 8px 6px 10px;
+  border: 5px solid;
+  border-color: #fbfaf6 #8f8b80 #7a766c #ece9e1;
+  border-radius: 16px;
+  background: radial-gradient(ellipse 120% 70% at 25% 10%, #fbfaf6, #ebe8e0 55%, #dedad1);
+  box-shadow: 0 0 0 1px #4e4b44, inset 0 0 0 1px rgba(255, 255, 255, 0.6), 8px 10px 20px rgba(0, 0, 0, 0.85);
 }
 
 .poke5e-pc--oled .poke5e-pc__tray-label {
@@ -344,84 +343,63 @@
 }
 
 /*
- * The well is a cup sunk into the tray: dark where its back wall is in shade, lit along the front, with a bright lip.
- * The ball rests in it, its contact shadow pooled at the bottom of the cup.
+ * The well, from above: a round hole whose inner wall is in shade on the side of the light and lit on the far side,
+ * with a bright rim where the slab's surface breaks off. An empty one shows its dark floor.
  */
 .poke5e-pc--oled .poke5e-pc__well {
   position: relative;
-  width: 58px;
-  height: 46px;
-}
-
-.poke5e-pc--oled .poke5e-pc__well::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 24px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background:
-    radial-gradient(ellipse 34% 30% at 50% 55%, rgba(0, 0, 0, 0.55), transparent),
-    radial-gradient(ellipse 80% 80% at 50% 25%, #4f4c45, #7d796f 45%, #b9b5aa 78%, #d8d4ca);
-  box-shadow: inset 0 5px 6px rgba(0, 0, 0, 0.6), 0 1px 0 #fff, 0 -1px 0 #9d998e;
-}
-
-/* The cup's front lip, a bright edge that passes in front of the ball's foot. */
-.poke5e-pc--oled .poke5e-pc__well::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  left: 4px;
-  right: 4px;
-  bottom: 0;
-  height: 12px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 0 0 50% 50% / 0 0 100% 100%;
-  pointer-events: none;
+  background: radial-gradient(circle at 58% 60%, #a9a59a, #6b675e 55%, #3f3c36);
+  box-shadow: inset 5px 5px 7px rgba(0, 0, 0, 0.65), inset -2px -2px 3px rgba(255, 255, 255, 0.45),
+    -1px -1px 0 #a9a59a, 1px 1px 0 #fff;
 }
 
 /*
- * The Poké Ball as a sphere: the band curves around it, a light from the top left leaves a bright spot and a soft
- * highlight, the far side falls into shade and the edge picks up a little light bounced off the tray.
+ * The Poké Ball seen from straight above, its button facing up: the band runs straight through the middle, a light
+ * from the top left leaves a bright spot, the rim falls into shade, and the ball throws its shadow down and right
+ * into the well. The band is a groove: lit on its lower lip, in shade under its upper one.
  */
 .poke5e-pc--oled .poke5e-pc__ball {
-  position: absolute;
-  left: 50%;
-  bottom: 7px;
-  width: 36px;
-  height: 36px;
-  margin-left: -18px;
+  position: relative;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 31% 24%, rgba(255, 255, 255, 0.95) 0 5%, rgba(255, 255, 255, 0.4) 13%, transparent 30%),
-    radial-gradient(circle at 36% 30%, transparent 42%, rgba(0, 0, 0, 0.18) 70%, rgba(0, 0, 0, 0.5) 100%),
-    radial-gradient(ellipse 150% 130% at 50% -55%, #e3463f 0 76%, #1b1b1f 76% 87%, #f6f4ee 87%);
-  box-shadow: inset 0 -2px 3px rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(20, 20, 24, 0.85);
-  transition: translate 0.15s ease-out;
+    radial-gradient(circle at 33% 28%, rgba(255, 255, 255, 0.95) 0 4%, rgba(255, 255, 255, 0.45) 11%, transparent 26%),
+    radial-gradient(circle at 42% 38%, transparent 40%, rgba(0, 0, 0, 0.16) 68%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(180deg, transparent 43%, rgba(0, 0, 0, 0.45) 43% 45%, transparent 45% 55%, rgba(255, 255, 255, 0.35) 55% 57%, transparent 57%),
+    linear-gradient(180deg, #e3463f 0 43%, #1b1b1f 43% 57%, #f6f4ee 57%);
+  box-shadow: 3px 4px 5px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(20, 20, 24, 0.8);
+  transition: scale 0.15s ease-out, box-shadow 0.15s ease-out;
 }
 
-/* The button: a white dome in a black ring, on the band. */
+/* The button: a white dome in a black ring, the nearest point to the eye, so the brightest. */
 .poke5e-pc--oled .poke5e-pc__ball i {
   position: absolute;
   left: 50%;
-  top: 53%;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #fff 0 25%, #dcdad3 60%, #a9a69e);
-  box-shadow: 0 0 0 2px #1b1b1f, 0 1px 1px 2px rgba(0, 0, 0, 0.3);
+  background: radial-gradient(circle at 38% 34%, #fff 0 28%, #e3e1da 60%, #a9a69e);
+  box-shadow: 0 0 0 2px #1b1b1f, 1px 2px 2px 2px rgba(0, 0, 0, 0.35);
 }
 
+/* Picked up a little toward the eye: larger, its shadow further off. */
 .poke5e-pc--oled .poke5e-pc__slot:hover .poke5e-pc__ball,
 .poke5e-pc--oled .poke5e-pc__slot.is-selected .poke5e-pc__ball {
-  translate: 0 -4px;
+  scale: 1.08;
+  box-shadow: 6px 8px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(20, 20, 24, 0.8);
 }
 
 .poke5e-pc--oled .poke5e-pc__slot.is-selected .poke5e-pc__ball i {
-  background: radial-gradient(circle at 38% 32%, #fff 0 25%, #bff0ff 55%, #5ccff5);
-  box-shadow: 0 0 0 2px #1b1b1f, 0 0 8px 2px #7fdcff;
+  background: radial-gradient(circle at 38% 34%, #fff 0 28%, #bff0ff 55%, #5ccff5);
+  box-shadow: 0 0 0 2px #1b1b1f, 0 0 9px 3px #7fdcff;
 }
 
 .poke5e-pc--oled .poke5e-pc__slot.is-held .poke5e-pc__ball {
@@ -487,13 +465,20 @@
     animation: poke5e-pc-shake 0.4s steps(2, jump-none) infinite alternate;
   }
 
+  /* Seen from above, a ball set down drops away from the eye: it shrinks into its well and settles. */
   .poke5e-pc--oled .poke5e-pc__slot.is-landing .poke5e-pc__ball {
-    animation: poke5e-pc-land 0.3s steps(4) both;
+    animation: poke5e-pc-drop 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  @keyframes poke5e-pc-drop {
+    from { scale: 1.3; }
+    65% { scale: 0.94; }
+    to { scale: 1; }
   }
 
   /* Where the spark lands, the Pokémon takes shape out of the light. */
   .poke5e-pc--oled .poke5e-pc__slot.is-arriving :is(img, .poke5e-pc__ball) {
-    animation: poke5e-pc-arrive 0.34s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+    animation: poke5e-pc-arrive 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
 
   .poke5e-pc--oled .poke5e-pc__slot.is-arriving {
@@ -916,7 +901,6 @@
     flex-direction: row;
     flex-wrap: wrap;
     width: auto;
-    transform: none;
   }
 
   .poke5e-pc--oled .poke5e-pc__tube,

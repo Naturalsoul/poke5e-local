@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.112.0] — 2026-12-05
+
+- **La bandeja vista desde arriba:** el lateral de la party se ve en planta, como si miraras la mesa desde arriba. La placa tiene los cantos biselados, más claros del lado de la luz y más oscuros del otro, y ya no va girada, así los nombres se leen rectos.
+- **Poké Balls en planta:** cada Poké Ball asoma desde un hueco redondo con el botón mirando hacia arriba. Tiene brillo, el borde en sombra y la banda hundida como una ranura, y proyecta su sombra dentro del hueco. Al pasar el ratón o elegirla, se acerca un poco a la vista; al soltarla en su hueco, cae y se asienta.
+
 ## [0.111.0] — 2026-12-05
 
 - **La bandeja es un aparato aparte:** el marco Rocket solo guarda la pantalla. La bandeja de Poké Balls queda fuera, unida al PC por un tubo con anillas en cada extremo, y está algo girada hacia el jugador.
