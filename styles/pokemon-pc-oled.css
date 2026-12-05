@@ -359,47 +359,40 @@
 }
 
 /*
- * The Poké Ball seen from straight above, its button facing up: the band runs straight through the middle, a light
- * from the top left leaves a bright spot, the rim falls into shade, and the ball throws its shadow down and right
- * into the well. The band is a groove: lit on its lower lip, in shade under its upper one.
+ * The Poké Ball seen from straight above, its button facing up: a render of a varnished ball lit from the top left
+ * (tools/render-pc-ball.py), throwing its shadow down and right into the well.
  */
 .poke5e-pc--oled .poke5e-pc__ball {
   position: relative;
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 33% 28%, rgba(255, 255, 255, 0.95) 0 4%, rgba(255, 255, 255, 0.45) 11%, transparent 26%),
-    radial-gradient(circle at 42% 38%, transparent 40%, rgba(0, 0, 0, 0.16) 68%, rgba(0, 0, 0, 0.55) 100%),
-    linear-gradient(180deg, transparent 43%, rgba(0, 0, 0, 0.45) 43% 45%, transparent 45% 55%, rgba(255, 255, 255, 0.35) 55% 57%, transparent 57%),
-    linear-gradient(180deg, #e3463f 0 43%, #1b1b1f 43% 57%, #f6f4ee 57%);
-  box-shadow: 3px 4px 5px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(20, 20, 24, 0.8);
+  background: url("../assets/ui/pc-ball.webp") center / 100% no-repeat;
+  box-shadow: 3px 4px 5px rgba(0, 0, 0, 0.6);
   transition: scale 0.15s ease-out, box-shadow 0.15s ease-out;
 }
 
-/* The button: a white dome in a black ring, the nearest point to the eye, so the brightest. */
+/* The button is in the render; this only lights it up when the ball is chosen. */
 .poke5e-pc--oled .poke5e-pc__ball i {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 13px;
-  height: 13px;
-  margin: -6.5px 0 0 -6.5px;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #fff 0 28%, #e3e1da 60%, #a9a69e);
-  box-shadow: 0 0 0 2px #1b1b1f, 1px 2px 2px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* Picked up a little toward the eye: larger, its shadow further off. */
 .poke5e-pc--oled .poke5e-pc__slot:hover .poke5e-pc__ball,
 .poke5e-pc--oled .poke5e-pc__slot.is-selected .poke5e-pc__ball {
   scale: 1.08;
-  box-shadow: 6px 8px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(20, 20, 24, 0.8);
+  box-shadow: 6px 8px 8px rgba(0, 0, 0, 0.5);
 }
 
 .poke5e-pc--oled .poke5e-pc__slot.is-selected .poke5e-pc__ball i {
-  background: radial-gradient(circle at 38% 34%, #fff 0 28%, #bff0ff 55%, #5ccff5);
-  box-shadow: 0 0 0 2px #1b1b1f, 0 0 9px 3px #7fdcff;
+  background: radial-gradient(circle at 38% 34%, #fff 0 25%, #bff0ff 55%, #5ccff5);
+  box-shadow: 0 0 7px 2px #7fdcff;
 }
 
 .poke5e-pc--oled .poke5e-pc__slot.is-held .poke5e-pc__ball {
