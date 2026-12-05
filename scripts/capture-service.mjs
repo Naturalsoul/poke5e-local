@@ -2,7 +2,7 @@
  * CAPTURE SERVICE
  *
  * Throwing a Poké Ball at a wild Pokémon, from the Bag (with the Pokémon targeted) or from a
- * right-click on its token. The throw takes a ball from the Bag and posts a card; the player
+ * double-click on its token (a button on the token HUD for the GM). The throw takes a ball from the Bag and posts a card; the player
  * rolls Animal Handling from it. The chat carries everything between clients: every client
  * plays the animation from the card and its roll, and only the active GM writes. The DC is
  * worked out on the GM's screen alone, so it never travels in a message.
@@ -375,7 +375,7 @@ function onUpdateChatMessage(card, changes) {
 }
 
 /* ============================================================
- * RIGHT-CLICK ON A WILD POKÉMON
+ * THE CAPTURE MENU ON A WILD POKÉMON
  * ============================================================ */
 
 let menu = null;
@@ -437,21 +437,13 @@ function wildTokenAt(point) {
   return canvas.tokens.placeables.find(token => token.visible && token.bounds?.contains(point.x, point.y) && isWildPokemon(token.actor)) ?? null;
 }
 
-// A right-click, not the end of a right-drag that pans the view.
-function listenForRightClick() {
+// A player's double left-click on a wild Pokémon: their right-click stays Foundry's, double right-click targets.
+function listenForDoubleClick() {
   const view = canvas.app?.view;
   if (!view || view.dataset.poke5eCapture) {return;}
   view.dataset.poke5eCapture = "true";
-  let down = null;
-  view.addEventListener("pointerdown", event => {
-    if (event.button === 2) {down = { x: event.clientX, y: event.clientY };}
-    else {closeMenu();}
-  });
-  view.addEventListener("pointerup", event => {
-    if (event.button !== 2 || !down || game.user.isGM) {return;}
-    const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
-    down = null;
-    if (moved > 6) {return;}
+  view.addEventListener("dblclick", event => {
+    if (game.user.isGM) {return;}
     const token = wildTokenAt(canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY }));
     if (token) {openMenu(token, { x: event.clientX, y: event.clientY });}
   });
@@ -484,7 +476,7 @@ export function registerCaptureService() {
   Hooks.on("updateChatMessage", onUpdateChatMessage);
   Hooks.on("deleteChatMessage", message => cancelCapture(message.id));
   Hooks.on("renderTokenHUD", onRenderTokenHUD);
-  Hooks.on("canvasReady", listenForRightClick);
+  Hooks.on("canvasReady", listenForDoubleClick);
   Hooks.on("canvasTearDown", () => {
     closeMenu();
     cancelAllCaptures();
