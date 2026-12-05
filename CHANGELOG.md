@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.114.0] — 2026-12-05
+
+- **Poké Balls que llenan su hueco:** cada Poké Ball de la bandeja es más grande y ocupa casi todo su hueco. Del hueco solo asoma el borde en relieve a su alrededor, y la bandeja mantiene su tamaño.
+
 ## [0.113.0] — 2026-12-05
 
 - **Poké Balls realistas:** las Poké Balls de la bandeja ya no son degradados planos, sino un render 3D propio de una Poké Ball barnizada vista desde arriba. Tienen el brillo nítido de la luz, el reflejo suave de una ventana en el barniz, la banda de goma hundida con sus biseles y el botón abombado en su anillo. El render se puede rehacer con `tools/render-pc-ball.py`.

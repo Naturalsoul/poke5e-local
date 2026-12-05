@@ -344,7 +344,8 @@
 
 /*
  * The well, from above: a round hole whose inner wall is in shade on the side of the light and lit on the far side,
- * with a bright rim where the slab's surface breaks off. An empty one shows its dark floor.
+ * with a bright rim where the slab's surface breaks off. The ball fills it, so only that rim shows around it; an empty
+ * one shows its dark floor.
  */
 .poke5e-pc--oled .poke5e-pc__well {
   position: relative;
@@ -364,11 +365,11 @@
  */
 .poke5e-pc--oled .poke5e-pc__ball {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: url("../assets/ui/pc-ball.webp") center / 100% no-repeat;
-  box-shadow: 3px 4px 5px rgba(0, 0, 0, 0.6);
+  box-shadow: 1px 2px 2px rgba(0, 0, 0, 0.7);
   transition: scale 0.15s ease-out, box-shadow 0.15s ease-out;
 }
 
@@ -377,9 +378,9 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
   border-radius: 50%;
 }
 
