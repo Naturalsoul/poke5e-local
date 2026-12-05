@@ -154,7 +154,13 @@
   color: #3b3934;
 }
 
-/* The power switch at the bar's right end turns the PC off. */
+/* The switches at the bar's right end: minimize, and power off. */
+.poke5e-pc--oled .poke5e-pc__switches {
+  display: flex;
+  gap: 6px;
+  margin-left: -6px;
+}
+
 .poke5e-pc--oled .poke5e-pc__power {
   display: grid;
   flex: none;
@@ -162,7 +168,7 @@
   width: 20px;
   height: 20px;
   min-height: 0;
-  margin: 0 0 0 -6px;
+  margin: 0;
   padding: 0;
   border: 1.5px solid var(--pc-red);
   border-radius: 50%;
@@ -178,6 +184,11 @@
 .poke5e-pc--oled .poke5e-pc__power:focus-visible {
   background: var(--pc-red);
   color: #fff;
+}
+
+/* Minimized: only the casing's top bar stays on the table. */
+.poke5e-pc--oled.is-folded :is(.poke5e-pc__layout, .poke5e-pc__tube, .poke5e-pc__tray) {
+  display: none;
 }
 
 /* Air vents cut into the right of the bar. */

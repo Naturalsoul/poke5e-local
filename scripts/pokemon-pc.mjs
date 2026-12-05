@@ -56,6 +56,8 @@ const LABELS = {
     seat: number => `Puesto ${number}`,
     brand: "Rocket · Sistema de almacenaje",
     powerOff: "Apagar el PC",
+    fold: "Minimizar el PC",
+    unfold: "Restaurar el PC",
     swap: (held, other) => `Soltar aquí: ${held} ↔ ${other}`,
     moveTo: held => `Soltar aquí: ${held} pasa a esta casilla`,
     moveFailed: "No se pudo mover el Pokémon.",
@@ -107,6 +109,8 @@ const LABELS = {
     seat: number => `Slot ${number}`,
     brand: "Rocket · Storage system",
     powerOff: "Turn off the PC",
+    fold: "Minimize the PC",
+    unfold: "Restore the PC",
     swap: (held, other) => `Drop here: ${held} ↔ ${other}`,
     moveTo: held => `Drop here: ${held} moves to this slot`,
     moveFailed: "The Pokémon could not be moved.",
@@ -329,7 +333,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       toggleMove: PokemonPc.#toggleMove,
       retry: PokemonPc.#retry,
       editBox: PokemonPc.#editBox,
-      powerOff: PokemonPc.#powerOff
+      powerOff: PokemonPc.#powerOff,
+      fold: PokemonPc.#fold
     }
   };
 
@@ -339,6 +344,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   selectedUuid = null;
   selectedPlace = null;
   heldUuid = null;
+  folded = false;
+  foldedWidth = null;
   slide = null;
 
   get title() {
@@ -418,8 +425,12 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     content.innerHTML = `<div class="poke5e-pc__rig"><div class="poke5e-pc__device">
       <div class="poke5e-pc__deck" data-pc-drag><span class="poke5e-pc__lights" aria-hidden="true"><span class="poke5e-pc__emblem">R</span><i></i></span>
         <span class="poke5e-pc__brand" aria-hidden="true">${labels().brand}</span><span class="poke5e-pc__grille" aria-hidden="true"><i></i><i></i><i></i></span>
-        <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></div>
+        <span class="poke5e-pc__switches">${this.#foldMarkup()}
+        <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></span></div>
       <div class="poke5e-pc__layout">${screen}</div></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
+    this.element.classList.toggle("is-folded", this.folded);
+    // Folded, the bar keeps the width it had: the restore switch stays under the pointer.
+    if (this.folded && this.foldedWidth) {content.querySelector(".poke5e-pc__device").style.flex = `0 0 ${this.foldedWidth}px`;}
     if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
     if (this.heldUuid) {this.#markTargets();}
   }
@@ -722,6 +733,19 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   }
 
   // The open box's name and theme, in a small form; saving writes the trainer's flag, whose update redraws the PC.
+  #foldMarkup() {
+    const label = labels()[this.folded ? "unfold" : "fold"];
+    return `<button type="button" class="poke5e-pc__power" data-action="fold" data-pc-focus="fold" aria-label="${label}"
+      title="${label}"><i class="fa-solid fa-${this.folded ? "window-maximize" : "minus"}" aria-hidden="true"></i></button>`;
+  }
+
+  // Minimized, the PC is its top bar alone: the screen and the party unit fold away until it is restored.
+  static #fold() {
+    if (!this.folded) {this.foldedWidth = this.element.querySelector(".poke5e-pc__device")?.offsetWidth ?? null;}
+    this.folded = !this.folded;
+    void this.render();
+  }
+
   static #powerOff() {
     void this.close();
   }
