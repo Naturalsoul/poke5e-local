@@ -32,9 +32,31 @@
 }
 
 /* The room is dark: only the terminal and its tray stand out, lit from the top left. */
+/* No window around the PC: only the device and its party unit stand on the table, the casing's top bar carries it. */
+.poke5e-pc.poke5e-pc--oled {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.poke5e-pc.poke5e-pc--oled .window-header {
+  display: none;
+}
+
+/* The clear space around the units lets clicks through to the canvas. */
+.poke5e-pc.poke5e-pc--oled,
+.poke5e-pc--oled .poke5e-pc__rig {
+  pointer-events: none;
+}
+
+.poke5e-pc--oled .poke5e-pc__device,
+.poke5e-pc--oled .poke5e-pc__tray {
+  pointer-events: auto;
+}
+
 .poke5e-pc.poke5e-pc--oled .window-content {
   padding: 0;
-  background: #000;
+  background: none;
   color: var(--pc-ink);
   scrollbar-color: #4a4a4e #000;
 }
@@ -77,6 +99,7 @@
 
 /* The top bar: fine pinstripes, the emblem and the pilot light on the left, the maker's line on a clear plate. */
 .poke5e-pc--oled .poke5e-pc__deck {
+  cursor: grab;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -129,6 +152,32 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #3b3934;
+}
+
+/* The power switch at the bar's right end turns the PC off. */
+.poke5e-pc--oled .poke5e-pc__power {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0 0 0 -6px;
+  padding: 0;
+  border: 1.5px solid var(--pc-red);
+  border-radius: 50%;
+  background: #f2f0e9;
+  color: var(--pc-red);
+  font-size: 10px;
+  line-height: 1;
+  box-shadow: 1px 1px 0 #fff, inset -1px -1px 1px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+.poke5e-pc--oled .poke5e-pc__power:hover,
+.poke5e-pc--oled .poke5e-pc__power:focus-visible {
+  background: var(--pc-red);
+  color: #fff;
 }
 
 /* Air vents cut into the right of the bar. */

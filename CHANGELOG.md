@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.119.0] — 2026-12-05
+
+- **PC sin ventana:** el PC ya no va dentro de una ventana de Foundry con fondo negro. Sobre la mesa quedan solo el aparato y la unidad del equipo. Se mueve arrastrando la franja superior del aparato y se apaga con el botón de encendido en su extremo derecho, o con Esc. El espacio libre alrededor deja pasar los clics al mapa.
+
 ## [0.118.0] — 2026-12-05
 
 - **PC en pixel art:** cada Pokémon del PC descansa en el sprite pixel art de su Poké Ball, el mismo de la captura y la Mochila, nítido y llenando su hueco hasta el borde. La sombra sigue el contorno de la bola. Se quitaron las bolas renderizadas.

@@ -55,6 +55,7 @@ const LABELS = {
     partyPlace: number => `Equipo · puesto ${number}`,
     seat: number => `Puesto ${number}`,
     brand: "Rocket · Sistema de almacenaje",
+    powerOff: "Apagar el PC",
     swap: (held, other) => `Soltar aquí: ${held} ↔ ${other}`,
     moveTo: held => `Soltar aquí: ${held} pasa a esta casilla`,
     moveFailed: "No se pudo mover el Pokémon.",
@@ -105,6 +106,7 @@ const LABELS = {
     partyPlace: number => `Party · slot ${number}`,
     seat: number => `Slot ${number}`,
     brand: "Rocket · Storage system",
+    powerOff: "Turn off the PC",
     swap: (held, other) => `Drop here: ${held} ↔ ${other}`,
     moveTo: held => `Drop here: ${held} moves to this slot`,
     moveFailed: "The Pokémon could not be moved.",
@@ -326,7 +328,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       openSheet: PokemonPc.#openSheet,
       toggleMove: PokemonPc.#toggleMove,
       retry: PokemonPc.#retry,
-      editBox: PokemonPc.#editBox
+      editBox: PokemonPc.#editBox,
+      powerOff: PokemonPc.#powerOff
     }
   };
 
@@ -413,8 +416,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
     // The screen sits alone in the Rocket lab terminal's casing; the party tray is a unit of its own, joined to it by a tube.
     content.innerHTML = `<div class="poke5e-pc__rig"><div class="poke5e-pc__device">
-      <div class="poke5e-pc__deck" aria-hidden="true"><span class="poke5e-pc__lights"><span class="poke5e-pc__emblem">R</span><i></i></span>
-        <span class="poke5e-pc__brand">${labels().brand}</span><span class="poke5e-pc__grille"><i></i><i></i><i></i></span></div>
+      <div class="poke5e-pc__deck" data-pc-drag><span class="poke5e-pc__lights" aria-hidden="true"><span class="poke5e-pc__emblem">R</span><i></i></span>
+        <span class="poke5e-pc__brand" aria-hidden="true">${labels().brand}</span><span class="poke5e-pc__grille" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></div>
       <div class="poke5e-pc__layout">${screen}</div></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
     if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
     if (this.heldUuid) {this.#markTargets();}
@@ -444,6 +448,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       if (!event.target.closest?.("[data-pc-slot]") || event.relatedTarget?.closest?.("[data-pc-slot]")) {return;}
       this.#describe(document.activeElement?.closest?.("[data-pc-slot]") ?? null);
     });
+    root.addEventListener("pointerdown", event => this.#dragDevice(event));
     root.addEventListener("click", event => this.#onClick(event));
     root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-pc-slot]")));
     root.addEventListener("keydown", event => this.#onKeyDown(event));
@@ -717,6 +722,27 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   }
 
   // The open box's name and theme, in a small form; saving writes the trainer's flag, whose update redraws the PC.
+  static #powerOff() {
+    void this.close();
+  }
+
+  // The window has no frame: the casing's top bar carries it around the table.
+  #dragDevice(event) {
+    const bar = event.target.closest?.("[data-pc-drag]");
+    if (event.button !== 0 || !bar || event.target.closest("button")) {return;}
+    event.preventDefault();
+    const from = { x: event.clientX, y: event.clientY, left: this.position.left, top: this.position.top };
+    const move = moved => this.setPosition({ left: from.left + moved.clientX - from.x, top: from.top + moved.clientY - from.y });
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  }
+
   static async #editBox() {
     const text = labels();
     const { trainer } = this.entry;
