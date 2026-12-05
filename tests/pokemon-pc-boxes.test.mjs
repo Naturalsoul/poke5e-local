@@ -186,15 +186,14 @@ test("each box keeps its saved name and theme, and new boxes take the next type 
 });
 
 test("a Pokémon's Poké Ball falls back to the Poké Ball when unset or unknown", async () => {
-  const { resolvePokeBall, pokeBallImage, pokeBallSprite, POKE_BALLS } = await import("../scripts/pokemon-ball-service.mjs");
+  const { resolvePokeBall, pokeBallSprite, POKE_BALLS } = await import("../scripts/pokemon-ball-service.mjs");
   assert.equal(resolvePokeBall(undefined), "poke-ball");
   assert.equal(resolvePokeBall("cherish-ball"), "poke-ball");
   assert.equal(resolvePokeBall("toString"), "poke-ball");
   assert.equal(resolvePokeBall("dusk-ball"), "dusk-ball");
-  assert.equal(pokeBallImage("nope"), "modules/poke5e-local/assets/ui/pc-balls/poke-ball.webp");
+  assert.equal(pokeBallSprite("nope"), "modules/poke5e-local/assets/items/poke-ball/sprite.png");
   const { existsSync } = await import("node:fs");
   for (const id of Object.keys(POKE_BALLS)) {
-    assert.ok(existsSync(new URL(`../assets/ui/pc-balls/${id}.webp`, import.meta.url)), id);
-    assert.ok(existsSync(new URL(`../${pokeBallSprite(id).replace("modules/poke5e-local/", "")}`, import.meta.url)), `${id} sprite`);
+    assert.ok(existsSync(new URL(`../${pokeBallSprite(id).replace("modules/poke5e-local/", "")}`, import.meta.url)), id);
   }
 });
