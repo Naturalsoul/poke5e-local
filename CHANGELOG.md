@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.110.0] — 2026-12-05
+
+- **La party sale de la pantalla:** el equipo ya no es una fila en la pantalla del PC. Ahora son Poké Balls de verdad en una bandeja pegada al costado de la carcasa, cada una en su hueco con su luz y una placa con el nombre y la vida. La caja gana el espacio que ocupaba la fila.
+- **Las luces de la bandeja:** azul en la Poké Ball elegida y roja en el Pokémon desplegado en la escena, que además lleva la placa en rojo con una flecha. Al pulsar una Poké Ball, la pantalla muestra a ese Pokémon.
+- **Intercambio animado:** al pasar un Pokémon de la party a la caja o al revés, una chispa de luz viaja entre la Poké Ball y la pantalla y el Pokémon aparece en su sitio con un destello. Solo se anima cuando el cambio se ha guardado; con "reducir movimiento" el cambio es instantáneo.
+- **Teclado:** desde la última columna de la caja, la flecha derecha entra en la bandeja; arriba y abajo recorren las Poké Balls y la flecha izquierda vuelve a la caja.
+
 ## [0.109.0] — 2026-12-04
 
 - **El PC es una terminal de laboratorio Rocket:** la carcasa pasa a ser blanca perla con un bisel fino, una barra superior rayada al estilo de los primeros ordenadores de escritorio, la R grabada y un piloto rojo.

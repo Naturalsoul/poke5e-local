@@ -6,7 +6,7 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => undefined } };
 globalThis.fromUuidSync = uuid => game.actors.find(each => each.uuid === uuid) ?? null;
-const { BOX_SIZE, boxOccupancy, boxSlotPlace, BOX_THEMES, moveSlot, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
+const { BOX_SIZE, boxOccupancy, boxSlotPlace, BOX_THEMES, moveSlot, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcTransfers, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
 
 function actor(name, flags, extra = {}) {
   const document = createFlagDocument({ uuid: `Actor.${name}`, documentName: "Actor", flags: { [MODULE_ID]: flags } });
@@ -154,17 +154,24 @@ test("a player only gets the trainers they own", () => {
   game.user.isGM = true;
 });
 
-test("arrows climb from the box into the party row above it and come back down", () => {
-  assert.deepEqual(pcArrowTarget({ zone: "box", index: 2 }, "ArrowUp", 6), { zone: "party", index: 2 });
-  assert.deepEqual(pcArrowTarget({ zone: "box", index: 5 }, "ArrowUp", 3), { zone: "party", index: 2 }, "a short party takes the nearest seat");
-  assert.deepEqual(pcArrowTarget({ zone: "box", index: 8 }, "ArrowUp", 6), { zone: "box", index: 2 });
-  assert.deepEqual(pcArrowTarget({ zone: "box", index: 1 }, "ArrowUp", 0), { zone: "box", index: 1 }, "no party, nowhere to climb");
-  assert.deepEqual(pcArrowTarget({ zone: "box", index: 29 }, "ArrowDown", 6), { zone: "box", index: 29 });
-  assert.deepEqual(pcArrowTarget({ zone: "party", index: 4 }, "ArrowDown", 6), { zone: "box", index: 4 });
-  assert.deepEqual(pcArrowTarget({ zone: "party", index: 7 }, "ArrowDown", 8), { zone: "box", index: 5 });
-  assert.deepEqual(pcArrowTarget({ zone: "party", index: 2 }, "ArrowRight", 6), { zone: "party", index: 3 });
-  assert.deepEqual(pcArrowTarget({ zone: "party", index: 5 }, "ArrowRight", 6), { zone: "party", index: 5 }, "the row's end stops it");
-  assert.deepEqual(pcArrowTarget({ zone: "party", index: 1 }, "ArrowUp", 6), { zone: "party", index: 1 });
+test("arrows step from the box's last column into the party tray beside it and come back", () => {
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 11 }, "ArrowRight", 6), { zone: "party", index: 1 });
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 29 }, "ArrowRight", 3), { zone: "party", index: 2 }, "a short party takes the nearest socket");
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 10 }, "ArrowRight", 6), { zone: "box", index: 11 });
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 5 }, "ArrowRight", 0), { zone: "box", index: 5 }, "no party, nowhere to go");
+  assert.deepEqual(pcArrowTarget({ zone: "box", index: 2 }, "ArrowUp", 6), { zone: "box", index: 2 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 3 }, "ArrowLeft", 6), { zone: "box", index: 23 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 7 }, "ArrowLeft", 8), { zone: "box", index: 29 }, "a long party lands on the last row");
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 2 }, "ArrowDown", 6), { zone: "party", index: 3 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 5 }, "ArrowDown", 6), { zone: "party", index: 5 }, "the tray's end stops it");
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 0 }, "ArrowUp", 6), { zone: "party", index: 0 });
+  assert.deepEqual(pcArrowTarget({ zone: "party", index: 1 }, "ArrowRight", 6), { zone: "party", index: 1 });
+});
+
+test("a move names who goes into the PC and who comes out of it", () => {
+  assert.deepEqual(pcTransfers(["A", "B"], { party: ["B"] }), { deposited: ["A"], withdrawn: [] });
+  assert.deepEqual(pcTransfers(["A", "B"], { party: ["C", "B"] }), { deposited: ["A"], withdrawn: ["C"] });
+  assert.deepEqual(pcTransfers(["A", "B"], { party: ["B", "A"] }), { deposited: [], withdrawn: [] }, "reordering the party crosses nothing");
 });
 
 test("each box keeps its saved name and theme, and new boxes take the next type in line", () => {
