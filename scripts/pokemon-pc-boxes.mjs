@@ -193,14 +193,27 @@ export async function applyPcMove({ trainer, party, pokemon }, plan) {
   await setTrainerPartyOrder(trainer, plan.party);
 }
 
-// Where an arrow key goes in the PC, whose party row sits above the box: Up from the box's first row climbs into it, Down comes back.
+// Where an arrow key goes in the PC, whose party tray stands to the right of the box: Right from the box's last column
+// steps into the tray at the same height, Left comes back, Up and Down walk the tray.
 export function pcArrowTarget({ zone, index }, key, partyCount) {
+  const lastRow = BOX_SIZE / BOX_COLUMNS - 1;
   if (zone === "party") {
-    if (key === "ArrowDown") {return { zone: "box", index: Math.min(index, BOX_COLUMNS - 1) };}
-    return { zone, index: moveSlot(index, key, partyCount, partyCount) };
+    if (key === "ArrowLeft") {return { zone: "box", index: Math.min(index, lastRow) * BOX_COLUMNS + BOX_COLUMNS - 1 };}
+    const step = { ArrowUp: -1, ArrowDown: 1 }[key] ?? 0;
+    return { zone, index: Math.min(Math.max(index + step, 0), partyCount - 1) };
   }
-  if (key === "ArrowUp" && index < BOX_COLUMNS && partyCount > 0) {return { zone: "party", index: Math.min(index, partyCount - 1) };}
+  if (key === "ArrowRight" && index % BOX_COLUMNS === BOX_COLUMNS - 1 && partyCount > 0) {
+    return { zone: "party", index: Math.min(Math.floor(index / BOX_COLUMNS), partyCount - 1) };
+  }
   return { zone, index: moveSlot(index, key, BOX_COLUMNS, BOX_SIZE) };
+}
+
+// Who crosses between the party and the boxes when `plan` is applied: those are the moves the PC animates.
+export function pcTransfers(partyBefore, plan) {
+  return {
+    deposited: partyBefore.filter(uuid => !plan.party.includes(uuid)),
+    withdrawn: plan.party.filter(uuid => !partyBefore.includes(uuid))
+  };
 }
 
 // The slot an arrow key lands on; it stops at the edges of the grid. Other keys leave it where it is.

@@ -3,7 +3,7 @@ import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
-import { applyPcMove, BOX_NAME_LENGTH, BOX_SIZE, BOX_THEMES, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcMoveContext, planPcMove, savePcBox, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
+import { applyPcMove, BOX_NAME_LENGTH, BOX_SIZE, BOX_THEMES, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcMoveContext, pcTransfers, planPcMove, savePcBox, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
 import { getPokemonTypes } from "./pokemon-type-service.mjs";
 import { getPokemonShinyState } from "./shiny-runtime.mjs";
 import { localizedType } from "./trainer-command-center.mjs";
@@ -146,19 +146,22 @@ function slotMarkup(pokemon, { zone, index, focus, tabStop, selected, held, depl
     aria-label="${escapeHtml(label)}">${slotContent(pokemon, zone, index)}</button>`;
 }
 
-// A box slot shows the sprite; a party seat adds its capsule.
-const slotContent = (pokemon, zone, index) => `${pokemon ? spriteMarkup(pokemon) : ""}${zone === "party" ? capsuleMarkup(pokemon, index) : ""}`;
+// A box slot shows the sprite; a party seat is a Poké Ball resting in the tray's socket, with its name plate below.
+function slotContent(pokemon, zone, index) {
+  if (zone === "party") {return socketMarkup(pokemon, index);}
+  return pokemon ? spriteMarkup(pokemon) : "";
+}
 
-// A party seat reads at a glance: name, level and how much HP is left.
-function capsuleMarkup(pokemon, index) {
+// A party seat reads at a glance: name and how much HP is left; the sprite waits on the screen.
+function socketMarkup(pokemon, index) {
   const text = labels();
   if (!pokemon) {
-    return `<span class="poke5e-pc__capsule"><span class="poke5e-pc__capsule-name">${text.emptySlot}</span><small>${text.seat(index + 1)}</small></span>`;
+    return `<span class="poke5e-pc__well" aria-hidden="true"></span><span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${text.seat(index + 1)}</span></span>`;
   }
   const { value, max } = hpOf(pokemon);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-  return `<span class="poke5e-pc__capsule"><span class="poke5e-pc__capsule-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>
-    <small>${text.level} ${pokemonLevel(pokemon)}</small>${max > 0
+  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball"></span></span>
+    <span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>${max > 0
     ? `<span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span>` : ""}</span>`;
 }
 
@@ -260,12 +263,46 @@ function boxStripMarkup(counts, current, settings) {
   }).join("")}</nav>`;
 }
 
+/**
+ * A Pokémon crossing between the tray and the box: a spark of light leaves the place it stood (`from`, a rect taken before
+ * the move) and flies to its new slot, where it arrives in a flash. The spark lives on the window itself, outside the
+ * content that renders replace. Nothing moves under reduced motion; a slot off screen just flashes.
+ */
+export function playTransfer(root, from, slot) {
+  if (!slot || matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+  const arrive = () => slot.classList.add("is-arriving");
+  const to = slot.getBoundingClientRect();
+  if (!from || !root.isConnected) {
+    arrive();
+    return;
+  }
+  const frame = root.getBoundingClientRect();
+  const spark = document.createElement("span");
+  spark.className = "poke5e-pc__spark";
+  spark.style.left = `${from.left + from.width / 2 - frame.left}px`;
+  spark.style.top = `${from.top + from.height / 2 - frame.top}px`;
+  root.append(spark);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const flight = spark.animate([
+    { transform: "translate(-50%, -50%) scale(1.6)", opacity: 1 },
+    { transform: `translate(calc(${dx * 0.5}px - 50%), calc(${dy * 0.5 - 24}px - 50%)) scale(1)`, opacity: 1, offset: 0.5 },
+    { transform: `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(0.6)`, opacity: 0.6 }
+  ], { duration: 380, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+  // Closing the window mid-flight cancels the animation: the spark still has to go, without an uncaught rejection.
+  const land = () => {
+    spark.remove();
+    arrive();
+  };
+  flight.finished.then(land, land);
+}
+
 export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
     classes: ["poke5e-pc", "poke5e-pc--oled"],
     tagName: "div",
-    position: { width: 960, height: "auto" },
+    position: { width: 1080, height: "auto" },
     window: { frame: true, positioned: true, resizable: false, icon: "poke5e-icon-pc" },
     actions: {
       previousBox: PokemonPc.#previousBox,
@@ -331,10 +368,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const { name, theme } = settings[boxIndex];
     const boxLabel = escapeHtml(name ?? text.box(boxIndex + 1, boxes));
     const subtitle = [name && text.box(boxIndex + 1, boxes), entries.length > 1 ? null : escapeHtml(entry.trainer.name)].filter(Boolean).join(" · ");
-    return `
-      <div class="poke5e-pc__party" role="group" aria-label="${text.party}" style="--pc-seats:${partyUuids.length}">
-        ${partyUuids.map((uuid, index) => slot(uuid, BOX_SIZE + index, "party", index, `party-${index}`)).join("")}
-      </div>
+    const tray = `<div class="poke5e-pc__tray" role="group" aria-label="${text.party}"><span class="poke5e-pc__tray-label" aria-hidden="true">${text.party}</span>
+      ${partyUuids.map((uuid, index) => slot(uuid, BOX_SIZE + index, "party", index, `party-${index}`)).join("")}</div>`;
+    const screen = `
       <section class="poke5e-pc__storage" data-type="${theme}">
         ${trainerPickerMarkup(entries, entry)}
         <header class="poke5e-pc__header">
@@ -351,16 +387,19 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       </section>
       <section class="poke5e-pc__preview" data-pc-preview>${previewMarkup(entry, selected, Boolean(held))}</section>
       <p class="poke5e-pc__status" role="status" data-pc-status>${statusMarkup(held)}</p>`;
+    return { screen, tray };
   }
 
   // Replacing the HTML drops the focus; a keyboard user has to stay on the same control.
   _replaceHTML(result, content) {
+    // The party tray stands beside the screen, outside its glass; a message fills the screen alone.
+    const { screen, tray = "" } = typeof result === "string" ? { screen: result } : result;
     const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
     // The screen sits in the Rocket lab terminal's casing: the emblem and pilot light, the maker's line and the vents above it.
     content.innerHTML = `<div class="poke5e-pc__device">
       <div class="poke5e-pc__deck" aria-hidden="true"><span class="poke5e-pc__lights"><span class="poke5e-pc__emblem">R</span><i></i></span>
         <span class="poke5e-pc__brand">${labels().brand}</span><span class="poke5e-pc__grille"><i></i><i></i><i></i></span></div>
-      <div class="poke5e-pc__layout">${result}</div></div>`;
+      <div class="poke5e-pc__body"><div class="poke5e-pc__layout">${screen}</div>${tray}</div></div>`;
     if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
     if (this.heldUuid) {this.#markTargets();}
   }
@@ -519,14 +558,22 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     this.#setHeld(null);
     if (!plan) {return;}
     this.selectedUuid = held.uuid;
+    // Where everyone stood before the move: a Pokémon that crosses between the tray and the box travels from there.
+    const before = new Map([...this.element.querySelectorAll("[data-pc-slot][data-uuid]")].map(each => [each.dataset.uuid, each.getBoundingClientRect()]));
+    const { deposited, withdrawn } = pcTransfers(pcMoveContext(this.entry).party, plan);
+    let moved = true;
     try {
       await applyPcMove(this.entry, plan);
     } catch (error) {
+      moved = false;
       console.error(`[poke5e-local] ${APP_ID}`, error);
       ui.notifications.error(text.moveFailed);
     }
     await this.render();
-    this.element.querySelector(`[data-uuid="${CSS.escape(held.uuid)}"]`)?.classList.add("is-landing");
+    if (!moved) {return;}
+    const crossing = new Set([...deposited, ...withdrawn]);
+    for (const uuid of crossing) {playTransfer(this.element, before.get(uuid), this.element.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`));}
+    if (!crossing.has(held.uuid)) {this.element.querySelector(`[data-uuid="${CSS.escape(held.uuid)}"]`)?.classList.add("is-landing");}
   }
 
   #openFromSlot(slot) {
