@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.118.0] — 2026-12-05
+
+- **PC en pixel art:** cada Pokémon del PC descansa en el sprite pixel art de su Poké Ball, el mismo de la captura y la Mochila, nítido y llenando su hueco hasta el borde. La sombra sigue el contorno de la bola. Se quitaron las bolas renderizadas.
+
 ## [0.117.1] — 2026-12-05
 
 - **Menú de captura para jugadores:** ahora se abre con doble clic izquierdo sobre el Pokémon salvaje, no con clic derecho. Así el clic derecho y el doble clic derecho para apuntar funcionan como siempre en Foundry. El GM sigue usando el botón del HUD del token.

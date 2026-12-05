@@ -360,20 +360,20 @@
 }
 
 /*
- * The Poké Ball seen from straight above, its button facing up: a render of a varnished ball lit from the top left
- * (tools/render-pc-ball.py), throwing its shadow down and right into the well. The markup sets the ball it was caught in.
+ * The Poké Ball in pixel art, the item's sprite: its ball is the middle 18 of 30 pixels, so at 75 px it fills the well
+ * but for the rim. The shadow follows its pixels down and right into the well. The markup sets the ball it was caught in.
  */
 .poke5e-pc--oled .poke5e-pc__ball {
   position: relative;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: url("../assets/ui/pc-balls/poke-ball.webp") center / 100% no-repeat;
-  box-shadow: 1px 2px 2px rgba(0, 0, 0, 0.7);
-  transition: scale 0.15s ease-out, box-shadow 0.15s ease-out;
+  background: url("../assets/items/poke-ball/sprite.png") center / 75px no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.7));
+  transition: scale 0.15s ease-out, filter 0.15s ease-out;
 }
 
-/* The button is in the render; this only lights it up when the ball is chosen. */
+/* The button is in the sprite; this only lights it up when the ball is chosen. */
 .poke5e-pc--oled .poke5e-pc__ball i {
   position: absolute;
   left: 50%;
@@ -388,7 +388,7 @@
 .poke5e-pc--oled .poke5e-pc__slot:hover .poke5e-pc__ball,
 .poke5e-pc--oled .poke5e-pc__slot.is-selected .poke5e-pc__ball {
   scale: 1.08;
-  box-shadow: 6px 8px 8px rgba(0, 0, 0, 0.5);
+  filter: drop-shadow(6px 8px 6px rgba(0, 0, 0, 0.5));
 }
 
 .poke5e-pc--oled .poke5e-pc__slot.is-selected .poke5e-pc__ball i {
@@ -401,7 +401,7 @@
 }
 
 .poke5e-pc--oled .poke5e-pc__slot.is-fainted .poke5e-pc__ball {
-  filter: grayscale(1) brightness(0.8);
+  filter: grayscale(1) brightness(0.8) drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.7));
 }
 
 .poke5e-pc--oled .poke5e-pc__plate {

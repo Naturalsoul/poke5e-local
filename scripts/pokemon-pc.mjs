@@ -1,7 +1,7 @@
 import { pokemonLevel } from "./encounter-difficulty.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
-import { getPokemonBall, POKE_BALLS, pokeBallImage, setPokemonBall } from "./pokemon-ball-service.mjs";
+import { getPokemonBall, POKE_BALLS, pokeBallSprite, setPokemonBall } from "./pokemon-ball-service.mjs";
 import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
 import { applyPcMove, BOX_NAME_LENGTH, BOX_SIZE, BOX_THEMES, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcMoveContext, pcTransfers, planPcMove, savePcBox, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
@@ -165,7 +165,7 @@ function socketMarkup(pokemon, index) {
   }
   const { value, max } = hpOf(pokemon);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball" style="background-image: url('${pokeBallImage(getPokemonBall(pokemon))}')"><i></i></span></span>
+  return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball" style="background-image: url('${pokeBallSprite(getPokemonBall(pokemon))}')"><i></i></span></span>
     <span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>${max > 0
     ? `<span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span>` : ""}</span>`;
 }
