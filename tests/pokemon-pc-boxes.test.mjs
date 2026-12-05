@@ -184,3 +184,14 @@ test("each box keeps its saved name and theme, and new boxes take the next type 
   assert.equal(pcBoxSettings([{ name: "x".repeat(40) }], 1)[0].name.length, 16);
   assert.equal(new Set(pcBoxSettings(undefined, 8).map(box => box.theme)).size, 8, "a fresh PC has eight different themes");
 });
+
+test("a Pokémon's Poké Ball falls back to the Poké Ball when unset or unknown", async () => {
+  const { resolvePokeBall, pokeBallImage, POKE_BALLS } = await import("../scripts/pokemon-ball-service.mjs");
+  assert.equal(resolvePokeBall(undefined), "poke-ball");
+  assert.equal(resolvePokeBall("cherish-ball"), "poke-ball");
+  assert.equal(resolvePokeBall("toString"), "poke-ball");
+  assert.equal(resolvePokeBall("dusk-ball"), "dusk-ball");
+  assert.equal(pokeBallImage("nope"), "modules/poke5e-local/assets/ui/pc-balls/poke-ball.webp");
+  const { existsSync } = await import("node:fs");
+  for (const id of Object.keys(POKE_BALLS)) {assert.ok(existsSync(new URL(`../assets/ui/pc-balls/${id}.webp`, import.meta.url)), id);}
+});

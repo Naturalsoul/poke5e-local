@@ -361,14 +361,14 @@
 
 /*
  * The Poké Ball seen from straight above, its button facing up: a render of a varnished ball lit from the top left
- * (tools/render-pc-ball.py), throwing its shadow down and right into the well.
+ * (tools/render-pc-ball.py), throwing its shadow down and right into the well. The markup sets the ball it was caught in.
  */
 .poke5e-pc--oled .poke5e-pc__ball {
   position: relative;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: url("../assets/ui/pc-ball.webp") center / 100% no-repeat;
+  background: url("../assets/ui/pc-balls/poke-ball.webp") center / 100% no-repeat;
   box-shadow: 1px 2px 2px rgba(0, 0, 0, 0.7);
   transition: scale 0.15s ease-out, box-shadow 0.15s ease-out;
 }
@@ -502,7 +502,18 @@
   color: var(--pc-muted);
 }
 
-.poke5e-pc.poke5e-pc--oled .poke5e-pc__trainer select {
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__ball-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__ball-pick select {
+  flex: 1;
+  max-width: 180px;
+}
+
+.poke5e-pc.poke5e-pc--oled :is(.poke5e-pc__trainer, .poke5e-pc__ball-pick) select {
   background: var(--pc-panel);
   border: 1px solid var(--pc-accent);
   border-radius: 6px;
