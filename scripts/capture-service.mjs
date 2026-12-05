@@ -14,7 +14,7 @@ import { messageRollShown } from "./chat-roll-display.mjs";
 import { pokemonLevel } from "./encounter-difficulty.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
-import { POKE_BALLS, pokeBallImage, resolvePokeBall, setPokemonBall } from "./pokemon-ball-service.mjs";
+import { POKE_BALLS, pokeBallSprite, resolvePokeBall, setPokemonBall } from "./pokemon-ball-service.mjs";
 import { pcDisplayName } from "./pokemon-pc-boxes.mjs";
 import { canCurrentUserOperateTrainer } from "./trainer-ownership-service.mjs";
 import { addPokemonToParty, assignPokemonToTrainer, getTrainerOwnedPokemon, getTrainerPartyState, getTrainerPokeslotLimit,
@@ -191,7 +191,7 @@ export async function throwBall(trainer, item, token) {
   const { advantage } = captureDc({ ballId, target: targetView(actor), trainerLevel: 0 });
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: trainer }),
-    content: `<div class="poke5e-capture"><img class="poke5e-capture__ball" src="${pokeBallImage(ballId)}" alt="">
+    content: `<div class="poke5e-capture"><img class="poke5e-capture__ball" src="${pokeBallSprite(ballId)}" alt="">
       <p class="poke5e-capture__text">${text.throws(escapeHtml(trainer.name), POKE_BALLS[ballId], escapeHtml(name))}</p>
       <div class="poke5e-capture__controls" data-capture-controls></div></div>`,
     flags: { [MODULE_ID]: { [CARD_FLAG]: { trainerUuid: trainer.uuid, sceneId: token.parent.id, tokenId: token.id, ballId,
@@ -400,7 +400,7 @@ function openMenu(token, { x, y }) {
   menu.style.left = `${x}px`;
   menu.style.top = `${y}px`;
   menu.innerHTML = `<button type="button" class="poke5e-capture-menu__open" data-capture-open aria-expanded="false">
-    <img src="${pokeBallImage("poke-ball")}" alt=""> ${text.capture}</button>`;
+    <img src="${pokeBallSprite("poke-ball")}" alt=""> ${text.capture}</button>`;
   document.body.append(menu);
   const open = menu.querySelector("[data-capture-open]");
   open.focus();
@@ -413,7 +413,7 @@ function openMenu(token, { x, y }) {
     open.setAttribute("aria-expanded", "true");
     const lists = trainers.map(trainer => `<section>${trainers.length > 1 ? `<h4>${escapeHtml(trainer.name)}</h4>` : ""}
       ${ballsOf(trainer).map(item => `<button type="button" data-trainer="${escapeHtml(trainer.uuid)}" data-item="${item.id}">
-        <img src="${pokeBallImage(ballIdOf(item))}" alt=""> ${escapeHtml(item.name)} <span>×${Number(item.system.quantity)}</span></button>`).join("")}</section>`);
+        <img src="${pokeBallSprite(ballIdOf(item))}" alt=""> ${escapeHtml(item.name)} <span>×${Number(item.system.quantity)}</span></button>`).join("")}</section>`);
     open.insertAdjacentHTML("afterend", `<div class="poke5e-capture-menu__balls">${lists.join("")}</div>`);
     menu.querySelector("[data-item]")?.focus();
   });
@@ -469,7 +469,7 @@ function onRenderTokenHUD(hud, html) {
   button.dataset.poke5eCapture = "true";
   button.dataset.tooltip = labels().capture;
   button.setAttribute("aria-label", labels().capture);
-  button.innerHTML = `<img src="${pokeBallImage("poke-ball")}" alt="">`;
+  button.innerHTML = `<img src="${pokeBallSprite("poke-ball")}" alt="">`;
   button.addEventListener("click", event => {
     const box = event.currentTarget.getBoundingClientRect();
     hud.close();

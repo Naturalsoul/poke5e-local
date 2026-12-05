@@ -20,6 +20,9 @@ export const getPokemonBall = pokemon => resolvePokeBall(pokemon?.getFlag?.(MODU
 
 export const pokeBallImage = id => `modules/${MODULE_ID}/assets/ui/pc-balls/${resolvePokeBall(id)}.webp`;
 
+// The ball's item sprite: pixel art, 30 px square with the ball in its middle 18.
+export const pokeBallSprite = id => `modules/${MODULE_ID}/assets/items/${resolvePokeBall(id)}/sprite.png`;
+
 export async function setPokemonBall(pokemon, id) {
   await pokemon.setFlag(MODULE_ID, BALL_FLAG, resolvePokeBall(id));
 }

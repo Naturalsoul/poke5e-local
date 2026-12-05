@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.117.0] — 2026-12-05
+
+- **Captura en pixel art:** la Poké Ball que se lanza, la de la tarjeta del chat y las del menú de captura usan ahora el sprite pixel art del objeto, nítido a cualquier tamaño. El PC sigue mostrando sus bolas renderizadas.
+- **Tamaño de la Poké Ball:** la bola lanzada cubre al Pokémon hasta un máximo de una casilla. Contra un Pokémon mayor que Mediano no crece más allá de una bola de tamaño Mediano, y los destellos, estrellas y fragmentos van a su escala.
+
 ## [0.116.0] — 2026-12-05
 
 - **Capturar Pokémon:** un entrenador lanza una Poké Ball a un Pokémon salvaje con la regla de poke5e. Es una prueba de Trato con Animales contra CD 10 + SR + nivel, que baja 5 si el Pokémon tiene menos de la mitad de los PG y otros 5 si tiene menos del 10 %. Cada Poké Ball aplica su propio modificador. Si el Pokémon está envenenado, inmovilizado, dormido, quemado, confuso, paralizado o congelado, la tirada va con ventaja.
