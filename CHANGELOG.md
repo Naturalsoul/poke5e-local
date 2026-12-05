@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.111.0] — 2026-12-05
+
+- **La bandeja es un aparato aparte:** el marco Rocket solo guarda la pantalla. La bandeja de Poké Balls queda fuera, unida al PC por un tubo con anillas en cada extremo, y está algo girada hacia el jugador.
+- **Todo tiene volumen:** la carcasa y la bandeja muestran su grosor y proyectan sombra, como objetos sobre una mesa. Las Poké Balls son esferas con brillo, sombra y la banda curvada, y descansan en huecos hundidos con su borde iluminado. Las luces de la bandeja son pequeñas cúpulas de cristal.
+- **Fondo negro:** alrededor del PC y de la bandeja la ventana es negra, así los dos aparatos destacan.
+
 ## [0.110.0] — 2026-12-05
 
 - **La party sale de la pantalla:** el equipo ya no es una fila en la pantalla del PC. Ahora son Poké Balls de verdad en una bandeja pegada al costado de la carcasa, cada una en su hueco con su luz y una placa con el nombre y la vida. La caja gana el espacio que ocupaba la fila.
