@@ -82,6 +82,7 @@
 
 /* The casing has depth: its edges are drawn in layers below and to the right, as a solid block lit from the top left. */
 .poke5e-pc--oled .poke5e-pc__device {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -105,7 +106,7 @@
   justify-content: space-between;
   gap: 12px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 84px 0 8px;
   border-bottom: 1px solid rgba(196, 61, 61, 0.55);
   background: repeating-linear-gradient(180deg, #bdb9ae 0 1px, transparent 1px 3px) 0 4px / 100% 19px no-repeat;
 }
@@ -154,19 +155,21 @@
   color: #3b3934;
 }
 
-/* The switches at the bar's right end: minimize, and power off. */
+/* The switches at the bar's right end: minimize, and power off. Last in the markup, so Tab reaches them last. */
 .poke5e-pc--oled .poke5e-pc__switches {
+  position: absolute;
+  top: 9px;
+  right: 22px;
   display: flex;
-  gap: 6px;
-  margin-left: -6px;
+  gap: 10px;
 }
 
 .poke5e-pc--oled .poke5e-pc__power {
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -174,7 +177,7 @@
   border-radius: 50%;
   background: #f2f0e9;
   color: var(--pc-red);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1;
   box-shadow: 1px 1px 0 #fff, inset -1px -1px 1px rgba(0, 0, 0, 0.15);
   cursor: pointer;
@@ -183,6 +186,18 @@
 .poke5e-pc--oled .poke5e-pc__power:hover,
 .poke5e-pc--oled .poke5e-pc__power:focus-visible {
   background: var(--pc-red);
+  color: #fff;
+}
+
+/* Only the power switch is red: minimizing is a plain graphite key. */
+.poke5e-pc--oled .poke5e-pc__power.is-fold {
+  border-color: #5e5b53;
+  color: #3b3934;
+}
+
+.poke5e-pc--oled .poke5e-pc__power.is-fold:hover,
+.poke5e-pc--oled .poke5e-pc__power.is-fold:focus-visible {
+  background: #3b3934;
   color: #fff;
 }
 
@@ -471,13 +486,16 @@
   min-width: 0;
 }
 
+/* A long name breaks onto a second line rather than losing its end. */
 .poke5e-pc--oled .poke5e-pc__plate-name {
+  display: -webkit-box;
   overflow: hidden;
   font-size: 16px;
   line-height: 1;
   text-align: center;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .poke5e-pc--oled .poke5e-pc__slot:not([data-uuid]) .poke5e-pc__plate-name {
@@ -758,8 +776,14 @@
 /* ---------- Slots ---------- */
 
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__slot {
-  border: 1px solid rgba(31, 72, 90, 0.1);
+  border: 1px solid rgba(31, 72, 90, 0.22);
   border-radius: 7px;
+}
+
+/* An empty slot is a faint well, so an empty box still shows its 30 places. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__box .poke5e-pc__slot:not([data-uuid]) {
+  background-color: rgba(31, 72, 90, 0.05);
+  box-shadow: inset 0 1px 2px rgba(31, 72, 90, 0.12);
 }
 
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__slot:hover {
@@ -778,7 +802,7 @@
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-selected {
   border-color: var(--pc-accent);
   background-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 10px rgba(31, 111, 139, 0.35), inset 0 0 0 1px var(--pc-accent);
+  box-shadow: inset 0 0 0 1px var(--pc-accent);
 }
 
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__slot:focus-visible::before,
@@ -800,7 +824,11 @@
 
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__tray .poke5e-pc__slot.is-deployed {
   background-image: none;
-  box-shadow: 0 0 8px rgba(196, 61, 61, 0.5);
+}
+
+/* Deployed and chosen: the red frame stays, the blue cursor shows inside it. */
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-deployed.is-selected {
+  box-shadow: inset 0 0 0 2px var(--pc-accent);
 }
 
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-blocked {
@@ -816,9 +844,14 @@
   background-image: repeating-linear-gradient(45deg, rgba(196, 61, 61, 0.38) 0 3px, transparent 3px 8px);
 }
 
+/* A gold star with a dark outline, readable on the pale box. */
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__slot.is-shiny::after {
-  color: #d9a400;
-  text-shadow: 0 0 1px #5a4300, 0 0 4px rgba(255, 216, 74, 0.8);
+  color: #f0b400;
+  text-shadow: 0 1px 0 #4a3600, 1px 0 0 #4a3600, -1px 0 0 #4a3600, 0 -1px 0 #4a3600;
+}
+
+.poke5e-pc.poke5e-pc--oled .poke5e-pc__name i {
+  color: #8a6400;
 }
 
 /* ---------- The chosen Pokémon ---------- */
@@ -938,6 +971,7 @@
 
 .poke5e-pc.poke5e-pc--oled .poke5e-pc__status {
   grid-area: status;
+  justify-content: space-between;
   border: 1px solid var(--pc-line);
   border-radius: 6px;
   background: var(--pc-panel);
@@ -980,4 +1014,17 @@
   .poke5e-pc.poke5e-pc--oled .poke5e-pc__portrait {
     height: 136px;
   }
+}
+
+/* The status line: what happens, on the left; the keys that work right now, on the right, always. */
+.poke5e-pc--oled .poke5e-pc__say {
+  flex: 1;
+  min-width: 0;
+}
+
+.poke5e-pc--oled .poke5e-pc__keys {
+  flex: none;
+  color: var(--pc-muted);
+  font-size: 13px;
+  text-align: right;
 }

@@ -4,6 +4,16 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.122.0] — 2026-12-05
+
+- **Atajos siempre a la vista en el PC:** la línea de abajo muestra a la derecha las teclas que sirven en ese momento (y otras mientras llevas un Pokémon). A la izquierda dice qué tienes bajo el cursor o qué pasaría al soltar.
+- **Menos Tab en el PC:** la caja y el equipo son una parada cada uno, y la tira de cajas otra (se recorre con las flechas). Los botones de minimizar y apagar quedan al final.
+- **Botones del PC más grandes:** minimizar y apagar miden más y están más separados. Solo el de apagar es rojo. Minimizado, la franja dice de qué entrenador es el PC.
+- **Pokémon desplegados:** la ficha explica que pueden cambiar de puesto en el equipo pero no ir a una caja. Seleccionados, conservan el marco azul dentro del rojo.
+- **Caja vacía:** se ven sus 30 casillas y la selección ya no salta al equipo.
+- **Poké Ball del GM:** con las flechas del teclado se elige sin guardar; se guarda con Enter o al salir del desplegable. Los jugadores leen "Capturado en una Great Ball".
+- **Detalles:** PS y PE en español, la estrella shiny se lee mejor, los nombres largos del equipo pasan a dos líneas en vez de cortarse y la selección ya no tiene halo.
+
 ## [0.121.0] — 2026-12-05
 
 - **Pokédex sin ventana:** como el PC, la Pokédex ya no va dentro de una ventana de Foundry. Sobre la mesa queda solo el aparato. Se mueve arrastrando la carcasa negra que rodea la pantalla, y se sigue redimensionando desde la esquina inferior derecha.
