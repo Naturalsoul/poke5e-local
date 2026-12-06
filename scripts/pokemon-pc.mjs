@@ -26,12 +26,14 @@ const LABELS = {
     inPc: "En el PC",
     deployed: "Desplegado",
     level: "Nv.",
-    hp: "HP",
+    hp: "PS",
+    exp: "PE",
     fainted: "Debilitado",
     shiny: "Shiny",
     item: "Objeto",
     noItem: "Sin objeto",
     ball: "Poké Ball",
+    caughtIn: ball => `Capturado en una ${ball}`,
     ballFailed: "No se pudo cambiar la Poké Ball.",
     emptySlot: "Casilla vacía",
     emptyBox: "Esta caja está vacía.",
@@ -39,8 +41,10 @@ const LABELS = {
     open: "Abrir ficha",
     move: "Mover",
     cancel: "Cancelar",
-    moving: name => `Moviendo a ${name}: elige una casilla. Esc para cancelar.`,
-    keys: "Flechas: moverse · Enter o arrastrar: tomar y soltar · Esc: cancelar · Doble clic: abrir ficha · RePág/AvPág: caja",
+    moving: name => `Moviendo a ${name}: elige una casilla.`,
+    keys: "Flechas: moverse · Enter o arrastrar: tomar · Doble clic: ficha · RePág/AvPág: caja",
+    keysHeld: "Flechas: elegir casilla · Enter o clic: soltar · Esc: cancelar",
+    deployedLimit: "Puede cambiar de puesto en el equipo, pero no ir a una caja hasta que lo retires.",
     active: name => `${name} está desplegado: retíralo antes de sacarlo del equipo.`,
     full: limit => `El equipo está lleno (${limit} Pokéslots).`,
     boxes: "Cajas",
@@ -80,11 +84,13 @@ const LABELS = {
     deployed: "Deployed",
     level: "Lv.",
     hp: "HP",
+    exp: "EXP",
     fainted: "Fainted",
     shiny: "Shiny",
     item: "Item",
     noItem: "No item",
     ball: "Poké Ball",
+    caughtIn: ball => `Caught in a ${ball}`,
     ballFailed: "The Poké Ball could not be changed.",
     emptySlot: "Empty slot",
     emptyBox: "This box is empty.",
@@ -92,8 +98,10 @@ const LABELS = {
     open: "Open sheet",
     move: "Move",
     cancel: "Cancel",
-    moving: name => `Moving ${name}: pick a slot. Esc to cancel.`,
-    keys: "Arrows: move · Enter or drag: pick up and drop · Esc: cancel · Double-click: open sheet · Page Up/Down: box",
+    moving: name => `Moving ${name}: pick a slot.`,
+    keys: "Arrows: move · Enter or drag: pick up · Double-click: sheet · Page Up/Down: box",
+    keysHeld: "Arrows: pick a slot · Enter or click: drop · Esc: cancel",
+    deployedLimit: "It can change seats in the party, but not go to a box until it is recalled.",
     active: name => `${name} is deployed: recall it before taking it out of the party.`,
     full: limit => `The party is full (${limit} Pokéslots).`,
     boxes: "Boxes",
@@ -188,7 +196,7 @@ function hpMarkup(pokemon) {
 
 function expMarkup(pokemon) {
   const { isMaxLevel, nextLevelXp, percent, total } = getPokemonExperienceState(pokemon);
-  return `<p class="poke5e-pc__hp poke5e-pc__exp"><span class="poke5e-pc__hp-track"><b>EXP</b>
+  return `<p class="poke5e-pc__hp poke5e-pc__exp"><span class="poke5e-pc__hp-track"><b>${labels().exp}</b>
     <span class="poke5e-pc__hp-bar" aria-hidden="true"><span style="width:${percent}%"></span></span></span>
     <span class="poke5e-pc__hp-numbers">${isMaxLevel ? `${total} MAX` : `${total}/${nextLevelXp}`}</span></p>`;
 }
@@ -228,6 +236,7 @@ function previewMarkup(entry, pokemon, holding, place = null) {
     // A Pokémon with broken flags is still worth showing.
     console.warn(`[poke5e-local] ${APP_ID}`, error);
   }
+  const deployed = entry.party.includes(pokemon) && isPokemonActive(entry.trainer, pokemon);
   return `
     <div class="poke5e-pc__portrait"${types.length ? ` data-type="${escapeHtml(String(types[0]).toLowerCase())}"` : ""}>${spriteMarkup(pokemon)}</div>
     <div class="poke5e-pc__nameplate">
@@ -241,7 +250,8 @@ function previewMarkup(entry, pokemon, holding, place = null) {
     ${statusesMarkup(pokemon)}
     <p class="poke5e-pc__item">${item ? `${text.item}: ${escapeHtml(item.name)}` : text.noItem}</p>
     ${ballMarkup(pokemon)}
-    <p class="poke5e-pc__place${isPokemonActive(entry.trainer, pokemon) && entry.party.includes(pokemon) ? " is-deployed" : ""}">${placeLabel(entry, pokemon)}</p>
+    <p class="poke5e-pc__place${deployed ? " is-deployed" : ""}">${placeLabel(entry, pokemon)}</p>
+    ${deployed ? `<p class="poke5e-pc__item">${text.deployedLimit}</p>` : ""}
     <div class="poke5e-pc__actions">
       <button type="button" data-action="toggleMove" data-pc-focus="move">${holding ? text.cancel : text.move}</button>
       <button type="button" data-action="openSheet" data-pc-focus="open">${text.open}</button>
@@ -252,7 +262,7 @@ function previewMarkup(entry, pokemon, holding, place = null) {
 function ballMarkup(pokemon) {
   const text = labels();
   const current = getPokemonBall(pokemon);
-  if (!game.user.isGM) {return `<p class="poke5e-pc__item">${text.ball}: ${POKE_BALLS[current]}</p>`;}
+  if (!game.user.isGM) {return `<p class="poke5e-pc__item">${text.caughtIn(POKE_BALLS[current])}</p>`;}
   const options = Object.entries(POKE_BALLS).map(([id, name]) => `<option value="${id}" ${id === current ? "selected" : ""}>${name}</option>`);
   return `<label class="poke5e-pc__item poke5e-pc__ball-pick">${text.ball}
     <select data-pc-ball data-pc-focus="ball">${options.join("")}</select></label>`;
@@ -270,10 +280,12 @@ function trainerPickerMarkup(entries, entry) {
     <select data-pc-trainer data-pc-focus="trainer">${options.join("")}</select></label>`;
 }
 
+// The message on the left, the keys that work right now always on the right.
 function statusMarkup(held, message = null) {
   const text = labels();
-  if (!held) {return `<span>${escapeHtml(message ?? text.keys)}</span>`;}
-  return `<span class="poke5e-pc__sprite-small">${spriteMarkup(held)}</span><span>${escapeHtml(message ?? text.moving(pcDisplayName(held.name)))}</span>`;
+  const keys = `<span class="poke5e-pc__keys">${escapeHtml(held ? text.keysHeld : text.keys)}</span>`;
+  if (!held) {return `<span class="poke5e-pc__say">${escapeHtml(message ?? "")}</span>${keys}`;}
+  return `<span class="poke5e-pc__sprite-small">${spriteMarkup(held)}</span><span class="poke5e-pc__say">${escapeHtml(message ?? text.moving(pcDisplayName(held.name)))}</span>${keys}`;
 }
 
 // The boxes at a glance: one cell each, filled when it holds anyone, to jump straight to it.
@@ -282,6 +294,7 @@ function boxStripMarkup(counts, current, settings) {
   return `<nav class="poke5e-pc__boxes" aria-label="${text.boxes}">${counts.map((count, box) => {
     const summary = escapeHtml(text.boxSummary(settings[box].name ?? text.boxDefault(box + 1), count));
     return `<button type="button" class="poke5e-pc__box-pick${count ? " is-filled" : ""}" data-pc-box="${box}" data-pc-focus="box-pick-${box}"
+      tabindex="${box === current ? 0 : -1}"
       data-type="${settings[box].theme}" aria-label="${summary}" title="${summary}" ${box === current ? "aria-current=\"true\"" : ""}>${box + 1}</button>`;
   }).join("")}</nav>`;
 }
@@ -345,6 +358,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   selectedUuid = null;
   selectedPlace = null;
   heldUuid = null;
+  ballKeyed = false;
   folded = false;
   foldedWidth = null;
   slide = null;
@@ -381,13 +395,16 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const offset = boxIndex * BOX_SIZE;
     const boxUuids = Array.from({ length: BOX_SIZE }, (_, index) => entry.slots[offset + index] ?? null);
     const partyUuids = Array.from({ length: entry.partySlots }, (_, index) => entry.party[index]?.uuid ?? null);
-    const visible = [...boxUuids, ...partyUuids].filter(Boolean);
-    if (!visible.includes(this.selectedUuid)) {this.selectedUuid = visible[0] ?? null;}
+    // An empty box shows itself empty: the cursor does not jump to the party.
+    if (!this.selectedUuid || ![...boxUuids, ...partyUuids].includes(this.selectedUuid)) {this.selectedUuid = boxUuids.find(Boolean) ?? null;}
     const selected = entry.pokemon.get(this.selectedUuid) ?? null;
     const held = entry.pokemon.get(this.heldUuid) ?? null;
-    const stop = Math.max(0, [...boxUuids, ...partyUuids].indexOf(this.selectedUuid));
+    // One Tab stop for the box and one for the party: arrows walk inside each.
+    const boxStop = Math.max(0, boxUuids.indexOf(this.selectedUuid));
+    const partyStop = Math.max(0, partyUuids.indexOf(this.selectedUuid));
     const slot = (uuid, position, zone, index, focus) => slotMarkup(entry.pokemon.get(uuid), {
-      zone, index, focus, tabStop: position === stop, selected: uuid && uuid === this.selectedUuid, held: uuid && uuid === this.heldUuid,
+      zone, index, focus, tabStop: zone === "party" ? position - BOX_SIZE === partyStop : position === boxStop,
+      selected: uuid && uuid === this.selectedUuid, held: uuid && uuid === this.heldUuid,
       deployed: zone === "party" && Boolean(uuid) && isPokemonActive(entry.trainer, entry.pokemon.get(uuid))
     });
     const counts = boxOccupancy(entry.slots, boxes);
@@ -413,8 +430,14 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
         </div>
       </section>
       <section class="poke5e-pc__preview" data-pc-preview>${previewMarkup(entry, selected, Boolean(held))}</section>
-      <p class="poke5e-pc__status" role="status" data-pc-status>${statusMarkup(held)}</p>`;
+      <p class="poke5e-pc__status" aria-live="${held ? "polite" : "off"}" data-pc-status>${statusMarkup(held)}</p>`;
     return { screen, tray };
+  }
+
+  // Minimized, the bar says whose PC it is.
+  #brand() {
+    const { brand } = labels();
+    return this.folded && this.entry ? `${brand} · ${this.entry.trainer.name}` : brand;
   }
 
   // Replacing the HTML drops the focus; a keyboard user has to stay on the same control.
@@ -425,10 +448,10 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     // The screen sits alone in the Rocket lab terminal's casing; the party tray is a unit of its own, joined to it by a tube.
     content.innerHTML = `<div class="poke5e-pc__rig"><div class="poke5e-pc__device">
       <div class="poke5e-pc__deck" data-pc-drag><span class="poke5e-pc__lights" aria-hidden="true"><span class="poke5e-pc__emblem">R</span><i></i></span>
-        <span class="poke5e-pc__brand" aria-hidden="true">${labels().brand}</span><span class="poke5e-pc__grille" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="poke5e-pc__switches">${this.#foldMarkup()}
-        <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></span></div>
-      <div class="poke5e-pc__layout">${screen}</div></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
+        <span class="poke5e-pc__brand" aria-hidden="true">${escapeHtml(this.#brand())}</span><span class="poke5e-pc__grille" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="poke5e-pc__layout">${screen}</div>
+      <span class="poke5e-pc__switches">${this.#foldMarkup()}
+        <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></span></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
     this.element.classList.toggle("is-folded", this.folded);
     // Folded, the bar keeps the width it had: the restore switch stays under the pointer.
     if (this.folded && this.foldedWidth) {content.querySelector(".poke5e-pc__device").style.flex = `0 0 ${this.foldedWidth}px`;}
@@ -466,6 +489,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-pc-slot]")));
     root.addEventListener("keydown", event => this.#onKeyDown(event));
     root.addEventListener("change", event => this.#onChange(event));
+    root.addEventListener("focusout", event => {
+      if (event.target.matches?.("[data-pc-ball]")) {this.#saveBall(event.target);}
+    });
     root.addEventListener("dragstart", event => this.#onDragStart(event));
     root.addEventListener("dragover", event => {
       if (event.target.closest("[data-pc-slot]")) {event.preventDefault();}
@@ -513,7 +539,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
   #selectSlot(slot) {
     if (!slot) {return;}
     const root = this.element;
-    for (const each of root.querySelectorAll("[data-pc-slot]")) {each.tabIndex = each === slot ? 0 : -1;}
+    for (const each of root.querySelectorAll(`[data-pc-slot][data-pc-zone="${slot.dataset.pcZone}"]`)) {each.tabIndex = each === slot ? 0 : -1;}
     root.querySelector(".poke5e-pc__slot.is-selected")?.classList.remove("is-selected");
     const pokemon = this.entry.pokemon.get(slot.dataset.uuid) ?? null;
     slot.classList.toggle("is-selected", Boolean(pokemon));
@@ -539,7 +565,10 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const root = this.element;
     root.querySelector(".poke5e-pc__slot.is-held")?.classList.remove("is-held");
     if (uuid) {root.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`)?.classList.add("is-held");}
-    root.querySelector("[data-pc-status]").innerHTML = statusMarkup(this.entry.pokemon.get(uuid) ?? null);
+    const status = root.querySelector("[data-pc-status]");
+    // Only what happens while a Pokémon is held is read aloud; the rest is what the pointer is over.
+    status.setAttribute("aria-live", uuid ? "polite" : "off");
+    status.innerHTML = statusMarkup(this.entry.pokemon.get(uuid) ?? null);
     this.#markTargets();
     this.#drawPreview();
   }
@@ -645,14 +674,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   #onChange(event) {
     if (event.target.matches("[data-pc-ball]")) {
-      // The actor's update renders the PC again, so the tray shows the new ball.
-      const pokemon = this.entry?.pokemon.get(this.selectedUuid);
-      if (pokemon && game.user.isGM) {
-        setPokemonBall(pokemon, event.target.value).catch(error => {
-          console.error(`[poke5e-local] ${APP_ID}`, error);
-          ui.notifications.error(labels().ballFailed);
-        });
-      }
+      if (!this.ballKeyed) {this.#saveBall(event.target);}
       return;
     }
     if (!event.target.matches("[data-pc-trainer]")) {return;}
@@ -661,6 +683,30 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     this.selectedUuid = null;
     this.heldUuid = null;
     this.render();
+  }
+
+  #saveBall(select) {
+    this.ballKeyed = false;
+    // The actor's update renders the PC again, so the tray shows the new ball.
+    const pokemon = this.entry?.pokemon.get(this.selectedUuid);
+    if (!pokemon || !game.user.isGM || select.value === getPokemonBall(pokemon)) {return;}
+    setPokemonBall(pokemon, select.value).catch(error => {
+      console.error(`[poke5e-local] ${APP_ID}`, error);
+      ui.notifications.error(labels().ballFailed);
+    });
+  }
+
+  // Enter saves, Esc puts the saved ball back, any other key leaves the choice pending until the focus leaves.
+  #onBallKey(event) {
+    if (event.key === "Enter") {
+      this.#saveBall(event.target);
+    } else if (event.key === "Escape") {
+      this.ballKeyed = false;
+      const pokemon = this.entry?.pokemon.get(this.selectedUuid);
+      if (pokemon) {event.target.value = getPokemonBall(pokemon);}
+    } else {
+      this.ballKeyed = true;
+    }
   }
 
   #onDragStart(event) {
@@ -679,7 +725,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       this.#wrapTab(event);
       return;
     }
-    if (this.entry && this.#handleKey(event)) {
+    // Arrow keys change a closed select one ball at a time: only Enter or leaving it saves.
+    if (event.target.matches("[data-pc-ball]")) {this.#onBallKey(event);}
+    if (this.entry && (this.#walkBoxStrip(event) || this.#handleKey(event))) {
       // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
       event.preventDefault();
       event.stopPropagation();
@@ -718,6 +766,19 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     return true;
   }
 
+  // The box strip is one Tab stop: the arrows, Home and End walk along it, Enter or a click opens the box.
+  #walkBoxStrip(event) {
+    const pick = event.target.closest("[data-pc-box]");
+    if (!pick || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {return false;}
+    const picks = [...this.element.querySelectorAll("[data-pc-box]")];
+    const at = picks.indexOf(pick);
+    const step = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: picks.length - 1 }[event.key];
+    const next = picks[(step + picks.length) % picks.length];
+    for (const each of picks) {each.tabIndex = each === next ? 0 : -1;}
+    next.focus();
+    return true;
+  }
+
   static #previousBox() {
     this.#changeBox(-1);
   }
@@ -734,10 +795,9 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     this.#setHeld(this.heldUuid ? null : this.selectedUuid);
   }
 
-  // The open box's name and theme, in a small form; saving writes the trainer's flag, whose update redraws the PC.
   #foldMarkup() {
     const label = labels()[this.folded ? "unfold" : "fold"];
-    return `<button type="button" class="poke5e-pc__power" data-action="fold" data-pc-focus="fold" aria-label="${label}"
+    return `<button type="button" class="poke5e-pc__power is-fold" data-action="fold" data-pc-focus="fold" aria-label="${label}"
       title="${label}"><i class="fa-solid fa-${this.folded ? "window-maximize" : "minus"}" aria-hidden="true"></i></button>`;
   }
 
@@ -752,6 +812,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     void this.close();
   }
 
+  // The open box's name and theme, in a small form; saving writes the trainer's flag, whose update redraws the PC.
   static async #editBox() {
     const text = labels();
     const { trainer } = this.entry;
