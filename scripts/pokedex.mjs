@@ -1,4 +1,5 @@
 import { buildPokemonMedia } from "./builder.mjs";
+import { dragByCasing } from "./device-drag.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { loadDatabase } from "./importer.mjs";
@@ -182,6 +183,9 @@ const LABELS = {
     pages: "Secciones de la ficha",
     failed: "No se pudo cargar la Pokédex. Revisa la consola (F12) para ver el detalle.",
     retry: "Reintentar",
+    powerOff: "Apagar la Pokédex",
+    fold: "Minimizar la Pokédex",
+    unfold: "Restaurar la Pokédex",
     openFailed: "No se pudo abrir la Pokédex.",
     settingName: "Pokédex: especies vistas",
     caughtSettingName: "Pokédex: especies marcadas como capturadas"
@@ -312,6 +316,9 @@ const LABELS = {
     pages: "Entry sections",
     failed: "The Pokédex could not be loaded. Check the console (F12) for details.",
     retry: "Retry",
+    powerOff: "Turn off the Pokédex",
+    fold: "Minimize the Pokédex",
+    unfold: "Restore the Pokédex",
     openFailed: "The Pokédex could not be opened.",
     settingName: "Pokédex: seen species",
     caughtSettingName: "Pokédex: species marked as caught"
@@ -845,7 +852,9 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     actions: {
       toggleSeen: Pokedex.#toggleSeen,
       toggleCaught: Pokedex.#toggleCaught,
-      retry: Pokedex.#retry
+      retry: Pokedex.#retry,
+      fold: Pokedex.#fold,
+      powerOff: Pokedex.#powerOff
     }
   };
 
@@ -868,6 +877,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   // The row Enter opens from the search, while one is typed.
   searchTarget = null;
   view = "list";
+  folded = false;
+  unfoldedHeight = null;
   tab = "info";
   moves = "level";
 
@@ -924,9 +935,10 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
         <section class="poke5e-pokedex__entry" data-dex-view="entry" ${entry ? "" : "hidden"}>${entryMarkup(entry, this.data, this.#view)}</section>
         ${helpMarkup()}
       </div>
-      <div class="poke5e-pokedex__panel" aria-hidden="true">
-        <span class="poke5e-pokedex__lights"><i></i><i></i><i></i></span>
-        <span class="poke5e-pokedex__grille"></span>
+      <div class="poke5e-pokedex__panel">
+        ${this.#switchesMarkup()}
+        <span class="poke5e-pokedex__lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="poke5e-pokedex__grille" aria-hidden="true"></span>
       </div>
     </div>`;
   }
@@ -948,6 +960,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     const scrolled = page?.scrollTop ?? 0;
     const open = [...content.querySelectorAll("[data-dex-move][open]")].map(move => move.dataset.dexMove);
     content.innerHTML = result;
+    this.element.classList.toggle("is-folded", this.folded);
     for (const id of open) {content.querySelector(`[data-dex-move="${CSS.escape(id)}"]`)?.setAttribute("open", "");}
     this.#filter();
     // Focus first, without scrolling to it, then put the page back: focusing would scroll it.
@@ -984,6 +997,10 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       const next = image.getAttribute("src") === image.dataset.fallback ? FALLBACK_SPRITE : image.dataset.fallback;
       if (next && next !== image.getAttribute("src")) {image.src = next;}
     }, true);
+    // No frame: the casing around the screen carries the Pokédex around the table.
+    root.addEventListener("pointerdown", event => {
+      if (!event.target.closest?.("[data-dex-screen]")) {dragByCasing(this, event, ".poke5e-pokedex__device");}
+    });
     root.addEventListener("click", event => this.#onClick(event));
     root.addEventListener("input", event => {
       const { dexFilter } = event.target.dataset;
@@ -1420,6 +1437,29 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   #notifyMark(mark, on) {
     const name = this.data?.byId.get(this.selectedId)?.species?.name ?? labels().unknown;
     ui.notifications.info(labels().marked(name, mark, on));
+  }
+
+  #switchesMarkup() {
+    const text = labels();
+    const fold = text[this.folded ? "unfold" : "fold"];
+    return `<span class="poke5e-pokedex__switches">
+      <button type="button" class="poke5e-pokedex__switch" data-action="powerOff" aria-label="${text.powerOff}" data-tooltip="${text.powerOff}">
+        <i class="fa-solid fa-power-off" aria-hidden="true"></i></button>
+      <button type="button" class="poke5e-pokedex__switch" data-action="fold" data-dex-focus="fold" aria-label="${fold}" data-tooltip="${fold}">
+        <i class="fa-solid fa-${this.folded ? "window-maximize" : "minus"}" aria-hidden="true"></i></button></span>`;
+  }
+
+  // Minimized, the Pokédex folds down to its casing's top with the switches; restored, it gets its height back.
+  static #fold() {
+    if (!this.folded) {this.unfoldedHeight = this.position.height;}
+    this.folded = !this.folded;
+    this.element.classList.toggle("is-folded", this.folded);
+    this.setPosition({ height: this.folded ? "auto" : this.unfoldedHeight });
+    void this.render();
+  }
+
+  static #powerOff() {
+    void this.close();
   }
 
   static #retry() {

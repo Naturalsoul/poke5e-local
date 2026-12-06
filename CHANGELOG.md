@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.121.0] — 2026-12-05
+
+- **Pokédex sin ventana:** como el PC, la Pokédex ya no va dentro de una ventana de Foundry. Sobre la mesa queda solo el aparato. Se mueve arrastrando la carcasa negra que rodea la pantalla, y se sigue redimensionando desde la esquina inferior derecha.
+- **Botones de la Pokédex:** arriba, en el borde derecho, hay un botón para apagarla y, debajo, otro para minimizarla. Minimizada, queda solo la parte superior de la carcasa con esos botones; el mismo botón la restaura a su tamaño.
+
 ## [0.120.0] — 2026-12-05
 
 - **Minimizar el PC:** junto al botón de encendido hay un botón para minimizarlo. Minimizado, del PC queda solo su franja superior, que se puede seguir arrastrando. El mismo botón lo restaura.
