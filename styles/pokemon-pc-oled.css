@@ -271,20 +271,187 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 3px 7px rgba(20, 45, 58, 0.22);
 }
 
-/* Power on: a bright line opens into the picture, which settles to its brightness. Only the screen, not the casing. */
+/*
+ * Power. On: the casing and the party unit are set down, the pilot light flickers on, a bright line splits the dark
+ * glass open from the middle into the picture, and the party's balls light up one by one. Off: the glass closes back
+ * onto the line, the line shrinks to a dot and goes out, the pilot light dies and the casing fades from the table.
+ * The dark glass is its own layer over the screen, so the bezel stays put while the picture opens and closes.
+ */
 .poke5e-pc.poke5e-pc--oled.is-booting .window-content {
   animation: none;
 }
 
+.poke5e-pc--oled .poke5e-pc__crt {
+  display: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__layout {
-    animation: poke5e-pc-power 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  .poke5e-pc--oled:is(.is-booting, .is-powering-off) .poke5e-pc__crt {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: block;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
   }
 
-  @keyframes poke5e-pc-power {
-    from { clip-path: inset(49.5% 0); filter: brightness(2.4) saturate(0); }
-    35% { clip-path: inset(0); filter: brightness(1.5) saturate(0.6); }
-    to { clip-path: none; filter: none; }
+  /* The two halves of dark glass, and between them the beam. */
+  .poke5e-pc--oled .poke5e-pc__crt::before,
+  .poke5e-pc--oled .poke5e-pc__crt::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: #0c1316;
+  }
+
+  .poke5e-pc--oled .poke5e-pc__crt::before {
+    top: 0;
+    transform-origin: top;
+  }
+
+  .poke5e-pc--oled .poke5e-pc__crt::after {
+    bottom: 0;
+    transform-origin: bottom;
+  }
+
+  .poke5e-pc--oled .poke5e-pc__crt i {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 2px;
+    margin-top: -1px;
+    background: #f2fdff;
+    box-shadow: 0 0 6px 2px rgba(150, 230, 255, 0.9), 0 0 18px 4px rgba(90, 200, 240, 0.45);
+  }
+
+  /* ---- On ---- */
+
+  .poke5e-pc.poke5e-pc--oled.is-booting :is(.poke5e-pc__device, .poke5e-pc__tray) {
+    animation: poke5e-pc-set-down 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__tray {
+    animation-delay: 0.08s;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__tube {
+    animation: poke5e-pc-fade-in 0.15s 0.18s both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__lights i {
+    animation: poke5e-pc-pilot-on 0.3s 0.2s steps(1, end) both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__crt::before,
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__crt::after {
+    animation: poke5e-pc-glass-open 0.4s 0.34s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__crt i {
+    animation: poke5e-pc-beam-on 0.62s 0.24s both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__layout > :not(.poke5e-pc__crt) {
+    animation: poke5e-pc-picture-settle 0.5s 0.4s ease-out both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-booting .poke5e-pc__tray .poke5e-pc__slot {
+    animation: poke5e-pc-seat-on 0.22s calc(0.62s + var(--pc-seat, 6) * 0.06s) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  .poke5e-pc--oled .poke5e-pc__tray .poke5e-pc__slot:nth-of-type(1) { --pc-seat: 0; }
+  .poke5e-pc--oled .poke5e-pc__tray .poke5e-pc__slot:nth-of-type(2) { --pc-seat: 1; }
+  .poke5e-pc--oled .poke5e-pc__tray .poke5e-pc__slot:nth-of-type(3) { --pc-seat: 2; }
+  .poke5e-pc--oled .poke5e-pc__tray .poke5e-pc__slot:nth-of-type(4) { --pc-seat: 3; }
+  .poke5e-pc--oled .poke5e-pc__tray .poke5e-pc__slot:nth-of-type(5) { --pc-seat: 4; }
+
+  @keyframes poke5e-pc-set-down {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes poke5e-pc-fade-in {
+    from { opacity: 0; }
+  }
+
+  /* A cold lamp catches twice before it stays lit. */
+  @keyframes poke5e-pc-pilot-on {
+    0%, 30%, 60% { background: #5a2a26; box-shadow: none; }
+    15%, 45%, 100% { background: var(--pc-red); box-shadow: 0 0 5px rgba(196, 61, 61, 0.7); }
+  }
+
+  @keyframes poke5e-pc-glass-open {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(0); }
+  }
+
+  @keyframes poke5e-pc-beam-on {
+    from { opacity: 0; transform: scaleX(0); }
+    15% { opacity: 1; transform: scaleX(1); }
+    55% { opacity: 1; transform: scaleX(1); }
+    to { opacity: 0; transform: scaleX(1); }
+  }
+
+  @keyframes poke5e-pc-picture-settle {
+    from { filter: brightness(1.7) saturate(0.2); }
+    to { filter: none; }
+  }
+
+  @keyframes poke5e-pc-seat-on {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---- Off ---- */
+
+  .poke5e-pc.poke5e-pc--oled.is-powering-off .poke5e-pc__crt::before,
+  .poke5e-pc.poke5e-pc--oled.is-powering-off .poke5e-pc__crt::after {
+    animation: poke5e-pc-glass-close 0.18s cubic-bezier(0.6, 0, 1, 1) both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-powering-off .poke5e-pc__crt i {
+    animation: poke5e-pc-beam-off 0.3s 0.14s both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-powering-off .poke5e-pc__tray .poke5e-pc__slot {
+    animation: poke5e-pc-seat-off 0.2s 0.1s ease-in both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-powering-off .poke5e-pc__lights i {
+    animation: poke5e-pc-pilot-off 0.12s 0.3s both;
+  }
+
+  .poke5e-pc.poke5e-pc--oled.is-powering-off :is(.poke5e-pc__device, .poke5e-pc__tray, .poke5e-pc__tube) {
+    animation: poke5e-pc-lift 0.16s 0.4s ease-in both;
+  }
+
+  @keyframes poke5e-pc-glass-close {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+
+  /* The line pulls in to a round dot, which lingers a moment and goes out. Its ends move, not its scale, so the glow stays round. */
+  @keyframes poke5e-pc-beam-off {
+    from { opacity: 1; left: 0; right: 0; height: 2px; margin-top: -1px; border-radius: 1px; }
+    55% { opacity: 1; left: calc(50% - 3px); right: calc(50% - 3px); height: 6px; margin-top: -3px; border-radius: 50%; }
+    to { opacity: 0; left: calc(50% - 3px); right: calc(50% - 3px); height: 6px; margin-top: -3px; border-radius: 50%; }
+  }
+
+  @keyframes poke5e-pc-seat-off {
+    to { opacity: 0.35; filter: grayscale(1); }
+  }
+
+  @keyframes poke5e-pc-pilot-off {
+    to { background: #5a2a26; box-shadow: none; }
+  }
+
+  @keyframes poke5e-pc-lift {
+    to { opacity: 0; transform: translateY(4px) scale(0.98); }
   }
 }
 

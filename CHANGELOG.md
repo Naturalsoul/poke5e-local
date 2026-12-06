@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.123.0] — 2026-12-05
+
+- **El PC se enciende y se apaga:** al abrirlo, el aparato y la unidad del equipo se asientan sobre la mesa, el piloto rojo parpadea hasta quedar encendido, una línea de luz abre la pantalla desde el centro y las bolas del equipo se iluminan una tras otra. Al cerrarlo (con el botón de apagado, Esc o la macro), la pantalla se cierra sobre una línea que se encoge hasta un punto, el piloto se apaga y el aparato desaparece. Con "reducir movimiento" activado en el sistema, se abre y se cierra sin animación.
+
 ## [0.122.0] — 2026-12-05
 
 - **Atajos siempre a la vista en el PC:** la línea de abajo muestra a la derecha las teclas que sirven en ese momento (y otras mientras llevas un Pokémon). A la izquierda dice qué tienes bajo el cursor o qué pasaría al soltar.

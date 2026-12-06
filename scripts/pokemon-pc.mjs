@@ -13,6 +13,9 @@ import { isPokemonActive } from "./trainer-party-service.mjs";
 
 const APP_ID = "poke5e-pc";
 const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
+// The power-on and power-off animations in pokemon-pc-oled.css, from first frame to last.
+const BOOT_MS = 1300;
+const POWER_OFF_MS = 600;
 
 const LABELS = {
   es: {
@@ -449,7 +452,7 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     content.innerHTML = `<div class="poke5e-pc__rig"><div class="poke5e-pc__device">
       <div class="poke5e-pc__deck" data-pc-drag><span class="poke5e-pc__lights" aria-hidden="true"><span class="poke5e-pc__emblem">R</span><i></i></span>
         <span class="poke5e-pc__brand" aria-hidden="true">${escapeHtml(this.#brand())}</span><span class="poke5e-pc__grille" aria-hidden="true"><i></i><i></i><i></i></span></div>
-      <div class="poke5e-pc__layout">${screen}</div>
+      <div class="poke5e-pc__layout"><span class="poke5e-pc__crt" aria-hidden="true"><i></i></span>${screen}</div>
       <span class="poke5e-pc__switches">${this.#foldMarkup()}
         <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></span></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
     this.element.classList.toggle("is-folded", this.folded);
@@ -463,8 +466,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     super._onFirstRender(context, options);
     const root = this.element;
     root.classList.add("is-booting");
-    // The screen powers on once: renders after the first must not replay it.
-    setTimeout(() => root.classList.remove("is-booting"), 700);
+    // The PC powers on once: renders after the first must not replay it.
+    setTimeout(() => root.classList.remove("is-booting"), BOOT_MS);
     this.#followGlare(root);
     // Image errors do not bubble.
     root.addEventListener("error", event => this.#useFallback(event.target), true);
@@ -505,6 +508,17 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
     root.addEventListener("dragend", () => {
       if (this.heldUuid) {this.#setHeld(null);}
     });
+  }
+
+  // Powering off plays out on the whole PC before Foundry takes it off the table; that animation replaces Foundry's own.
+  async _preClose(options) {
+    await super._preClose(options);
+    if (options.animate === false || matchMedia("(prefers-reduced-motion: reduce)").matches || !this.element?.isConnected) {return;}
+    options.animate = false;
+    this.element.classList.remove("is-booting");
+    this.element.classList.add("is-powering-off");
+    // A timer rather than animationend: a background tab may never run the animation to its end.
+    await new Promise(resolve => setTimeout(resolve, POWER_OFF_MS));
   }
 
   // The glass catches the room's light: its glare drifts against the pointer, as a reflection on a real screen does.
