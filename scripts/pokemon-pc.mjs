@@ -1,3 +1,4 @@
+import { dragByCasing } from "./device-drag.mjs";
 import { pokemonLevel } from "./encounter-difficulty.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
@@ -459,7 +460,8 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
       if (!event.target.closest?.("[data-pc-slot]") || event.relatedTarget?.closest?.("[data-pc-slot]")) {return;}
       this.#describe(document.activeElement?.closest?.("[data-pc-slot]") ?? null);
     });
-    root.addEventListener("pointerdown", event => this.#dragDevice(event));
+    // No frame: the casing's top bar carries the PC around the table.
+    root.addEventListener("pointerdown", event => dragByCasing(this, event, "[data-pc-drag]"));
     root.addEventListener("click", event => this.#onClick(event));
     root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-pc-slot]")));
     root.addEventListener("keydown", event => this.#onKeyDown(event));
@@ -748,23 +750,6 @@ export class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   static #powerOff() {
     void this.close();
-  }
-
-  // The window has no frame: the casing's top bar carries it around the table.
-  #dragDevice(event) {
-    const bar = event.target.closest?.("[data-pc-drag]");
-    if (event.button !== 0 || !bar || event.target.closest("button")) {return;}
-    event.preventDefault();
-    const from = { x: event.clientX, y: event.clientY, left: this.position.left, top: this.position.top };
-    const move = moved => this.setPosition({ left: from.left + moved.clientX - from.x, top: from.top + moved.clientY - from.y });
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", stop);
   }
 
   static async #editBox() {
