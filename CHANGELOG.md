@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.124.1] — 2026-12-07
+
+- **Retirar y cambiar con la Poké Ball:** la animación de retirar no se veía (Foundry 14 avisa del borrado del token antes de quitar su imagen, y la animación llegaba tarde). Ahora el rayo rojo lleva al Pokémon de vuelta a su bola al retirarlo y en los cambios. En un cambio, la bola del que entra sale justo cuando el que sale llega a la suya.
+
 ## [0.124.0] — 2026-12-07
 
 - **Desplegar, cambiar y retirar con la Poké Ball:** al desplegar un Pokémon, su Poké Ball vuela desde el entrenador (o desde arriba si el entrenador no está en la escena), toca el suelo, se abre con un destello y el Pokémon sale de la luz. Al retirarlo, un rayo rojo sale de la bola, el Pokémon se vuelve luz roja, se encoge y vuelve por el rayo a la bola. En un cambio se ven las dos cosas en la misma casilla: primero vuelve el que sale y luego sale el que entra. Usa la bola en la que se capturó cada Pokémon. Todos lo ven en su pantalla; los Pokémon salvajes y los tokens ocultos no se animan, y con "reducir movimiento" no hay animación.
