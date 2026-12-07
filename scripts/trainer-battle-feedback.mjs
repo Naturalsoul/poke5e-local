@@ -1,11 +1,4 @@
-import { illusionModel, illusionName } from "./illusion-ability-service.mjs";
-import {
-  playPokemonCry
-} from "./pokemon-cry-service.mjs";
-
-import {
-  playTrainerBattleSfx
-} from "./trainer-battle-sfx-service.mjs";
+import { illusionName } from "./illusion-ability-service.mjs";
 
 import {
   getPokemonTrainerUuid,
@@ -34,11 +27,6 @@ const FEEDBACK_DELAY_MS =
 const pokemonHpById =
   new Map();
 
-const DEPLOY_CRY_DELAY_MS =
-  350;
-
-const SWITCH_RECALL_DELAY_MS =
-  650;
 
 
 const LABELS = {
@@ -741,119 +729,6 @@ function onUpdatePokemonActor(
 }
 
 /* ============================================================
- * AUDIO SEQUENCE
- * ============================================================ */
-
-function wait(
-  milliseconds
-) {
-
-  return new Promise(
-    resolve => {
-
-      window.setTimeout(
-        resolve,
-        milliseconds
-      );
-    }
-  );
-}
-
-
-async function playBattleAudio(
-  payload
-) {
-
-  if (
-    payload.reason ===
-      "recall"
-  ) {
-
-    await playTrainerBattleSfx(
-      "recall"
-    );
-
-    return;
-  }
-
-
-  if (
-    payload.reason ===
-      "deploy" &&
-    payload.incoming
-  ) {
-
-    const deployPlayed =
-      await playTrainerBattleSfx(
-        "deploy"
-      );
-
-
-    if (
-      deployPlayed
-    ) {
-
-      await wait(
-        DEPLOY_CRY_DELAY_MS
-      );
-    }
-
-
-    await playPokemonCry(
-      illusionModel(payload.incoming) ??
-        payload.incoming
-    );
-
-    return;
-  }
-
-
-  if (
-    payload.reason ===
-      "switch" &&
-    payload.incoming
-  ) {
-
-    const recallPlayed =
-      await playTrainerBattleSfx(
-        "recall"
-      );
-
-
-    if (
-      recallPlayed
-    ) {
-
-      await wait(
-        SWITCH_RECALL_DELAY_MS
-      );
-    }
-
-
-    const deployPlayed =
-      await playTrainerBattleSfx(
-        "deploy"
-      );
-
-
-    if (
-      deployPlayed
-    ) {
-
-      await wait(
-        DEPLOY_CRY_DELAY_MS
-      );
-    }
-
-
-    await playPokemonCry(
-      illusionModel(payload.incoming) ??
-        payload.incoming
-    );
-  }
-}
-
-/* ============================================================
  * SWITCH EVENT
  * ============================================================ */
 
@@ -896,10 +771,6 @@ function onPokemonSwitched(
     FEEDBACK_DELAY_MS
   );
 
-
-  void playBattleAudio(
-    payload
-  );
 }
 
 

@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.124.2] — 2026-12-07
+
+- **El Pokémon se queda hasta que el rayo lo recoge:** al retirarlo o cambiarlo, el Pokémon desaparecía de golpe (con los sprites animados, su imagen se iba con el token). Ahora se ve el fotograma en que estaba, se vuelve rojo, se encoge y vuelve por el rayo a la bola.
+- **Sonidos al ritmo de la animación:** el sonido de la Poké Ball suena cuando la bola se abre, el grito del Pokémon cuando sale de la luz y el de retirada cuando el rayo lo alcanza. En un cambio se oyen en ese orden. Cada jugador los oye con su propia animación; quien no la ve (otra escena, token oculto o "reducir movimiento") los oye al momento, como antes.
+
 ## [0.124.1] — 2026-12-07
 
 - **Retirar y cambiar con la Poké Ball:** la animación de retirar no se veía (Foundry 14 avisa del borrado del token antes de quitar su imagen, y la animación llegaba tarde). Ahora el rayo rojo lleva al Pokémon de vuelta a su bola al retirarlo y en los cambios. En un cambio, la bola del que entra sale justo cuando el que sale llega a la suya.

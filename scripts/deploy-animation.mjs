@@ -6,11 +6,15 @@
  * the light. Recalled: a red beam reaches it from the ball, it turns to red light, shrinks and streaks back
  * along the beam into the ball. A switch is both on one square: the recall first, then the release.
  * Drawn on the canvas, on each client by itself, from the token being created or deleted, so it plays the same
- * whoever deployed, recalled or switched; the token is only hidden on screen, never in the scene.
+ * whoever deployed, recalled or switched; the token is only hidden on screen, never in the scene. The ball's sounds and
+ * the Pokémon's cry play with it, on each client; one that does not see the animation hears them at once.
  * ============================================================ */
 
 import { animate, easeOut, flash, groundShadow, lerp, reducedMotion, scatter, setShown, SPRITE_FILL } from "./capture-animation.mjs";
+import { illusionModel } from "./illusion-ability-service.mjs";
 import { getPokemonBall, pokeBallSprite } from "./pokemon-ball-service.mjs";
+import { playPokemonCry } from "./pokemon-cry-service.mjs";
+import { playTrainerBattleSfx } from "./trainer-battle-sfx-service.mjs";
 import { getPokemonTrainerUuid } from "./trainer-party-service.mjs";
 
 const FLIGHT_MS = 480;
@@ -18,6 +22,8 @@ const FLIGHT_MS = 480;
 const SWITCH_DELAY_MS = 700;
 // How long the incoming ball waits at most for the outgoing token to go.
 const SWITCH_WAIT_MS = 3000;
+// Without the animation, the cry follows the ball's sound after this long.
+const CRY_DELAY_MS = 350;
 
 const releasing = new Set();
 // When a recall last started on each square ("x,y"): a ball landing there in a switch waits for it.
@@ -32,6 +38,11 @@ const drop = (...parts) => parts.forEach(part => {
   if (part && !part.destroyed) {part.destroy();}
 });
 
+// Each client plays its own sounds, in step with its own animation: nothing is sent to the others.
+const ballSound = reason => void playTrainerBattleSfx(reason, { broadcast: false });
+const cry = actor => void playPokemonCry(illusionModel(actor) ?? actor, { broadcast: false })
+  .catch(error => console.warn("[poke5e-local] cry", error));
+
 function trainerOf(actor) {
   const uuid = getPokemonTrainerUuid(actor);
   return uuid ? fromUuidSync(uuid, { strict: false }) : null;
@@ -43,9 +54,14 @@ function throwPoint(trainer, target) {
   return token?.center ?? { x: target.x - canvas.grid.size * 1.5, y: target.y - canvas.grid.size * 2.5 };
 }
 
-// Only a trainer's Pokémon, on the scene this client looks at, seen by everyone.
+// A trainer's Pokémon on the field: its token is always friendly, which a wild one being caught is not.
+function isTrainersPokemon(document) {
+  return document.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY && Boolean(trainerOf(document.actor));
+}
+
+// One this client sees: on the scene it looks at, not hidden by the GM.
 function animates(document) {
-  return !reducedMotion() && canvas.ready && document.parent === canvas.scene && !document.hidden && Boolean(trainerOf(document.actor));
+  return !reducedMotion() && canvas.ready && document.parent === canvas.scene && !document.hidden && isTrainersPokemon(document);
 }
 
 async function ballSprite(actor, box) {
@@ -58,9 +74,19 @@ async function ballSprite(actor, box) {
   return ball;
 }
 
-// A stand-in for the Pokémon's picture, on the effects layer, where it can grow, shrink and glow red.
-function ghostOf(mesh) {
-  const ghost = new globalThis.PIXI.Sprite(mesh.texture);
+/**
+ * A stand-in for the Pokémon's picture, on the effects layer, where it can grow, shrink and glow red. `frozen` copies
+ * the frame showing now: an animated token's video is destroyed with the token, and its picture would go with it.
+ */
+function ghostOf(mesh, { frozen = false } = {}) {
+  let texture = mesh.texture;
+  if (frozen) {
+    texture = globalThis.PIXI.RenderTexture.create({ width: mesh.texture.width, height: mesh.texture.height });
+    const frame = new globalThis.PIXI.Sprite(mesh.texture);
+    canvas.app.renderer.render(frame, { renderTexture: texture });
+    frame.destroy();
+  }
+  const ghost = new globalThis.PIXI.Sprite(texture);
   ghost.anchor.copyFrom(mesh.anchor);
   ghost.position.copyFrom(mesh.position);
   ghost.scale.copyFrom(mesh.scale);
@@ -93,6 +119,7 @@ async function release(token) {
   const ball = await ballSprite(actor, box);
   if (!ball || token.destroyed) {
     setShown(token, true);
+    releaseSounds(actor);
     return;
   }
   const layer = canvas.interface;
@@ -135,6 +162,7 @@ async function release(token) {
     ghost.alpha = 0;
     layer.addChild(ghost);
   }
+  ballSound("deploy");
   void flash(layer, target, box * 0.8);
   void scatter(layer, target, Array.from({ length: 10 }, (_, index) => spark(box * 0.035, index % 2 ? 0xffffff : 0xff8a80)), box * 0.75, 520);
   await play(320, [ball, shadow, ...(ghost ? [ghost] : [])], t => {
@@ -149,6 +177,7 @@ async function release(token) {
       ghost.alpha = Math.min(1, t * 2);
     }
   });
+  cry(actor);
   drop(ball);
   drop(shadow);
   drop(ghost);
@@ -164,7 +193,8 @@ async function recall({ ghost, center, box, actor, from }) {
   const layer = canvas.interface;
   const ball = await ballSprite(actor, box);
   if (!ball || !canvas.ready) {
-    drop(ghost);
+    dropFrozen(ghost);
+    ballSound("recall");
     return;
   }
   const base = ball.scale.x;
@@ -182,7 +212,8 @@ async function recall({ ghost, center, box, actor, from }) {
   };
   await play(160, [ball], t => ball.scale.set(base * easeOut(t)));
   await play(160, [beam], t => drawBeam({ x: lerp(from.x, center.x, easeOut(t)), y: lerp(from.y, center.y, easeOut(t)) }));
-  // The Pokémon turns to red light and shrinks into it.
+  // The beam reaches it: the Pokémon turns to red light and shrinks into it.
+  ballSound("recall");
   ghost.tint = 0xff6a5c;
   const full = { x: ghost.scale.x, y: ghost.scale.y };
   await play(360, [ghost, orb], t => {
@@ -192,7 +223,7 @@ async function recall({ ghost, center, box, actor, from }) {
     orb.alpha = t;
     orb.scale.set(0.6 + t * 0.6);
   });
-  drop(ghost);
+  dropFrozen(ghost);
   // The light streaks back along the beam, which goes out behind it.
   await play(200, [orb, beam], t => {
     const at = { x: lerp(center.x, from.x, easeOut(t)), y: lerp(center.y, from.y, easeOut(t)) };
@@ -210,10 +241,25 @@ async function recall({ ghost, center, box, actor, from }) {
   drop(ball);
 }
 
+// The frozen frame is the ghost's own: it goes with it.
+function dropFrozen(ghost) {
+  if (!ghost.destroyed) {ghost.destroy({ texture: true, baseTexture: true });}
+}
+
+// What a client that does not see the release hears: the ball, then the cry.
+function releaseSounds(actor) {
+  ballSound("deploy");
+  setTimeout(() => cry(actor), CRY_DELAY_MS);
+}
+
 /* ---------- Hooks ---------- */
 
 function onCreateToken(document) {
-  if (!animates(document)) {return;}
+  if (!isTrainersPokemon(document)) {return;}
+  if (!animates(document)) {
+    releaseSounds(document.actor);
+    return;
+  }
   releasing.add(document.id);
   setTimeout(() => releasing.delete(document.id), 3000);
 }
@@ -225,8 +271,14 @@ function onDrawToken(token) {
 
 // Foundry announces the deletion while the token is still drawn: its picture is copied here, before it is destroyed.
 function onDeleteToken(document) {
+  if (!isTrainersPokemon(document)) {return;}
   const token = document.object;
-  if (!token || token.destroyed || !token.mesh || !token.visible || !token.renderable || !token.mesh.renderable || !animates(document)) {return;}
+  if (!animates(document) || !token || token.destroyed || !token.mesh || !token.visible) {
+    ballSound("recall");
+    return;
+  }
+  // Already hidden on this screen by another animation, which takes care of it.
+  if (!token.renderable || !token.mesh.renderable) {return;}
   const square = squareOf(document);
   const started = performance.now();
   recalls.set(square, started);
@@ -235,7 +287,7 @@ function onDeleteToken(document) {
   }, SWITCH_WAIT_MS);
   const center = token.center;
   const snapshot = {
-    ghost: ghostOf(token.mesh), center, box: Math.min(token.w, token.h, canvas.grid.size), actor: document.actor,
+    ghost: ghostOf(token.mesh, { frozen: true }), center, box: Math.min(token.w, token.h, canvas.grid.size), actor: document.actor,
     from: throwPoint(trainerOf(document.actor), center)
   };
   void recall(snapshot).catch(error => console.error("[poke5e-local] recall animation", error));

@@ -17,7 +17,8 @@ const SFX_PATHS = {
 
 
 export async function playTrainerBattleSfx(
-  reason
+  reason,
+  { broadcast = true } = {}
 ) {
 
   const src =
@@ -59,7 +60,7 @@ export async function playTrainerBattleSfx(
             SFX_VOLUME
         },
 
-        true
+        broadcast
       );
 
 
