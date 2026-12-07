@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.125.1] — 2026-12-07
+
+- **Los nombres caben en su cápsula:** un nombre largo empujaba el nivel y la PE fuera del cristal. Ahora pasa a una segunda línea y el nivel y la PE se quedan dentro.
+- **El mapa responde junto al marco:** en pantallas anchas, una franja invisible a la derecha del marco no dejaba hacer clic ni arrastrar tokens. Ahora solo el retrato, las cápsulas y la bandeja recogen el ratón.
+- **La reserva se reconoce de un vistazo:** cada Pokémon de la reserva asoma de su Poké Ball con su sprite, y su barra de PS es más gruesa. Al pasar el ratón, su cápsula sale siempre en el mismo sitio, bajo el borde izquierdo de la bandeja, y recuerda el clic derecho.
+- **Menú más limpio:** con el menú abierto ya no asoma la cápsula de la reserva por debajo, y al cerrarlo con Esc tras abrirlo con el ratón no se queda ninguna cápsula fija sobre el mapa. "Entrar por X" pasa a llamarse "Sustituir a X".
+- **Ayudas de Foundry:** el retrato y las cápsulas muestran su ayuda con el tooltip de Foundry (el nombre del entrenador completo, y qué hace cada clic) en lugar del aviso del navegador. La barra de PE es un poco más gruesa.
+
 ## [0.125.0] — 2026-12-07
 
 - **El equipo fuera de la hoja:** arriba a la izquierda, junto a la lista de escenas, aparece el marco de tu entrenador: su retrato con nombre y nivel, sus Pokémon desplegados en cápsulas con sprite animado, PS y PE, y los de reserva como sus Poké Balls con una barra de PS. Al pasar el ratón por una bola se ve su cápsula con PS y PE. Un Pokémon debilitado sale en gris y lo dice. Las barras se actualizan solas.

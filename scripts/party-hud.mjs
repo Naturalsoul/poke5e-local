@@ -26,11 +26,13 @@ const LABELS = {
     deploy: "Desplegar",
     recall: "Retirar",
     switchFor: name => `Cambiar por ${name}`,
-    switchIn: name => `Entrar por ${name}`,
+    switchIn: name => `Sustituir a ${name}`,
     open: "Abrir ficha",
     noActions: "Debilitado: no puede salir al campo.",
     actions: name => `Acciones de ${name}`,
     hint: "Clic: ficha · Clic derecho: desplegar, cambiar o retirar",
+    trainerHint: "Clic: ficha",
+    benchHint: "Clic derecho: desplegar o sustituir",
     error: "No se pudo completar la acción.",
     settingName: "Poke5e - HUD del equipo",
     settingHint: "Muestra arriba a la izquierda el equipo de tu entrenador con sus PS y PE. El GM ve el del token seleccionado."
@@ -46,11 +48,13 @@ const LABELS = {
     deploy: "Deploy",
     recall: "Recall",
     switchFor: name => `Switch for ${name}`,
-    switchIn: name => `Switch in for ${name}`,
+    switchIn: name => `Replace ${name}`,
     open: "Open sheet",
     noActions: "Fainted: cannot take the field.",
     actions: name => `${name} actions`,
     hint: "Click: sheet · Right-click: deploy, switch or recall",
+    trainerHint: "Click: sheet",
+    benchHint: "Right-click: deploy or replace",
     error: "The action could not be completed.",
     settingName: "Poke5e - Party HUD",
     settingHint: "Shows your trainer's party with its HP and XP at the top left. The GM sees the selected token's."
@@ -128,7 +132,8 @@ function readout(pokemon, text) {
 
 function capsuleMarkup(pokemon, text) {
   const fainted = isFainted(pokemon);
-  return `<li><button type="button" class="poke5e-hud__capsule${fainted ? " is-fainted" : ""}" data-hud-pokemon="${escapeHtml(pokemon.uuid)}">
+  return `<li><button type="button" class="poke5e-hud__capsule${fainted ? " is-fainted" : ""}" data-hud-pokemon="${escapeHtml(pokemon.uuid)}"
+      data-tooltip="${escapeHtml(text.hint)}" data-tooltip-direction="DOWN">
     <span class="poke5e-hud__sprite">${spriteMarkup(pokemon, { animated: !fainted })}</span>
     <span class="poke5e-hud__read">${readout(pokemon, text)}</span></button></li>`;
 }
@@ -138,11 +143,12 @@ function ballMarkup(pokemon, text) {
   const tone = hpTone(value, max);
   return `<li><button type="button" class="poke5e-hud__ball${tone === "fainted" ? " is-fainted" : ""}" data-hud-pokemon="${escapeHtml(pokemon.uuid)}"
       aria-label="${escapeHtml(`${pcDisplayName(pokemon.name)}, ${tone === "fainted" ? text.fainted : `${text.hp} ${value}/${max}`}`)}">
-    <img src="${pokeBallSprite(getPokemonBall(pokemon))}" alt="" draggable="false">
+    <span class="poke5e-hud__mini">${spriteMarkup(pokemon, { animated: false })}
+      <img class="poke5e-hud__ball-icon" src="${pokeBallSprite(getPokemonBall(pokemon))}" alt="" draggable="false"></span>
     ${bar(value, max, tone, "is-hp")}
     <span class="poke5e-hud__peek" aria-hidden="true">
       <span class="poke5e-hud__sprite">${spriteMarkup(pokemon, { animated: false })}</span>
-      <span class="poke5e-hud__read">${readout(pokemon, text)}</span></span></button></li>`;
+      <span class="poke5e-hud__read">${readout(pokemon, text)}<span class="poke5e-hud__hint">${text.benchHint}</span></span></span></button></li>`;
 }
 
 function hudMarkup(trainer, text) {
@@ -151,7 +157,8 @@ function hudMarkup(trainer, text) {
   const field = state.activePokemonUuids.map(actorOf).filter(isPokemonActor);
   const bench = party.filter(pokemon => !state.activePokemonUuids.includes(pokemon.uuid));
   const level = getTrainerLevel(trainer);
-  return `<button type="button" class="poke5e-hud__trainer" data-hud-trainer aria-label="${escapeHtml(trainer.name)}">
+  return `<button type="button" class="poke5e-hud__trainer" data-hud-trainer aria-label="${escapeHtml(trainer.name)}"
+      data-tooltip="${escapeHtml(`${trainer.name} · ${text.trainerHint}`)}" data-tooltip-direction="DOWN">
       <span class="poke5e-hud__portrait"><img src="${escapeHtml(trainer.img ?? FALLBACK_SPRITE)}" alt="" draggable="false"></span>
       <span class="poke5e-hud__name">${escapeHtml(trainer.name)}</span>
       ${level == null ? "" : `<span class="poke5e-hud__level">${text.level} ${level}</span>`}</button>
@@ -190,7 +197,6 @@ function render() {
   const focused = root.contains(document.activeElement) ? document.activeElement.dataset.hudPokemon ?? "trainer" : null;
   root.dataset.trainer = trainer.uuid;
   root.setAttribute("aria-label", text.party(trainer.name));
-  root.title = text.hint;
   root.classList.toggle("is-busy", busy);
   root.innerHTML = hudMarkup(trainer, text);
   if (focused) {
@@ -230,7 +236,7 @@ function onContextMenu(event) {
   // A keyboard context menu has no pointer position: open it under the button.
   const box = button.getBoundingClientRect();
   const at = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom + 4 };
-  openMenu(trainer, pokemon, at, button);
+  openMenu(trainer, pokemon, at, { opener: button, byPointer: Boolean(event.clientX || event.clientY) });
 }
 
 // Foundry reads keys on window: W, E and the arrows would move the map while a HUD button has focus.
@@ -257,10 +263,20 @@ function menuLabel(entry, text) {
   return leaving ? text.switchFor(name) : text.switchIn(name);
 }
 
+// Back to the keyboard user's place; a mouse user gets no focus ring, so no bench capsule stays open over the map.
+function returnFocus(opener, byPointer) {
+  if (byPointer) {
+    document.activeElement?.blur();
+    return;
+  }
+  opener?.focus();
+}
+
 function closeMenu() {
   if (!menu) {return;}
   menu.remove();
   menu = null;
+  document.getElementById(ROOT_ID)?.classList.remove("has-menu");
   document.removeEventListener("pointerdown", onOutsidePointer, true);
 }
 
@@ -268,8 +284,10 @@ function onOutsidePointer(event) {
   if (!menu?.contains(event.target)) {closeMenu();}
 }
 
-function openMenu(trainer, pokemon, { x, y }, opener) {
+function openMenu(trainer, pokemon, { x, y }, { opener, byPointer }) {
   closeMenu();
+  game.tooltip?.deactivate?.();
+  document.getElementById(ROOT_ID)?.classList.add("has-menu");
   const text = labels();
   const state = getTrainerPartyState(trainer);
   const entries = partyHudActions({
@@ -299,13 +317,13 @@ function openMenu(trainer, pokemon, { x, y }, opener) {
     const at = buttons.indexOf(document.activeElement);
     if (event.key === "Escape") {
       closeMenu();
-      opener?.focus();
+      returnFocus(opener, byPointer);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       buttons[(at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
     } else if (event.key === "Tab") {
       closeMenu();
-      opener?.focus();
+      returnFocus(opener, byPointer);
       event.preventDefault();
     }
   });
