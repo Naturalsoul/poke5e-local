@@ -15,12 +15,12 @@ const GIVE_UP_MS = 5 * 60 * 1000;
 const FLIGHT_MS = 480;
 const DROP_MS = 260;
 // The ball fills 18 of its sprite's 30 pixels.
-const SPRITE_FILL = 18 / 30;
+export const SPRITE_FILL = 18 / 30;
 
 const captures = new Map();
-const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const lerp = (from, to, t) => from + (to - from) * t;
-const easeOut = t => 1 - (1 - t) ** 3;
+export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const lerp = (from, to, t) => from + (to - from) * t;
+export const easeOut = t => 1 - (1 - t) ** 3;
 
 function tokenOf(sceneId, tokenId) {
   if (canvas?.scene?.id !== sceneId) {return null;}
@@ -28,13 +28,13 @@ function tokenOf(sceneId, tokenId) {
 }
 
 // Only on this screen: the token's image and its frame, bars and name.
-function setShown(token, shown) {
+export function setShown(token, shown) {
   if (!token || token.destroyed) {return;}
   token.renderable = shown;
   if (token.mesh) {token.mesh.renderable = shown;}
 }
 
-function animate(duration, step) {
+export function animate(duration, step) {
   return new Promise(resolve => {
     const start = performance.now();
     const tick = () => {
@@ -49,7 +49,7 @@ function animate(duration, step) {
   });
 }
 
-function flash(layer, { x, y }, radius, color = 0xffffff) {
+export function flash(layer, { x, y }, radius, color = 0xffffff) {
   const ring = new globalThis.PIXI.Graphics();
   ring.beginFill(color, 1).drawCircle(0, 0, radius).endFill();
   ring.position.set(x, y);
@@ -65,7 +65,7 @@ function flash(layer, { x, y }, radius, color = 0xffffff) {
  * top left. Soft-edged by stacking fainter, wider ovals (a blur filter does not draw on this layer).
  * In flight it stays on the ground under the ball, smaller and fainter the higher the ball goes.
  */
-function groundShadow(size) {
+export function groundShadow(size) {
   const shadow = new globalThis.PIXI.Graphics();
   for (const spread of [1, 0.8, 0.6, 0.4]) {
     shadow.beginFill(0x000000, 0.22).drawEllipse(0, 0, size * 0.5 * spread, size * 0.18 * spread).endFill();
@@ -86,7 +86,7 @@ function removeBall(capture) {
   capture.shadow?.destroy();
 }
 
-function star(size, color) {
+export function star(size, color) {
   const points = [];
   for (let i = 0; i < 10; i += 1) {
     const angle = (Math.PI / 5) * i - Math.PI / 2;
@@ -97,7 +97,7 @@ function star(size, color) {
 }
 
 // Bits flying out from `at` and fading: stars for a catch, shards of the shell for a burst.
-function scatter(layer, at, pieces, reach, duration) {
+export function scatter(layer, at, pieces, reach, duration) {
   const flying = pieces.map((piece, index) => {
     const angle = (Math.PI * 2 * index) / pieces.length + Math.random() * 0.4;
     piece.position.set(at.x, at.y);

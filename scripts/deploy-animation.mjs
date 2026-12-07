@@ -1,0 +1,249 @@
+/* ============================================================
+ * DEPLOY, RECALL AND SWITCH ANIMATION
+ *
+ * A trainer's Pokémon comes onto the battlefield in its Poké Ball and goes back into it, as the capture ball
+ * does. Released: the ball flies from the trainer, lands, bursts open in a flash and the Pokémon grows out of
+ * the light. Recalled: a red beam reaches it from the ball, it turns to red light, shrinks and streaks back
+ * along the beam into the ball. A switch is both on one square: the recall first, then the release.
+ * Drawn on the canvas, on each client by itself, from the token being created or deleted, so it plays the same
+ * whoever deployed, recalled or switched; the token is only hidden on screen, never in the scene.
+ * ============================================================ */
+
+import { animate, easeOut, flash, groundShadow, lerp, reducedMotion, scatter, setShown, SPRITE_FILL } from "./capture-animation.mjs";
+import { getPokemonBall, pokeBallSprite } from "./pokemon-ball-service.mjs";
+import { getPokemonTrainerUuid } from "./trainer-party-service.mjs";
+
+const FLIGHT_MS = 480;
+// In a switch the incoming ball waits this long, so the outgoing Pokémon is back in its ball first.
+const SWITCH_DELAY_MS = 700;
+// A token destroyed without being deleted (the canvas going away) leaves its snapshot behind this long at most.
+const SNAPSHOT_MS = 1000;
+
+const releasing = new Set();
+const leaving = new Map();
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+// A scene change can take the effects layer, and everything drawn on it, away mid-animation: then the frames stop touching it.
+const play = (duration, parts, step) => animate(duration, t => {
+  if (!parts.some(part => part.destroyed)) {step(t);}
+});
+const drop = (...parts) => parts.forEach(part => {
+  if (part && !part.destroyed) {part.destroy();}
+});
+
+function trainerOf(actor) {
+  const uuid = getPokemonTrainerUuid(actor);
+  return uuid ? fromUuidSync(uuid, { strict: false }) : null;
+}
+
+// The trainer's token on this scene throws and catches; with none there, the ball comes from above the Pokémon.
+function throwPoint(trainer, target) {
+  const token = trainer?.getActiveTokens?.().find(each => each.scene === canvas.scene);
+  return token?.center ?? { x: target.x - canvas.grid.size * 1.5, y: target.y - canvas.grid.size * 2.5 };
+}
+
+// Only a trainer's Pokémon, on the scene this client looks at, seen by everyone.
+function animates(document) {
+  return !reducedMotion() && canvas.ready && document.parent === canvas.scene && !document.hidden && Boolean(trainerOf(document.actor));
+}
+
+async function ballSprite(actor, box) {
+  const texture = await foundry.canvas.loadTexture(pokeBallSprite(getPokemonBall(actor)));
+  if (!texture) {return null;}
+  texture.baseTexture.scaleMode = globalThis.PIXI.SCALE_MODES.NEAREST;
+  const ball = new globalThis.PIXI.Sprite(texture);
+  ball.anchor.set(0.5);
+  ball.width = ball.height = box;
+  return ball;
+}
+
+// A stand-in for the Pokémon's picture, on the effects layer, where it can grow, shrink and glow red.
+function ghostOf(mesh) {
+  const ghost = new globalThis.PIXI.Sprite(mesh.texture);
+  ghost.anchor.copyFrom(mesh.anchor);
+  ghost.position.copyFrom(mesh.position);
+  ghost.scale.copyFrom(mesh.scale);
+  ghost.rotation = mesh.rotation;
+  return ghost;
+}
+
+function spark(size, color) {
+  return new globalThis.PIXI.Graphics().beginFill(color, 1).drawCircle(0, 0, size).endFill();
+}
+
+/* ---------- Release ---------- */
+
+// A trainer's other Pokémon on the very square this one lands on: the one it is switching with.
+function isSwitchIn(token) {
+  const { x, y, id } = token.document;
+  const trainerUuid = getPokemonTrainerUuid(token.actor);
+  return canvas.tokens.placeables.some(other => other.document.id !== id && other.document.x === x && other.document.y === y
+    && getPokemonTrainerUuid(other.actor) === trainerUuid);
+}
+
+async function release(token) {
+  const { actor } = token;
+  setShown(token, false);
+  if (isSwitchIn(token)) {await wait(SWITCH_DELAY_MS);}
+  const box = Math.min(token.w, token.h, canvas.grid.size);
+  const ball = await ballSprite(actor, box);
+  if (!ball || token.destroyed) {
+    setShown(token, true);
+    return;
+  }
+  const layer = canvas.interface;
+  const target = token.center;
+  const start = throwPoint(trainerOf(actor), target);
+  const base = ball.scale.x;
+  const shadow = groundShadow(box * SPRITE_FILL);
+  layer.addChild(shadow, ball);
+  const arc = Math.max(canvas.grid.size, Math.hypot(target.x - start.x, target.y - start.y) * 0.35);
+  const ground = { x: start.x, y: start.y };
+  const placeShadow = lift => {
+    shadow.position.set(ground.x + box * 0.06, ground.y + box * 0.27);
+    shadow.scale.set(1 - lift * 0.45);
+    shadow.alpha = 1 - lift * 0.6;
+  };
+  await play(FLIGHT_MS, [ball, shadow], t => {
+    const along = easeOut(t);
+    ground.x = lerp(start.x, target.x, along);
+    ground.y = lerp(start.y, target.y, along);
+    ball.position.set(ground.x, ground.y - Math.sin(t * Math.PI) * arc);
+    ball.rotation = t * Math.PI * 3;
+    ball.scale.set(base * (1 + Math.sin(t * Math.PI) * 0.35));
+    placeShadow(Math.sin(t * Math.PI));
+  });
+  // It touches down with a hop, then bursts open.
+  await play(160, [ball, shadow], t => {
+    ball.rotation = 0;
+    ball.position.y = target.y - Math.sin(t * Math.PI) * box * 0.12;
+    placeShadow(Math.sin(t * Math.PI) * 0.2);
+  });
+  if (token.destroyed) {
+    drop(ball);
+    drop(shadow);
+    return;
+  }
+  const ghost = token.mesh ? ghostOf(token.mesh) : null;
+  const full = ghost ? { x: ghost.scale.x, y: ghost.scale.y } : null;
+  if (ghost) {
+    ghost.scale.set(full.x * 0.15, full.y * 0.15);
+    ghost.alpha = 0;
+    layer.addChild(ghost);
+  }
+  void flash(layer, target, box * 0.8);
+  void scatter(layer, target, Array.from({ length: 10 }, (_, index) => spark(box * 0.035, index % 2 ? 0xffffff : 0xff8a80)), box * 0.75, 520);
+  await play(320, [ball, shadow, ...(ghost ? [ghost] : [])], t => {
+    const grow = easeOut(t);
+    ball.scale.set(base * (1 + grow * 0.4));
+    ball.alpha = 1 - t;
+    shadow.alpha = 1 - t;
+    if (ghost) {
+      // A little past full size, then settling, as if it popped out.
+      const size = lerp(0.15, 1, grow) + Math.sin(t * Math.PI) * 0.08;
+      ghost.scale.set(full.x * size, full.y * size);
+      ghost.alpha = Math.min(1, t * 2);
+    }
+  });
+  drop(ball);
+  drop(shadow);
+  drop(ghost);
+  if (!token.destroyed) {
+    setShown(token, true);
+    token.renderFlags?.set({ refreshVisibility: true });
+  }
+}
+
+/* ---------- Recall ---------- */
+
+async function recall({ ghost, center, box, actor, from }) {
+  const layer = canvas.interface;
+  const ball = await ballSprite(actor, box);
+  if (!ball || !canvas.ready) {
+    drop(ghost);
+    return;
+  }
+  const base = ball.scale.x;
+  const beam = new globalThis.PIXI.Graphics();
+  const orb = spark(box * 0.14, 0xff4a3d);
+  orb.position.set(center.x, center.y);
+  orb.alpha = 0;
+  ball.position.set(from.x, from.y);
+  layer.addChild(ghost, beam, orb, ball);
+  // The beam runs from the ball to `to`, red glow around a hot core.
+  const drawBeam = (to, strength = 1) => {
+    beam.clear();
+    beam.lineStyle({ width: box * 0.18, color: 0xff3b30, alpha: 0.3 * strength, cap: "round" }).moveTo(from.x, from.y).lineTo(to.x, to.y);
+    beam.lineStyle({ width: box * 0.05, color: 0xffd6d0, alpha: strength, cap: "round" }).moveTo(from.x, from.y).lineTo(to.x, to.y);
+  };
+  await play(160, [ball], t => ball.scale.set(base * easeOut(t)));
+  await play(160, [beam], t => drawBeam({ x: lerp(from.x, center.x, easeOut(t)), y: lerp(from.y, center.y, easeOut(t)) }));
+  // The Pokémon turns to red light and shrinks into it.
+  ghost.tint = 0xff6a5c;
+  const full = { x: ghost.scale.x, y: ghost.scale.y };
+  await play(360, [ghost, orb], t => {
+    const shrink = 1 - easeOut(t) * 0.92;
+    ghost.scale.set(full.x * shrink, full.y * shrink);
+    ghost.alpha = 1 - t * 0.6;
+    orb.alpha = t;
+    orb.scale.set(0.6 + t * 0.6);
+  });
+  drop(ghost);
+  // The light streaks back along the beam, which goes out behind it.
+  await play(200, [orb, beam], t => {
+    const at = { x: lerp(center.x, from.x, easeOut(t)), y: lerp(center.y, from.y, easeOut(t)) };
+    orb.position.set(at.x, at.y);
+    drawBeam(at, 1 - t * 0.5);
+  });
+  drop(beam);
+  drop(orb);
+  void flash(layer, from, box * 0.45, 0xff8a80);
+  await play(200, [ball], t => { ball.rotation = Math.sin(t * Math.PI * 4) * 0.35; });
+  await play(220, [ball], t => {
+    ball.alpha = 1 - t;
+    ball.scale.set(base * (1 - t * 0.3));
+  });
+  drop(ball);
+}
+
+/* ---------- Hooks ---------- */
+
+function onCreateToken(document) {
+  if (!animates(document)) {return;}
+  releasing.add(document.id);
+  setTimeout(() => releasing.delete(document.id), 3000);
+}
+
+// The token's picture exists only once it is drawn: it is hidden then, before it is ever shown.
+function onDrawToken(token) {
+  if (releasing.delete(token.document.id)) {void release(token).catch(error => console.error("[poke5e-local] deploy animation", error));}
+}
+
+// The picture is still whole here and gone by the time the deletion is announced: it is copied now.
+function onDestroyToken(token) {
+  const { document } = token;
+  if (!token.mesh || !token.visible || !token.renderable || !token.mesh.renderable || !animates(document)) {return;}
+  const center = token.center;
+  leaving.set(document.id, {
+    ghost: ghostOf(token.mesh), center, box: Math.min(token.w, token.h, canvas.grid.size), actor: document.actor,
+    from: throwPoint(trainerOf(document.actor), center)
+  });
+  setTimeout(() => {
+    const stale = leaving.get(document.id);
+    leaving.delete(document.id);
+    drop(stale?.ghost);
+  }, SNAPSHOT_MS);
+}
+
+function onDeleteToken(document) {
+  const snapshot = leaving.get(document.id);
+  if (!snapshot) {return;}
+  leaving.delete(document.id);
+  void recall(snapshot).catch(error => console.error("[poke5e-local] recall animation", error));
+}
+
+export function registerDeployAnimation() {
+  Hooks.on("createToken", onCreateToken);
+  Hooks.on("drawToken", onDrawToken);
+  Hooks.on("destroyToken", onDestroyToken);
+  Hooks.on("deleteToken", onDeleteToken);
+}
