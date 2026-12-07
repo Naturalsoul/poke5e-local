@@ -55,3 +55,16 @@ test("everything a player can create lands in the pocket offered, and has a stac
     assert.equal(bagContents([created]).get(BAG_CREATE_POCKET).length, 1);
   }
 });
+
+test("the keyboard walks a sleeve's rows and steps over empty sleeves to the nearest row", async () => {
+  const { moveInSleeves } = await import("../scripts/trainer-bag-rules.mjs");
+  const counts = [6, 10, 0, 6, 14];
+  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 2 }, "ArrowDown", counts), { sleeve: 0, row: 3 });
+  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 0 }, "ArrowUp", counts), { sleeve: 0, row: 0 });
+  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 5 }, "ArrowDown", counts), { sleeve: 0, row: 5 });
+  assert.deepEqual(moveInSleeves({ sleeve: 1, row: 8 }, "ArrowRight", counts), { sleeve: 3, row: 5 });
+  assert.deepEqual(moveInSleeves({ sleeve: 3, row: 4 }, "ArrowLeft", counts), { sleeve: 1, row: 4 });
+  assert.deepEqual(moveInSleeves({ sleeve: 4, row: 9 }, "ArrowRight", counts), { sleeve: 4, row: 9 });
+  assert.deepEqual(moveInSleeves({ sleeve: 1, row: 8 }, "PageDown", counts), { sleeve: 3, row: 0 });
+  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 3 }, "PageUp", counts), { sleeve: 0, row: 3 });
+});

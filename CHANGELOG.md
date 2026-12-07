@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.128.0] — 2026-12-07
+
+- **La Mochila es una mochila:** deja de parecerse al PC y pasa a ser una mochila Rocket de cierre enrollable, desplegada sobre la mesa. Arriba van el borde enrollado con la hebilla y una etiqueta tejida con el nombre del entrenador; el GM elige ahí de quién es la mochila.
+- **Todos los bolsillos a la vista:** Poké Balls, Medicina, Bayas, Objetos y Equipo están abiertos a la vez, cada uno como una funda cosida con su lista (icono, nombre y cantidad). Ya no hay pestañas que abrir, y una funda muy llena se desplaza por dentro. "Crear objeto" está al pie de la funda de Equipo.
+- **Etiqueta de equipaje:** el objeto elegido cuelga a la derecha en una etiqueta con su dibujo, la cantidad (− / +), el texto y los botones. El primero es lo obvio (Lanzar una Poké Ball, Usar una poción) y ocupa todo el ancho.
+- **Correa y monedero:** la party va enganchada a la correa de abajo; cada Pokémon asoma de su Poké Ball y lleva al lado el objeto que tiene equipado. Arrastra una baya u objeto encima para dárselo; con "Dar a un Pokémon" se marcan todos los que pueden recibirlo. El dinero va en un monedero rojo, con el oro en grande.
+- **Teclado:** las flechas recorren cada funda y saltan a la de al lado; RePág y AvPág cambian de funda. Tab ya no se escapa de la ventana y las teclas no mueven el mapa.
+- **Se despliega y se enrolla:** al abrirla, la mochila se desenrolla hacia abajo y la etiqueta se balancea en su cordón; al cerrarla se enrolla de nuevo. Sin animación si el sistema pide reducir el movimiento. La ventana no tiene marco: se arrastra desde el borde enrollado o desde la correa.
+
 ## [0.127.1] — 2026-12-07
 
 - **Animaciones de la Pokédex más fluidas:** el barrido de la pantalla, la tapa al plegar y el aparato al posarse o retirarse ya no avanzan a saltos; se deslizan tan suaves como en el PC y cargan menos el navegador. La Poké Ball y las luces siguen encendiéndose de golpe, como lámparas, y la línea de escaneo ya no espera quieta arriba antes de bajar.

@@ -52,3 +52,20 @@ export const isEquippable = item => EQUIPPABLE_TYPES.has(item.type);
 
 // Not only items with activities: a Poké Ball has none, using it throws it at the targeted wild Pokémon (capture-service.mjs).
 export const canUseBagItem = item => Number(item.system.quantity) > 0;
+
+/**
+ * Where a key moves the keyboard among the bag's sleeves, laid side by side. `counts` holds each sleeve's item count.
+ * Up and down walk a sleeve's rows; left and right step to the next sleeve that has items, on the nearest row;
+ * Page Up and Page Down do the same from its first row. Keys that lead nowhere leave the place as it was.
+ */
+export function moveInSleeves({ sleeve, row }, key, counts) {
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    const next = row + (key === "ArrowUp" ? -1 : 1);
+    return next < 0 || next >= counts[sleeve] ? { sleeve, row } : { sleeve, row: next };
+  }
+  const step = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1 }[key] ?? 0;
+  for (let next = sleeve + step; step && next >= 0 && next < counts.length; next += step) {
+    if (counts[next]) {return { sleeve: next, row: key.startsWith("Page") ? 0 : Math.min(row, counts[next] - 1) };}
+  }
+  return { sleeve, row };
+}

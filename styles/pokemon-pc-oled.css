@@ -8,8 +8,8 @@
  * the right. The party rests beside it, off the glass, as Poké
  * Balls in a tray of its own joined to the casing by a tube; each box has a type theme and a
  * name banner. Every rule here is scoped to
- * .poke5e-pc--oled, because the Bag (trainer-bag.mjs) still
- * wears the paper look of pokemon-pc.css.
+ * .poke5e-pc--oled, on top of the base rules in
+ * pokemon-pc.css.
  * ============================================================ */
 
 .poke5e-pc.poke5e-pc--oled {
