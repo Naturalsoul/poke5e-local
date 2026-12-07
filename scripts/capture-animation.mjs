@@ -27,9 +27,24 @@ function tokenOf(sceneId, tokenId) {
   return canvas.tokens?.get(tokenId) ?? null;
 }
 
+// Tokens hidden on this screen. Foundry shows a token again each time it refreshes it, so the hiding is put back after.
+const hiddenTokens = new WeakSet();
+let keepingHidden = false;
+
+function keepHidden(token) {
+  if (!hiddenTokens.has(token)) {return;}
+  token.renderable = false;
+  if (token.mesh) {token.mesh.renderable = false;}
+}
+
 // Only on this screen: the token's image and its frame, bars and name.
 export function setShown(token, shown) {
   if (!token || token.destroyed) {return;}
+  if (!keepingHidden) {
+    keepingHidden = true;
+    Hooks.on("refreshToken", keepHidden);
+  }
+  if (shown) {hiddenTokens.delete(token);} else {hiddenTokens.add(token);}
   token.renderable = shown;
   if (token.mesh) {token.mesh.renderable = shown;}
 }

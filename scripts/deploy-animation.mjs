@@ -14,13 +14,15 @@ import { getPokemonBall, pokeBallSprite } from "./pokemon-ball-service.mjs";
 import { getPokemonTrainerUuid } from "./trainer-party-service.mjs";
 
 const FLIGHT_MS = 480;
-// In a switch the incoming ball waits this long, so the outgoing Pokémon is back in its ball first.
+// In a switch the incoming ball leaves this long after the recall starts, as the outgoing Pokémon reaches its ball.
 const SWITCH_DELAY_MS = 700;
-// A token destroyed without being deleted (the canvas going away) leaves its snapshot behind this long at most.
-const SNAPSHOT_MS = 1000;
+// How long the incoming ball waits at most for the outgoing token to go.
+const SWITCH_WAIT_MS = 3000;
 
 const releasing = new Set();
-const leaving = new Map();
+// When a recall last started on each square ("x,y"): a ball landing there in a switch waits for it.
+const recalls = new Map();
+const squareOf = document => `${document.x},${document.y}`;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // A scene change can take the effects layer, and everything drawn on it, away mid-animation: then the frames stop touching it.
 const play = (duration, parts, step) => animate(duration, t => {
@@ -83,7 +85,10 @@ function isSwitchIn(token) {
 async function release(token) {
   const { actor } = token;
   setShown(token, false);
-  if (isSwitchIn(token)) {await wait(SWITCH_DELAY_MS);}
+  // Switching in: the outgoing Pokémon may still be on the square. Its recall starts once its token goes, then this ball follows.
+  for (let waited = 0; isSwitchIn(token) && waited < SWITCH_WAIT_MS; waited += 100) {await wait(100);}
+  const recalled = recalls.get(squareOf(token.document));
+  if (recalled) {await wait(Math.max(0, SWITCH_DELAY_MS - (performance.now() - recalled)));}
   const box = Math.min(token.w, token.h, canvas.grid.size);
   const ball = await ballSprite(actor, box);
   if (!ball || token.destroyed) {
@@ -218,32 +223,26 @@ function onDrawToken(token) {
   if (releasing.delete(token.document.id)) {void release(token).catch(error => console.error("[poke5e-local] deploy animation", error));}
 }
 
-// The picture is still whole here and gone by the time the deletion is announced: it is copied now.
-function onDestroyToken(token) {
-  const { document } = token;
-  if (!token.mesh || !token.visible || !token.renderable || !token.mesh.renderable || !animates(document)) {return;}
+// Foundry announces the deletion while the token is still drawn: its picture is copied here, before it is destroyed.
+function onDeleteToken(document) {
+  const token = document.object;
+  if (!token || token.destroyed || !token.mesh || !token.visible || !token.renderable || !token.mesh.renderable || !animates(document)) {return;}
+  const square = squareOf(document);
+  const started = performance.now();
+  recalls.set(square, started);
+  setTimeout(() => {
+    if (recalls.get(square) === started) {recalls.delete(square);}
+  }, SWITCH_WAIT_MS);
   const center = token.center;
-  leaving.set(document.id, {
+  const snapshot = {
     ghost: ghostOf(token.mesh), center, box: Math.min(token.w, token.h, canvas.grid.size), actor: document.actor,
     from: throwPoint(trainerOf(document.actor), center)
-  });
-  setTimeout(() => {
-    const stale = leaving.get(document.id);
-    leaving.delete(document.id);
-    drop(stale?.ghost);
-  }, SNAPSHOT_MS);
-}
-
-function onDeleteToken(document) {
-  const snapshot = leaving.get(document.id);
-  if (!snapshot) {return;}
-  leaving.delete(document.id);
+  };
   void recall(snapshot).catch(error => console.error("[poke5e-local] recall animation", error));
 }
 
 export function registerDeployAnimation() {
   Hooks.on("createToken", onCreateToken);
   Hooks.on("drawToken", onDrawToken);
-  Hooks.on("destroyToken", onDestroyToken);
   Hooks.on("deleteToken", onDeleteToken);
 }
