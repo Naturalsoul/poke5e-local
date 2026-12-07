@@ -126,6 +126,7 @@ import { registerEncounterReward } from "./encounter-xp-reward.mjs";
 import { registerChatHtmlGuard } from "./html.mjs";
 import { registerCaptureService } from "./capture-service.mjs";
 import { registerDeployAnimation } from "./deploy-animation.mjs";
+import { registerPartyHud } from "./party-hud.mjs";
 
 import {
   registerPokemonTargetedModifierEngine
@@ -459,6 +460,7 @@ Hooks.once(
     registerSaveResultEngine();
     registerFoundryRegressionRunner();
     registerPokemonCrySettings();
+    registerPartyHud();
     registerTrainerFeatureEngine();
     registerTrainerPathEffects();
     registerTrainerPathActions();

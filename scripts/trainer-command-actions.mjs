@@ -979,6 +979,74 @@ async function completeSwitch({
     null;
 }
 
+/**
+ * Deploy, recall or switch from outside the sheet (the party HUD), through the same permission checks, map placement
+ * and GM authority as the Command Center. `action` is "deploy", "recall" or "switch"; a switch takes `outgoing`.
+ */
+export async function runTrainerPokemonCommand({
+  trainer,
+  pokemon,
+  action,
+  outgoing = null
+}) {
+
+  const labels =
+    getLabels();
+
+  const state =
+    getTrainerCommandUiState(
+      trainer
+    );
+
+
+  assertCommandPermission({
+    action:
+      action === "switch"
+        ? "switch-complete"
+        : action,
+    trainer,
+    pokemon,
+    labels
+  });
+
+
+  if (
+    action === "switch"
+  ) {
+
+    state.switchOutgoingUuid =
+      outgoing?.uuid ??
+      null;
+
+    try {
+
+      await completeSwitch({
+        trainer,
+        incoming:
+          pokemon,
+        state,
+        labels
+      });
+
+    } finally {
+
+      state.switchOutgoingUuid =
+        null;
+    }
+
+    return;
+  }
+
+
+  await executePokemonAction({
+    action,
+    trainer,
+    pokemon,
+    state,
+    labels
+  });
+}
+
 function handleFormatChange({
   select,
   trainer,

@@ -1,0 +1,355 @@
+/* ============================================================
+ * POKE5E — PARTY HUD
+ * The trainer's frame at the top left, beside the scene list:
+ * the portrait, the deployed Pokémon as capsules of the PC's
+ * backlit glass in a graphite casing, and the bench as Poké Balls
+ * in a tray. Jersey 25 comes from pokemon-pc.css.
+ * ============================================================ */
+
+.poke5e-hud {
+  --hud-ink: #1d2429;
+  --hud-muted: #4e5a62;
+  --hud-red: #c43d3d;
+  --hud-accent: #1f6f8b;
+  --hud-glass: #e4ebee;
+  --hud-panel: #f5f8f9;
+  --hud-shell: #1b1d24;
+  --hud-shell-light: #2c2f39;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: max-content;
+  height: max-content;
+  pointer-events: auto;
+  font-family: "Signika", var(--font-primary, sans-serif);
+  color: var(--hud-ink);
+}
+
+.poke5e-hud.is-busy {
+  cursor: progress;
+}
+
+.poke5e-hud.is-busy button {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Component rules below carry .poke5e-hud too, or this reset outranks them. */
+.poke5e-hud button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.poke5e-hud button:focus-visible,
+.poke5e-hud-menu button:focus-visible {
+  outline: 2px solid var(--hud-glass);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--hud-accent);
+}
+
+.poke5e-hud__name,
+.poke5e-hud__level,
+.poke5e-hud__numbers,
+.poke5e-hud-menu__title {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ---------- Trainer ---------- */
+
+.poke5e-hud .poke5e-hud__trainer {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 92px;
+}
+
+.poke5e-hud__portrait {
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--hud-shell-light), var(--hud-shell));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 -3px 0 var(--hud-red);
+}
+
+.poke5e-hud__portrait img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: var(--hud-glass);
+}
+
+.poke5e-hud__trainer .poke5e-hud__name,
+.poke5e-hud__trainer .poke5e-hud__level {
+  max-width: 92px;
+  padding: 1px 7px 2px;
+  border-radius: 6px;
+  background: var(--hud-shell);
+  color: var(--hud-glass);
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poke5e-hud__trainer .poke5e-hud__level {
+  font-size: 15px;
+  color: #b9c4ca;
+}
+
+/* ---------- Deployed capsules ---------- */
+
+.poke5e-hud__team {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.poke5e-hud__field,
+.poke5e-hud__bench {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-hud .poke5e-hud__capsule,
+.poke5e-hud__peek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 220px;
+  padding: 6px 9px 6px 6px;
+  border: 1.5px solid var(--hud-shell-light);
+  border-radius: 10px;
+  background: radial-gradient(ellipse 80% 90% at 40% 40%, var(--hud-panel), var(--hud-glass) 70%);
+  box-shadow: 0 0 0 3px var(--hud-shell), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* On the field, like the deployed mark in the PC. */
+.poke5e-hud .poke5e-hud__capsule {
+  border-color: var(--hud-red);
+}
+
+.poke5e-hud .poke5e-hud__capsule:hover {
+  background: var(--hud-panel);
+}
+
+.poke5e-hud__sprite {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  background: rgba(29, 36, 41, 0.08);
+}
+
+.poke5e-hud__sprite :is(img, video) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-hud__read {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.poke5e-hud__head,
+.poke5e-hud__numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.poke5e-hud__read .poke5e-hud__name {
+  overflow: hidden;
+  font-size: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poke5e-hud__read .poke5e-hud__level {
+  flex: none;
+  font-size: 17px;
+  color: var(--hud-accent);
+}
+
+.poke5e-hud__numbers {
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--hud-muted);
+}
+
+.poke5e-hud__bar {
+  display: block;
+  overflow: hidden;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: rgba(29, 36, 41, 0.16);
+}
+
+.poke5e-hud__bar.is-exp {
+  height: 3px;
+  margin-top: 3px;
+}
+
+.poke5e-hud__bar b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #3fae5a;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.poke5e-hud__bar[data-tone="mid"] b { background: #e0a030; }
+.poke5e-hud__bar[data-tone="low"] b { background: #e8503f; }
+.poke5e-hud__bar[data-tone="exp"] b { background: #4f8fd8; }
+
+.poke5e-hud .is-fainted .poke5e-hud__sprite,
+.poke5e-hud__ball.is-fainted img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.poke5e-hud .is-fainted .poke5e-hud__numbers span:first-child {
+  color: #a8322b;
+}
+
+/* ---------- Bench ---------- */
+
+.poke5e-hud__bench {
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--hud-shell);
+  box-shadow: inset 0 1px 0 var(--hud-shell-light), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.poke5e-hud .poke5e-hud__ball {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 34px;
+  padding: 2px 0;
+  border-radius: 6px;
+}
+
+.poke5e-hud__ball > img {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  image-rendering: pixelated;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.poke5e-hud__ball:hover > img,
+.poke5e-hud__ball:focus-visible > img {
+  transform: translateY(-2px);
+}
+
+.poke5e-hud__ball > .poke5e-hud__bar {
+  width: 28px;
+  height: 4px;
+  margin: 0;
+  background: rgba(228, 235, 238, 0.18);
+}
+
+/* A bench ball grows its capsule under the tray on hover or focus. */
+.poke5e-hud__peek {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -6px;
+  z-index: 1;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.14s ease-out, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.18s;
+  pointer-events: none;
+}
+
+.poke5e-hud__ball:is(:hover, :focus-visible) .poke5e-hud__peek {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* The pointer wins over the keyboard: only the hovered ball shows its capsule. */
+.poke5e-hud__bench:hover .poke5e-hud__ball:not(:hover) .poke5e-hud__peek {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* ---------- Right-click menu ---------- */
+
+.poke5e-hud-menu {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--hud-shell, #1b1d24);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 #2c2f39;
+  color: #e4ebee;
+  font-family: "Signika", var(--font-primary, sans-serif);
+}
+
+.poke5e-hud-menu__title {
+  margin: 2px 8px 6px;
+  font-size: 20px;
+  color: #e4ebee;
+}
+
+.poke5e-hud-menu__note {
+  max-width: 200px;
+  margin: 0 8px 6px;
+  font-size: 13px;
+  color: #b9c4ca;
+}
+
+.poke5e-hud-menu button {
+  all: unset;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.poke5e-hud-menu button:hover {
+  background: #2c2f39;
+}
+
+.poke5e-hud-menu button.is-recall {
+  color: #f08a7e;
+}
+
+.poke5e-hud-menu button[data-hud-open] {
+  margin-top: 4px;
+  border-top: 1px solid #2c2f39;
+  border-radius: 0 0 6px 6px;
+  color: #b9c4ca;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poke5e-hud__bar b,
+  .poke5e-hud__ball > img,
+  .poke5e-hud__peek {
+    transition: none;
+  }
+}
