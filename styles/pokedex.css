@@ -1780,27 +1780,36 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Everything moves in steps, like a sprite does. `translate` and `scale` leave any inline `transform` alone. */
+  /* The screen's own effects move in steps, like a sprite does. `translate` and `scale` leave any inline `transform` alone. */
 
   /*
    * Power. On: the handheld is set down, the lens catches light, the three lights come on one by one, and a bright
    * scanline draws the screen from top to bottom, as a handheld's panel refreshes. Off: the scanline wipes the screen
    * back to black from the top, the lights go out from the bottom up, the lens dims and the handheld is lifted away.
    * Fold: the screen goes black and shuts against the top like a lid; unfold opens the lid and scans the screen back on.
-   * The black is its own layer inside the bezel, so the glass and its frame stay put.
+   * The lens and the lights switch in steps, as lamps do; everything else glides. Only `translate`, `scale` and
+   * `opacity` move, which the graphics card animates without laying the window out again on every frame.
+   * The black is a panel sliding inside its own clipped frame in the bezel, so the glass and its frame stay put.
    */
   .poke5e-pokedex:is(.is-booting, .is-powering-off, .is-folding, .is-unfolding) .poke5e-pokedex__power {
     position: absolute;
     inset: 14px;
     z-index: 4;
     display: block;
+    overflow: hidden;
     border-radius: 6px;
-    background: var(--dex-display);
     pointer-events: none;
   }
 
+  .poke5e-pokedex__power i {
+    position: absolute;
+    inset: 0;
+    background: var(--dex-display);
+    will-change: translate;
+  }
+
   /* The scanline rides the black's moving edge: its top while drawing on, its bottom while wiping off. */
-  .poke5e-pokedex__power::before {
+  .poke5e-pokedex__power i::before {
     content: "";
     position: absolute;
     left: 0;
@@ -1810,18 +1819,18 @@
     box-shadow: 0 0 6px 2px rgba(239, 232, 216, 0.7), 0 0 16px 4px var(--dex-edge-glow);
   }
 
-  .poke5e-pokedex:is(.is-booting, .is-unfolding) .poke5e-pokedex__power::before {
-    top: -2px;
+  .poke5e-pokedex:is(.is-booting, .is-unfolding) .poke5e-pokedex__power i::before {
+    top: 0;
   }
 
-  .poke5e-pokedex:is(.is-powering-off, .is-folding) .poke5e-pokedex__power::before {
-    bottom: -2px;
+  .poke5e-pokedex:is(.is-powering-off, .is-folding) .poke5e-pokedex__power i::before {
+    bottom: 0;
   }
 
   /* ---- On ---- */
 
   .poke5e-pokedex.is-booting .poke5e-pokedex__device {
-    animation: poke5e-dex-set-down 0.2s steps(4) both;
+    animation: poke5e-dex-set-down 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
 
   .poke5e-pokedex.is-booting .poke5e-pokedex__lens {
@@ -1835,17 +1844,22 @@
   .poke5e-pokedex__lights i:nth-child(2) { --dex-light: 1; }
   .poke5e-pokedex__lights i:nth-child(3) { --dex-light: 2; }
 
-  .poke5e-pokedex.is-booting .poke5e-pokedex__power {
-    animation: poke5e-dex-draw-on 0.48s 0.46s steps(12, end) both;
+  /* The line waits unseen at the top until the panel starts drawing. */
+  .poke5e-pokedex.is-booting .poke5e-pokedex__power i {
+    animation: poke5e-dex-draw-on 0.5s 0.46s cubic-bezier(0.45, 0, 0.25, 1) both;
+  }
+
+  .poke5e-pokedex.is-booting .poke5e-pokedex__power i::before {
+    animation: poke5e-dex-line-in 0.08s 0.46s ease-out both;
   }
 
   .poke5e-pokedex.is-booting .poke5e-pokedex__screen > :is(section, .poke5e-pokedex__message) {
-    animation: poke5e-dex-settle 0.36s 0.8s steps(4) both;
+    animation: poke5e-dex-settle 0.4s 0.8s ease-out both;
   }
 
   @keyframes poke5e-dex-set-down {
-    from { opacity: 0; translate: 0 8px; }
-    to { opacity: 1; translate: none; }
+    from { opacity: 0; translate: 0 8px; scale: 0.98; }
+    to { opacity: 1; translate: none; scale: none; }
   }
 
   /* The ball on the hinge flashes red twice as the power reaches it. */
@@ -1860,8 +1874,12 @@
   }
 
   @keyframes poke5e-dex-draw-on {
-    from { top: 14px; }
-    to { top: calc(100% - 14px); }
+    from { translate: 0 0; }
+    to { translate: 0 100%; }
+  }
+
+  @keyframes poke5e-dex-line-in {
+    from { opacity: 0; }
   }
 
   /* The fresh picture is a touch overbright, then holds. */
@@ -1872,12 +1890,12 @@
 
   /* ---- Off ---- */
 
-  .poke5e-pokedex.is-powering-off .poke5e-pokedex__power {
-    animation: poke5e-dex-wipe-off 0.24s steps(6, end) both;
+  .poke5e-pokedex.is-powering-off .poke5e-pokedex__power i {
+    animation: poke5e-dex-wipe-off 0.26s cubic-bezier(0.55, 0, 0.75, 0.3) both;
   }
 
-  .poke5e-pokedex.is-powering-off .poke5e-pokedex__power::before {
-    animation: poke5e-dex-fade 0.08s 0.24s steps(1, end) both;
+  .poke5e-pokedex.is-powering-off .poke5e-pokedex__power i::before {
+    animation: poke5e-dex-fade 0.1s 0.24s ease-in both;
   }
 
   .poke5e-pokedex.is-powering-off .poke5e-pokedex__lights i {
@@ -1889,12 +1907,12 @@
   }
 
   .poke5e-pokedex.is-powering-off .poke5e-pokedex__device {
-    animation: poke5e-dex-lift 0.12s 0.42s steps(3) both;
+    animation: poke5e-dex-lift 0.14s 0.42s ease-in both;
   }
 
   @keyframes poke5e-dex-wipe-off {
-    from { bottom: calc(100% - 14px); }
-    to { bottom: 14px; }
+    from { translate: 0 -100%; }
+    to { translate: 0 0; }
   }
 
   @keyframes poke5e-dex-fade {
@@ -1910,35 +1928,55 @@
   }
 
   @keyframes poke5e-dex-lift {
-    to { opacity: 0; translate: 0 -6px; }
+    to { opacity: 0; translate: 0 -6px; scale: 0.98; }
   }
 
   /* ---- Fold and unfold ---- */
 
-  .poke5e-pokedex.is-folding .poke5e-pokedex__power {
-    animation: poke5e-dex-wipe-off 0.14s steps(4, end) both;
+  .poke5e-pokedex.is-folding .poke5e-pokedex__power i {
+    animation: poke5e-dex-wipe-off 0.14s cubic-bezier(0.55, 0, 0.75, 0.3) both;
   }
 
   .poke5e-pokedex.is-folding :is(.poke5e-pokedex__screen, .poke5e-pokedex__hinge) {
     transform-origin: top;
-    animation: poke5e-dex-lid-shut 0.14s 0.14s steps(4, end) both;
+    animation: poke5e-dex-lid-shut 0.14s 0.14s cubic-bezier(0.5, 0, 0.9, 0.4) both;
   }
 
   .poke5e-pokedex.is-folding :is(.poke5e-pokedex__lights, .poke5e-pokedex__grille) {
-    animation: poke5e-dex-fade 0.06s 0.14s steps(1, end) both;
+    animation: poke5e-dex-fade 0.1s 0.14s ease-in both;
   }
 
   .poke5e-pokedex.is-unfolding :is(.poke5e-pokedex__screen, .poke5e-pokedex__hinge) {
     transform-origin: top;
-    animation: poke5e-dex-lid-open 0.16s steps(4, end) both;
+    animation: poke5e-dex-lid-open 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
 
   .poke5e-pokedex.is-unfolding :is(.poke5e-pokedex__lights, .poke5e-pokedex__grille) {
-    animation: poke5e-dex-fade 0.06s 0.1s steps(1, end) reverse both;
+    animation: poke5e-dex-fade 0.1s 0.1s ease-out reverse both;
   }
 
-  .poke5e-pokedex.is-unfolding .poke5e-pokedex__power {
-    animation: poke5e-dex-draw-on 0.24s 0.16s steps(6, end) both;
+  .poke5e-pokedex.is-unfolding .poke5e-pokedex__power i {
+    animation: poke5e-dex-draw-on 0.26s 0.14s cubic-bezier(0.45, 0, 0.25, 1) both;
+  }
+
+  /*
+   * While the lid moves, the pages under the black skip rendering: scaling the whole list would repaint it every frame.
+   * content-visibility rather than visibility, which would restyle every row at once.
+   */
+  .poke5e-pokedex.is-folding .poke5e-pokedex__screen > :not(.poke5e-pokedex__power) {
+    animation: poke5e-dex-skip 0s 0.14s both;
+  }
+
+  .poke5e-pokedex.is-unfolding .poke5e-pokedex__screen > :not(.poke5e-pokedex__power) {
+    animation: poke5e-dex-skip-until 0.16s step-end both;
+  }
+
+  @keyframes poke5e-dex-skip {
+    to { content-visibility: hidden; }
+  }
+
+  @keyframes poke5e-dex-skip-until {
+    from { content-visibility: hidden; }
   }
 
   @keyframes poke5e-dex-lid-shut {
