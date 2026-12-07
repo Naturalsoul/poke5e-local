@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.126.0] — 2026-12-07
+
+- **Mover el marco del equipo:** arrastra el marco (desde el retrato, una cápsula o la bandeja) y suéltalo donde quieras; se queda ahí en este navegador aunque recargues. Un clic sin arrastrar sigue abriendo la ficha. Con el teclado, Alt + flechas lo mueve. Para devolverlo arriba a la izquierda, clic derecho en el retrato y "Devolver a su sitio". Si la ventana se hace más pequeña, el marco no se queda fuera de la pantalla.
+
 ## [0.125.1] — 2026-12-07
 
 - **Los nombres caben en su cápsula:** un nombre largo empujaba el nivel y la PE fuera del cristal. Ahora pasa a una segunda línea y el nivel y la PE se quedan dentro.

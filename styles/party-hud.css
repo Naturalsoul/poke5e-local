@@ -34,6 +34,26 @@
   pointer-events: auto;
 }
 
+/* Dropped somewhere by the player: it leaves the corner and stays where they put it. */
+.poke5e-hud.is-placed {
+  position: fixed;
+  z-index: 30;
+  margin: 0;
+}
+
+.poke5e-hud {
+  user-select: none;
+}
+
+.poke5e-hud.is-dragging,
+.poke5e-hud.is-dragging button {
+  cursor: grabbing;
+}
+
+.poke5e-hud.is-dragging .poke5e-hud__peek {
+  visibility: hidden;
+}
+
 .poke5e-hud.is-busy {
   cursor: progress;
 }
