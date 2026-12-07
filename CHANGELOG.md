@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.127.0] — 2026-12-07
+
+- **La Pokédex se enciende como un aparato:** al abrirla se posa sobre la mesa, la Poké Ball de la bisagra destella en rojo, las tres luces se encienden una tras otra y una línea de escaneo dibuja la pantalla de arriba abajo. Antes solo parpadeaba la ventana entera.
+- **Y se apaga:** el botón de apagado (o cerrarla de cualquier forma) borra la pantalla a negro desde arriba, apaga las luces de abajo arriba, oscurece la Poké Ball y la retira de la mesa. Antes desaparecía de golpe.
+- **Plegar como una tapa:** al minimizarla, la pantalla se va a negro y se cierra hacia arriba antes de encoger la carcasa; al restaurarla, la tapa se abre y la pantalla vuelve a escanearse. Todo se mueve a saltos, como un sprite, y nada se anima si el sistema pide reducir el movimiento.
+
 ## [0.126.0] — 2026-12-07
 
 - **Mover el marco del equipo:** arrastra el marco (desde el retrato, una cápsula o la bandeja) y suéltalo donde quieras; se queda ahí en este navegador aunque recargues. Un clic sin arrastrar sigue abriendo la ficha. Con el teclado, Alt + flechas lo mueve. Para devolverlo arriba a la izquierda, clic derecho en el retrato y "Devolver a su sitio". Si la ventana se hace más pequeña, el marco no se queda fuera de la pantalla.

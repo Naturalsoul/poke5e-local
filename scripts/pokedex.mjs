@@ -13,6 +13,11 @@ const APP_ID = "poke5e-pokedex";
 const SEEN_SETTING = "pokedexSeen";
 const CAUGHT_SETTING = "pokedexCaught";
 const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
+// Power and fold animations, kept in step with pokedex.css.
+const BOOT_MS = 1200;
+const POWER_OFF_MS = 560;
+const FOLD_MS = 280;
+const UNFOLD_MS = 420;
 
 // A share as a whole percent; a little caught never reads as nothing.
 function percent(part, total) {
@@ -919,6 +924,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     return `<div class="poke5e-pokedex__device">
       <div class="poke5e-pokedex__hinge" aria-hidden="true"><span class="poke5e-pokedex__lens"></span></div>
       <div class="poke5e-pokedex__screen" tabindex="-1" data-dex-screen>
+        <span class="poke5e-pokedex__power" aria-hidden="true"></span>
         <section class="poke5e-pokedex__index" data-dex-view="list" ${entry ? "hidden" : ""}>
           <header class="poke5e-pokedex__header">
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.searchHint}" aria-label="${text.search}" aria-keyshortcuts="/">
@@ -990,6 +996,8 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
       if (!root.contains(document.activeElement)) {root.querySelector("[data-dex-screen]")?.focus({ preventScroll: true });}
     });
     root.classList.add("is-booting");
+    // The Pokédex powers on once: renders after the first must not replay it.
+    setTimeout(() => root.classList.remove("is-booting"), BOOT_MS);
     // Image errors do not bubble.
     root.addEventListener("error", event => {
       const image = event.target;
@@ -1450,16 +1458,42 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
   }
 
   // Minimized, the Pokédex folds down to its casing's top with the switches; restored, it gets its height back.
-  static #fold() {
+  // Folding, the screen goes dark and shuts like a lid before the casing shrinks; restored, the lid opens and the screen scans back on.
+  static async #fold() {
+    const root = this.element;
+    if (root.matches(".is-folding, .is-unfolding")) {return;}
+    const moving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!this.folded && moving) {
+      root.classList.add("is-folding");
+      await new Promise(resolve => setTimeout(resolve, FOLD_MS));
+      root.classList.remove("is-folding");
+      // Switched off meanwhile: nothing left to fold.
+      if (!this.rendered) {return;}
+    }
     if (!this.folded) {this.unfoldedHeight = this.position.height;}
     this.folded = !this.folded;
-    this.element.classList.toggle("is-folded", this.folded);
+    root.classList.toggle("is-folded", this.folded);
     this.setPosition({ height: this.folded ? "auto" : this.unfoldedHeight });
-    void this.render();
+    const unfolding = !this.folded && moving;
+    if (unfolding) {root.classList.add("is-unfolding");}
+    // The redraw replaces the screen and restarts its animation, so the clock starts once it is in.
+    await this.render();
+    if (unfolding) {setTimeout(() => root.classList.remove("is-unfolding"), UNFOLD_MS);}
   }
 
   static #powerOff() {
     void this.close();
+  }
+
+  // Powering off plays out on the whole Pokédex before Foundry takes it off the table; that animation replaces Foundry's own.
+  async _preClose(options) {
+    await super._preClose(options);
+    if (options.animate === false || matchMedia("(prefers-reduced-motion: reduce)").matches || !this.element?.isConnected) {return;}
+    options.animate = false;
+    this.element.classList.remove("is-booting", "is-folding", "is-unfolding");
+    this.element.classList.add("is-powering-off");
+    // A timer rather than animationend: a background tab may never run the animation to its end.
+    await new Promise(resolve => setTimeout(resolve, POWER_OFF_MS));
   }
 
   static #retry() {
