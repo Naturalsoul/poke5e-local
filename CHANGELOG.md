@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.125.0] — 2026-12-07
+
+- **El equipo fuera de la hoja:** arriba a la izquierda, junto a la lista de escenas, aparece el marco de tu entrenador: su retrato con nombre y nivel, sus Pokémon desplegados en cápsulas con sprite animado, PS y PE, y los de reserva como sus Poké Balls con una barra de PS. Al pasar el ratón por una bola se ve su cápsula con PS y PE. Un Pokémon debilitado sale en gris y lo dice. Las barras se actualizan solas.
+- **Desplegar, cambiar y retirar desde el marco:** clic derecho en un Pokémon abre sus acciones. Uno desplegado se puede retirar o cambiar por cualquiera de la reserva que no esté debilitado; uno de reserva se puede desplegar si hay hueco en el formato de combate de la hoja (individual o doble) o entrar por uno de los desplegados. Usa los mismos permisos, la misma elección de casilla en el mapa y la misma autoridad del GM que la hoja. Clic izquierdo abre la ficha. También funciona con el teclado (Tab, Mayús+F10 o la tecla de menú, flechas y Esc).
+- **Quién lo ve:** cada jugador ve el de su personaje asignado (o el primer entrenador que controla). El GM ve el del token que tenga seleccionado, sea el entrenador o uno de sus Pokémon. Cada uno lo puede ocultar en Configurar ajustes, "Poke5e - HUD del equipo".
+
 ## [0.124.2] — 2026-12-07
 
 - **El Pokémon se queda hasta que el rayo lo recoge:** al retirarlo o cambiarlo, el Pokémon desaparecía de golpe (con los sprites animados, su imagen se iba con el token). Ahora se ve el fotograma en que estaba, se vuelve rojo, se encoge y vuelve por el rayo a la bola.

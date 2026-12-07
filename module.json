@@ -2,7 +2,7 @@
   "id": "poke5e-local",
   "title": "Poke5e Local",
   "description": "Base local de Pokemon 5e para Foundry VTT y D&D5e 5.3.3.",
-  "version": "0.124.2",
+  "version": "0.125.0",
 
   "authors": [
     {
@@ -53,6 +53,7 @@
     "styles/pokedex.css",
     "styles/pokemon-sheet-pc.css",
     "styles/trainer-bag.css",
-    "styles/trainer-pixel-sheet.css"
+    "styles/trainer-pixel-sheet.css",
+    "styles/party-hud.css"
   ]
 }
