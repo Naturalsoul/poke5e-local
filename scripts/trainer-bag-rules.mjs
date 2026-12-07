@@ -32,13 +32,16 @@ export function bagPocketOf(item) {
   return BAG_POCKETS.find(pocket => pocket.itemTypes.includes(itemType))?.id ?? "other";
 }
 
+const isEmptyStack = item => Number(item.system.quantity) < 1;
+
 export function bagContents(items) {
   const contents = new Map(BAG_POCKETS.map(pocket => [pocket.id, []]));
   for (const item of items) {
     if (isBagItem(item)) {contents.get(bagPocketOf(item)).push(item);}
   }
   for (const pocket of contents.values()) {
-    pocket.sort((left, right) => left.name.localeCompare(right.name));
+    // What can still be used comes first; stacks at zero (spent or lent) sink to the end, both in name order.
+    pocket.sort((left, right) => isEmptyStack(left) - isEmptyStack(right) || left.name.localeCompare(right.name));
   }
   return contents;
 }

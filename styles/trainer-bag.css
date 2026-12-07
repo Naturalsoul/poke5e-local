@@ -159,7 +159,6 @@
 .poke5e-bag__label small {
   flex: none;
   font-size: 13px;
-  opacity: 0.85;
 }
 
 .poke5e-bag__buckle {
@@ -225,6 +224,7 @@
 
 .poke5e-bag__sleeve {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -317,12 +317,17 @@
   image-rendering: pixelated;
 }
 
-/* A long name takes a second line, broken between syllables rather than anywhere. */
+/* A long name takes a second line, broken only between words; a narrow sleeve sets it smaller instead of cutting a word. */
 .poke5e-bag__row-name {
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
   font-size: 18px;
   line-height: 0.95;
+}
+
+@container (max-width: 150px) {
+  .poke5e-bag__row-name {
+    font-size: 15px;
+  }
 }
 
 .poke5e-bag__row b {
@@ -347,6 +352,23 @@
 
 .poke5e-bag__row.is-spent:not(.is-selected) {
   color: var(--bag-muted);
+}
+
+/* Lent, not spent: the Pokémon holding it stands where the count would be. */
+.poke5e-bag__holder {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bag-canvas-light);
+  box-shadow: inset 0 0 0 1.5px var(--bag-brass);
+  color: var(--bag-brass);
+}
+
+.poke5e-bag__row .poke5e-bag__holder img {
+  width: 24px;
+  height: 24px;
 }
 
 /* Being handed over: it waits in hand, outlined in brass, until a Pokémon takes it. */
@@ -812,6 +834,18 @@
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 960px) {
+  /* The pack grows taller than the screen here: the inside scrolls, so the strap and the tag's buttons stay reachable. */
+  .poke5e-bag__pack {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 16px);
+  }
+
+  .poke5e-bag__inside {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
   .poke5e-bag__inside,
   .poke5e-bag__strap {
     grid-template-columns: minmax(0, 1fr);

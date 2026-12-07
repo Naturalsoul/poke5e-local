@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.129.0] — 2026-12-07
+
+- **Prestado no es gastado:** un objeto que lleva un Pokémon ya no aparece como un 0 en gris. En su fila sale el Pokémon que lo lleva, y en la etiqueta el botón principal es "Guardar en la mochila" (si ese Pokémon aún lo lleva).
+- **Lo gastado, al final:** en cada bolsillo van primero los objetos que quedan; los que están a 0 (gastados o prestados) bajan al final.
+- **"Desechar" en vez de "Tirar":** en español, "tirar" una Poké Ball sonaba a lanzarla. El botón que borra el objeto ahora se llama "Desechar".
+- **Pantallas pequeñas:** por debajo de 960 px de ancho, el interior de la mochila se desplaza y la correa, la party y el monedero quedan siempre a mano. Los nombres largos ya no se parten a mitad de palabra: en una funda estrecha se escriben más pequeños.
+- **Teclado:** Intro sobre un objeto o un Pokémon lleva a los botones de su etiqueta (sin pulsarlos), y Tab ya no se detiene en las listas de cada bolsillo.
+- La palabra "Mochila" de la etiqueta del entrenador se lee mejor.
+
 ## [0.128.0] — 2026-12-07
 
 - **La Mochila es una mochila:** deja de parecerse al PC y pasa a ser una mochila Rocket de cierre enrollable, desplegada sobre la mesa. Arriba van el borde enrollado con la hebilla y una etiqueta tejida con el nombre del entrenador; el GM elige ahí de quién es la mochila.

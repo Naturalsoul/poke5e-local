@@ -30,6 +30,13 @@ test("a stack at zero is still in the bag: a lent item's record has to be seen",
   assert.equal(bagContents([item("Leftovers", "held-item", { quantity: 0 })]).get("held").length, 1);
 });
 
+test("stacks at zero sink to the end of their pocket, after what can still be used", () => {
+  const contents = bagContents([
+    item("Antidote", "medicine", { quantity: 0 }), item("Potion", "medicine"), item("Awakening", "medicine", { quantity: 0 }), item("Full Heal", "medicine")
+  ]);
+  assert.deepEqual(contents.get("medicine").map(each => each.name), ["Full Heal", "Potion", "Antidote", "Awakening"]);
+});
+
 test("a pocket shows four rows at least, and always one row free when it grows past them", () => {
   assert.equal(bagSlotCount(0), BAG_MIN_SLOTS);
   assert.equal(bagSlotCount(23), BAG_MIN_SLOTS);
