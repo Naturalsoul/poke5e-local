@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.127.1] — 2026-12-07
+
+- **Animaciones de la Pokédex más fluidas:** el barrido de la pantalla, la tapa al plegar y el aparato al posarse o retirarse ya no avanzan a saltos; se deslizan tan suaves como en el PC y cargan menos el navegador. La Poké Ball y las luces siguen encendiéndose de golpe, como lámparas, y la línea de escaneo ya no espera quieta arriba antes de bajar.
+
 ## [0.127.0] — 2026-12-07
 
 - **La Pokédex se enciende como un aparato:** al abrirla se posa sobre la mesa, la Poké Ball de la bisagra destella en rojo, las tres luces se encienden una tras otra y una línea de escaneo dibuja la pantalla de arriba abajo. Antes solo parpadeaba la ventana entera.

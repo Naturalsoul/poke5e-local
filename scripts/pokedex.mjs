@@ -924,7 +924,7 @@ export class Pokedex extends foundry.applications.api.ApplicationV2 {
     return `<div class="poke5e-pokedex__device">
       <div class="poke5e-pokedex__hinge" aria-hidden="true"><span class="poke5e-pokedex__lens"></span></div>
       <div class="poke5e-pokedex__screen" tabindex="-1" data-dex-screen>
-        <span class="poke5e-pokedex__power" aria-hidden="true"></span>
+        <span class="poke5e-pokedex__power" aria-hidden="true"><i></i></span>
         <section class="poke5e-pokedex__index" data-dex-view="list" ${entry ? "hidden" : ""}>
           <header class="poke5e-pokedex__header">
             <input type="search" data-dex-search data-dex-focus="search" value="${escapeHtml(this.query)}" placeholder="${text.searchHint}" aria-label="${text.search}" aria-keyshortcuts="/">
