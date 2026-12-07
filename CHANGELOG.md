@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.124.0] — 2026-12-07
+
+- **Desplegar, cambiar y retirar con la Poké Ball:** al desplegar un Pokémon, su Poké Ball vuela desde el entrenador (o desde arriba si el entrenador no está en la escena), toca el suelo, se abre con un destello y el Pokémon sale de la luz. Al retirarlo, un rayo rojo sale de la bola, el Pokémon se vuelve luz roja, se encoge y vuelve por el rayo a la bola. En un cambio se ven las dos cosas en la misma casilla: primero vuelve el que sale y luego sale el que entra. Usa la bola en la que se capturó cada Pokémon. Todos lo ven en su pantalla; los Pokémon salvajes y los tokens ocultos no se animan, y con "reducir movimiento" no hay animación.
+
 ## [0.123.0] — 2026-12-05
 
 - **El PC se enciende y se apaga:** al abrirlo, el aparato y la unidad del equipo se asientan sobre la mesa, el piloto rojo parpadea hasta quedar encendido, una línea de luz abre la pantalla desde el centro y las bolas del equipo se iluminan una tras otra. Al cerrarlo (con el botón de apagado, Esc o la macro), la pantalla se cierra sobre una línea que se encoge hasta un punto, el piloto se apaga y el aparato desaparece. Con "reducir movimiento" activado en el sistema, se abre y se cierra sin animación.
