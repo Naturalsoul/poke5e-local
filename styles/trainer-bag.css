@@ -1,300 +1,874 @@
 /* ============================================================
  * POKE5E — TRAINER BAG
- * The PC's window (styles/pokemon-pc.css) with what a bag adds:
- * pockets, stacks, a text panel and money.
+ * A Rocket roll-top pack unrolled on the table (trainer-bag.mjs):
+ * black canvas with a brass stitch, the rolled top with the
+ * trainer's woven label and the buckle, five sewn sleeves side by
+ * side, the chosen item on a luggage tag, and the party clipped
+ * to the strap beside a red coin purse.
+ * Jersey 25 comes from pokemon-pc.css. Names, counts and money
+ * are in Jersey 25; descriptions and hints in Signika.
  * ============================================================ */
 
-/* 5.47 rows: the party and the pocket's 4.47. Never so narrow that the coin fields stop fitting. */
-.poke5e-pc.poke5e-bag {
-  --pc-slot: clamp(44px, min((100vw - 420px) / 6, (100vh - 374px) / 5.47), 76px);
-  max-width: min(100vw - 16px, max(6 * var(--pc-slot) + 404px, 780px));
+.poke5e-bag {
+  color-scheme: dark;
+  --bag-canvas: #1b1d24;
+  --bag-canvas-light: #2c2f39;
+  --bag-pocket: #121318;
+  --bag-black: #050507;
+  --bag-red: #c43d3d;
+  --bag-red-dark: #8d271f;
+  --bag-brass: #c7af73;
+  --bag-brass-light: #e6d39a;
+  --bag-ink: #efe8d8;
+  --bag-muted: #b7bcc5;
+  --bag-card: #efe8d8;
+  --bag-card-ink: #1b1d24;
+  --bag-gold: #ffe6a8;
+  --bag-stitch: rgba(199, 175, 115, 0.38);
+  --bag-sleeves: clamp(280px, 100vh - 400px, 440px);
+  max-width: calc(100vw - 16px);
 }
 
-/* The card holds a long description next to its buttons, so it has to fit the height of the storage column. */
-.poke5e-bag .poke5e-pc__layout {
-  grid-template-columns: 300px minmax(0, 1fr);
+/* No window around the pack: the rolled top and the strap carry it around the table. */
+.poke5e-bag.application {
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.poke5e-bag__stage {
+.poke5e-bag .window-header {
+  display: none;
+}
+
+.poke5e-bag .window-content {
+  padding: 0;
+  overflow: visible;
+  background: none;
+  color: var(--bag-ink);
+  font-family: "Signika", var(--font-primary, sans-serif);
+  font-size: 14px;
+}
+
+.poke5e-bag ::selection {
+  background: var(--bag-red);
+  color: #fff;
+}
+
+.poke5e-bag :is(h3, .poke5e-bag__row-name, .poke5e-bag__row b, .poke5e-bag__owner, .poke5e-bag__stepper span, .poke5e-bag__count,
+  .poke5e-bag__coin, .poke5e-bag__coin input) {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-weight: 400;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.poke5e-bag h3 {
+  margin: 0;
+  border: 0;
+  line-height: 1;
+}
+
+.poke5e-bag button {
+  margin: 0;
+  font-family: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.poke5e-bag :is(button, input, select, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--bag-brass-light);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- The pack ---------- */
+
+/* Canvas: a faint weave under a brass running stitch an inch in from the edge. */
+.poke5e-bag__pack {
+  position: relative;
+  border-radius: 18px 18px 26px 26px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 30% 18%, var(--bag-canvas-light), var(--bag-canvas) 70%);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px var(--bag-black);
+}
+
+.poke5e-bag__pack::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed var(--bag-stitch);
+  border-radius: 12px 12px 20px 20px;
+  pointer-events: none;
+}
+
+/* The rolled top: canvas folded on itself, sealed with a red edge and a brass buckle. */
+.poke5e-bag__roll {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 66px;
+  padding: 0 22px;
+  border-radius: 18px 18px 0 0;
+  background: repeating-linear-gradient(180deg, var(--bag-canvas-light) 0 6px, var(--bag-canvas) 6px 12px);
+  box-shadow: inset 0 -3px 0 var(--bag-red-dark), inset 0 -6px 0 var(--bag-black);
+  cursor: grab;
+}
+
+.poke5e-bag__label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: 40%;
+  padding: 6px 14px 7px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 3px),
+    var(--bag-red);
+  box-shadow: 0 0 0 2px var(--bag-black), inset 0 0 0 2px rgba(239, 232, 216, 0.3), 0 2px 4px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  cursor: default;
+}
+
+.poke5e-bag__owner {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 26px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poke5e-bag .poke5e-bag__label select {
+  height: auto;
+  padding: 0 18px 0 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.poke5e-bag .poke5e-bag__label select option {
+  background: var(--bag-canvas);
+  color: var(--bag-ink);
+  font-size: 16px;
+}
+
+.poke5e-bag__label small {
   flex: none;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.poke5e-bag__buckle {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 64px;
+  height: 42px;
+  translate: -50% 0;
+  border: 5px solid var(--bag-brass);
+  border-radius: 8px;
+  background: var(--bag-pocket);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.poke5e-bag__buckle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 4px;
+  height: 42px;
+  translate: -50% 0;
+  background: var(--bag-brass);
+}
+
+.poke5e-bag .poke5e-bag__close {
   display: grid;
   place-items: center;
-  height: 128px;
-  background: var(--pc-paper-shade);
-  box-shadow: inset 0 0 0 2px var(--pc-ink);
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 2px solid var(--bag-brass);
+  border-radius: 50%;
+  background: var(--bag-pocket);
+  color: var(--bag-ink);
+  font-size: 14px;
 }
 
-.poke5e-bag__stage img {
-  width: 96px;
-  height: 96px;
+.poke5e-bag .poke5e-bag__close:hover {
+  border-color: var(--bag-red);
+  background: var(--bag-red);
+  color: #fff;
+}
+
+/* ---------- Sleeves ---------- */
+
+.poke5e-bag__inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  gap: 14px;
+  padding: 16px 20px 14px;
+}
+
+.poke5e-bag__sleeves {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  height: var(--bag-sleeves);
+}
+
+.poke5e-bag__sleeve {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px 10px 6px 6px;
+  background: var(--bag-pocket);
+  box-shadow: inset 0 0 0 2px var(--bag-black), inset 0 8px 14px rgba(0, 0, 0, 0.45);
+}
+
+.poke5e-bag__sleeve::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(199, 175, 115, 0.22);
+  border-radius: 8px 8px 4px 4px;
+  pointer-events: none;
+}
+
+.poke5e-bag__sleeve-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  padding: 9px 11px 8px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(var(--bag-canvas-light), #1f2129);
+  box-shadow: 0 2px 0 var(--bag-black);
+  font-size: 21px;
+}
+
+.poke5e-bag__sleeve-head span {
+  color: var(--bag-brass);
+  font-size: 19px;
+}
+
+/* The sleeve the chosen item is in. */
+.poke5e-bag__sleeve.is-current .poke5e-bag__sleeve-head {
+  background: linear-gradient(var(--bag-red), var(--bag-red-dark));
+  color: #fff;
+}
+
+.poke5e-bag__sleeve.is-current .poke5e-bag__sleeve-head span {
+  color: var(--bag-gold);
+}
+
+/* A long sleeve scrolls inside itself; the gutter keeps the rows from shifting when it starts to. */
+.poke5e-bag__rows {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 8px 4px 8px 5px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bag-brass) transparent;
+}
+
+.poke5e-bag__rows ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-bag .poke5e-bag__row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  height: auto;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bag-ink);
+  text-align: left;
+}
+
+.poke5e-bag .poke5e-bag__row:hover {
+  background: var(--bag-canvas-light);
+}
+
+.poke5e-bag__row img {
+  width: 24px;
+  height: 24px;
   border: 0;
   object-fit: contain;
   image-rendering: pixelated;
 }
 
-.poke5e-bag__stage--pokemon {
-  height: clamp(96px, 100vh - 420px, 220px);
-  background:
-    radial-gradient(ellipse 110px 24px at 50% 88%, #6fa55a 0 96%, transparent 100%),
-    linear-gradient(#bfe2f2 0 60%, #d7edc4 60% 100%);
+/* A long name takes a second line, broken between syllables rather than anywhere. */
+.poke5e-bag__row-name {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  font-size: 18px;
+  line-height: 0.95;
 }
 
-.poke5e-bag__stage--pokemon img {
-  width: auto;
-  height: calc(100% - 20px);
-  aspect-ratio: 1;
+.poke5e-bag__row b {
+  color: var(--bag-brass);
+  font-size: 19px;
+}
+
+.poke5e-bag .poke5e-bag__row.is-selected {
+  background: var(--bag-card);
+  color: var(--bag-card-ink);
+  box-shadow: 0 0 0 2px var(--bag-red);
+}
+
+.poke5e-bag .poke5e-bag__row.is-selected b {
+  color: var(--bag-red-dark);
+}
+
+.poke5e-bag__row.is-spent img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.poke5e-bag__row.is-spent:not(.is-selected) {
+  color: var(--bag-muted);
+}
+
+/* Being handed over: it waits in hand, outlined in brass, until a Pokémon takes it. */
+.poke5e-bag .poke5e-bag__row.is-held {
+  outline: 2px dashed var(--bag-brass);
+  outline-offset: 1px;
+}
+
+.poke5e-bag__empty {
+  margin: 4px 6px;
+  color: var(--bag-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.poke5e-bag .poke5e-bag__create {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  margin: 0 8px 8px;
+  border: 1.5px dashed var(--bag-brass);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bag-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.poke5e-bag .poke5e-bag__create:hover {
+  border-style: solid;
+  border-color: var(--bag-red);
+  background: var(--bag-red);
+  color: #fff;
+}
+
+/* ---------- Luggage tag ---------- */
+
+.poke5e-bag__tag {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  height: var(--bag-sleeves);
+  padding-top: 28px;
+  transform-origin: 50% 0;
+}
+
+/* The brass cord, tied to the rolled top above. */
+.poke5e-bag__cord {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 3px;
+  height: 64px;
+  translate: -50% 0;
+  background: linear-gradient(var(--bag-brass-light), var(--bag-brass));
+}
+
+.poke5e-bag__tag-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 40px 14px 14px;
+  border-radius: 4px 4px 12px 12px;
+  background:
+    linear-gradient(rgba(27, 29, 36, 0.05), transparent 30%),
+    var(--bag-card);
+  color: var(--bag-card-ink);
+  clip-path: polygon(24% 0, 76% 0, 100% 7%, 100% 100%, 0 100%, 0 7%);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+
+/* The punched hole with its brass eyelet. */
+.poke5e-bag__tag-body::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--bag-canvas);
+  box-shadow: 0 0 0 4px var(--bag-brass);
+}
+
+.poke5e-bag__picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 64px;
+}
+
+.poke5e-bag__picture img {
+  width: 60px;
+  height: 60px;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-bag__picture.is-pokemon {
+  height: 120px;
+}
+
+.poke5e-bag__picture.is-pokemon img {
+  width: 112px;
+  height: 112px;
+}
+
+.poke5e-bag .poke5e-bag__tag-name {
+  flex: none;
+  margin-top: 4px;
+  color: var(--bag-card-ink);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  font-size: 28px;
+  text-align: center;
+}
+
+.poke5e-bag__stepper,
+.poke5e-bag__count {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.poke5e-bag .poke5e-bag__stepper button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--bag-card-ink);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bag-card-ink);
+  font-size: 11px;
+}
+
+.poke5e-bag .poke5e-bag__stepper button:hover:not(:disabled) {
+  background: var(--bag-card-ink);
+  color: var(--bag-card);
+}
+
+.poke5e-bag .poke5e-bag__stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .poke5e-bag__fact {
   flex: none;
-  margin: 0;
-  font-size: 15px;
-  color: var(--pc-muted);
+  margin: 6px 0 0;
+  color: #4a4f5c;
+  font-size: 13px;
+  text-align: center;
 }
 
-/* Pixel type is hard to read in long text, so the description goes back to Foundry's font. */
 .poke5e-bag__description {
   flex: 1 1 0;
-  min-height: 72px;
+  min-height: 48px;
+  margin-top: 10px;
+  padding-top: 10px;
   overflow-y: auto;
-  font-family: var(--font-primary, sans-serif);
+  border-top: 1.5px dashed rgba(27, 29, 36, 0.35);
   font-size: 14px;
   line-height: 1.4;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bag-red-dark) transparent;
 }
 
 .poke5e-bag__description > :first-child {
   margin-top: 0;
 }
 
-.poke5e-bag__stepper {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 18px;
+.poke5e-bag__description a {
+  color: var(--bag-red-dark);
 }
 
-.poke5e-bag .poke5e-bag__stepper button {
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-  padding: 0;
-  background: var(--pc-paper-shade);
-  border: 2px solid var(--pc-ink);
-  border-radius: 0;
-  color: var(--pc-ink);
-  font-size: 11px;
-}
-
-.poke5e-bag .poke5e-bag__stepper button:disabled {
-  opacity: 0.45;
+.poke5e-bag .poke5e-bag__tag :is(.poke5e-bag__description, [tabindex="0"]):focus-visible {
+  outline-color: var(--bag-red-dark);
 }
 
 .poke5e-bag__actions {
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 10px;
 }
 
 .poke5e-bag .poke5e-bag__actions button {
-  flex: 1 1 40%;
-}
-
-.poke5e-bag .poke5e-bag__actions button:first-child {
-  background: var(--pc-red);
-  color: #fff;
-}
-
-/* ---------- Pockets ---------- */
-
-.poke5e-bag__tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  background: var(--pc-paper);
-  box-shadow: var(--pc-outline);
-}
-
-.poke5e-bag .poke5e-bag__tab {
-  height: 44px;
+  min-width: 0;
+  height: 32px;
   padding: 0 4px;
+  border: 2px solid var(--bag-card-ink);
+  border-radius: 6px;
   background: transparent;
-  border: 0;
-  border-radius: 0;
-  color: var(--pc-ink);
-  font-size: 15px;
-  line-height: 1.05;
-}
-
-.poke5e-bag .poke5e-bag__tab small {
-  display: block;
+  color: var(--bag-card-ink);
   font-size: 13px;
-  color: var(--pc-muted);
+  font-weight: 600;
 }
 
-.poke5e-bag .poke5e-bag__tab:hover {
-  background: var(--pc-paper-shade);
-}
-
-.poke5e-bag .poke5e-bag__tab[aria-pressed="true"] {
-  background: var(--pc-red);
+/* The obvious thing to do with it, across the whole tag. */
+.poke5e-bag .poke5e-bag__actions button:first-child {
+  grid-column: 1 / -1;
+  border-color: var(--bag-red-dark);
+  background: var(--bag-red);
   color: #fff;
 }
 
-.poke5e-bag .poke5e-bag__tab[aria-pressed="true"] small {
+.poke5e-bag .poke5e-bag__actions button:hover {
+  background: var(--bag-card-ink);
+  color: var(--bag-card);
+}
+
+.poke5e-bag .poke5e-bag__actions button:first-child:hover {
+  background: var(--bag-red-dark);
   color: #fff;
 }
 
-/*
- * Fixed tracks and height: in a box that scrolls, rows sized from the slots' aspect ratio collapse and the slots overlap.
- * The cut-off fifth row shows that a fuller pocket scrolls; the gutter keeps the slots from moving when it does.
- */
-.poke5e-bag__box {
-  flex: none;
-  grid-auto-rows: var(--pc-slot);
-  align-content: start;
-  height: calc(4.47 * var(--pc-slot));
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+.poke5e-bag .poke5e-bag__tag :is(button):focus-visible {
+  outline-color: var(--bag-red-dark);
 }
 
-.poke5e-bag .poke5e-pc__box .poke5e-pc__slot {
-  background-color: rgba(247, 242, 221, 0.14);
-}
-
-.poke5e-bag .poke5e-pc__box .poke5e-pc__slot.is-selected {
-  background-color: rgba(255, 255, 255, 0.34);
-}
-
-.poke5e-bag__item img {
-  padding: 8%;
-}
-
-.poke5e-bag__item.is-spent img {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.poke5e-bag__quantity {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  min-width: 18px;
-  padding: 0 3px;
-  background: var(--pc-ink);
-  color: var(--pc-paper);
-  font-size: 13px;
-  line-height: 1.25;
+.poke5e-bag__hint {
+  margin: auto 0;
+  color: #4a4f5c;
   text-align: center;
 }
 
-.poke5e-bag .poke5e-pc__slot .poke5e-bag__held {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 38%;
-  height: 38%;
-  background: var(--pc-paper);
-  box-shadow: 0 0 0 2px var(--pc-ink);
+/* ---------- Strap ---------- */
+
+.poke5e-bag__strap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 8px 16px;
+  padding: 12px 22px 16px;
+  border-top: 2px solid var(--bag-black);
+  border-radius: 0 0 26px 26px;
+  background: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
+  cursor: grab;
 }
 
-/* ---------- Money ---------- */
+.poke5e-bag__party h3,
+.poke5e-bag__purse h3 {
+  margin-bottom: 6px;
+  color: var(--bag-brass);
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 
-.poke5e-bag__money {
-  background: var(--pc-paper);
-  box-shadow: var(--pc-outline);
+.poke5e-bag__webbing {
+  display: flex;
+  gap: 12px;
+  padding: 8px 14px 6px;
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, #3a3d48 0 3px, var(--bag-canvas-light) 3px 7px);
+  box-shadow: inset 0 0 0 2px var(--bag-black), inset 0 3px 6px rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+
+.poke5e-bag .poke5e-bag__ball {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 70px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bag-ink);
+}
+
+/* Each Pokémon peeks out of a clip on the strap, its own ball at its feet and what it holds beside it. */
+.poke5e-bag__clip {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #262932, var(--bag-pocket) 70%);
+  box-shadow: inset 0 0 0 2px var(--bag-black), 0 0 0 2px var(--bag-canvas-light);
+}
+
+.poke5e-bag__clip > img:first-child {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 56px;
+  height: 56px;
+  translate: -50% 0;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transition: translate 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.poke5e-bag__clip .poke5e-bag__ball-icon {
+  position: absolute;
+  left: -3px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+}
+
+.poke5e-bag__clip .poke5e-bag__held {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 22px;
+  height: 22px;
+  padding: 1px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bag-card);
+  box-shadow: 0 0 0 2px var(--bag-black);
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-bag__ball-name {
+  max-width: 70px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poke5e-bag .poke5e-bag__ball:hover .poke5e-bag__clip > img:first-child {
+  translate: -50% -3px;
+}
+
+.poke5e-bag .poke5e-bag__ball.is-selected .poke5e-bag__clip {
+  box-shadow: inset 0 0 0 2px var(--bag-black), 0 0 0 3px var(--bag-red);
+}
+
+.poke5e-bag .poke5e-bag__ball.is-selected .poke5e-bag__ball-name {
+  color: #fff;
+}
+
+.poke5e-bag__ball.is-empty .poke5e-bag__clip {
+  opacity: 0.45;
+}
+
+/* While an item is in hand, every Pokémon on the strap is a place to give it. */
+.poke5e-bag.is-giving .poke5e-bag__ball:not(.is-empty) .poke5e-bag__clip {
+  box-shadow: inset 0 0 0 2px var(--bag-black), 0 0 0 3px var(--bag-brass);
+}
+
+/* The coin purse: red leather under a brass frame. Gold is the coin the table counts in, so it is the big one. */
+.poke5e-bag__purse {
+  position: relative;
+  padding: 12px 14px 12px;
+  border-radius: 12px 12px 30px 30px;
+  background:
+    radial-gradient(circle at 40% 20%, rgba(255, 255, 255, 0.08), transparent 60%),
+    linear-gradient(var(--bag-red-dark), #5e1a15);
+  box-shadow: inset 0 0 0 2px var(--bag-black), inset 0 4px 0 rgba(199, 175, 115, 0.55), 0 4px 10px rgba(0, 0, 0, 0.4);
+  cursor: default;
+}
+
+.poke5e-bag__purse h3 {
+  color: var(--bag-gold);
 }
 
 .poke5e-bag__coins {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  padding: 6px 8px 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .poke5e-bag__coin {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  display: grid;
+  gap: 2px;
   min-width: 0;
-  font-size: 14px;
+  color: rgba(255, 230, 168, 0.8);
+  font-size: 15px;
   text-transform: uppercase;
 }
 
+.poke5e-bag__coin[data-coin="gp"] {
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+
 .poke5e-bag .poke5e-bag__coin input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   height: 28px;
-  padding: 0 4px;
-  background: #fffdf2;
-  border: 2px solid var(--pc-ink);
-  border-radius: 0;
-  color: var(--pc-ink);
-}
-
-/* ---------- Footer ---------- */
-
-.poke5e-bag__footer {
-  display: flex;
-  gap: 14px;
-}
-
-.poke5e-bag__footer .poke5e-pc__status {
-  flex: 1;
-  min-width: 0;
-}
-
-.poke5e-bag .poke5e-bag__create {
-  flex: none;
-  width: auto;
-  height: auto;
-  padding: 0 12px;
-  background: var(--pc-red);
+  padding: 0 6px;
   border: 0;
-  border-radius: 0;
-  box-shadow: var(--pc-outline);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  color: var(--bag-gold);
+  font-size: 19px;
+  text-align: right;
+}
+
+.poke5e-bag .poke5e-bag__coin[data-coin="gp"] input {
+  height: 38px;
+  font-size: 32px;
+}
+
+.poke5e-bag .poke5e-bag__coin input:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.poke5e-bag__status {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--bag-muted);
+  font-size: 12.5px;
+}
+
+.poke5e-bag.is-giving .poke5e-bag__status {
+  color: var(--bag-gold);
+}
+
+/* ---------- Messages ---------- */
+
+.poke5e-bag__message {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 460px;
+  padding: 26px 28px 30px;
+  text-align: center;
+}
+
+.poke5e-bag__message .poke5e-bag__close {
+  justify-self: end;
+}
+
+.poke5e-bag .poke5e-bag__message > button[data-action="retry"] {
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bag-red);
   color: #fff;
-  font-size: 15px;
+  font-weight: 600;
 }
 
-.poke5e-bag .poke5e-bag__create:hover {
-  background: var(--pc-red-dark);
-}
+/* ---------- Narrow screens ---------- */
 
-.poke5e-bag :is(.poke5e-bag__tab, .poke5e-bag__create, .poke5e-pc__actions button, .poke5e-bag__stepper button, input, select):focus-visible,
-.poke5e-bag__description:focus-visible {
-  outline: 2px solid var(--pc-red);
-  outline-offset: 1px;
-}
-
-@media (max-width: 800px) {
-  .poke5e-pc.poke5e-bag {
-    --pc-slot: min((100vw - 118px) / 6, 76px);
-  }
-
-  .poke5e-bag .poke5e-pc__layout {
+@media (max-width: 960px) {
+  .poke5e-bag__inside,
+  .poke5e-bag__strap {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .poke5e-bag__stage,
-  .poke5e-bag__stage--pokemon {
-    height: 112px;
-  }
-
-  .poke5e-bag__description {
-    flex: none;
-    max-height: 160px;
-  }
-}
-
-@media (max-width: 520px) {
-  .poke5e-bag__tabs,
-  .poke5e-bag__coins {
+  .poke5e-bag__sleeves {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto;
+  }
+
+  .poke5e-bag__sleeve {
+    height: 220px;
+  }
+
+  .poke5e-bag__tag {
+    height: 380px;
+  }
+
+  .poke5e-bag__webbing {
+    flex-wrap: wrap;
   }
 }
+
+/* ---------- Motion ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .poke5e-bag__item.is-held img {
+  /* Taken out, the pack unrolls downward from its rolled top and the tag swings into place on its cord. */
+  .poke5e-bag.is-opening .poke5e-bag__pack {
+    animation: poke5e-bag-unroll 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .poke5e-bag.is-opening .poke5e-bag__tag {
+    animation: poke5e-bag-swing 0.5s 0.12s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  /* Put away, it rolls back up into its top. */
+  .poke5e-bag.is-closing .poke5e-bag__pack {
+    animation: poke5e-bag-roll-up 0.26s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+  }
+
+  @keyframes poke5e-bag-unroll {
+    from { clip-path: inset(0 0 calc(100% - 66px) 0 round 18px); }
+    to { clip-path: inset(0 0 0 0 round 18px); }
+  }
+
+  @keyframes poke5e-bag-roll-up {
+    from { clip-path: inset(0 0 0 0 round 18px); opacity: 1; }
+    80% { clip-path: inset(0 0 calc(100% - 66px) 0 round 18px); opacity: 1; }
+    to { clip-path: inset(0 0 calc(100% - 66px) 0 round 18px); opacity: 0; }
+  }
+
+  @keyframes poke5e-bag-swing {
+    from { rotate: -7deg; }
+    to { rotate: 0deg; }
+  }
+
+  .poke5e-bag__row.is-held img {
     animation: poke5e-pc-shake 0.4s steps(2, jump-none) infinite alternate;
   }
 }

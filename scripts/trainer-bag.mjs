@@ -1,37 +1,43 @@
 import { isPokeBallItem, throwFromBag } from "./capture-service.mjs";
+import { dragByCasing } from "./device-drag.mjs";
 import { pokemonLevel } from "./encounter-difficulty.mjs";
 import { HELD_ITEM_LOAN } from "./held-item-loan-sync.mjs";
 import { escapeHtml } from "./html.mjs";
 import { getLanguage } from "./i18n.mjs";
+import { getPokemonBall, pokeBallSprite } from "./pokemon-ball-service.mjs";
 import { canCurrentUserTransferPokemonHeldItem, getPokemonHeldItem, isTrainerInventoryBerry, isTrainerInventoryHeldItem,
   transferPokemonHeldItemToTrainer, transferTrainerBerryToPokemon, transferTrainerHeldItemToPokemon } from "./pokemon-held-item-service.mjs";
-import { moveSlot, pcDisplayName, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
-import { BAG_COLUMNS, BAG_CREATABLE_TYPES, BAG_CREATE_POCKET, BAG_POCKETS, bagContents, bagSlotCount, canUseBagItem, isEquippable } from "./trainer-bag-rules.mjs";
+import { pcDisplayName, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
+import { BAG_CREATABLE_TYPES, BAG_CREATE_POCKET, BAG_POCKETS, bagContents, canUseBagItem, isEquippable, moveInSleeves } from "./trainer-bag-rules.mjs";
 
 /* ============================================================
  * TRAINER BAG
  *
- * The trainer's items, laid out like the PC: a card on the left,
- * a pocket of slots and the party on the right. Reuses the PC's
- * look (styles/pokemon-pc.css) on purpose; styles/trainer-bag.css
- * only adds what a Pokémon box does not have.
+ * A roll-top pack unrolled on the table: the trainer's label on
+ * the rolled top, the five pockets open side by side as sewn
+ * sleeves, the chosen item on a luggage tag, and the party
+ * clipped to the strap beside the coin purse.
+ * Styles: styles/trainer-bag.css.
  * ============================================================ */
 
 const APP_ID = "poke5e-bag";
 const MODULE_ID = "poke5e-local";
 const FALLBACK_ITEM = "icons/svg/item-bag.svg";
 const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
-const CURRENCIES = ["pp", "gp", "ep", "sp", "cp"];
+// Gold first: it is the coin the table counts in.
+const CURRENCIES = ["gp", "pp", "ep", "sp", "cp"];
+// Unroll and roll-up, kept in step with trainer-bag.css.
+const OPEN_MS = 640;
+const CLOSE_MS = 300;
 
 const LABELS = {
   es: {
     title: "Mochila",
     trainer: "Entrenador",
     pockets: "Bolsillos",
-    money: "Dinero",
+    money: "Monedero",
     party: "Party",
-    empty: "Este bolsillo está vacío. Arrastra aquí un objeto para guardarlo.",
-    emptySlot: "Casilla vacía",
+    empty: "Vacío. Arrastra aquí un objeto para guardarlo.",
     pick: "Elige un objeto para ver qué hace.",
     quantity: "Cantidad",
     less: "Quitar uno",
@@ -45,6 +51,7 @@ const LABELS = {
     open: "Abrir ficha",
     drop: "Tirar",
     create: "Crear objeto",
+    close: "Cerrar la mochila",
     uses: "Usos",
     lent: name => `Lo lleva ${name}.`,
     lentUnknown: "Está prestado a un Pokémon.",
@@ -54,7 +61,7 @@ const LABELS = {
     takeBack: "Guardar en la mochila",
     openPokemon: "Abrir ficha",
     giving: name => `Dando ${name}: elige un Pokémon de la party. Esc para cancelar.`,
-    keys: "RePág y AvPág cambian de bolsillo.",
+    keys: "Flechas para moverte por la mochila · arrastra una baya u objeto a un Pokémon para dárselo.",
     noTrainers: "No hay entrenadores que mostrar.",
     noTrainersPlayer: "No tienes ningún entrenador. Pídele al GM que te asigne uno.",
     failed: "No se pudo cargar la mochila. Revisa la consola (F12) para ver el detalle.",
@@ -66,10 +73,9 @@ const LABELS = {
     title: "Bag",
     trainer: "Trainer",
     pockets: "Pockets",
-    money: "Money",
+    money: "Coin purse",
     party: "Party",
-    empty: "This pocket is empty. Drag an item here to store it.",
-    emptySlot: "Empty slot",
+    empty: "Empty. Drag an item here to store it.",
     pick: "Pick an item to see what it does.",
     quantity: "Quantity",
     less: "Remove one",
@@ -83,6 +89,7 @@ const LABELS = {
     open: "Open sheet",
     drop: "Discard",
     create: "New item",
+    close: "Close the bag",
     uses: "Uses",
     lent: name => `${name} is holding it.`,
     lentUnknown: "It is lent to a Pokémon.",
@@ -92,7 +99,7 @@ const LABELS = {
     takeBack: "Put in the bag",
     openPokemon: "Open sheet",
     giving: name => `Giving ${name}: pick a Pokémon from the party. Esc to cancel.`,
-    keys: "Page Up and Page Down change pocket.",
+    keys: "Arrow keys move around the bag · drag a berry or held item onto a Pokémon to give it.",
     noTrainers: "There are no trainers to show.",
     noTrainersPlayer: "You have no trainer. Ask the GM to assign you one.",
     failed: "The bag could not be loaded. Check the console (F12) for details.",
@@ -105,6 +112,7 @@ const LABELS = {
 const labels = () => LABELS[getLanguage()];
 const language = () => (getLanguage() === "en" ? "en" : "es");
 const textEditor = () => foundry.applications.ux.TextEditor.implementation;
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const isLent = item => Boolean(item.getFlag(MODULE_ID, HELD_ITEM_LOAN));
 const canGive = item => (isTrainerInventoryBerry(item) || isTrainerInventoryHeldItem(item)) && !isLent(item) && Number(item.system.quantity) > 0;
@@ -117,30 +125,44 @@ function spriteImage(pokemon) {
   return `<img src="${escapeHtml(staticSpriteSource(pokemon) ?? FALLBACK_SPRITE)}" data-fallback="${FALLBACK_SPRITE}" alt="" draggable="false">`;
 }
 
-function itemSlotMarkup(item, index, { selected, giving, tabStop }) {
+function itemRowMarkup(item, { selected, giving, tabStop }) {
   const text = labels();
-  const focus = `item-${index}`;
-  if (!item) {
-    return `<button type="button" class="poke5e-pc__slot" tabindex="-1" data-pc-slot data-pc-focus="${focus}" aria-label="${text.emptySlot}"></button>`;
-  }
   const quantity = Number(item.system.quantity);
   const label = `${item.name}, ${text.quantity.toLowerCase()} ${quantity}`;
-  const classes = ["poke5e-pc__slot", "poke5e-bag__item", selected && "is-selected", giving && "is-held", quantity < 1 && "is-spent"].filter(Boolean).join(" ");
-  return `<button type="button" class="${classes}" tabindex="${tabStop ? 0 : -1}" data-pc-slot data-pc-focus="${focus}" data-bag-item="${escapeHtml(item.id)}"
-    draggable="true" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${itemImage(item)}<span class="poke5e-bag__quantity" aria-hidden="true">${quantity}</span></button>`;
+  const classes = ["poke5e-bag__row", selected && "is-selected", giving && "is-held", quantity < 1 && "is-spent"].filter(Boolean).join(" ");
+  return `<li><button type="button" class="${classes}" tabindex="${tabStop ? 0 : -1}" data-bag-slot data-bag-focus="item-${escapeHtml(item.id)}"
+    data-bag-item="${escapeHtml(item.id)}" draggable="true" aria-label="${escapeHtml(label)}">${itemImage(item)}
+    <span class="poke5e-bag__row-name">${escapeHtml(item.name)}</span><b aria-hidden="true">${quantity}</b></button></li>`;
 }
 
-function partySlotMarkup(pokemon, index, { selected, tabStop }) {
+function sleeveMarkup(pocket, items, { trainer, selectedItemId, givingId, current, firstStop }) {
   const text = labels();
-  const focus = `party-${index}`;
-  if (!pokemon) {
-    return `<button type="button" class="poke5e-pc__slot" tabindex="-1" data-pc-slot data-pc-focus="${focus}" aria-label="${text.emptySlot}"></button>`;
-  }
+  const name = pocket[language()];
+  const rows = items.map(item => itemRowMarkup(item, {
+    selected: item.id === selectedItemId,
+    giving: item.id === givingId,
+    tabStop: selectedItemId ? item.id === selectedItemId : item.id === firstStop
+  })).join("");
+  const create = pocket.id === BAG_CREATE_POCKET && trainer.isOwner
+    ? `<button type="button" class="poke5e-bag__create" data-action="createItem" data-bag-focus="create"><i class="fa-solid fa-plus" aria-hidden="true"></i> ${text.create}</button>` : "";
+  return `<section class="poke5e-bag__sleeve${current ? " is-current" : ""}" data-bag-sleeve="${pocket.id}" aria-labelledby="poke5e-bag-${pocket.id}">
+    <h3 class="poke5e-bag__sleeve-head" id="poke5e-bag-${pocket.id}">${escapeHtml(name)} <span>${items.length}</span></h3>
+    <div class="poke5e-bag__rows" data-bag-scroll="${escapeHtml(`${trainer.uuid}/${pocket.id}`)}">
+      ${items.length ? `<ol>${rows}</ol>` : `<p class="poke5e-bag__empty">${text.empty}</p>`}
+    </div>
+    ${create}</section>`;
+}
+
+function partyBallMarkup(pokemon, index, { selected, tabStop }) {
+  const text = labels();
+  if (!pokemon) {return `<span class="poke5e-bag__ball is-empty" aria-hidden="true"><span class="poke5e-bag__clip"></span></span>`;}
   const held = getPokemonHeldItem(pokemon);
   const name = pcDisplayName(pokemon.name);
   const label = `${name}, ${held ? `${text.holding} ${held.name}` : text.noItem}`;
-  return `<button type="button" class="poke5e-pc__slot${selected ? " is-selected" : ""}" tabindex="${tabStop ? 0 : -1}" data-pc-slot data-pc-focus="${focus}"
-    data-uuid="${escapeHtml(pokemon.uuid)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${spriteImage(pokemon)}${held ? itemImage(held, "poke5e-bag__held") : ""}</button>`;
+  return `<button type="button" class="poke5e-bag__ball${selected ? " is-selected" : ""}" tabindex="${tabStop ? 0 : -1}" data-bag-slot
+    data-bag-focus="party-${index}" data-uuid="${escapeHtml(pokemon.uuid)}" aria-label="${escapeHtml(label)}" data-tooltip="${escapeHtml(label)}">
+    <span class="poke5e-bag__clip">${spriteImage(pokemon)}<img class="poke5e-bag__ball-icon" src="${pokeBallSprite(getPokemonBall(pokemon))}" alt="" draggable="false">
+    ${held ? itemImage(held, "poke5e-bag__held") : ""}</span><span class="poke5e-bag__ball-name">${escapeHtml(name)}</span></button>`;
 }
 
 function chargesMarkup(item) {
@@ -156,11 +178,11 @@ function lentMarkup(item) {
   return `<p class="poke5e-bag__fact">${holder ? escapeHtml(labels().lent(pcDisplayName(holder.name))) : labels().lentUnknown}</p>`;
 }
 
-function itemPreviewMarkup(item, { editable, giving }) {
+function itemTagMarkup(item, { editable, giving }) {
   const text = labels();
   const quantity = Number(item.system.quantity);
   const lent = isLent(item);
-  const button = (action, label, focus = action) => `<button type="button" data-action="${action}" data-pc-focus="${focus}">${label}</button>`;
+  const button = (action, label, focus = action) => `<button type="button" data-action="${action}" data-bag-focus="${focus}">${label}</button>`;
   const actions = editable ? [
     canUseBagItem(item) && button("useItem", isPokeBallItem(item) ? text.throw : text.use),
     canGive(item) && button("toggleGive", giving ? text.cancel : text.give),
@@ -169,59 +191,64 @@ function itemPreviewMarkup(item, { editable, giving }) {
     !lent && button("dropItem", text.drop)
   ].filter(Boolean) : [button("openItem", text.open)];
   return `
-    <div class="poke5e-bag__stage">${itemImage(item)}</div>
-    <div class="poke5e-pc__nameplate">
-      <h3 class="poke5e-pc__name">${escapeHtml(item.name)}</h3>
-      ${editable && !lent ? `
-        <p class="poke5e-bag__stepper" role="group" aria-label="${text.quantity}">
-          <button type="button" data-action="changeQuantity" data-step="-1" data-pc-focus="less" aria-label="${text.less}" title="${text.less}" ${quantity < 1 ? "disabled" : ""}><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-          <span>${quantity}</span>
-          <button type="button" data-action="changeQuantity" data-step="1" data-pc-focus="more" aria-label="${text.more}" title="${text.more}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-        </p>` : `<p class="poke5e-pc__level">x${quantity}</p>`}
-    </div>
+    <div class="poke5e-bag__picture">${itemImage(item)}</div>
+    <h3 class="poke5e-bag__tag-name">${escapeHtml(item.name)}</h3>
+    ${editable && !lent ? `
+      <p class="poke5e-bag__stepper" role="group" aria-label="${text.quantity}">
+        <button type="button" data-action="changeQuantity" data-step="-1" data-bag-focus="less" aria-label="${text.less}" data-tooltip="${text.less}" ${quantity < 1 ? "disabled" : ""}><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+        <span>${quantity}</span>
+        <button type="button" data-action="changeQuantity" data-step="1" data-bag-focus="more" aria-label="${text.more}" data-tooltip="${text.more}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+      </p>` : `<p class="poke5e-bag__count">×${quantity}</p>`}
     ${lentMarkup(item)}
     ${chargesMarkup(item)}
     <div class="poke5e-bag__description" tabindex="0" data-bag-description></div>
-    <div class="poke5e-pc__actions poke5e-bag__actions">${actions.join("")}</div>`;
+    <div class="poke5e-bag__actions">${actions.join("")}</div>`;
 }
 
-function pokemonPreviewMarkup(pokemon, trainer) {
+function pokemonTagMarkup(pokemon, trainer) {
   const text = labels();
   const held = getPokemonHeldItem(pokemon);
   const canTake = canCurrentUserTransferPokemonHeldItem(pokemon, trainer);
   return `
-    <div class="poke5e-bag__stage poke5e-bag__stage--pokemon">${spriteImage(pokemon)}</div>
-    <div class="poke5e-pc__nameplate">
-      <h3 class="poke5e-pc__name">${escapeHtml(pcDisplayName(pokemon.name))}</h3>
-      <p class="poke5e-pc__level">${text.level} ${pokemonLevel(pokemon)}</p>
-    </div>
-    <p class="poke5e-pc__item">${held ? `${text.holding}: ${escapeHtml(held.name)}` : text.noItem}</p>
-    <div class="poke5e-pc__actions poke5e-bag__actions">
-      ${canTake ? `<button type="button" data-action="takeBack" data-pc-focus="takeBack">${text.takeBack}</button>` : ""}
-      <button type="button" data-action="openPokemon" data-pc-focus="openPokemon">${text.openPokemon}</button>
+    <div class="poke5e-bag__picture is-pokemon">${spriteImage(pokemon)}</div>
+    <h3 class="poke5e-bag__tag-name">${escapeHtml(pcDisplayName(pokemon.name))}</h3>
+    <p class="poke5e-bag__count">${text.level} ${pokemonLevel(pokemon)}</p>
+    <p class="poke5e-bag__fact">${held ? `${text.holding}: ${escapeHtml(held.name)}` : text.noItem}</p>
+    <div class="poke5e-bag__actions">
+      ${canTake ? `<button type="button" data-action="takeBack" data-bag-focus="takeBack">${text.takeBack}</button>` : ""}
+      <button type="button" data-action="openPokemon" data-bag-focus="openPokemon">${text.openPokemon}</button>
     </div>`;
 }
 
-function moneyMarkup(trainer, editable) {
+function purseMarkup(trainer, editable) {
   const text = labels();
   const fields = CURRENCIES.map(key => {
     const label = game.i18n.localize(CONFIG.DND5E?.currencies?.[key]?.abbreviation ?? key);
-    return `<label class="poke5e-bag__coin">${escapeHtml(label)}
-      <input type="text" inputmode="numeric" pattern="^[+=\\-]?\\d*" value="${Number(trainer.system.currency?.[key] ?? 0)}" data-bag-currency="${key}" data-pc-focus="coin-${key}" ${editable ? "" : "disabled"}></label>`;
+    return `<label class="poke5e-bag__coin" data-coin="${key}">${escapeHtml(label)}
+      <input type="text" inputmode="numeric" pattern="^[+=\\-]?\\d*" value="${Number(trainer.system.currency?.[key] ?? 0)}" data-bag-currency="${key}" data-bag-focus="coin-${key}" ${editable ? "" : "disabled"}></label>`;
   });
-  return `<div class="poke5e-bag__money" role="group" aria-label="${text.money}"><h3 class="poke5e-pc__party-title">${text.money}</h3><div class="poke5e-bag__coins">${fields.join("")}</div></div>`;
+  return `<div class="poke5e-bag__purse" role="group" aria-labelledby="poke5e-bag-purse"><h3 id="poke5e-bag-purse">${text.money}</h3>
+    <div class="poke5e-bag__coins">${fields.join("")}</div></div>`;
 }
 
 function messageMarkup(message, retry = false) {
-  return `<div class="poke5e-pc__message"><p>${message}</p>${retry
-    ? `<button type="button" data-action="retry" data-pc-focus="retry">${labels().retry}</button>` : ""}</div>`;
+  return `<div class="poke5e-bag__pack poke5e-bag__message">${closeMarkup()}<p>${message}</p>${retry
+    ? `<button type="button" data-action="retry" data-bag-focus="retry">${labels().retry}</button>` : ""}</div>`;
 }
 
-function trainerPickerMarkup(entries, entry) {
-  if (entries.length < 2) {return "";}
-  const options = entries.map(({ trainer }) => `<option value="${escapeHtml(trainer.uuid)}" ${trainer === entry.trainer ? "selected" : ""}>${escapeHtml(trainer.name)}</option>`);
-  return `<label class="poke5e-pc__trainer">${labels().trainer}
-    <select data-bag-trainer data-pc-focus="trainer">${options.join("")}</select></label>`;
+function closeMarkup() {
+  const text = labels();
+  return `<button type="button" class="poke5e-bag__close" data-action="closeBag" data-bag-focus="close" aria-label="${text.close}" data-tooltip="${text.close}">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+}
+
+// The trainer's name is woven into the label on the rolled top; the GM, or a player with several trainers, picks there.
+function trainerLabelMarkup(entries, entry) {
+  const text = labels();
+  const name = entries.length < 2 ? `<span class="poke5e-bag__owner">${escapeHtml(entry.trainer.name)}</span>`
+    : `<select class="poke5e-bag__owner" data-bag-trainer data-bag-focus="trainer" aria-label="${text.trainer}">${entries.map(({ trainer }) =>
+      `<option value="${escapeHtml(trainer.uuid)}" ${trainer === entry.trainer ? "selected" : ""}>${escapeHtml(trainer.name)}</option>`).join("")}</select>`;
+  return `<div class="poke5e-bag__label">${name}<small>${text.title}</small></div>`;
 }
 
 function statusText(giving) {
@@ -232,18 +259,18 @@ function statusText(giving) {
 export class TrainerBag extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
-    classes: ["poke5e-pc", "poke5e-bag"],
+    classes: ["poke5e-bag"],
     tagName: "div",
-    position: { width: 860, height: "auto" },
+    position: { width: 1120, height: "auto" },
     window: { frame: true, positioned: true, resizable: false, icon: "poke5e-icon-bag" },
     actions: {
       changeQuantity: TrainerBag.#changeQuantity,
+      closeBag: TrainerBag.#closeBag,
       createItem: TrainerBag.#createItem,
       dropItem: TrainerBag.#dropItem,
       openItem: TrainerBag.#openItem,
       openPokemon: TrainerBag.#openPokemon,
       retry: TrainerBag.#retry,
-      selectPocket: TrainerBag.#selectPocket,
       takeBack: TrainerBag.#takeBack,
       toggleEquip: TrainerBag.#toggleEquip,
       toggleGive: TrainerBag.#toggleGive,
@@ -297,72 +324,75 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     const { entry } = this;
     const { trainer } = entry;
     const contents = bagContents(trainer.items);
-    const pocket = contents.get(this.pocketId);
+    const all = [...contents.values()].flat();
     if (!trainer.items.has(this.givingId)) {this.givingId = null;}
     if (!entry.pokemon.has(this.selectedPokemonUuid)) {this.selectedPokemonUuid = null;}
-    if (!this.selectedPokemonUuid && !pocket.some(item => item.id === this.selectedItemId)) {this.selectedItemId = pocket[0]?.id ?? null;}
+    if (!all.some(item => item.id === this.selectedItemId)) {
+      this.selectedItemId = (contents.get(this.pocketId)?.[0] ?? all[0])?.id ?? null;
+    }
+    const selectedPocket = BAG_POCKETS.find(pocket => contents.get(pocket.id).some(item => item.id === this.selectedItemId));
+    if (selectedPocket) {this.pocketId = selectedPocket.id;}
 
-    const partyUuids = Array.from({ length: entry.partySlots }, (_, index) => entry.party[index]?.uuid ?? null);
-    const hasItemStop = pocket.some(item => item.id === this.selectedItemId);
-    const tabs = BAG_POCKETS.map(each => `
-      <button type="button" class="poke5e-bag__tab" data-action="selectPocket" data-pocket="${each.id}" data-pc-focus="pocket-${each.id}" aria-pressed="${each.id === this.pocketId}">
-        ${each[language()]} <small>${contents.get(each.id).length}</small></button>`).join("");
-    const items = Array.from({ length: bagSlotCount(pocket.length) }, (_, index) => {
-      const item = pocket[index] ?? null;
-      return itemSlotMarkup(item, index, {
-        selected: item?.id === this.selectedItemId && !this.selectedPokemonUuid,
-        giving: item?.id === this.givingId,
-        tabStop: item && (hasItemStop ? item.id === this.selectedItemId : index === 0)
-      });
-    }).join("");
-    const party = partyUuids.map((uuid, index) => partySlotMarkup(entry.pokemon.get(uuid), index, {
-      selected: uuid && uuid === this.selectedPokemonUuid,
-      tabStop: uuid && (uuid === this.selectedPokemonUuid || (!pocket.length && index === 0))
+    const sleeves = BAG_POCKETS.map(pocket => sleeveMarkup(pocket, contents.get(pocket.id), {
+      trainer,
+      selectedItemId: this.selectedPokemonUuid ? null : this.selectedItemId,
+      givingId: this.givingId,
+      current: pocket.id === this.pocketId && !this.selectedPokemonUuid,
+      firstStop: this.selectedItemId
     })).join("");
-    const pocketIndex = BAG_POCKETS.findIndex(each => each.id === this.pocketId);
+    const partyUuids = Array.from({ length: entry.partySlots }, (_, index) => entry.party[index]?.uuid ?? null);
+    const firstPokemon = partyUuids.find(Boolean);
+    const party = partyUuids.map((uuid, index) => partyBallMarkup(entry.pokemon.get(uuid), index, {
+      selected: uuid && uuid === this.selectedPokemonUuid,
+      tabStop: uuid && uuid === (this.selectedPokemonUuid ?? firstPokemon)
+    })).join("");
     return `
-      <section class="poke5e-pc__preview" data-pc-preview></section>
-      <section class="poke5e-pc__storage">
-        ${trainerPickerMarkup(entries, entry)}
-        <nav class="poke5e-bag__tabs" aria-label="${text.pockets}">${tabs}</nav>
-        <div class="poke5e-pc__box poke5e-bag__box" data-wallpaper="${pocketIndex}" data-bag-pocket="${escapeHtml(`${trainer.uuid}/${this.pocketId}`)}" role="group" aria-label="${escapeHtml(BAG_POCKETS[pocketIndex][language()])}">
-          ${items}
-          ${pocket.length ? "" : `<p class="poke5e-pc__box-empty">${text.empty}</p>`}
+      <div class="poke5e-bag__pack" lang="${language()}">
+        <header class="poke5e-bag__roll" data-bag-drag>
+          ${trainerLabelMarkup(entries, entry)}
+          <span class="poke5e-bag__buckle" aria-hidden="true"></span>
+          ${closeMarkup()}
+        </header>
+        <div class="poke5e-bag__inside">
+          <div class="poke5e-bag__sleeves" role="group" aria-label="${text.pockets}">${sleeves}</div>
+          <aside class="poke5e-bag__tag" data-bag-tag><span class="poke5e-bag__cord" aria-hidden="true"></span><div class="poke5e-bag__tag-body" data-bag-tag-body></div></aside>
         </div>
-        <div class="poke5e-pc__tray">
-          <h3 class="poke5e-pc__party-title">${text.party}</h3>
-          <div class="poke5e-pc__party" role="group" aria-label="${text.party}">${party}</div>
-        </div>
-        ${moneyMarkup(trainer, trainer.isOwner)}
-        <div class="poke5e-bag__footer">
-          <p class="poke5e-pc__status" role="status" data-pc-status>${statusText(this.#trainer.items.get(this.givingId))}</p>
-          ${this.pocketId === BAG_CREATE_POCKET && trainer.isOwner ? `<button type="button" class="poke5e-bag__create" data-action="createItem" data-pc-focus="create"><i class="fa-solid fa-plus" aria-hidden="true"></i> ${text.create}</button>` : ""}
-        </div>
-      </section>`;
+        <footer class="poke5e-bag__strap" data-bag-drag>
+          <div class="poke5e-bag__party">
+            <h3 id="poke5e-bag-party">${text.party}</h3>
+            <div class="poke5e-bag__webbing" role="group" aria-labelledby="poke5e-bag-party">${party}</div>
+          </div>
+          ${purseMarkup(trainer, trainer.isOwner)}
+          <p class="poke5e-bag__status" role="status" data-bag-status>${statusText(trainer.items.get(this.givingId))}</p>
+        </footer>
+      </div>`;
   }
 
-  // Replacing the HTML drops the focus and the scroll; the user has to stay on the same control and the same row.
+  // Replacing the HTML drops the focus and each sleeve's scroll; the user has to stay on the same control and the same row.
   _replaceHTML(result, content) {
-    const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
-    const oldBox = content.querySelector("[data-bag-pocket]");
-    const pocketKey = oldBox?.dataset.bagPocket;
-    const scrollTop = oldBox?.scrollTop;
-    content.innerHTML = `<div class="poke5e-pc__layout">${result}</div>`;
-    const box = content.querySelector("[data-bag-pocket]");
-    if (box && box.dataset.bagPocket === pocketKey) {box.scrollTop = scrollTop;}
-    if (this.entry) {this.#drawPreview();}
-    if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
+    const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.bagFocus : null;
+    const scrolled = new Map([...content.querySelectorAll("[data-bag-scroll]")].map(list => [list.dataset.bagScroll, list.scrollTop]));
+    content.innerHTML = result;
+    for (const list of content.querySelectorAll("[data-bag-scroll]")) {
+      if (scrolled.has(list.dataset.bagScroll)) {list.scrollTop = scrolled.get(list.dataset.bagScroll);}
+    }
+    if (this.entry) {this.#drawTag();}
+    if (focusKey) {content.querySelector(`[data-bag-focus="${CSS.escape(focusKey)}"]`)?.focus();}
   }
 
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
     const root = this.element;
-    root.classList.add("is-booting");
+    // The pack unrolls once, when it is taken out: renders after the first must not replay it.
+    root.classList.add("is-opening");
+    setTimeout(() => root.classList.remove("is-opening"), OPEN_MS);
     // Image errors do not bubble.
     root.addEventListener("error", event => this.#useFallback(event.target), true);
-    root.addEventListener("focusin", event => this.#select(event.target.closest?.("[data-pc-slot]")));
+    // No frame: the rolled top and the strap carry the pack around the table.
+    root.addEventListener("pointerdown", event => dragByCasing(this, event, "[data-bag-drag]"));
+    root.addEventListener("focusin", event => this.#select(event.target.closest?.("[data-bag-slot]")));
     root.addEventListener("click", event => this.#onClick(event));
-    root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-pc-slot]")));
+    root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-bag-slot]")));
     root.addEventListener("keydown", event => this.#onKeyDown(event));
     root.addEventListener("change", event => this.#onChange(event));
     root.addEventListener("dragstart", event => this.#onDragStart(event));
@@ -370,25 +400,41 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     root.addEventListener("drop", event => this.#onDrop(event));
   }
 
-  #useFallback(image) {
-    if (image.tagName === "IMG" && image.getAttribute("src") !== image.dataset.fallback) {image.src = image.dataset.fallback;}
+  // The pack rolls back up before Foundry takes it off the table; that animation replaces Foundry's own.
+  async _preClose(options) {
+    await super._preClose(options);
+    if (options.animate === false || reducedMotion() || !this.element?.isConnected) {return;}
+    options.animate = false;
+    this.element.classList.remove("is-opening");
+    this.element.classList.add("is-closing");
+    // A timer rather than animationend: a background tab may never run the animation to its end.
+    await new Promise(resolve => setTimeout(resolve, CLOSE_MS));
   }
 
-  #drawPreview() {
-    const preview = this.element.querySelector("[data-pc-preview]");
+  _onClose(options) {
+    super._onClose(options);
+    game.tooltip?.deactivate();
+  }
+
+  #useFallback(image) {
+    if (image.tagName === "IMG" && image.dataset.fallback && image.getAttribute("src") !== image.dataset.fallback) {image.src = image.dataset.fallback;}
+  }
+
+  #drawTag() {
+    const tag = this.element.querySelector("[data-bag-tag-body]");
     const trainer = this.#trainer;
     const pokemon = this.entry.pokemon.get(this.selectedPokemonUuid);
     const item = this.#selectedItem;
-    const focusKey = preview.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
+    const focusKey = tag.contains(document.activeElement) ? document.activeElement.dataset.bagFocus : null;
     if (pokemon) {
-      preview.innerHTML = pokemonPreviewMarkup(pokemon, trainer);
+      tag.innerHTML = pokemonTagMarkup(pokemon, trainer);
     } else if (item) {
-      preview.innerHTML = itemPreviewMarkup(item, { editable: trainer.isOwner, giving: this.givingId === item.id });
+      tag.innerHTML = itemTagMarkup(item, { editable: trainer.isOwner, giving: this.givingId === item.id });
       void this.#drawDescription(item);
     } else {
-      preview.innerHTML = `<p class="poke5e-pc__hint">${labels().pick}</p>`;
+      tag.innerHTML = `<p class="poke5e-bag__hint">${labels().pick}</p>`;
     }
-    if (focusKey) {preview.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
+    if (focusKey) {tag.querySelector(`[data-bag-focus="${focusKey}"]`)?.focus();}
   }
 
   async #drawDescription(item) {
@@ -408,25 +454,35 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     const itemId = slot.dataset.bagItem ?? null;
     const uuid = slot.dataset.uuid ?? null;
     if (!itemId && !uuid) {return;}
-    const root = this.element;
-    for (const each of root.querySelectorAll("[data-pc-slot]")) {each.tabIndex = each === slot ? 0 : -1;}
-    root.querySelector(".poke5e-pc__slot.is-selected")?.classList.remove("is-selected");
-    slot.classList.add("is-selected");
+    this.#markSelected(slot);
     const changed = itemId !== this.selectedItemId || uuid !== this.selectedPokemonUuid;
     this.selectedPokemonUuid = uuid;
     if (itemId) {this.selectedItemId = itemId;}
-    // While giving, the card stays on the item being handed over.
-    if (changed && !this.givingId) {this.#drawPreview();}
+    // While giving, the tag stays on the item being handed over.
+    if (changed && !this.givingId) {this.#drawTag();}
+  }
+
+  #markSelected(slot) {
+    const root = this.element;
+    // One stop for the rows and one for the party: Tab goes from the bag to the strap, the arrows move inside each.
+    const group = slot.dataset.bagItem ? "[data-bag-item]" : "[data-uuid]";
+    for (const each of root.querySelectorAll(`[data-bag-slot]${group}`)) {each.tabIndex = each === slot ? 0 : -1;}
+    for (const each of root.querySelectorAll("[data-bag-slot].is-selected")) {each.classList.remove("is-selected");}
+    slot.classList.add("is-selected");
+    const sleeve = slot.closest("[data-bag-sleeve]");
+    for (const each of root.querySelectorAll("[data-bag-sleeve]")) {each.classList.toggle("is-current", each === sleeve);}
+    if (sleeve) {this.pocketId = sleeve.dataset.bagSleeve;}
   }
 
   // Redraws in place: a full render would throw away the description just enriched.
   #setGiving(itemId) {
     this.givingId = itemId;
     const root = this.element;
-    root.querySelector(".poke5e-bag__item.is-held")?.classList.remove("is-held");
+    root.querySelector(".poke5e-bag__row.is-held")?.classList.remove("is-held");
+    root.classList.toggle("is-giving", Boolean(itemId));
     if (itemId) {root.querySelector(`[data-bag-item="${CSS.escape(itemId)}"]`)?.classList.add("is-held");}
-    root.querySelector("[data-pc-status]").innerHTML = statusText(this.#trainer.items.get(itemId));
-    this.#drawPreview();
+    root.querySelector("[data-bag-status]").innerHTML = statusText(this.#trainer.items.get(itemId));
+    this.#drawTag();
   }
 
   async #run(task) {
@@ -442,22 +498,10 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     if (!pokemon || !item) {return;}
     const transfer = isTrainerInventoryBerry(item) ? transferTrainerBerryToPokemon : transferTrainerHeldItemToPokemon;
     this.givingId = null;
+    this.element.classList.remove("is-giving");
     this.selectedPokemonUuid = pokemon.uuid;
     await this.#run(() => transfer(pokemon, this.#trainer, item.id));
     await this.render();
-  }
-
-  #changePocket(step) {
-    const index = BAG_POCKETS.findIndex(pocket => pocket.id === this.pocketId);
-    this.#showPocket(BAG_POCKETS[(index + step + BAG_POCKETS.length) % BAG_POCKETS.length].id);
-  }
-
-  #showPocket(id) {
-    this.pocketId = id;
-    this.selectedItemId = null;
-    this.selectedPokemonUuid = null;
-    this.givingId = null;
-    this.render();
   }
 
   #openFromSlot(slot) {
@@ -467,7 +511,7 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
   }
 
   #onClick(event) {
-    const slot = event.target.closest("[data-pc-slot]");
+    const slot = event.target.closest("[data-bag-slot]");
     // Enter and Space already acted on keydown; they also fire a click with detail 0.
     if (!slot || event.detail === 0) {return;}
     slot.focus();
@@ -483,6 +527,7 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
       this.selectedItemId = null;
       this.selectedPokemonUuid = null;
       this.givingId = null;
+      this.element.classList.remove("is-giving");
       this.render();
       return;
     }
@@ -510,7 +555,7 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     // An item of this trainer's own: dropped on a Pokémon it is handed over, anywhere else nothing moves.
     if (String(data.uuid).startsWith(`${trainer.uuid}.Item.`)) {
       const item = trainer.items.get(String(data.uuid).split(".").at(-1));
-      const pokemon = this.entry.pokemon.get(event.target.closest("[data-pc-slot]")?.dataset.uuid);
+      const pokemon = this.entry.pokemon.get(event.target.closest("[data-uuid]")?.dataset.uuid);
       if (item && canGive(item)) {void this.#giveTo(pokemon, item);}
       return;
     }
@@ -522,28 +567,62 @@ export class TrainerBag extends foundry.applications.api.ApplicationV2 {
     });
   }
 
-  #onKeyDown(event) {
-    if (!this.entry) {return;}
-    const slot = event.target.closest("[data-pc-slot]");
-    if (event.key === "Escape" && this.givingId) {
-      this.#setGiving(null);
-    } else if ((event.key === "PageUp" || event.key === "PageDown") && !event.target.matches("select, input")) {
-      this.#changePocket(event.key === "PageUp" ? -1 : 1);
-    } else if (slot?.dataset.uuid && this.givingId && (event.key === "Enter" || event.key === " ")) {
-      void this.#giveTo(this.entry.pokemon.get(slot.dataset.uuid), this.#trainer.items.get(this.givingId));
-    } else if (slot && event.key.startsWith("Arrow")) {
-      const slots = [...this.element.querySelectorAll("[data-pc-slot]")];
-      slots[moveSlot(slots.indexOf(slot), event.key, BAG_COLUMNS, slots.length)].focus();
-    } else {
+  // Arrows inside the sleeves, between them, and along the strap.
+  #moveFrom(slot, key) {
+    const root = this.element;
+    if (slot.dataset.uuid) {
+      if (key !== "ArrowLeft" && key !== "ArrowRight") {return;}
+      const balls = [...root.querySelectorAll("[data-bag-slot][data-uuid]")];
+      balls[Math.max(0, Math.min(balls.length - 1, balls.indexOf(slot) + (key === "ArrowLeft" ? -1 : 1)))]?.focus();
       return;
     }
-    // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
-    event.preventDefault();
+    const sleeves = [...root.querySelectorAll("[data-bag-sleeve]")].map(sleeve => [...sleeve.querySelectorAll("[data-bag-item]")]);
+    const sleeve = sleeves.findIndex(rows => rows.includes(slot));
+    const next = moveInSleeves({ sleeve, row: sleeves[sleeve].indexOf(slot) }, key, sleeves.map(rows => rows.length));
+    sleeves[next.sleeve][next.row]?.focus();
+  }
+
+  // Tab stays in the pack: past the last control it comes back to the first, and the other way round.
+  #wrapTab(event) {
+    const stops = [...this.element.querySelectorAll("button, input, select, [tabindex='0']")]
+      .filter(each => !each.disabled && each.tabIndex >= 0 && each.offsetParent);
+    const index = stops.indexOf(document.activeElement);
+    if (event.shiftKey && index <= 0) {stops.at(-1)?.focus();} else if (!event.shiftKey && index === stops.length - 1) {stops[0]?.focus();} else {return false;}
+    return true;
+  }
+
+  #onKeyDown(event) {
+    if (!this.entry) {return;}
+    if (event.key === "Tab") {
+      // Foundry cycles views on Tab from a listener on window; the browser still moves the focus.
+      event.stopPropagation();
+      if (this.#wrapTab(event)) {event.preventDefault();}
+      return;
+    }
+    // Esc closes the pack, unless an item is in hand: then it only puts the item back.
+    if (event.key === "Escape" && !this.givingId) {return;}
+    if (this.#keyAction(event) && (!event.target.matches("select, input") || event.key === "Escape")) {event.preventDefault();}
+    // Letters must not reach the canvas either, where W and E pan it; Foundry listens on window.
     event.stopPropagation();
   }
 
-  static #selectPocket(event, target) {
-    this.#showPocket(target.dataset.pocket);
+  // What a key does in the pack; false when it is left to the control it was pressed on.
+  #keyAction(event) {
+    const slot = event.target.closest("[data-bag-slot]");
+    if (event.key === "Escape") {
+      this.#setGiving(null);
+    } else if (slot?.dataset.uuid && this.givingId && (event.key === "Enter" || event.key === " ")) {
+      void this.#giveTo(this.entry.pokemon.get(slot.dataset.uuid), this.#trainer.items.get(this.givingId));
+    } else if (slot && (event.key.startsWith("Arrow") || event.key === "PageUp" || event.key === "PageDown")) {
+      this.#moveFrom(slot, event.key);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  static #closeBag() {
+    void this.close();
   }
 
   // The dialog never answers if it is cancelled, so nothing may wait on it. It also opens the new item's sheet.
