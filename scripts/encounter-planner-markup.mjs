@@ -173,6 +173,7 @@ export function renderRandomEncounterControls({
   party,
   candidateCount,
   lockedCount,
+  canUndo = false,
   visible
 }) {
   const regionOptions =
@@ -345,9 +346,19 @@ export function renderRandomEncounterControls({
 
           ${
             lockedCount > 0
-              ? "Reroll no bloqueados"
-              : "Generar aleatorio"
+              ? "Sortear los no bloqueados"
+              : "Sortear encuentro"
           }
+        </button>
+
+        <button
+          type="button"
+          data-action="undo-step"
+          title="Deshace el último sorteo."
+          ${canUndo ? "" : " disabled"}
+        >
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+          Deshacer
         </button>
 
       </div>
@@ -819,11 +830,11 @@ export function renderStepPanel({
         <button
           type="button"
           data-action="undo-step"
-          title="Deshace el último cambio hecho desde aquí."
+          title="Deshace el último paso o sorteo."
           ${canUndo ? "" : " disabled"}
         >
-          <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
-          Bajar
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+          Deshacer
         </button>
 
         <button
@@ -1015,7 +1026,7 @@ export function renderTrainerRandomControls({
             aria-hidden="true"
           ></i>
 
-          Generar Entrenadores
+          Sortear entrenadores
 
         </button>
 
@@ -2970,6 +2981,15 @@ export function renderPlannerContent(
     const trainerEncounter =
       state.type === "trainer";
 
+    // Rows whose trainer is gone: creating the encounter would leave them without a team.
+    const trainerIds =
+      new Set((state.trainers ?? []).map(trainer => String(trainer.id)));
+
+    const unassignedCount =
+      trainerEncounter
+        ? context.rows.filter(row => !trainerIds.has(String(row.trainerId ?? ""))).length
+        : 0;
+
     const { itemPolicy } = view;
 
     const activeStudioTab =
@@ -3086,10 +3106,6 @@ export function renderPlannerContent(
 
 
             <div class="poke5e-encounter-planner__hero-body">
-
-              <small class="poke5e-encounter-planner__eyebrow">
-                Encounter Studio
-              </small>
 
               <h2 data-role="header-name">
                 ${escapeHtml(displayName)}
@@ -3357,62 +3373,12 @@ export function renderPlannerContent(
 
         <main class="poke5e-encounter-planner__workspace">
           <div class="poke5e-encounter-planner__workspace-toolbar">
-            <header class="poke5e-encounter-planner__workspace-header">
-
-              <div>
-
-                <small>
-                  Encounter Workspace
-                </small>
-
-                <h2>
-                  Diseño del encuentro
-                </h2>
-
-                <span>
-                  Compón, genera y configura antes de crear Actors.
-                </span>
-
-              </div>
-
-
-              <div class="poke5e-encounter-planner__workspace-actions">
-
-                <button
-                  type="button"
-                  class="poke5e-encounter-planner__optional-toggle${state.optional ? " is-active" : ""}"
-                  data-action="toggle-optional"
-                  aria-pressed="${state.optional ? "true" : "false"}"
-                  title="Un encuentro opcional no hace falta para avanzar; el resumen de la ruta lo cuenta aparte. En un encuentro guardado, se guarda al momento."
-                >
-                  <i
-                    class="fa-solid ${state.optional ? "fa-route" : "fa-flag-checkered"}"
-                    aria-hidden="true"
-                  ></i>
-
-                  ${state.optional ? "Opcional" : "Obligatorio"}
-                </button>
-
-                <span class="poke5e-encounter-planner__workspace-counter">
-
-                  <i
-                    class="fa-solid fa-paw"
-                    aria-hidden="true"
-                  ></i>
-
-                  ${context.rows.length} fila(s)
-
-                </span>
-
-              </div>
-
-            </header>
 
 
             <nav
               class="poke5e-encounter-planner__studio-tabs"
               role="tablist"
-              aria-label="Secciones del Encounter Studio"
+              aria-label="Secciones del planificador"
             >
 
               <button
@@ -3552,6 +3518,22 @@ export function renderPlannerContent(
 
             </nav>
 
+
+                <button
+                  type="button"
+                  class="poke5e-encounter-planner__optional-toggle${state.optional ? " is-active" : ""}"
+                  data-action="toggle-optional"
+                  aria-pressed="${state.optional ? "true" : "false"}"
+                  title="Un encuentro opcional no hace falta para avanzar; el resumen de la ruta lo cuenta aparte. En un encuentro guardado, se guarda al momento."
+                >
+                  <i
+                    class="fa-solid ${state.optional ? "fa-route" : "fa-flag-checkered"}"
+                    aria-hidden="true"
+                  ></i>
+
+                  ${state.optional ? "Opcional" : "Obligatorio"}
+                </button>
+
           </div>
 
           <section
@@ -3610,6 +3592,9 @@ export function renderPlannerContent(
 
               lockedCount:
                 context.randomLockedCount,
+
+              canUndo:
+                Boolean(state.stepHistory?.length),
 
               visible:
                 !trainerEncounter
@@ -3731,28 +3716,9 @@ export function renderPlannerContent(
 
               <header class="poke5e-encounter-planner__composition-header">
 
-                <div>
-
-                  <span class="poke5e-encounter-planner__composition-icon">
-                    <i
-                      class="poke5e-icon-pokeball"
-                      aria-hidden="true"
-                    ></i>
-                  </span>
-
-                  <div>
-                    <small>Composición</small>
-
-                    <h3>
-                      Pokémon del encuentro
-                    </h3>
-
-                    <span>
-                      Edita nivel, cantidad, resultado de combate y recursos generados.
-                    </span>
-                  </div>
-
-                </div>
+                <h3>
+                  Pokémon del encuentro
+                </h3>
 
 
                 <div class="poke5e-encounter-planner__composition-tools">
@@ -4378,8 +4344,14 @@ export function renderPlannerContent(
               type="button"
               data-action="generate"
               ${
+                unassignedCount
+                  ? ` title="Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro."`
+                  : ""
+              }
+              ${
                 state.busy ||
-                !context.rows.length
+                !context.rows.length ||
+                unassignedCount
                   ? " disabled"
                   : ""
               }
@@ -4392,8 +4364,10 @@ export function renderPlannerContent(
 
               ${
                 state.busy
-                  ? "Generando…"
-                  : "Generar / actualizar encuentro"
+                  ? "Guardando…"
+                  : state.encounterKey
+                    ? "Guardar cambios"
+                    : "Crear encuentro"
               }
 
             </button>

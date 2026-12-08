@@ -146,7 +146,7 @@ export class PokemonEncounterPlanner
         true,
 
       title:
-        "Encounter Studio",
+        "Planificador de encuentros",
 
       icon:
         "poke5e-icon-ultraball"
@@ -597,6 +597,29 @@ export class PokemonEncounterPlanner
       null;
   }
 
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    // The frame outlives every render, so the listener goes on once.
+    this.element.addEventListener("keydown", event => this.#onKeyDown(event));
+  }
+
+  #onKeyDown(event) {
+    if (event.key === "Escape") {return;}
+    // Foundry listens on window: Tab cycles tokens, arrows and W/E pan the canvas. None of it while the planner has focus.
+    event.stopPropagation();
+    if (event.key === "Tab") {this.#wrapTab(event);}
+  }
+
+  // Tab past either end goes round inside the window, never out to the page behind.
+  #wrapTab(event) {
+    const stops = [...this.element.querySelectorAll("button, select, input, textarea, [tabindex]")]
+      .filter(each => each.tabIndex >= 0 && !each.disabled && each.getClientRects().length);
+    const edge = event.shiftKey ? stops[0] : stops.at(-1);
+    if (event.target !== edge) {return;}
+    event.preventDefault();
+    (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+  }
+
   #bindStudioViewListeners(root) {
     root.querySelectorAll(
       '[data-action="switch-studio-tab"]'
@@ -826,6 +849,9 @@ export class PokemonEncounterPlanner
 
         this._encounterState.type =
           event.currentTarget.value;
+
+        // A draw of the other type cannot be undone here.
+        this._encounterState.stepHistory = [];
 
 
         if (
@@ -2084,6 +2110,9 @@ export class PokemonEncounterPlanner
                   rowId
               );
 
+            // Undo would bring back a team from before this edit and lose it silently.
+            this._encounterState.stepHistory = [];
+
 
             void this.render({
               force:
@@ -2350,16 +2379,9 @@ export class PokemonEncounterPlanner
       );
     }
 
-    root.querySelector(
-      '[data-action="undo-step"]'
-    )?.addEventListener(
-      "click",
-
-      () => {
-        void this
-          .#undoStep();
-      }
-    );
+    // One in the wild draw, one in the trainer steps.
+    root.querySelectorAll('[data-action="undo-step"]').forEach(button =>
+      button.addEventListener("click", () => void this.#undoStep()));
 
     root.querySelector(
       '[data-action="publish-reward"]'
@@ -2756,6 +2778,9 @@ export class PokemonEncounterPlanner
   #addPokemon(
     pokemonId
   ) {
+    // Undo would bring back a team from before this edit and lose it silently.
+    this._encounterState.stepHistory = [];
+
     const pokemon =
       findPokemon(
         this.database.pokemon,
@@ -3182,6 +3207,9 @@ export class PokemonEncounterPlanner
         false
     } = {}
   ) {
+    // Another encounter: undo must not bring back the previous draft under its key.
+    this._encounterState.stepHistory = [];
+
     const existingTrainerPreferences =
       preserveTransientTrainerPreferences
         ? new Map(
@@ -4658,27 +4686,22 @@ export class PokemonEncounterPlanner
       return;
     }
 
-    this._encounterState.stepHistory = [
-      ...(
-        this._encounterState
-          .stepHistory ??
-        []
-      ),
-      structuredClone({
-        trainers:
-          this._encounterState.trainers,
-        rows:
-          this._encounterState.rows,
-        boosts:
-          this.#boosts()
-      })
-    ];
+    this.#pushHistory();
 
     this.#setStepState(
       preview.state
     );
 
     await this.render();
+  }
+
+  // Deshacer goes back through the steps and the draws alike.
+  #pushHistory() {
+    const state = this._encounterState;
+    state.stepHistory = [
+      ...(state.stepHistory ?? []),
+      structuredClone({ trainers: state.trainers, rows: state.rows, boosts: this.#boosts() })
+    ];
   }
 
   async #undoStep() {
@@ -4702,6 +4725,12 @@ export class PokemonEncounterPlanner
         0,
         -1
       );
+
+    // The draw being undone may have picked a trainer that is gone again.
+    const state = this._encounterState;
+    if (!state.trainers.some(trainer => trainer.id === state.selectedTrainerId)) {
+      state.selectedTrainerId = state.trainers[0]?.id ?? "";
+    }
 
     await this.render();
   }
@@ -6316,6 +6345,7 @@ export class PokemonEncounterPlanner
         return;
       }
 
+      this.#pushHistory();
       state.rows = rows;
       // The new Pokémon take the roles around the locked ones.
       if (state.boostBestMoves === true) {
@@ -6381,13 +6411,13 @@ export class PokemonEncounterPlanner
         nextRowId: () => this.#nextRowId()
       });
 
+      this.#pushHistory();
       state.trainers = trainers;
       state.rows = rows;
       // Team Moves chosen now, so the composition shows each Pokémon's role and the plan.
       if (state.boostBestMoves === true) {
         state.rows = withMoves({ trainers, rows, boosts: this.#boosts() }, this.#boosts(), this.#stepTools()).rows;
       }
-      state.stepHistory = [];
       state.selectedTrainerId = trainers[0]?.id ?? "";
       state.search = "";
       ui.notifications.info(`Encuentro aleatorio: ${trainers.length} Entrenador(es), ${rows.length} Pokémon.`);
@@ -6430,6 +6460,7 @@ export class PokemonEncounterPlanner
         nextRowId: () => this.#nextRowId()
       });
 
+      this.#pushHistory();
       state.rows = rows;
       state.search = "";
       const total = rows.reduce((sum, row) => sum + row.quantity, 0);

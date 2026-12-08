@@ -965,13 +965,13 @@ export function getTrainerRerollUiState({
 
     label:
       lockedCount > 0
-        ? "Reroll no bloqueados"
-        : "Regenerar equipo",
+        ? "Sortear los no bloqueados"
+        : "Volver a sortear",
 
     title:
       lockedCount > 0
-        ? "Regenerar solo los Pokémon no bloqueados de este Entrenador"
-        : "Regenerar solo el equipo de este Entrenador"
+        ? "Vuelve a sortear solo los Pokémon no bloqueados de este entrenador"
+        : "Vuelve a sortear solo el equipo de este entrenador"
   };
 }
 

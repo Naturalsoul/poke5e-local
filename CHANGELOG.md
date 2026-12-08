@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.133.0] — 2026-12-08
+
+- **Planificador de encuentros más despejado:** fuera las cabeceras de adorno («Encounter Studio», «Encounter Workspace», «Diseño del encuentro») y los subtítulos. El botón Obligatorio/Opcional pasa a la fila de las pestañas y la barra de resumen ocupa una sola línea, así que la composición tiene más espacio. La ventana se llama «Planificador de encuentros».
+- **Teclado dentro del planificador:** Tab da la vuelta dentro de la ventana y las flechas, W o E ya no mueven el mapa mientras se escribe o se navega en él. Esc sigue cerrando la ventana.
+- **Sortear frente a crear:** lo que tira dados para el borrador se llama «Sortear» («Sortear encuentro», «Sortear entrenadores», «Volver a sortear» el equipo de un entrenador). El botón que crea los Actors dice «Crear encuentro», o «Guardar cambios» si el encuentro ya existe, y no se puede pulsar mientras quede algún Pokémon sin entrenador.
+- **Deshacer un sorteo:** «Bajar» pasa a llamarse «Deshacer» y ahora también revierte un sorteo, no solo los pasos de dificultad. En los encuentros salvajes aparece junto a «Sortear encuentro».
+
 ## [0.132.1] — 2026-12-08
 
 - **Esc en el buscador del panel de rivales:** si hay texto, Esc solo lo borra y el panel sigue abierto. Fuera del buscador, Esc cierra el panel como siempre.
