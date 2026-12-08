@@ -3872,6 +3872,7 @@ i {
 
 
 .poke5e-encounter-planner__encounter-card.is-compact {
+  /* One band per Pokémon: Habilidad, Objeto and Moves live in Detallada. */
   display:
     grid;
 
@@ -3880,8 +3881,7 @@ i {
     minmax(0, 2.15fr);
 
   grid-template-areas:
-    "header stats"
-    "details details";
+    "header stats";
 
   align-items:
     stretch;
@@ -3981,7 +3981,7 @@ i {
 
   grid-template-columns:
     repeat(
-      7,
+      auto-fit,
       minmax(62px, 1fr)
     );
 
@@ -4337,54 +4337,6 @@ strong {
 }
 
 
-.poke5e-encounter-planner__pokemon-trainer {
-  display:
-    inline-flex;
-
-  align-items:
-    center;
-
-  width:
-    fit-content;
-
-  gap:
-    4px;
-
-  margin-top:
-    2px;
-
-  padding:
-    2px 5px;
-
-  border:
-    1px solid
-    color-mix(in srgb, var(--poke5e-ui-accent) 18%, transparent);
-
-  border-radius:
-    999px;
-
-  background:
-    color-mix(in srgb, var(--poke5e-ui-accent) 4%, transparent);
-
-  color:
-    #e78379;
-
-  font-size:
-    var(--poke5e-ui-text-xs);
-
-  font-weight:
-    900;
-}
-
-
-.poke5e-encounter-planner__pokemon-trainer
-i {
-  font-size:
-    var(--poke5e-ui-text-xs);
-
-  opacity:
-    0.8;
-}
 
 
 .poke5e-encounter-planner__content
@@ -4486,7 +4438,7 @@ i {
 }
 
 
-@container planner (max-width: 1120px) {
+@container planner (max-width: 900px) {
 
   .poke5e-encounter-planner__encounter-card.is-compact {
     grid-template-columns:
@@ -4494,8 +4446,7 @@ i {
 
     grid-template-areas:
       "header"
-      "stats"
-      "details";
+      "stats";
   }
 
 
@@ -4565,14 +4516,15 @@ i {
  * ============================================================ */
 
 .poke5e-encounter-planner__statusbar {
+  /* One column per visible item: Preparar and trainer encounters hide some. */
   display:
     grid;
 
-  grid-template-columns:
-    repeat(
-      6,
-      minmax(0, 1fr)
-    );
+  grid-auto-flow:
+    column;
+
+  grid-auto-columns:
+    minmax(0, 1fr);
 
   flex:
     1 1 auto;
@@ -5485,6 +5437,9 @@ button[data-action="publish-reward"]:hover:not(:disabled) {
 
 
   .poke5e-encounter-planner__statusbar {
+    grid-auto-flow:
+      row;
+
     grid-template-columns:
       repeat(
         3,
@@ -5496,6 +5451,9 @@ button[data-action="publish-reward"]:hover:not(:disabled) {
 
 @container planner (max-width: 620px) {
   .poke5e-encounter-planner__statusbar {
+    grid-auto-flow:
+      row;
+
     grid-template-columns:
       repeat(
         2,
@@ -6201,5 +6159,29 @@ button.is-primary {
 @media (prefers-reduced-motion: reduce) {
   .poke5e-xp-gain.is-ready .poke5e-xp-gain__bar > span {
     animation: none;
+  }
+}
+
+
+/* Preparar hides the results of the fight; a trainer battle has nothing to capture. */
+.poke5e-encounter-planner__content[data-phase="prepare"] .poke5e-encounter-planner__after-combat,
+.poke5e-encounter-planner__content[data-encounter-type="trainer"] .poke5e-encounter-planner__capture-only,
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-details {
+  display: none;
+}
+
+/* Without Publicar recompensa, the main button takes the whole row. */
+.poke5e-encounter-planner__content[data-phase="prepare"] .poke5e-encounter-planner__footer button[data-action="generate"] {
+  grid-column: 1 / -1;
+}
+
+.poke5e-encounter-planner__composition-header h3 {
+  white-space: nowrap;
+}
+
+/* Narrow windows: the summary bar already counts the Pokémon, so the two switches keep the header on one line. */
+@container planner (max-width: 1150px) {
+  .poke5e-encounter-planner__composition-count {
+    display: none;
   }
 }

@@ -207,6 +207,10 @@ export class PokemonEncounterPlanner
       compositionView:
         "compact",
 
+      // Preparar shows what matters before playing; Tras el combate adds the results and the reward.
+      combatPhase:
+        "prepare",
+
       collapsedTrainerIds:
         new Set(),
 
@@ -621,6 +625,13 @@ export class PokemonEncounterPlanner
   }
 
   #bindStudioViewListeners(root) {
+    root.querySelectorAll('[data-action="switch-combat-phase"]').forEach(button =>
+      button.addEventListener("click", () => {
+        if (button.dataset.phase === this._encounterState.combatPhase) {return;}
+        this._encounterState.combatPhase = button.dataset.phase;
+        void this.render({ force: true });
+      }));
+
     root.querySelectorAll(
       '[data-action="switch-studio-tab"]'
     ).forEach(
