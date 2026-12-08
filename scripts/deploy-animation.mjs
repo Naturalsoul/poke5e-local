@@ -14,6 +14,7 @@ import { animate, easeOut, flash, groundShadow, lerp, reducedMotion, scatter, se
 import { illusionModel } from "./illusion-ability-service.mjs";
 import { getPokemonBall, pokeBallSprite } from "./pokemon-ball-service.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";
+import { rivalTrainerKey } from "./rival-trainer.mjs";
 import { playTrainerBattleSfx } from "./trainer-battle-sfx-service.mjs";
 import { getPokemonTrainerUuid } from "./trainer-party-service.mjs";
 
@@ -54,10 +55,17 @@ function throwPoint(trainer, target) {
   return token?.center ?? { x: target.x - canvas.grid.size * 1.5, y: target.y - canvas.grid.size * 2.5 };
 }
 
-// A trainer's Pokémon on the field: its token is always friendly, which a wild one being caught is not.
+// Whose team a Pokémon is in: a player trainer's uuid, or a rival trainer's key.
+const teamOf = actor => getPokemonTrainerUuid(actor) ?? rivalTrainerKey(actor);
+
+// A trainer's Pokémon on the field: a player's token is always friendly, which a wild one being caught is not; a rival's is the GM's.
 function isTrainersPokemon(document) {
-  return document.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY && Boolean(trainerOf(document.actor));
+  const playerTrainers = document.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY && Boolean(trainerOf(document.actor));
+  return playerTrainers || Boolean(rivalTrainerKey(document.actor));
 }
+
+// A token the GM keeps hidden: the players neither see nor hear it come and go.
+const unseen = document => document.hidden && !game.user.isGM;
 
 // One this client sees: on the scene it looks at, not hidden by the GM.
 function animates(document) {
@@ -103,9 +111,9 @@ function spark(size, color) {
 // A trainer's other Pokémon on the very square this one lands on: the one it is switching with.
 function isSwitchIn(token) {
   const { x, y, id } = token.document;
-  const trainerUuid = getPokemonTrainerUuid(token.actor);
-  return canvas.tokens.placeables.some(other => other.document.id !== id && other.document.x === x && other.document.y === y
-    && getPokemonTrainerUuid(other.actor) === trainerUuid);
+  const team = teamOf(token.actor);
+  return Boolean(team) && canvas.tokens.placeables.some(other => other.document.id !== id && other.document.x === x
+    && other.document.y === y && teamOf(other.actor) === team);
 }
 
 async function release(token) {
@@ -255,7 +263,7 @@ function releaseSounds(actor) {
 /* ---------- Hooks ---------- */
 
 function onCreateToken(document) {
-  if (!isTrainersPokemon(document)) {return;}
+  if (!isTrainersPokemon(document) || unseen(document)) {return;}
   if (!animates(document)) {
     releaseSounds(document.actor);
     return;
@@ -271,7 +279,7 @@ function onDrawToken(token) {
 
 // Foundry announces the deletion while the token is still drawn: its picture is copied here, before it is destroyed.
 function onDeleteToken(document) {
-  if (!isTrainersPokemon(document)) {return;}
+  if (!isTrainersPokemon(document) || unseen(document)) {return;}
   const token = document.object;
   if (!animates(document) || !token || token.destroyed || !token.mesh || !token.visible) {
     ballSound("recall");

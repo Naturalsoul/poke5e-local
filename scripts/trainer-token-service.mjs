@@ -145,7 +145,9 @@ export async function deployPokemonToken(
   {
     position,
     illusionModelId,
-    scene = canvas.scene
+    scene = canvas.scene,
+    // A rival trainer's Pokémon comes onto the field as the GM's foe.
+    disposition = CONST.TOKEN_DISPOSITIONS.FRIENDLY
   } = {}
 ) {
 
@@ -225,8 +227,7 @@ export async function deployPokemonToken(
     true;
 
   tokenSource.disposition =
-    CONST.TOKEN_DISPOSITIONS
-      .FRIENDLY;
+    disposition;
 
 
   /*

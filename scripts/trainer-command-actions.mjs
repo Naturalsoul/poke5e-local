@@ -619,7 +619,7 @@ function restorePlayerCanvasView(
  * TOKEN PLACEMENT
  * ============================================================ */
 
-function requestCanvasPlacement(
+export function requestCanvasPlacement(
   pokemon,
   labels
 ) {
