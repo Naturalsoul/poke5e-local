@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.135.0] — 2026-12-08
+
+- **Tres pestañas en el planificador:** Composición, Sortear y Opciones. «Sortear» junta lo que antes eran Generador y Entrenadores: el sorteo, la lista de entrenadores y los pasos de dificultad.
+- **Tras sortear se ve el resultado:** sortear un encuentro, los entrenadores o el equipo de uno lleva a Composición. Allí aparece «Deshacer» mientras haya algo que deshacer.
+- **Estrategia junto a los equipos:** la pestaña «Estrategia de encuentro» desaparece. El plan susurrado al crear el encuentro sale plegado, como «Estrategia susurrada», encima de los equipos en Composición, y solo si existe.
+
 ## [0.134.0] — 2026-12-08
 
 - **Preparar / Tras el combate en el planificador:** un interruptor junto a Detallada/Compacta. En «Preparar» cada Pokémon enseña solo nivel, cantidad y su XP. «Tras el combate» añade Derrotados, Capturados, la XP obtenida y el botón «Publicar recompensa».

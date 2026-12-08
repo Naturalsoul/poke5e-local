@@ -23,8 +23,6 @@ const ENCOUNTER_STUDIO_TABS =
   new Set([
     "composition",
     "generator",
-    "trainers",
-    "strategy",
     "options"
   ]);
 
@@ -1048,24 +1046,13 @@ export function normalizeEncounterStudioTab(
     );
 
 
-  if (
-    !ENCOUNTER_STUDIO_TABS.has(
-      tab
-    )
-  ) {
-    return "composition";
+  // Entrenadores and Estrategia now live in Sortear and in Composición.
+  if (["trainers", "strategy"].includes(tab)) {
+    return trainerEncounter ? "generator" : "composition";
   }
 
 
-  if (
-    ["trainers", "strategy"].includes(tab) &&
-    !trainerEncounter
-  ) {
-    return "composition";
-  }
-
-
-  return tab;
+  return ENCOUNTER_STUDIO_TABS.has(tab) ? tab : "composition";
 }
 
 export function getPlannerItemPolicy(
