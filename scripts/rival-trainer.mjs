@@ -41,3 +41,33 @@ export function rivalEncounters(actors) {
   for (const encounter of encounters.values()) {encounter.trainers = [...encounter.trainers.values()].sort((a, b) => a.order - b.order);}
   return encounters;
 }
+
+// An encounter key's place, as written on a sign: "ruta a lavanda::x" → "Ruta a Lavanda". Short words stay small.
+export const placeOf = key => String(key ?? "").split("::")[0]
+  .replace(/\p{L}+/gu, (word, at) => (at === 0 || word.length > 2 ? word[0].toUpperCase() + word.slice(1) : word));
+
+// A generated Pokémon's name without the level the generator adds to it: "Koffing (Lv. 5)" → "Koffing".
+export const speciesName = name => String(name ?? "").replace(/\s*\((?:Lv|Nv)\.?\s*\d+\)\s*$/i, "");
+
+const fold = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+// The places of the encounters the given actors come from (a scene's or combat's Pokémon, wild or not).
+export function encounterPlaces(actors) {
+  return new Set([...actors].map(actor => actor?.getFlag?.(MODULE_ID, "encounter")?.key).filter(Boolean).map(placeOf));
+}
+
+/**
+ * The encounters the GM picks from. A search matches the place, the encounter or a trainer's name, accents and case
+ * aside; without one, those of `place`, or of `recent` keys in that order when `place` is "recent".
+ */
+export function pickableEncounters(encounters, { query = "", place = null, recent = [] } = {}) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length) {
+    return encounters.filter(encounter => {
+      const text = fold([placeOf(encounter.key), encounter.name, ...encounter.trainers.map(trainer => trainer.name)].join(" "));
+      return words.every(word => text.includes(word));
+    });
+  }
+  if (place === "recent") {return recent.map(key => encounters.find(encounter => encounter.key === key)).filter(Boolean);}
+  return encounters.filter(encounter => placeOf(encounter.key) === place);
+}
