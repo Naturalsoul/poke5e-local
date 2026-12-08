@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.130.0] — 2026-12-08
+
+- **Los rivales también sacan su Poké Ball:** los Pokémon de un entrenador rival (de un encuentro de entrenador) salen de su ball y vuelven a ella con la misma animación que los de los jugadores, también al arrastrarlos a mano. Si el GM los coloca ocultos, los jugadores no oyen ni la ball ni el grito.
+- **Panel de rivales (solo GM):** botón "Rivales" en el registro de combate. Eliges el encuentro (abre en el que ya tiene Pokémon en la escena) y ves cada entrenador con su equipo, separado en campo y reserva, con los PS. Desde ahí: **Desplegar** (clic en el mapa para colocarlo, hasta el límite en campo del entrenador), **Retirar** y **Cambiar** (el que entra ocupa su casilla y conserva su turno en el combate).
+- Los Pokémon que despliega el panel quedan vinculados a su actor: si se retiran y vuelven a salir, conservan sus PS y estados. Al entrar y salir se aplican las habilidades y efectos de cambio, como con los de los jugadores.
+
 ## [0.129.0] — 2026-12-07
 
 - **Prestado no es gastado:** un objeto que lleva un Pokémon ya no aparece como un 0 en gris. En su fila sale el Pokémon que lo lleva, y en la etiqueta el botón principal es "Guardar en la mochila" (si ese Pokémon aún lo lleva).

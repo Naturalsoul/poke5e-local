@@ -9913,3 +9913,128 @@ strong {
   font-size: var(--poke5e-ui-text-md);
   text-transform: none;
 }
+
+/* ---------- Rival trainer panel (GM) ---------- */
+
+.poke5e-rivals-open {
+  margin: 4px 6px;
+  font-size: var(--poke5e-ui-text-md);
+}
+
+.poke5e-rivals .window-content {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+
+.poke5e-rivals__encounter {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.poke5e-rivals__trainer {
+  padding: 6px 8px;
+  border: 1px solid var(--poke5e-ui-border-soft);
+  border-radius: 6px;
+}
+
+.poke5e-rivals__trainer.is-switching {
+  border-color: var(--poke5e-ui-accent);
+}
+
+.poke5e-rivals__trainer h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+  border: 0;
+}
+
+.poke5e-rivals__trainer h3 small {
+  margin-left: 6px;
+  font-weight: normal;
+  opacity: 0.75;
+}
+
+.poke5e-rivals__trainer h4 {
+  margin: 6px 0 2px;
+  font-size: var(--poke5e-ui-text-sm);
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.poke5e-rivals__trainer ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-rivals__pokemon {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 56px auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.poke5e-rivals__pokemon img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border: 0;
+  image-rendering: pixelated;
+}
+
+.poke5e-rivals__pokemon.is-fainted img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.poke5e-rivals__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poke5e-rivals__hp {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 35%);
+}
+
+.poke5e-rivals__hp i {
+  display: block;
+  height: 100%;
+  background: #3fae5a;
+}
+
+.poke5e-rivals__hp[data-tone="mid"] i {
+  background: #e0a72e;
+}
+
+.poke5e-rivals__hp[data-tone="low"] i {
+  background: #d9483b;
+}
+
+.poke5e-rivals__buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.poke5e-rivals__buttons button {
+  width: auto;
+  min-height: 24px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-rivals__none,
+.poke5e-rivals__empty {
+  margin: 0;
+  opacity: 0.7;
+}

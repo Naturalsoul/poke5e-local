@@ -24,6 +24,7 @@ import { registerStatusFieldMoves } from "./status-field-moves.mjs";
 import { registerSleepMoves } from "./sleep-moves.mjs";
 import { registerProtectMoves } from "./protect-moves.mjs";
 import { registerBattlefieldService } from "./battlefield-service.mjs";
+import { registerRivalTrainerPanel } from "./rival-trainer-panel.mjs";
 import { registerBattlefieldEffects } from "./battlefield-effects.mjs";
 import { registerAuraAbilityEngine } from "./aura-ability-engine.mjs";
 import { registerFormAbilityEngine } from "./form-ability-engine.mjs";
@@ -489,6 +490,7 @@ Hooks.once(
     registerSleepMoves();
     registerProtectMoves();
     registerBattlefieldService();
+    registerRivalTrainerPanel();
     registerBattlefieldEffects();
     registerMoveAnimations();
     registerAuraAbilityEngine();
