@@ -261,10 +261,17 @@ export class RivalTrainerPanel extends foundry.applications.api.ApplicationV2 {
   // Foundry listens for keys on window: letters pan the map, Tab cycles tokens. Esc stays its own, to close.
   #onKeyDown(event) {
     if (event.key === "Escape") {
-      if (!this.outgoingId) {return;}
+      // Esc first empties a search with text in it, or cancels a switch; otherwise it goes on to Foundry, which closes the window.
+      const search = event.target.matches?.("[data-rival-search]") && event.target.value;
+      if (!search && !this.outgoingId) {return;}
       event.preventDefault();
       event.stopPropagation();
-      this.outgoingId = null;
+      if (search) {
+        event.target.value = "";
+        this.query = "";
+      } else {
+        this.outgoingId = null;
+      }
       void this.render();
       return;
     }
