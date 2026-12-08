@@ -9921,68 +9921,181 @@ strong {
   font-size: var(--poke5e-ui-text-md);
 }
 
+/* The picker stays on top; only the trainers scroll, and the window never grows past the screen. */
 .poke5e-rivals .window-content {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  max-height: calc(100vh - 110px);
   padding: 8px;
+  overflow: hidden;
+  font-family: "Signika", var(--font-primary, sans-serif);
 }
 
-.poke5e-rivals__encounter {
+.poke5e-rivals__picker {
   display: grid;
-  grid-template-columns: auto 1fr;
+  flex: none;
   gap: 6px;
-  align-items: center;
+}
+
+.poke5e-rivals__find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+  gap: 6px;
+}
+
+.poke5e-rivals__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 5.6rem;
+  overflow-y: auto;
+}
+
+button.poke5e-rivals__chip[data-action] {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: baseline;
+  width: auto;
+  min-height: 26px;
+  margin: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--poke5e-ui-border-soft);
+  border-radius: 13px;
+  background: transparent;
+  font-size: var(--poke5e-ui-text-md);
+  line-height: 1.2;
+}
+
+button.poke5e-rivals__chip[data-action] small {
+  font-size: var(--poke5e-ui-text-sm);
+  opacity: 0.7;
+}
+
+button.poke5e-rivals__chip[aria-pressed="true"] {
+  border-color: var(--poke5e-ui-accent);
+  background: color-mix(in srgb, var(--poke5e-ui-accent) 22%, transparent);
+}
+
+.poke5e-rivals__trainers {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  outline: none;
 }
 
 .poke5e-rivals__trainer {
-  padding: 6px 8px;
-  border: 1px solid var(--poke5e-ui-border-soft);
-  border-radius: 6px;
+  border-left: 3px solid var(--poke5e-ui-border-soft);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 3%);
 }
 
 .poke5e-rivals__trainer.is-switching {
-  border-color: var(--poke5e-ui-accent);
+  border-left-color: var(--poke5e-ui-accent);
 }
 
-.poke5e-rivals__trainer h3 {
+.poke5e-rivals__trainer.is-defeated {
+  opacity: 0.65;
+}
+
+.poke5e-rivals__trainer summary {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 0 0 4px;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.poke5e-rivals__trainer summary::-webkit-details-marker {
+  display: none;
+}
+
+.poke5e-rivals__trainer summary::before {
+  content: "\25B8";
+  font-size: 0.8em;
+  opacity: 0.7;
+  transition: transform 120ms ease-out;
+}
+
+.poke5e-rivals__trainer[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.poke5e-rivals__trainer h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
   border: 0;
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.poke5e-rivals__trainer h3 small {
-  margin-left: 6px;
-  font-weight: normal;
-  opacity: 0.75;
+.poke5e-rivals__pips {
+  display: inline-flex;
+  gap: 3px;
 }
 
-.poke5e-rivals__trainer h4 {
-  margin: 6px 0 2px;
-  font-size: var(--poke5e-ui-text-sm);
+.poke5e-rivals__pips i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--poke5e-ui-border-strong, currentColor);
+  border-radius: 50%;
+}
+
+.poke5e-rivals__pips i.is-on {
+  border-color: var(--poke5e-ui-accent);
+  background: var(--poke5e-ui-accent);
+}
+
+.poke5e-rivals__tag {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 1.05rem;
   text-transform: uppercase;
-  opacity: 0.8;
+  opacity: 0.85;
+}
+
+.poke5e-rivals__hint {
+  margin: 0 8px 4px;
+  font-size: var(--poke5e-ui-text-md);
 }
 
 .poke5e-rivals__trainer ul {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   margin: 0;
-  padding: 0;
+  padding: 0 4px 4px;
   list-style: none;
 }
 
 .poke5e-rivals__pokemon {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 56px auto;
-  gap: 6px;
+  grid-template-areas: "img name buttons" "img hp buttons";
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  column-gap: 8px;
   align-items: center;
+  padding: 3px 4px;
+  border-radius: 3px;
+}
+
+.poke5e-rivals__pokemon.is-field {
+  box-shadow: inset 3px 0 0 var(--poke5e-ui-accent);
+  background: color-mix(in srgb, var(--poke5e-ui-accent) 12%, transparent);
 }
 
 .poke5e-rivals__pokemon img {
-  width: 32px;
-  height: 32px;
+  grid-area: img;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   border: 0;
   image-rendering: pixelated;
@@ -9990,51 +10103,114 @@ strong {
 
 .poke5e-rivals__pokemon.is-fainted img {
   filter: grayscale(1);
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .poke5e-rivals__name {
+  grid-area: name;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.poke5e-rivals__hp {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: rgb(0 0 0 / 35%);
+.poke5e-rivals__name small {
+  margin-left: 4px;
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 1.05em;
+  opacity: 0.75;
 }
 
-.poke5e-rivals__hp i {
+.poke5e-rivals__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.poke5e-rivals__hp {
+  display: flex;
+  grid-area: hp;
+  gap: 6px;
+  align-items: center;
+}
+
+.poke5e-rivals__hp b {
+  min-width: 3.4em;
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.poke5e-rivals__bar {
+  flex: 1;
+  max-width: 120px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 40%);
+}
+
+.poke5e-rivals__bar i {
   display: block;
   height: 100%;
   background: #3fae5a;
 }
 
-.poke5e-rivals__hp[data-tone="mid"] i {
+.poke5e-rivals__hp[data-tone="mid"] .poke5e-rivals__bar i {
   background: #e0a72e;
 }
 
-.poke5e-rivals__hp[data-tone="low"] i {
+.poke5e-rivals__hp[data-tone="low"] .poke5e-rivals__bar i {
   background: #d9483b;
 }
 
 .poke5e-rivals__buttons {
   display: flex;
+  grid-area: buttons;
   gap: 4px;
+  align-items: center;
 }
 
-.poke5e-rivals__buttons button {
+.poke5e-rivals__buttons button[data-action] {
   width: auto;
-  min-height: 24px;
-  padding: 0 8px;
+  min-height: 26px;
+  margin: 0;
+  padding: 0 10px;
   white-space: nowrap;
-  font-size: var(--poke5e-ui-text-sm);
+  font-size: var(--poke5e-ui-text-md);
+}
+
+/* Recall sits apart from Switch, and the reserve's Deploy stays quiet until its row is pointed at. */
+.poke5e-rivals__buttons button.poke5e-rivals__minor[data-action] {
+  margin-left: 6px;
+  background: transparent;
+}
+
+.poke5e-rivals__buttons button.poke5e-rivals__quiet[data-action] {
+  border-color: transparent;
+  background: transparent;
+  opacity: 0.7;
+}
+
+.poke5e-rivals__pokemon:hover button.poke5e-rivals__quiet[data-action]:enabled,
+.poke5e-rivals__buttons button.poke5e-rivals__quiet[data-action]:focus-visible {
+  border-color: var(--poke5e-ui-border-soft);
+  opacity: 1;
+}
+
+.poke5e-rivals__buttons button.poke5e-rivals__main[data-action] {
+  border-color: var(--poke5e-ui-accent);
 }
 
 .poke5e-rivals__none,
 .poke5e-rivals__empty {
   margin: 0;
   opacity: 0.7;
+}
+
+.poke5e-rivals.minimized .window-content {
+  max-height: none;
 }

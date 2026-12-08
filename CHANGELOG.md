@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.131.0] — 2026-12-08
+
+- **Panel de rivales más rápido de usar:** abre directamente en el lugar de la escena o del combate (por ejemplo, Ruta a Lavanda) y muestra sus encuentros como botones, en vez de un desplegable con todos. Un selector de lugar lleva a otro sitio o a los **Recientes** (los últimos encuentros que usaste en este navegador), y el buscador encuentra por lugar, encuentro o nombre de entrenador, sin importar tildes ni mayúsculas.
+- **Se desplaza:** con muchos entrenadores, el buscador queda fijo arriba y la lista baja con la rueda; ya no se corta nada.
+- **Tarjetas más compactas:** cada entrenador tiene una sola lista, con los Pokémon en campo arriba y marcados en rojo, y unos puntos que dicen cuántos tiene en campo de los que puede sacar. Los PS se leen en número, el nivel va aparte del nombre y "Desplegar" no grita hasta que pasas por encima. "Retirar" queda separado de "Cambiar".
+- **Equipos derrotados plegados:** un entrenador con todo el equipo debilitado queda en una línea "Derrotado" que se puede abrir. Cualquier tarjeta se pliega con un clic en su nombre.
+- **Teclado:** escribir en el panel ya no mueve el mapa, Tab da la vuelta dentro de la ventana y Esc cancela un cambio a medias. Los errores dicen qué acción falló.
+
 ## [0.130.0] — 2026-12-08
 
 - **Los rivales también sacan su Poké Ball:** los Pokémon de un entrenador rival (de un encuentro de entrenador) salen de su ball y vuelven a ella con la misma animación que los de los jugadores, también al arrastrarlos a mano. Si el GM los coloca ocultos, los jugadores no oyen ni la ball ni el grito.

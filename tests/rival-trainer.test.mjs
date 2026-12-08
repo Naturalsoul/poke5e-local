@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rivalEncounters, rivalTrainerKey, rivalTrainerOf } from "../scripts/rival-trainer.mjs";
+import { encounterPlaces, pickableEncounters, placeOf, rivalEncounters, rivalTrainerKey, rivalTrainerOf, speciesName } from "../scripts/rival-trainer.mjs";
 
 const actor = flags => ({ getFlag: (scope, key) => flags[key] });
 const rival = (trainer, extra = {}) => actor({ encounter: { type: "trainer", key: "ruta 6::rangers #1", name: "Rangers #1", trainer }, ...extra });
@@ -38,4 +38,28 @@ test("groups the rivals by encounter and trainer, trainers in their encounter or
   const trainers = encounters.get("ruta 6::rangers #1").trainers;
   assert.deepEqual(trainers.map(trainer => trainer.name), ["Ana", "Pepe"]);
   assert.deepEqual(trainers[1].pokemon.map(pokemon => pokemon.name), ["Abra", "Pidgey"]);
+});
+
+test("places read as on a sign and names lose the generated level", () => {
+  assert.equal(placeOf("ruta a lavanda::hikers #1"), "Ruta a Lavanda");
+  assert.equal(placeOf("escondite guarderia::x"), "Escondite Guarderia");
+  assert.equal(placeOf("ss anne::marineros #1"), "Ss Anne");
+  assert.equal(speciesName("Koffing (Lv. 5)"), "Koffing");
+  assert.equal(speciesName("Mr. Mime"), "Mr. Mime");
+});
+
+test("the scene's Pokémon tell which places to show", () => {
+  const places = encounterPlaces([actor({ encounter: { type: "wild", key: "ruta a lavanda::salvajes #6" } }), actor({}), null]);
+  assert.deepEqual([...places], ["Ruta a Lavanda"]);
+});
+
+test("picks encounters by search, place or recent use", () => {
+  const encounter = (key, name, trainers) => ({ key, name, trainers: trainers.map(each => ({ name: each })) });
+  const all = [encounter("mt moon::hikers #2", "Hikers #2", ["Miles"]), encounter("torre pokemon::sr fuji", "Sr Fuji", ["Sr Fuji"]),
+    encounter("bill::policias #1", "Policías #1", ["Ryudan"])];
+  assert.deepEqual(pickableEncounters(all, { query: "POLICIAS" }).map(each => each.name), ["Policías #1"]);
+  assert.deepEqual(pickableEncounters(all, { query: "moon miles" }).map(each => each.name), ["Hikers #2"]);
+  assert.deepEqual(pickableEncounters(all, { place: "Torre Pokemon" }).map(each => each.name), ["Sr Fuji"]);
+  assert.deepEqual(pickableEncounters(all, { place: "recent", recent: ["bill::policias #1", "gone", "mt moon::hikers #2"] })
+    .map(each => each.name), ["Policías #1", "Hikers #2"]);
 });
