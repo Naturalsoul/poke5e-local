@@ -6185,3 +6185,30 @@ button.is-primary {
     display: none;
   }
 }
+
+/* The whispered plan, folded at the top of a trainer composition. */
+.poke5e-encounter-planner__strategy {
+  margin: 8px 0;
+  border: 1px solid var(--encounter-border-soft);
+  border-radius: 6px;
+}
+
+.poke5e-encounter-planner__strategy > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  color: var(--encounter-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.poke5e-encounter-planner__strategy-body {
+  padding: 0 10px 8px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__strategy-body p {
+  margin: 4px 0;
+}

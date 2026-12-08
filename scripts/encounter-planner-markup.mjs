@@ -174,7 +174,6 @@ export function renderRandomEncounterControls({
   party,
   candidateCount,
   lockedCount,
-  canUndo = false,
   visible
 }) {
   const regionOptions =
@@ -350,16 +349,6 @@ export function renderRandomEncounterControls({
               ? "Sortear los no bloqueados"
               : "Sortear encuentro"
           }
-        </button>
-
-        <button
-          type="button"
-          data-action="undo-step"
-          title="Deshace el último sorteo."
-          ${canUndo ? "" : " disabled"}
-        >
-          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-          Deshacer
         </button>
 
       </div>
@@ -659,21 +648,17 @@ function renderDifficultyControls({
 }
 
 // The tactics plan whispered at generation, kept with the encounter. It is HTML the planner built with escaped text.
-function renderEncounterStrategy(strategy) {
+// The plan whispered to the GMs when the encounter was created, folded above the teams it talks about.
+function renderStrategyDetails(strategy) {
+  if (!strategy) {return "";}
   return `
-    <section class="poke5e-encounter-planner__panel poke5e-encounter-planner__strategy">
-      <header class="poke5e-encounter-planner__panel-header">
+    <details class="poke5e-encounter-planner__strategy">
+      <summary>
         <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
-        <h3>Estrategia de encuentro</h3>
-        <small>El plan táctico que se susurró al generar</small>
-      </header>
-      ${strategy
-        ? `<div class="poke5e-encounter-planner__strategy-body">${strategy}</div>`
-        : `<p class="poke5e-encounter-planner__steps-empty">
-            Este encuentro no tiene estrategia guardada. Se guarda al generar o actualizar un encuentro de Entrenadores con
-            "Moves de equipo" activado.
-          </p>`}
-    </section>`;
+        Estrategia susurrada
+      </summary>
+      <div class="poke5e-encounter-planner__strategy-body">${strategy}</div>
+    </details>`;
 }
 
 // The boss aims at its chance to win, read from simulated fights against the group.
@@ -3384,62 +3369,7 @@ export function renderPlannerContent(
                   aria-hidden="true"
                 ></i>
 
-                Generador
-              </button>
-
-
-              <button
-                type="button"
-                class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "trainers"
-                    ? " is-active"
-                    : ""
-                }"
-                data-action="switch-studio-tab"
-                data-tab="trainers"
-                role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "trainers"
-                    ? "true"
-                    : "false"
-                }"
-                ${trainerEncounter ? "" : "hidden"}
-              >
-                <i
-                  class="fa-solid fa-users"
-                  aria-hidden="true"
-                ></i>
-
-                Entrenadores
-              </button>
-
-              <button
-                type="button"
-                class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "strategy"
-                    ? " is-active"
-                    : ""
-                }"
-                data-action="switch-studio-tab"
-                data-tab="strategy"
-                role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "strategy"
-                    ? "true"
-                    : "false"
-                }"
-                ${trainerEncounter ? "" : "hidden"}
-              >
-                <i
-                  class="fa-solid fa-chess-knight"
-                  aria-hidden="true"
-                ></i>
-
-                Estrategia de encuentro
+                Sortear
               </button>
 
 
@@ -3546,9 +3476,6 @@ export function renderPlannerContent(
               lockedCount:
                 context.randomLockedCount,
 
-              canUndo:
-                Boolean(state.stepHistory?.length),
-
               visible:
                 !trainerEncounter
             })}
@@ -3611,25 +3538,6 @@ export function renderPlannerContent(
                 []
             })}
 
-            ${view.stepPanel}
-
-          </section>
-
-          <section
-            class="poke5e-encounter-planner__studio-panel"
-            data-studio-tab="strategy"
-            role="tabpanel"
-            ${activeStudioTab === "strategy" ? "" : "hidden"}
-          >
-            ${renderEncounterStrategy(state.strategy)}
-          </section>
-
-          <section
-            class="poke5e-encounter-planner__studio-panel"
-            data-studio-tab="trainers"
-            role="tabpanel"
-            ${activeStudioTab === "trainers" ? "" : "hidden"}
-          >
             ${renderTrainerControls({
               trainers:
                 state.trainers,
@@ -3653,7 +3561,12 @@ export function renderPlannerContent(
               visible:
                 trainerEncounter
             })}
+
+            ${view.stepPanel}
+
           </section>
+
+
 
           <section
             class="
@@ -3675,6 +3588,16 @@ export function renderPlannerContent(
 
 
                 <div class="poke5e-encounter-planner__composition-tools">
+                  ${state.stepHistory?.length ? `
+                    <button
+                      type="button"
+                      class="poke5e-encounter-planner__composition-view-button"
+                      data-action="undo-step"
+                      title="Deshace el último sorteo o paso de dificultad."
+                    >
+                      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                      Deshacer
+                    </button>` : ""}
                   <span
                     class="poke5e-encounter-planner__composition-count"
                     data-role="composition-summary"
@@ -3812,6 +3735,8 @@ export function renderPlannerContent(
                 </div>
 
               </div>
+              ${trainerEncounter ? renderStrategyDetails(state.strategy) : ""}
+
               ${encounterCompositionMarkup}
             </section>
 

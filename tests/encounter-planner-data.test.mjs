@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildEncounterDefinition,
   catalogLabel,
+  normalizeEncounterStudioTab,
   validateTrainerState
 } from "../scripts/encounter-planner-data.mjs";
 import { mergeTrainerRerollRows } from "../scripts/encounter-planner-generation.mjs";
@@ -54,4 +55,12 @@ test("biomes read in Spanish only when the module language is Spanish", () => {
   assert.equal(catalogLabel("bandland", "es"), "Tierras baldías");
   assert.equal(catalogLabel("polar-sea", "en"), "Polar Sea");
   assert.equal(catalogLabel("Kanto", "es"), "Kanto");
+});
+
+test("the old Entrenadores and Estrategia tabs open Sortear, or Composición in a wild encounter", () => {
+  assert.equal(normalizeEncounterStudioTab("trainers", true), "generator");
+  assert.equal(normalizeEncounterStudioTab("strategy", true), "generator");
+  assert.equal(normalizeEncounterStudioTab("strategy", false), "composition");
+  assert.equal(normalizeEncounterStudioTab("options", false), "options");
+  assert.equal(normalizeEncounterStudioTab("nope", true), "composition");
 });

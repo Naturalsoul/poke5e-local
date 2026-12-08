@@ -5266,31 +5266,6 @@ export class PokemonEncounterPlanner
       this._encounterState.type ===
       "trainer";
 
-    const trainerTabButton =
-      root.querySelector(
-        '[data-action="switch-studio-tab"][data-tab="trainers"]'
-      );
-
-
-    if (trainerTabButton) {
-
-      trainerTabButton.hidden =
-        !trainerEncounter;
-    }
-
-
-    if (
-      !trainerEncounter &&
-      this._encounterState.activeTab ===
-        "trainers"
-    ) {
-
-      this.#activateStudioTab(
-        root,
-        "composition"
-      );
-    }
-
     const trainerSection =
       root.querySelector(
         '[data-role="trainer-section"]'
@@ -6358,6 +6333,7 @@ export class PokemonEncounterPlanner
 
       this.#pushHistory();
       state.rows = rows;
+      state.activeTab = "composition";
       // The new Pokémon take the roles around the locked ones.
       if (state.boostBestMoves === true) {
         this.#adaptTrainerMoves(trainer.id, row => row.locked === true);
@@ -6431,6 +6407,9 @@ export class PokemonEncounterPlanner
       }
       state.selectedTrainerId = trainers[0]?.id ?? "";
       state.search = "";
+      state.activeTab = "composition";
+      // The whispered plan spoke of the trainers just replaced.
+      state.strategy = "";
       ui.notifications.info(`Encuentro aleatorio: ${trainers.length} Entrenador(es), ${rows.length} Pokémon.`);
       void this.render({ force: true });
     } catch (error) {
@@ -6474,6 +6453,7 @@ export class PokemonEncounterPlanner
       this.#pushHistory();
       state.rows = rows;
       state.search = "";
+      state.activeTab = "composition";
       const total = rows.reduce((sum, row) => sum + row.quantity, 0);
       ui.notifications.info(`Encuentro aleatorio: ${rows.length} especie(s), ${total} Pokémon.`);
       void this.render({ force: true });
