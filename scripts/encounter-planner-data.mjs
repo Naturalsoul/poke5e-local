@@ -1707,3 +1707,19 @@ export function normalizeSearch(
     .trim()
     .toLowerCase();
 }
+
+// The habitat biomes as the data spells them ("bandland" is a typo in the data for badland).
+const BIOME_LABELS_ES = {
+  abyss: "Abismo", badland: "Tierras baldías", bandland: "Tierras baldías", beach: "Playa", cave: "Cueva",
+  city: "Ciudad", desert: "Desierto", field: "Campo", forest: "Bosque", glacier: "Glaciar", grassland: "Pradera",
+  industrial: "Zona industrial", jungle: "Selva", lake: "Lago", mountain: "Montaña", ocean: "Océano",
+  "polar-sea": "Mar polar", pond: "Estanque", reef: "Arrecife", river: "Río", riverside: "Ribera", ruin: "Ruinas",
+  swamp: "Pantano", tundra: "Tundra", volcano: "Volcán", woodland: "Arboleda"
+};
+
+// A catalog value (biome or region) as the GM reads it: biomes in Spanish when the module language is Spanish.
+export function catalogLabel(value, language = "es") {
+  const text = String(value ?? "");
+  if (language === "es" && BIOME_LABELS_ES[text]) {return BIOME_LABELS_ES[text];}
+  return text.replace(/[-_]+/g, " ").replace(/\b\w/g, character => character.toUpperCase());
+}

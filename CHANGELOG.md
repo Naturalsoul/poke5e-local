@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.134.0] — 2026-12-08
+
+- **Preparar / Tras el combate en el planificador:** un interruptor junto a Detallada/Compacta. En «Preparar» cada Pokémon enseña solo nivel, cantidad y su XP. «Tras el combate» añade Derrotados, Capturados, la XP obtenida y el botón «Publicar recompensa».
+- **Filas más limpias:** en un combate contra entrenadores ya no salen la XP ni la casilla de captura, y cada Pokémon deja de repetir el nombre de su entrenador (ya lo dice la cabecera del grupo). La vista Compacta es de verdad una franja por Pokémon; Habilidad, Objeto y Moves se ven en Detallada.
+- **Biomas en español:** Abismo, Playa, Cueva, Mar polar… cuando el idioma del módulo es español; en inglés siguen en inglés, igual que los arquetipos.
+- **Más textos en español:** «Objeto equipado», «habilidades ocultas», «habilidad activa» y «próximo sorteo» en lugar de «Held Item», «Hidden Abilities», «Ability activa» y «reroll».
+
 ## [0.133.0] — 2026-12-08
 
 - **Planificador de encuentros más despejado:** fuera las cabeceras de adorno («Encounter Studio», «Encounter Workspace», «Diseño del encuentro») y los subtítulos. El botón Obligatorio/Opcional pasa a la fila de las pestañas y la barra de resumen ocupa una sola línea, así que la composición tiene más espacio. La ventana se llama «Planificador de encuentros».

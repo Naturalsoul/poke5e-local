@@ -17,11 +17,13 @@ import {
   getTrainerArchetypeLabel
 } from "./encounter-trainer-archetypes.mjs";
 import { clampInteger } from "./numbers.mjs";
+import { getLanguage } from "./i18n.mjs";
 import {
   SEARCH_LIMIT,
   MIXED_TRAINER_ARCHETYPE_ID,
   canGenerateRandomEncounter,
   canGenerateRandomTrainerEncounter,
+  catalogLabel,
   countTrainerRowQuantity,
   getPokemonMinimumLevel,
   getTrainerRerollUiState,
@@ -29,8 +31,7 @@ import {
   normalizeEncounterCompositionView,
   normalizeSavedEncounterLocation,
   normalizeSearch,
-  normalizeTrainerTeamSize,
-  resolveTrainerName
+  normalizeTrainerTeamSize
 } from "./encounter-planner-data.mjs";
 
 export function renderSearchResultsMarkup({
@@ -548,19 +549,7 @@ function formatRandomCatalogLabel(
   }
 
 
-  return String(
-    value ??
-    ""
-  )
-    .replace(
-      /[-_]+/g,
-      " "
-    )
-    .replace(
-      /\b\w/g,
-      character =>
-        character.toUpperCase()
-    );
+  return catalogLabel(value, getLanguage());
 }
 
 // The "Difficulty and party" strip of both random generators.
@@ -2044,7 +2033,6 @@ export function renderEncounterComposition({
               renderEncounterCard(
                 row,
                 encounterType,
-                trainers,
                 view
               )
           )
@@ -2173,9 +2161,6 @@ function renderTrainerEncounterComposition({
             ) ??
             [],
           onField: trainer.onField ?? 1,
-          trainers:
-            trainerList,
-
           compositionView,
 
           collapsed:
@@ -2211,9 +2196,6 @@ function renderTrainerEncounterComposition({
 
         rows:
           unassignedRows,
-
-        trainers:
-          trainerList,
 
         compositionView,
 
@@ -2285,7 +2267,6 @@ function renderTrainerCompositionGroup({
   trainerName,
   rows,
   onField,
-  trainers,
   compositionView,
   unassigned = false,
   collapsed = false
@@ -2307,7 +2288,6 @@ function renderTrainerCompositionGroup({
                   renderEncounterCard(
                     row,
                     "trainer",
-                    trainers,
                     compositionView
                   )
               )
@@ -2465,7 +2445,6 @@ function renderCompositionEmptyState() {
 function renderEncounterCard(
   row,
   encounterType,
-  trainers = [],
   compositionView = "cards"
 ) {
   const compact =
@@ -2481,30 +2460,20 @@ function renderEncounterCard(
     );
 
 
-  const trainerName =
-    encounterType ===
-      "trainer"
-      ? resolveTrainerName(
-          trainers,
-          row.trainerId
-        )
-      : "";
-
-
   const lockTitle =
     row.locked ===
       true
       ? (
           encounterType ===
             "trainer"
-            ? "Desbloquear para el próximo reroll de este Entrenador"
-            : "Desbloquear para el próximo reroll"
+            ? "Desbloquear para el próximo sorteo de este entrenador"
+            : "Desbloquear para el próximo sorteo"
         )
       : (
           encounterType ===
             "trainer"
-            ? "Conservar en el próximo reroll de este Entrenador"
-            : "Conservar en el próximo reroll"
+            ? "Conservar en el próximo sorteo de este entrenador"
+            : "Conservar en el próximo sorteo"
         );
 
 
@@ -2555,24 +2524,6 @@ function renderEncounterCard(
               )}
             </span>
 
-            ${
-              trainerName
-                ? `
-                  <span class="poke5e-encounter-planner__pokemon-trainer">
-
-                    <i
-                      class="fa-solid fa-user"
-                      aria-hidden="true"
-                    ></i>
-
-                    <span data-role="row-trainer-name">
-                      ${escapeHtml(trainerName)}
-                    </span>
-
-                  </span>
-                `
-                : ""
-            }
 
           </div>
 
@@ -2698,7 +2649,7 @@ function renderEncounterCard(
         </div>
 
 
-        <div class="poke5e-encounter-planner__encounter-metric">
+        <div class="poke5e-encounter-planner__encounter-metric poke5e-encounter-planner__capture-only">
           <span>EXP captura</span>
 
           <strong
@@ -2715,7 +2666,7 @@ function renderEncounterCard(
         </div>
 
 
-        <label class="poke5e-encounter-planner__encounter-field">
+        <label class="poke5e-encounter-planner__encounter-field poke5e-encounter-planner__after-combat">
           <span>Derrotados</span>
 
           <input
@@ -2730,7 +2681,7 @@ function renderEncounterCard(
         </label>
 
 
-        <label class="poke5e-encounter-planner__encounter-field">
+        <label class="poke5e-encounter-planner__encounter-field poke5e-encounter-planner__after-combat poke5e-encounter-planner__capture-only">
           <span>Capturados</span>
 
           <input
@@ -2759,6 +2710,7 @@ function renderEncounterCard(
           class="
             poke5e-encounter-planner__encounter-metric
             poke5e-encounter-planner__encounter-metric--earned
+            poke5e-encounter-planner__after-combat
           "
         >
           <span>EXP obtenida</span>
@@ -3090,6 +3042,7 @@ export function renderPlannerContent(
         data-encounter-type="${escapeHtml(
           state.type
         )}"
+        data-phase="${state.combatPhase === "after" ? "after" : "prepare"}"
       >
 
         <aside class="poke5e-encounter-planner__sidebar">
@@ -3793,6 +3746,29 @@ export function renderPlannerContent(
 
                   </div>
 
+                  <div
+                    class="poke5e-encounter-planner__composition-view-switch"
+                    role="group"
+                    aria-label="Momento del encuentro"
+                  >
+                    ${[["prepare", "Preparar", "fa-pen-ruler", "Nivel y cantidad, antes de jugarlo."], ["after", "Tras el combate", "fa-flag-checkered", "Derrotados, capturados, XP obtenida y la recompensa."]].map(([phase, label, icon, title]) => {
+                      const active = (state.combatPhase === "after" ? "after" : "prepare") === phase;
+                      return `
+                        <button
+                          type="button"
+                          class="poke5e-encounter-planner__composition-view-button${active ? " is-active" : ""}"
+                          data-action="switch-combat-phase"
+                          data-phase="${phase}"
+                          aria-pressed="${active ? "true" : "false"}"
+                          title="${title}"
+                        >
+                          <i class="fa-solid ${icon}" aria-hidden="true"></i>
+                          ${label}
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+
                 </div>
 
               </header>
@@ -3928,7 +3904,7 @@ export function renderPlannerContent(
 
                       <span>
                         <strong>Habilidades</strong>
-                        <small>Volver a resolver la Ability activa.</small>
+                        <small>Volver a elegir la habilidad activa.</small>
                       </span>
 
                     </label>
@@ -4086,7 +4062,7 @@ export function renderPlannerContent(
 
 
                     <label class="poke5e-encounter-planner__weight-field">
-                      <span>Held Item</span>
+                      <span>Objeto equipado</span>
 
                       <input
                         type="number"
@@ -4141,7 +4117,7 @@ export function renderPlannerContent(
 
                       <span>
                         <strong>Permitir ocultas</strong>
-                        <small>Incluye Hidden Abilities en la tirada.</small>
+                        <small>Incluye habilidades ocultas en el sorteo.</small>
                       </span>
 
                     </label>
@@ -4234,6 +4210,7 @@ export function renderPlannerContent(
                 class="
                   poke5e-encounter-planner__status-item
                   poke5e-encounter-planner__status-item--capture
+                  poke5e-encounter-planner__capture-only
                 "
               >
 
@@ -4257,6 +4234,7 @@ export function renderPlannerContent(
                 class="
                   poke5e-encounter-planner__status-item
                   poke5e-encounter-planner__status-item--earned
+                  poke5e-encounter-planner__after-combat
                 "
               >
 
@@ -4329,6 +4307,7 @@ export function renderPlannerContent(
             </div>
             <button
               type="button"
+              class="poke5e-encounter-planner__after-combat"
               data-action="publish-reward"
               title="Tras el combate: marca los Pokémon que participaron y publica en el chat la XP de cada uno; cada jugador la recibe."
               ${context.rows.length ? "" : " disabled"}

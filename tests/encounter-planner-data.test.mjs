@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildEncounterDefinition,
+  catalogLabel,
   validateTrainerState
 } from "../scripts/encounter-planner-data.mjs";
 import { mergeTrainerRerollRows } from "../scripts/encounter-planner-generation.mjs";
@@ -46,4 +47,11 @@ test("the encounter definition groups rows under their Trainer", () => {
   assert.equal(wild.optional, false);
   assert.equal(wild.pokemon.length, 2);
   assert.deepEqual(wild.trainers, []);
+});
+
+test("biomes read in Spanish only when the module language is Spanish", () => {
+  assert.equal(catalogLabel("polar-sea", "es"), "Mar polar");
+  assert.equal(catalogLabel("bandland", "es"), "Tierras baldías");
+  assert.equal(catalogLabel("polar-sea", "en"), "Polar Sea");
+  assert.equal(catalogLabel("Kanto", "es"), "Kanto");
 });
