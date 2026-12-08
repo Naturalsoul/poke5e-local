@@ -18,6 +18,7 @@ export function rivalTrainerOf(actor) {
     encounterKey: encounter.key,
     encounterName: encounter.name ?? "",
     onField: Number(trainer.onField) || 1,
+    archetypeId: trainer.archetypeId ?? null,
     order: Number(trainer.order) || 0
   };
 }

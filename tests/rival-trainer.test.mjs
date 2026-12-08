@@ -8,7 +8,7 @@ const rival = (trainer, extra = {}) => actor({ encounter: { type: "trainer", key
 test("a rival's Pokémon belongs to its encounter's trainer", () => {
   const found = rivalTrainerOf(rival({ id: "trainer-3", name: "Pepe", onField: 2, order: 1 }));
   assert.deepEqual(found, { key: "ruta 6::rangers #1::trainer-3", name: "Pepe", encounterKey: "ruta 6::rangers #1",
-    encounterName: "Rangers #1", onField: 2, order: 1 });
+    encounterName: "Rangers #1", onField: 2, archetypeId: null, order: 1 });
 });
 
 test("one Pokémon on the field when the encounter does not say", () => {
