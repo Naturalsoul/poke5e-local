@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.132.0] — 2026-12-08
+
+- **Cada rival con su ball:** los Pokémon de los entrenadores rivales ya no salen todos de una Poké Ball. A cada uno le toca una al azar, siempre la misma para ese Pokémon y en todas las pantallas, sin escribir nada en el mundo:
+  - Según su nivel: a nivel bajo sobre todo Poké Ball, a nivel medio Super Ball y a nivel alto Ultra Ball. De vez en cuando, una especial: Premier, Lujo, Sana, Amigo, Amor, Rapid, Turno, Acopio, Nivel o Nido (esta solo hasta nivel 10).
+  - Más o menos uno de cada tres sale de una ball de su tipo: Buceo, Cebo y Malla (Agua), Malla y Competición (Bicho), Ocaso (Siniestro y Fantasma), Peso (Roca y Acero), Luna (Hada) y Rapid/Veloz (Eléctrico y Volador).
+  - El arquetipo del entrenador tira hacia las suyas: Pescador, Nadador y Marinero a Buceo y Cebo; Cazabichos a Malla y Competición; Ace Trainer y Veterano a Ultra Ball; Joven a Poké Ball; los Rocket a Lujo y Ultra Ball.
+  - Ningún rival lanza Master Ball, Safari Ball ni Ensueño Ball.
+
 ## [0.131.0] — 2026-12-08
 
 - **Panel de rivales más rápido de usar:** abre directamente en el lugar de la escena o del combate (por ejemplo, Ruta a Lavanda) y muestra sus encuentros como botones, en vez de un desplegable con todos. Un selector de lugar lleva a otro sitio o a los **Recientes** (los últimos encuentros que usaste en este navegador), y el buscador encuentra por lugar, encuentro o nombre de entrenador, sin importar tildes ni mayúsculas.
