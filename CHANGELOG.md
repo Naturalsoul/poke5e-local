@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.132.1] — 2026-12-08
+
+- **Esc en el buscador del panel de rivales:** si hay texto, Esc solo lo borra y el panel sigue abierto. Fuera del buscador, Esc cierra el panel como siempre.
+
 ## [0.132.0] — 2026-12-08
 
 - **Cada rival con su ball:** los Pokémon de los entrenadores rivales ya no salen todos de una Poké Ball. A cada uno le toca una al azar, siempre la misma para ese Pokémon y en todas las pantallas, sin escribir nada en el mundo:
