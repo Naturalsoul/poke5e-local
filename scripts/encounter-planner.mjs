@@ -81,6 +81,7 @@ import {
 } from "./encounter-planner-data.mjs";
 import {
   buildCompositionSummary,
+  describeParty,
   formatNumber,
   renderRandomSelectOptions,
   renderSavedEncounterOptions,
@@ -4990,6 +4991,14 @@ export class PokemonEncounterPlanner
   #refreshTotalsUi(
     root
   ) {
+
+    const party =
+      describeParty(this.#party(), this._encounterState.type);
+
+    for (const [role, text] of [["party-summary", party.summary], ["party-caption", party.caption]]) {
+      const element = root.querySelector(`[data-role="${role}"]`);
+      if (element) {element.textContent = text;}
+    }
 
     const rows =
       this._encounterState.rows

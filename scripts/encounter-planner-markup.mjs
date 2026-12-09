@@ -2420,7 +2420,7 @@ function renderCompositionEmptyState() {
       </strong>
 
       <span>
-        Usa el buscador o la pestaña Generador para crear la composición.
+        Usa el buscador o la sección Sortear para crear la composición.
       </span>
 
     </div>
@@ -2910,6 +2910,19 @@ export function formatNumber(
 }
 
 // The planner window's whole body. `view` carries what only the window can compute (party, boosts, panels).
+// The Grupo card: who the encounter is measured against. A trainer battle counts Pokémon per player; a wild one, how many fight.
+export function describeParty(party, encounterType) {
+  if (!party?.size) {
+    return { summary: "—", caption: "Sin grupo: detéctalo en Sortear" };
+  }
+  return {
+    summary: `${formatNumber(party.size)} × Nv ${formatNumber(party.level ?? 0)}`,
+    caption: encounterType === "trainer"
+      ? `${formatNumber(party.team ?? 0)} Pokémon por jugador`
+      : `${formatNumber(party.participants ?? 0)} Pokémon participan`
+  };
+}
+
 export function renderPlannerContent(
   state,
   context,
@@ -2972,16 +2985,6 @@ export function renderPlannerContent(
 
         : "Nuevo encuentro";
 
-    const displayName =
-      state.name
-        .trim() ||
-      "Nuevo encuentro";
-
-    const displayLocation =
-      state.location
-        .trim() ||
-      "Sin ubicación";
-
     const compositionSummary =
       buildCompositionSummary({
         encounterType:
@@ -3031,90 +3034,106 @@ export function renderPlannerContent(
       >
 
         <aside class="poke5e-encounter-planner__sidebar">
-          <header class="poke5e-encounter-planner__hero">
+          <div class="poke5e-encounter-planner__brand">
+            <span class="poke5e-encounter-planner__leds" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Planificador</span>
+          </div>
 
-            <div class="poke5e-encounter-planner__hero-icon">
+          <span class="poke5e-encounter-planner__menu-label">Encuentro</span>
+            <nav
+              class="poke5e-encounter-planner__studio-tabs"
+              role="tablist"
+              aria-label="Secciones del planificador"
+              aria-orientation="vertical"
+            >
 
-              <i
-                class="poke5e-icon-ultraball"
-                aria-hidden="true"
-              ></i>
-
-            </div>
-
-
-            <div class="poke5e-encounter-planner__hero-body">
-
-              <h2 data-role="header-name">
-                ${escapeHtml(displayName)}
-              </h2>
-
-              <span class="poke5e-encounter-planner__location">
-
+              <button
+                type="button"
+                class="poke5e-encounter-planner__studio-tab${
+                  activeStudioTab ===
+                    "composition"
+                    ? " is-active"
+                    : ""
+                }"
+                data-action="switch-studio-tab"
+                data-tab="composition"
+                role="tab"
+                aria-selected="${
+                  activeStudioTab ===
+                    "composition"
+                    ? "true"
+                    : "false"
+                }"
+              >
                 <i
-                  class="fa-solid fa-location-dot"
+                  class="fa-solid fa-paw"
                   aria-hidden="true"
                 ></i>
 
-                <span data-role="header-location">
-                  ${escapeHtml(displayLocation)}
-                </span>
-
-              </span>
-
-            </div>
+                Composición
+              </button>
 
 
-            <span
-              class="poke5e-encounter-planner__type-badge"
-              data-role="encounter-type-badge"
-              data-encounter-type="${escapeHtml(
-                state.type
-              )}"
-            >
-
-              <i
-                class="${
-                  trainerEncounter
-                    ? "fa-solid fa-user"
-                    : "fa-solid fa-leaf"
+              <button
+                type="button"
+                class="poke5e-encounter-planner__studio-tab${
+                  activeStudioTab ===
+                    "generator"
+                    ? " is-active"
+                    : ""
                 }"
-                aria-hidden="true"
-              ></i>
+                data-action="switch-studio-tab"
+                data-tab="generator"
+                role="tab"
+                aria-selected="${
+                  activeStudioTab ===
+                    "generator"
+                    ? "true"
+                    : "false"
+                }"
+              >
+                <i
+                  class="fa-solid fa-dice-d20"
+                  aria-hidden="true"
+                ></i>
 
-              <span>
-                ${
-                  trainerEncounter
-                    ? "Entrenador"
-                    : "Salvaje"
-                }
-              </span>
-
-            </span>
-
-          </header>
-
-
-          <section class="poke5e-encounter-planner__panel">
-
-            <header class="poke5e-encounter-planner__panel-header">
-
-              <i
-                class="fa-solid fa-box-archive"
-                aria-hidden="true"
-              ></i>
-
-              <h3>
-                Encuentros guardados
-              </h3>
-
-              <small data-role="editing-label">
-                ${escapeHtml(editingLabel)}
-              </small>
-
-            </header>
+                Sortear
+              </button>
 
 
+              <button
+                type="button"
+                class="poke5e-encounter-planner__studio-tab${
+                  activeStudioTab ===
+                    "options"
+                    ? " is-active"
+                    : ""
+                }"
+                data-action="switch-studio-tab"
+                data-tab="options"
+                role="tab"
+                aria-selected="${
+                  activeStudioTab ===
+                    "options"
+                    ? "true"
+                    : "false"
+                }"
+              >
+                <i
+                  class="fa-solid fa-sliders"
+                  aria-hidden="true"
+                ></i>
+
+                Opciones
+              </button>
+
+            </nav>
+
+          <span class="poke5e-encounter-planner__menu-label">Biblioteca</span>
+          <section class="poke5e-encounter-planner__library">
+            <small data-role="editing-label">
+              ${escapeHtml(editingLabel)}
+            </small>
             <div class="poke5e-encounter-planner__saved-grid">
 
               <div>
@@ -3219,31 +3238,42 @@ export function renderPlannerContent(
             <div data-role="route-summary">
               ${view.routeSummary}
             </div>
-
           </section>
+        </aside>
 
+        <main class="poke5e-encounter-planner__workspace">
+          <header class="poke5e-encounter-planner__console-head">
+            <div class="poke5e-encounter-planner__crumbs">
+              <span>Biblioteca</span>
+              <span aria-hidden="true">/</span>
+              <label class="poke5e-encounter-planner__crumb-field">
+                <span class="visually-hidden">Ubicación</span>
+                <input
+                  type="text"
+                  data-role="encounter-location"
+                  placeholder="Ej. Ruta 3"
+                  value="${escapeHtml(
+                    state.location
+                  )}"
+                >
+              </label>
+            </div>
 
-          <section class="poke5e-encounter-planner__panel">
+            <div class="poke5e-encounter-planner__title-row">
+              <label class="poke5e-encounter-planner__title-field">
+                <span class="visually-hidden">Nombre del encuentro</span>
+                <input
+                  type="text"
+                  data-role="encounter-name"
+                  placeholder="Ej. Emboscada al atardecer"
+                  value="${escapeHtml(
+                    state.name
+                  )}"
+                >
+              </label>
 
-            <header class="poke5e-encounter-planner__panel-header">
-
-              <i
-                class="fa-solid fa-sliders"
-                aria-hidden="true"
-              ></i>
-
-              <h3>
-                Configuración
-              </h3>
-
-            </header>
-
-
-            <div class="poke5e-encounter-planner__config-grid">
-
-              <label>
-                Tipo
-
+              <label class="poke5e-encounter-planner__type-field">
+                <span class="visually-hidden">Tipo</span>
                 <select data-role="encounter-type">
 
                   <option
@@ -3270,138 +3300,7 @@ export function renderPlannerContent(
                   </option>
 
                 </select>
-
               </label>
-
-
-              <label>
-                Ubicación
-
-                <input
-                  type="text"
-                  data-role="encounter-location"
-                  placeholder="Ej. Ruta 3"
-                  value="${escapeHtml(
-                    state.location
-                  )}"
-                >
-
-              </label>
-
-
-              <label>
-                Nombre del encuentro
-
-                <input
-                  type="text"
-                  data-role="encounter-name"
-                  placeholder="Ej. Emboscada al atardecer"
-                  value="${escapeHtml(
-                    state.name
-                  )}"
-                >
-
-              </label>
-
-            </div>
-
-          </section>
-
-        </aside>
-
-        <main class="poke5e-encounter-planner__workspace">
-          <div class="poke5e-encounter-planner__workspace-toolbar">
-
-
-            <nav
-              class="poke5e-encounter-planner__studio-tabs"
-              role="tablist"
-              aria-label="Secciones del planificador"
-            >
-
-              <button
-                type="button"
-                class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "composition"
-                    ? " is-active"
-                    : ""
-                }"
-                data-action="switch-studio-tab"
-                data-tab="composition"
-                role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "composition"
-                    ? "true"
-                    : "false"
-                }"
-              >
-                <i
-                  class="fa-solid fa-paw"
-                  aria-hidden="true"
-                ></i>
-
-                Composición
-              </button>
-
-
-              <button
-                type="button"
-                class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "generator"
-                    ? " is-active"
-                    : ""
-                }"
-                data-action="switch-studio-tab"
-                data-tab="generator"
-                role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "generator"
-                    ? "true"
-                    : "false"
-                }"
-              >
-                <i
-                  class="fa-solid fa-dice-d20"
-                  aria-hidden="true"
-                ></i>
-
-                Sortear
-              </button>
-
-
-              <button
-                type="button"
-                class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "options"
-                    ? " is-active"
-                    : ""
-                }"
-                data-action="switch-studio-tab"
-                data-tab="options"
-                role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "options"
-                    ? "true"
-                    : "false"
-                }"
-              >
-                <i
-                  class="fa-solid fa-sliders"
-                  aria-hidden="true"
-                ></i>
-
-                Opciones
-              </button>
-
-            </nav>
-
-
                 <button
                   type="button"
                   class="poke5e-encounter-planner__optional-toggle${state.optional ? " is-active" : ""}"
@@ -3417,6 +3316,222 @@ export function renderPlannerContent(
                   ${state.optional ? "Opcional" : "Obligatorio"}
                 </button>
 
+              <span class="poke5e-encounter-planner__head-actions">
+                  ${state.stepHistory?.length ? `
+                    <button
+                      type="button"
+                      class="poke5e-encounter-planner__composition-view-button"
+                      data-action="undo-step"
+                      title="Deshace el último sorteo o paso de dificultad."
+                    >
+                      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                      Deshacer
+                    </button>` : ""}
+            <button
+              type="button"
+              class="poke5e-encounter-planner__after-combat"
+              data-action="publish-reward"
+              title="Tras el combate: marca los Pokémon que participaron y publica en el chat la XP de cada uno; cada jugador la recibe."
+              ${context.rows.length ? "" : " disabled"}
+            >
+              <i
+                class="fa-solid fa-star"
+                aria-hidden="true"
+              ></i>
+              Publicar recompensa
+            </button>
+            <button
+              type="button"
+              data-action="generate"
+              ${
+                unassignedCount
+                  ? ` title="Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro."`
+                  : ""
+              }
+              ${
+                state.busy ||
+                !context.rows.length ||
+                unassignedCount
+                  ? " disabled"
+                  : ""
+              }
+            >
+
+              <i
+                class="fa-solid fa-wand-magic-sparkles"
+                aria-hidden="true"
+              ></i>
+
+              ${
+                state.busy
+                  ? "Guardando…"
+                  : state.encounterKey
+                    ? "Guardar cambios"
+                    : "Crear encuentro"
+              }
+
+            </button>
+              </span>
+            </div>
+          </header>
+
+          <div class="poke5e-encounter-planner__cards">
+            <div class="poke5e-encounter-planner__card">
+              <span class="poke5e-encounter-planner__card-label">Grupo</span>
+              <strong data-role="party-summary">${escapeHtml(describeParty(view.party, state.type).summary)}</strong>
+              <small data-role="party-caption">${escapeHtml(describeParty(view.party, state.type).caption)}</small>
+            </div>
+
+            <div class="poke5e-encounter-planner__card poke5e-encounter-planner__card--difficulty">
+              <span class="poke5e-encounter-planner__card-label">Dificultad</span>
+              <div
+                class="
+                  poke5e-encounter-planner__status-item
+                  poke5e-encounter-planner__status-item--difficulty
+                "
+                data-role="difficulty-status"
+                data-tier="${view.difficulty.tier}"
+                title="${view.difficulty.title}"
+              >
+
+                <i
+                  class="fa-solid fa-skull"
+                  aria-hidden="true"
+                ></i>
+
+                <span>
+                  Dificultad
+                </span>
+
+                <strong data-total="difficulty">
+                  ${view.difficulty.label}
+                </strong>
+
+              </div>
+            </div>
+
+            <div class="poke5e-encounter-planner__card poke5e-encounter-planner__card--xp">
+              <span class="poke5e-encounter-planner__card-label">Experiencia</span>
+              <div
+                class="
+                  poke5e-encounter-planner__status-item
+                  poke5e-encounter-planner__status-item--defeat
+                "
+              >
+
+                <i
+                  class="fa-solid fa-burst"
+                  aria-hidden="true"
+                ></i>
+
+                <span>
+                  EXP derrota
+                </span>
+
+                <strong data-total="defeated">
+                  ${formatNumber(context.totals.defeated)}
+                </strong>
+
+              </div>
+              <div
+                class="
+                  poke5e-encounter-planner__status-item
+                  poke5e-encounter-planner__status-item--capture
+                  poke5e-encounter-planner__capture-only
+                "
+              >
+
+                <i
+                  class="fa-solid fa-circle-dot"
+                  aria-hidden="true"
+                ></i>
+
+                <span>
+                  EXP captura
+                </span>
+
+                <strong data-total="captured">
+                  ${formatNumber(context.totals.captured)}
+                </strong>
+
+              </div>
+              <div
+                class="
+                  poke5e-encounter-planner__status-item
+                  poke5e-encounter-planner__status-item--earned
+                  poke5e-encounter-planner__after-combat
+                "
+              >
+
+                <i
+                  class="fa-solid fa-star"
+                  aria-hidden="true"
+                ></i>
+
+                <span>
+                  EXP obtenida
+                </span>
+
+                <strong data-total="earned">
+                  ${formatNumber(context.totals.earned)}
+                </strong>
+
+              </div>
+              <div
+                class="
+                  poke5e-encounter-planner__status-item
+                  poke5e-encounter-planner__status-item--progress
+                "
+                data-role="progress-status"
+                title="${escapeHtml(view.progress.title)}"
+              >
+
+                <i
+                  class="fa-solid fa-arrow-trend-up"
+                  aria-hidden="true"
+                ></i>
+
+                <span>
+                  Avance
+                </span>
+
+                <strong data-total="progress">
+                  ${view.progress.label}
+                </strong>
+
+              </div>
+            </div>
+
+            <div class="poke5e-encounter-planner__card">
+              <span class="poke5e-encounter-planner__card-label">En la escena</span>
+              <div
+                class="
+                  poke5e-encounter-planner__status-item
+                  poke5e-encounter-planner__status-item--tokens
+                "
+              >
+
+                <i
+                  class="fa-solid fa-cubes"
+                  aria-hidden="true"
+                ></i>
+
+                <span>
+                  Tokens
+                </span>
+
+                <strong data-total="tokens">
+                  ${formatNumber(context.totals.tokens)}
+                </strong>
+
+              </div>
+                  <span
+                    class="poke5e-encounter-planner__composition-count"
+                    data-role="composition-summary"
+                  >
+                    ${escapeHtml(compositionSummary)}
+                  </span>
+            </div>
           </div>
 
           <section
@@ -3566,8 +3681,6 @@ export function renderPlannerContent(
 
           </section>
 
-
-
           <section
             class="
               poke5e-encounter-planner__studio-panel
@@ -3588,24 +3701,6 @@ export function renderPlannerContent(
 
 
                 <div class="poke5e-encounter-planner__composition-tools">
-                  ${state.stepHistory?.length ? `
-                    <button
-                      type="button"
-                      class="poke5e-encounter-planner__composition-view-button"
-                      data-action="undo-step"
-                      title="Deshace el último sorteo o paso de dificultad."
-                    >
-                      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                      Deshacer
-                    </button>` : ""}
-                  <span
-                    class="poke5e-encounter-planner__composition-count"
-                    data-role="composition-summary"
-                  >
-                    ${escapeHtml(compositionSummary)}
-                  </span>
-
-
                   <div
                     class="poke5e-encounter-planner__composition-view-switch"
                     role="group"
@@ -4082,201 +4177,6 @@ export function renderPlannerContent(
 
             </section>
           </section>
-
-          <footer class="poke5e-encounter-planner__footer">
-            <div class="poke5e-encounter-planner__statusbar">
-              <div
-                class="
-                  poke5e-encounter-planner__status-item
-                  poke5e-encounter-planner__status-item--tokens
-                "
-              >
-
-                <i
-                  class="fa-solid fa-cubes"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  Tokens
-                </span>
-
-                <strong data-total="tokens">
-                  ${formatNumber(context.totals.tokens)}
-                </strong>
-
-              </div>
-
-
-              <div
-                class="
-                  poke5e-encounter-planner__status-item
-                  poke5e-encounter-planner__status-item--defeat
-                "
-              >
-
-                <i
-                  class="fa-solid fa-burst"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  EXP derrota
-                </span>
-
-                <strong data-total="defeated">
-                  ${formatNumber(context.totals.defeated)}
-                </strong>
-
-              </div>
-
-
-              <div
-                class="
-                  poke5e-encounter-planner__status-item
-                  poke5e-encounter-planner__status-item--capture
-                  poke5e-encounter-planner__capture-only
-                "
-              >
-
-                <i
-                  class="fa-solid fa-circle-dot"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  EXP captura
-                </span>
-
-                <strong data-total="captured">
-                  ${formatNumber(context.totals.captured)}
-                </strong>
-
-              </div>
-
-
-              <div
-                class="
-                  poke5e-encounter-planner__status-item
-                  poke5e-encounter-planner__status-item--earned
-                  poke5e-encounter-planner__after-combat
-                "
-              >
-
-                <i
-                  class="fa-solid fa-star"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  EXP obtenida
-                </span>
-
-                <strong data-total="earned">
-                  ${formatNumber(context.totals.earned)}
-                </strong>
-
-              </div>
-
-
-              <div
-                class="
-                  poke5e-encounter-planner__status-item
-                  poke5e-encounter-planner__status-item--difficulty
-                "
-                data-role="difficulty-status"
-                data-tier="${view.difficulty.tier}"
-                title="${view.difficulty.title}"
-              >
-
-                <i
-                  class="fa-solid fa-skull"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  Dificultad
-                </span>
-
-                <strong data-total="difficulty">
-                  ${view.difficulty.label}
-                </strong>
-
-              </div>
-
-
-              <div
-                class="
-                  poke5e-encounter-planner__status-item
-                  poke5e-encounter-planner__status-item--progress
-                "
-                data-role="progress-status"
-                title="${escapeHtml(view.progress.title)}"
-              >
-
-                <i
-                  class="fa-solid fa-arrow-trend-up"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  Avance
-                </span>
-
-                <strong data-total="progress">
-                  ${view.progress.label}
-                </strong>
-
-              </div>
-
-            </div>
-            <button
-              type="button"
-              class="poke5e-encounter-planner__after-combat"
-              data-action="publish-reward"
-              title="Tras el combate: marca los Pokémon que participaron y publica en el chat la XP de cada uno; cada jugador la recibe."
-              ${context.rows.length ? "" : " disabled"}
-            >
-              <i
-                class="fa-solid fa-star"
-                aria-hidden="true"
-              ></i>
-              Publicar recompensa
-            </button>
-
-            <button
-              type="button"
-              data-action="generate"
-              ${
-                unassignedCount
-                  ? ` title="Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro."`
-                  : ""
-              }
-              ${
-                state.busy ||
-                !context.rows.length ||
-                unassignedCount
-                  ? " disabled"
-                  : ""
-              }
-            >
-
-              <i
-                class="fa-solid fa-wand-magic-sparkles"
-                aria-hidden="true"
-              ></i>
-
-              ${
-                state.busy
-                  ? "Guardando…"
-                  : state.encounterKey
-                    ? "Guardar cambios"
-                    : "Crear encuentro"
-              }
-
-            </button>
-
-          </footer>
 
         </main>
 

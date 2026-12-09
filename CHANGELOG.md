@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.136.0] — 2026-12-09
+
+- **El planificador pasa a ser una consola:** un menú a la izquierda con Composición, Sortear y Opciones, y debajo la biblioteca de encuentros guardados (ubicación, encuentro, Cargar, Eliminar, Nuevo y el resumen de la ruta).
+- **El nombre se edita en la cabecera:** el nombre del encuentro va grande arriba y ya no se corta; la ubicación va en la ruta de arriba («Biblioteca / …»). Al lado quedan el tipo, Obligatorio/Opcional, Deshacer, Publicar recompensa y Crear encuentro.
+- **Cuatro tarjetas de resumen** sustituyen a la barra de abajo: Grupo (jugadores, nivel y Pokémon por jugador o los que participan), Dificultad en un chip pequeño, Experiencia y lo que se pondrá en la escena.
+- En una ventana estrecha el menú se coloca encima del encuentro.
+
 ## [0.135.0] — 2026-12-08
 
 - **Tres pestañas en el planificador:** Composición, Sortear y Opciones. «Sortear» junta lo que antes eran Generador y Entrenadores: el sorteo, la lista de entrenadores y los pasos de dificultad.
