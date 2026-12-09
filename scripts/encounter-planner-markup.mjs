@@ -17,6 +17,7 @@ import {
   getTrainerArchetypeLabel
 } from "./encounter-trainer-archetypes.mjs";
 import { clampInteger } from "./numbers.mjs";
+import { hasCombatResults } from "./encounter-xp-service.mjs";
 import { getLanguage } from "./i18n.mjs";
 import { pokemonTypeLabel } from "./types.mjs";
 import {
@@ -3389,7 +3390,7 @@ export function renderPlannerContent(
                       type="button"
                       class="poke5e-encounter-planner__composition-view-button poke5e-encounter-planner__history-button"
                       data-action="undo-step"
-                      title="${escapeHtml(`Deshace ${view.undoLabel ? `«${view.undoLabel}»` : "el último sorteo o paso de dificultad"}. Lo que hayas editado a mano después también vuelve atrás.`)}"
+                      title="${escapeHtml(`Deshace ${view.undoLabel ? `«${view.undoLabel}»` : "el último cambio"}.`)}"
                     >
                       <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                       <span>Deshacer${view.undoLabel ? `: ${escapeHtml(view.undoLabel)}` : ""}</span>
@@ -3408,8 +3409,8 @@ export function renderPlannerContent(
               type="button"
               class="poke5e-encounter-planner__after-combat"
               data-action="publish-reward"
-              title="Tras el combate: marca los Pokémon que participaron y publica en el chat la XP de cada uno; cada jugador la recibe."
-              ${context.rows.length ? "" : " disabled"}
+              title="Publica en el chat la XP de los Pokémon derrotados y capturados; cada jugador elige qué Pokémon suyos participaron."
+              ${hasCombatResults(context.rows) ? "" : " disabled"}
             >
               <i
                 class="fa-solid fa-star"

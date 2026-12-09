@@ -3,7 +3,7 @@ import test from "node:test";
 import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
-const { calculatePokemonEncounterXp, encounterShare, levelProgress, poolExpShare, levelScaling } = await import("../scripts/encounter-xp-service.mjs");
+const { calculatePokemonEncounterXp, encounterShare, hasCombatResults, levelProgress, poolExpShare, levelScaling } = await import("../scripts/encounter-xp-service.mjs");
 
 test("poke5e's rule: 200 × Level × SR, capture a fifth", () => {
   assert.deepEqual(calculatePokemonEncounterXp({ level: 10, sr: 8 }), { defeated: 16000, captured: 3200 });
@@ -48,4 +48,12 @@ test("Exp. Share, house rule: the holder pools its trainer's XP as one more part
   assert.deepEqual(poolExpShare([{ trainer: "misty", xp: 900 }, { trainer: "ash", xp: 0, holder: true }]), [900, 0]);
   // Holding it and fighting: just a fighter.
   assert.deepEqual(poolExpShare([{ trainer: "ash", xp: 500 }, { trainer: "ash", xp: 500 }]), [500, 500]);
+});
+
+test("the reward pays the defeated at full XP and the captured at capture XP", () => {
+  const xp = calculatePokemonEncounterXp({ level: 10, sr: 4 });
+  assert.equal(encounterShare([{ level: 10, sr: 4, quantity: 1, captured: 2 }], 10, 1), xp.defeated + 2 * xp.captured);
+  assert.equal(encounterShare([{ level: 10, sr: 4, quantity: 0 }], 10, 1), 0, "nothing beaten, nothing paid");
+  assert.equal(hasCombatResults([{ defeated: 0, captured: 0 }, { defeated: 0 }]), false);
+  assert.equal(hasCombatResults([{ defeated: 0, captured: 1 }]), true);
 });

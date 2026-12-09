@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.142.0] — 2026-12-09
+
+- **La recompensa paga lo que se derrotó:** «Publicar recompensa» reparte la XP de los Pokémon marcados como derrotados (y la de captura de los capturados) en «Tras el combate», no la del encuentro entero. Si el grupo huye tras derrotar a 1 de 3, cobra 1. El botón se activa al marcar el primero.
+- **Deshacer también vale para lo hecho a mano:** cambiar un nivel o una cantidad, quitar un Pokémon o un Entrenador y añadir un Pokémon son pasos que se pueden deshacer («Deshacer: quitar Wimpod», «Deshacer: nivel de Cloyster»). Antes, la papelera borraba todo el historial.
+- **Cerrar el planificador avisa** si el encuentro tiene cambios sin guardar, como ya hacían Cargar y Nuevo.
+
 ## [0.141.0] — 2026-12-09
 
 - **Se lee mejor:** «Crear encuentro», «Publicar recompensa» y los tipos Fuego, Agua y Psíquico tienen más contraste, y ningún texto del planificador baja de 12 px.

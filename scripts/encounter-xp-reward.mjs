@@ -109,7 +109,7 @@ function renderCard(name, entries) {
 /**
  * The GM ticks the Pokémon that took part (shares editable before publishing) and the card goes to the chat.
  *
- * @param {{ rows: { level: number, sr: any, quantity: number }[], context: object | null, name: string }} encounter
+ * @param {{ rows: { level: number, sr: any, quantity: number, captured?: number }[], context: object | null, name: string }} encounter  quantity: defeated
  */
 export async function publishEncounterReward({ rows, context, name }) {
   const teams = playerTeams().filter(({ pokemon }) => pokemon.length);

@@ -22,6 +22,7 @@ import {
 import {
   encounterShare,
   getEncounterXpRules,
+  hasCombatResults,
   levelProgress,
   calculatePokemonEncounterXp
 } from "./encounter-xp-service.mjs";
@@ -49,6 +50,7 @@ import {
   buildSavedEncounterLocations,
   calculateEncounterTotals,
   diffEncounterChanges,
+  localized,
   canGenerateRandomEncounter,
   canGenerateRandomTrainerEncounter,
   clampPokemonLevel,
@@ -2054,6 +2056,11 @@ export class PokemonEncounterPlanner
           input
         );
 
+        this._editKey = null;
+        // The first undoable step has no button yet: draw it now that the field is done.
+        if (!root.querySelector('[data-action="undo-step"]')) {
+          void this.render();
+        }
         // A new level changes what it can learn: its Moves again, with its team.
         const row =
           this.#getRowFromElement(
@@ -2121,15 +2128,13 @@ export class PokemonEncounterPlanner
               );
 
 
+            this.#pushHistory(`quitar ${this.#rowName(rowId)}`, { manual: true });
             this._encounterState.rows =
               this._encounterState.rows.filter(
                 row =>
                   row.id !==
                   rowId
               );
-
-            // Undo would bring back a team from before this edit and lose it silently.
-            this._encounterState.stepHistory = [];
 
 
             void this.render({
@@ -2814,8 +2819,7 @@ export class PokemonEncounterPlanner
   #addPokemon(
     pokemonId
   ) {
-    // Undo would bring back a team from before this edit and lose it silently.
-    this._encounterState.stepHistory = [];
+    this.#pushHistory("añadir Pokémon", { manual: true });
 
     const pokemon =
       findPokemon(
@@ -3066,6 +3070,7 @@ export class PokemonEncounterPlanner
       return;
     }
 
+    this.#pushHistory(`quitar a ${this._encounterState.trainers.find(trainer => trainer.id === trainerId)?.name ?? "un Entrenador"}`, { manual: true });
     this._encounterState
       .collapsedTrainerIds
       ?.delete(
@@ -3841,6 +3846,10 @@ export class PokemonEncounterPlanner
       this.#refreshTotalsUi(
         root
       );
+    }
+    const publish = root.querySelector('[data-action="publish-reward"]');
+    if (publish) {
+      publish.disabled = !hasCombatResults(this._encounterState.rows);
     }
   }
 
@@ -4740,11 +4749,32 @@ export class PokemonEncounterPlanner
 
   // Deshacer goes back through the steps and the draws alike.
   // label: what Deshacer says it undoes («+1 nivel a todos», «sorteo de Pokémon»).
-  #pushHistory(label = "") {
+  // manual: an edit by hand (level, quantity, removing a row); it can be undone but marks no «Nuevo»/«Cambió».
+  #pushHistory(label = "", { manual = false } = {}) {
     const state = this._encounterState;
-    this._changeBase = { ...this.#snapshot(), label };
-    state.stepHistory = [...(state.stepHistory ?? []), this._changeBase];
+    const entry = { ...this.#snapshot(), label };
+    if (!manual) {
+      this._changeBase = entry;
+    }
+    state.stepHistory = [...(state.stepHistory ?? []), entry];
     this._redo = [];
+  }
+
+  // Edits by hand don't re-render the window: keep the Deshacer label in step and drop Rehacer, which they invalidate.
+  #syncUndoButton(root) {
+    const label = this._encounterState.stepHistory?.at(-1)?.label ?? "";
+    const undo = root.querySelector('[data-action="undo-step"]');
+    if (undo) {
+      undo.querySelector("span").textContent = label ? `Deshacer: ${label}` : "Deshacer";
+      undo.title = `Deshace ${label ? `«${label}»` : "el último cambio"}.`;
+    }
+    root.querySelector('[data-action="redo-step"]')?.remove();
+  }
+
+  #rowName(rowId) {
+    const row = this._encounterState.rows.find(entry => entry.id === rowId);
+    const pokemon = row && findPokemon(this.database.pokemon, row.pokemonId);
+    return pokemon ? localized(pokemon.name, getLanguage()) : "un Pokémon";
   }
 
   #snapshot() {
@@ -4770,11 +4800,29 @@ export class PokemonEncounterPlanner
     return foundry.applications.api.DialogV2.confirm({
       window: { title: "Cambios sin guardar" },
       content: "<p>Este encuentro tiene cambios que no se han guardado con «Crear encuentro».</p>" +
-        `<p>Si ${action === "load" ? "cargas otro" : "empiezas uno nuevo"}, se pierden y no se pueden deshacer.</p>`,
-      yes: { label: action === "load" ? "Descartar y cargar" : "Descartar y empezar", icon: "fa-solid fa-trash" },
+        `<p>Si ${{ load: "cargas otro", new: "empiezas uno nuevo", close: "cierras el planificador" }[action]}, se pierden y no se pueden deshacer.</p>`,
+      yes: { label: { load: "Descartar y cargar", new: "Descartar y empezar", close: "Descartar y cerrar" }[action], icon: "fa-solid fa-trash" },
       no: { label: "Cancelar", icon: "fa-solid fa-xmark" },
       rejectClose: false
     });
+  }
+
+  // The draft lives only in this window: closing it (X, Esc or the scene button) asks first. discard: true skips that.
+  async close(options = {}) {
+    if (!options.discard && this.rendered) {
+      if (this._confirmingClose) {
+        return this;
+      }
+      this._confirmingClose = true;
+      try {
+        if (!(await this.#confirmDiscard("close"))) {
+          return this;
+        }
+      } finally {
+        this._confirmingClose = false;
+      }
+    }
+    return super.close(options);
   }
 
   // Rehacer is offered only while nothing changed since the undo.
@@ -4911,15 +4959,16 @@ export class PokemonEncounterPlanner
         )
         .filter(Boolean);
 
-    if (!rows.length) {
+    // The reward pays what was beaten: defeated and captured, as marked after the combat.
+    if (!hasCombatResults(rows)) {
+      ui.notifications.warn("Marca en «Tras el combate» los Pokémon derrotados o capturados antes de publicar la recompensa.");
       return;
     }
-
     await publishEncounterReward({
       rows:
         this.#xpRows(
           rows
-        ),
+        ).map((row, index) => ({ ...row, quantity: rows[index].defeated ?? 0, captured: rows[index].captured ?? 0 })),
       context:
         this.#xpContext(),
       name:
@@ -5581,6 +5630,15 @@ export class PokemonEncounterPlanner
 
     const role =
       input.dataset.role;
+    // One undo step per edit of a field: the first keystroke takes the snapshot, the change event closes it.
+    if (role === "encounter-level" || role === "encounter-quantity") {
+      const key = `${row.id}:${role}`;
+      if (this._editKey !== key) {
+        this._editKey = key;
+        this.#pushHistory(`${role === "encounter-level" ? "nivel" : "cantidad"} de ${this.#rowName(row.id)}`, { manual: true });
+        this.#syncUndoButton(root);
+      }
+    }
 
 
     const handlers = {
