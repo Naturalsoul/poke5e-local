@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.143.0] — 2026-12-09
+
+- **Una sola señal de dificultad:** la tarjeta Dificultad enseña el nivel (Fácil, Media…), sin el «Gana el rival ≈ %» al lado, que a veces lo contradecía. Esa probabilidad sigue en el detalle al pasar el ratón, como dato aparte.
+- **Aviso de XP de más:** si un encuentro da al Pokémon más fuerte del grupo un nivel entero o más, el Avance sale en rojo y el detalle lo dice.
+- **«Subir a…» enseña lo que va a hacer:** antes de aplicarlo, una ventana lista los cambios (con cuántas veces se repite cada uno) y pide confirmar.
+
 ## [0.142.0] — 2026-12-09
 
 - **La recompensa paga lo que se derrotó:** «Publicar recompensa» reparte la XP de los Pokémon marcados como derrotados (y la de captura de los capturados) en «Tras el combate», no la del encuentro entero. Si el grupo huye tras derrotar a 1 de 3, cobra 1. El botón se activa al marcar el primero.

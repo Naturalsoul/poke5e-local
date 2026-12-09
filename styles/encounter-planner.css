@@ -4295,6 +4295,15 @@ strong {
     var(--encounter-blue);
 }
 
+/* A whole level from one encounter: the same red as a hard fight. */
+.poke5e-encounter-planner__status-item--progress.is-warning
+i,
+.poke5e-encounter-planner__status-item--progress.is-warning
+strong {
+  color:
+    var(--encounter-red);
+}
+
 /* The difficulty, coloured by tier: trivial and easy calm, medium gold, hard and deadly red. */
 .poke5e-encounter-planner__status-item--difficulty {
   --difficulty-color:
@@ -5138,12 +5147,6 @@ input[type="number"] {
   align-items: center;
   gap: 4px;
   margin-top: 4px;
-}
-
-.poke5e-encounter-planner__steps-win {
-  margin-right: 4px;
-  color: var(--encounter-muted);
-  font-size: var(--poke5e-ui-text-sm);
 }
 
 .poke5e-encounter-planner__steps button.poke5e-encounter-planner__step[data-action] {
