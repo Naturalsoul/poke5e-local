@@ -5660,7 +5660,7 @@ input[type="number"] {
 
 /* The name never truncates: the field grows with it and the actions wrap below. */
 .poke5e-encounter-planner__title-field {
-  flex: 1 1 18ch;
+  flex: 1 1 320px;
   min-width: 0;
 }
 
@@ -5775,6 +5775,17 @@ input[type="number"] {
     grid-template-columns: 190px minmax(0, 1fr);
   }
 
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) {
+    grid-template-columns: 190px minmax(0, 1fr) 250px;
+  }
+}
+
+/* The cards fold by the workspace's own width, so an open inspector counts too. */
+.poke5e-encounter-planner__workspace {
+  container: workspace / inline-size;
+}
+
+@container workspace (max-width: 830px) {
   .poke5e-encounter-planner__cards,
   .poke5e-encounter-planner__cards:has(.poke5e-encounter-planner__steps) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5904,25 +5915,266 @@ input[type="number"] {
   container: encounter-list / inline-size;
 }
 
-@container encounter-list (max-width: 880px) {
-  .poke5e-encounter-planner__table-head {
+/* About 320px for name, types and buttons plus 87px per visible column: the fold point depends on the phase and type. */
+@container encounter-list (max-width: 920px) {
+  /* wild, after combat: 7 columns */
+  .poke5e-encounter-planner__content[data-phase="after"][data-encounter-type="wild"] .poke5e-encounter-planner__table-head {
     display: none;
   }
 
-  .poke5e-encounter-planner__encounter-card.is-compact {
+  .poke5e-encounter-planner__content[data-phase="after"][data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "header" "stats";
   }
 
-  .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
+  .poke5e-encounter-planner__content[data-phase="after"][data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
     flex-wrap: wrap;
   }
 
-  .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
-  .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
+  .poke5e-encounter-planner__content[data-phase="after"][data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats > * {
+    flex: 1 1 84px;
+  }
+
+  .poke5e-encounter-planner__content[data-phase="after"][data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
+  .poke5e-encounter-planner__content[data-phase="after"][data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
     position: static;
     width: auto;
     height: auto;
     clip-path: none;
+  }
+}
+
+@container encounter-list (max-width: 770px) {
+  /* after combat: 5 or more columns */
+  .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__table-head {
+    display: none;
+  }
+
+  .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__encounter-card.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "stats";
+  }
+
+  .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
+    flex-wrap: wrap;
+  }
+
+  .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats > * {
+    flex: 1 1 84px;
+  }
+
+  .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
+  .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
+@container encounter-list (max-width: 680px) {
+  /* wild: 4 or more columns */
+  .poke5e-encounter-planner__content[data-encounter-type="wild"] .poke5e-encounter-planner__table-head {
+    display: none;
+  }
+
+  .poke5e-encounter-planner__content[data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "stats";
+  }
+
+  .poke5e-encounter-planner__content[data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
+    flex-wrap: wrap;
+  }
+
+  .poke5e-encounter-planner__content[data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats > * {
+    flex: 1 1 84px;
+  }
+
+  .poke5e-encounter-planner__content[data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
+  .poke5e-encounter-planner__content[data-encounter-type="wild"] .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
+@container encounter-list (max-width: 600px) {
+  /* trainer, preparing: 3 columns */
+  .poke5e-encounter-planner__content .poke5e-encounter-planner__table-head {
+    display: none;
+  }
+
+  .poke5e-encounter-planner__content .poke5e-encounter-planner__encounter-card.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "stats";
+  }
+
+  .poke5e-encounter-planner__content .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
+    flex-wrap: wrap;
+  }
+
+  .poke5e-encounter-planner__content .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats > * {
+    flex: 1 1 84px;
+  }
+
+  .poke5e-encounter-planner__content .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
+  .poke5e-encounter-planner__content .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
+
+/* ============================================================
+ * CONSOLA — inspector and the marks of the last draw or step
+ * ============================================================ */
+
+.poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) {
+  grid-template-columns: 220px minmax(0, 1fr) 290px;
+}
+
+.poke5e-encounter-planner__inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  border-left: 1px solid var(--encounter-border);
+  background: var(--encounter-panel);
+}
+
+.poke5e-encounter-planner__inspector-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.poke5e-encounter-planner__inspector-head img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.poke5e-encounter-planner__inspector-head > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.poke5e-encounter-planner__inspector-head strong {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.poke5e-encounter-planner__inspector-head small,
+.poke5e-encounter-planner__inspector-speed {
+  margin: 0;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__inspector-head button[data-action] {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+}
+
+.poke5e-encounter-planner__inspector-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+
+.poke5e-encounter-planner__inspector-stats > div {
+  display: grid;
+  justify-items: center;
+  padding: 4px 2px;
+  border: 1px solid var(--encounter-border-soft);
+  border-radius: 6px;
+  background: var(--encounter-panel-alt);
+}
+
+.poke5e-encounter-planner__inspector-stats dt {
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-xs);
+}
+
+.poke5e-encounter-planner__inspector-stats dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* The details block reads as a list down the narrow column. */
+.poke5e-encounter-planner__inspector .poke5e-encounter-planner__encounter-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* The name in a Compacta row opens the inspector. */
+.poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[data-action] {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[data-action]:hover strong,
+.poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[aria-pressed="true"] strong {
+  color: var(--encounter-gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.poke5e-encounter-planner__encounter-card.is-inspected {
+  border-color: var(--encounter-gold);
+}
+
+/* What the last draw or difficulty step touched: a tinted row and a text tag. */
+.poke5e-encounter-planner__encounter-card.is-changed {
+  background: color-mix(in srgb, var(--encounter-gold) 7%, var(--encounter-panel-alt));
+}
+
+.poke5e-encounter-planner__change-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--encounter-gold) 60%, transparent);
+  border-radius: 999px;
+  color: var(--encounter-gold);
+  font-size: var(--poke5e-ui-text-xs);
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+/* One column: the inspector would land under the list, so the chosen row opens its own details instead. */
+@container planner (max-width: 760px) {
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .poke5e-encounter-planner__inspector {
+    display: none;
+  }
+
+  .poke5e-encounter-planner__encounter-card.is-compact.is-inspected .poke5e-encounter-planner__encounter-details {
+    display: grid;
+    grid-column: 1 / -1;
   }
 }

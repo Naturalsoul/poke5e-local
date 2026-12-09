@@ -48,6 +48,7 @@ import {
   buildEncounterDefinition,
   buildSavedEncounterLocations,
   calculateEncounterTotals,
+  diffEncounterChanges,
   canGenerateRandomEncounter,
   canGenerateRandomTrainerEncounter,
   clampPokemonLevel,
@@ -541,7 +542,9 @@ export class PokemonEncounterPlanner
       routeSummary: this.#routeSummary(context.savedEncountersForLocation),
       stepPanel: trainerEncounter ? this.#stepPanel() : "",
       difficulty: this.#describeDifficulty(context.rows),
-      progress: this.#describeProgress(context.rows)
+      progress: this.#describeProgress(context.rows),
+      changes: this.#lastChanges(),
+      inspectedRow: context.rows.find(row => row.id === this._inspectedRowId) ?? null
     });
   }
 
@@ -2394,6 +2397,18 @@ export class PokemonEncounterPlanner
     // One in the wild draw, one in the trainer steps.
     root.querySelectorAll('[data-action="undo-step"]').forEach(button =>
       button.addEventListener("click", () => void this.#undoStep()));
+    root.querySelectorAll('[data-action="inspect-row"]').forEach(button =>
+      button.addEventListener("click", () => {
+        this._inspectedRowId = this._inspectedRowId === button.dataset.rowId ? null : button.dataset.rowId;
+        void this.render();
+      }));
+    root.querySelector('[data-action="close-inspector"]')?.addEventListener("click", () => {
+      const rowId = this._inspectedRowId;
+      this._inspectedRowId = null;
+      // Focus goes back to the row the inspector was showing.
+      void this.render().then(() =>
+        this.element?.querySelector(`[data-action="inspect-row"][data-row-id="${CSS.escape(rowId ?? "")}"]`)?.focus());
+    });
 
     root.querySelector(
       '[data-action="publish-reward"]'
@@ -4704,10 +4719,19 @@ export class PokemonEncounterPlanner
   // Deshacer goes back through the steps and the draws alike.
   #pushHistory() {
     const state = this._encounterState;
-    state.stepHistory = [
-      ...(state.stepHistory ?? []),
-      structuredClone({ trainers: state.trainers, rows: state.rows, boosts: this.#boosts() })
-    ];
+    this._changeBase = structuredClone({ trainers: state.trainers, rows: state.rows, boosts: this.#boosts() });
+    state.stepHistory = [...(state.stepHistory ?? []), this._changeBase];
+  }
+
+  // Marks only while the snapshot on top of the history is the one this window took: undo, Nuevo or a load drop it.
+  #lastChanges() {
+    const state = this._encounterState;
+    const base = state.stepHistory?.at(-1);
+    // A draw over an empty encounter would mark every row: no news there.
+    if (!base || base !== this._changeBase || !base.rows.length) {
+      return null;
+    }
+    return diffEncounterChanges(base, { trainers: state.trainers, rows: state.rows, boosts: this.#boosts() });
   }
 
   async #undoStep() {

@@ -1942,7 +1942,8 @@ export function renderEncounterComposition({
   trainers,
   compositionView,
   collapsedTrainerIds,
-  boosts = {}
+  boosts = {},
+  changedBoosts = []
 }) {
 
   const view =
@@ -1956,7 +1957,8 @@ export function renderEncounterComposition({
       "trainer"
   ) {
     return renderTrainerBoosts(
-      boosts
+      boosts,
+      changedBoosts
     ) +
     renderTrainerEncounterComposition({
       rows,
@@ -2001,20 +2003,22 @@ export function renderEncounterComposition({
 
 // The rivals' extras that only show on the sheets (applied when they're created), as tags over the composition.
 function renderTrainerBoosts(
-  boosts
+  boosts,
+  changedBoosts = []
 ) {
+  const mark = (...keys) => (keys.some(key => changedBoosts.includes(key)) ? renderChangeTag("changed") : "");
   const tags = [
     boosts.statBonus
-      ? `<span><i class="fa-solid fa-dumbbell" aria-hidden="true"></i> Características +${boosts.statBonus}</span>`
+      ? `<span><i class="fa-solid fa-dumbbell" aria-hidden="true"></i> Características +${boosts.statBonus}${mark("statBonus")}</span>`
       : "",
     boosts.coverage
-      ? '<span><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Cobertura súper eficaz</span>'
+      ? `<span><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Cobertura súper eficaz${mark("coverage")}</span>`
       : "",
     boosts.items
-      ? '<span><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Objetos garantizados</span>'
+      ? `<span><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Objetos garantizados${mark("items")}</span>`
       : "",
     boosts.bestMoves
-      ? `<span><i class="fa-solid fa-hand-fist" aria-hidden="true"></i> ${boosts.tmMoves ? "Moves de equipo con MT" : "Moves de equipo"}</span>`
+      ? `<span><i class="fa-solid fa-hand-fist" aria-hidden="true"></i> ${boosts.tmMoves ? "Moves de equipo con MT" : "Moves de equipo"}${mark("bestMoves", "tmMoves")}</span>`
       : ""
   ].filter(Boolean);
 
@@ -2118,6 +2122,7 @@ function renderTrainerEncounterComposition({
             ) ??
             [],
           onField: trainer.onField ?? 1,
+          change: trainer.change,
           compositionView,
 
           collapsed:
@@ -2226,7 +2231,8 @@ function renderTrainerCompositionGroup({
   onField,
   compositionView,
   unassigned = false,
-  collapsed = false
+  collapsed = false,
+  change
 }) {
 
   const groupBody =
@@ -2318,6 +2324,7 @@ function renderTrainerCompositionGroup({
 
         <div class="poke5e-encounter-planner__trainer-composition-actions">
 
+          ${renderChangeTag(change)}
           <span class="poke5e-encounter-planner__trainer-composition-count">
             ${trainerCompositionCount(rows.length, unassigned ? null : onField)}
           </span>
@@ -2400,6 +2407,170 @@ function renderCompositionEmptyState() {
   `;
 }
 
+// "Nuevo" / "Cambió": what the last draw or difficulty step touched. Text, so it reads without colour.
+function renderChangeTag(change) {
+  if (!change) {
+    return "";
+  }
+  return `<span class="poke5e-encounter-planner__change-tag">${change === "new" ? "Nuevo" : "Cambió"}</span>`;
+}
+
+const ABILITY_SCORE_LABELS = [["str", "FUE"], ["dex", "DES"], ["con", "CON"], ["int", "INT"], ["wis", "SAB"], ["cha", "CAR"]];
+const SPEED_LABELS = { walking: "andar", swimming: "nadar", flying: "volar", climbing: "trepar", burrowing: "excavar" };
+
+// The Compacta inspector: the species' base sheet plus the row's Habilidad, Objeto and Moves.
+// Read-only: no data-role or data-row-id that the row refreshers could match.
+export function renderRowInspector(row) {
+  if (!row) {
+    return "";
+  }
+  const species = row.pokemon ?? {};
+  const combat = species.combat ?? {};
+  const portrait = String(species.media?.portrait ?? "");
+  const speeds = (combat.speed ?? [])
+    .map(each => `${escapeHtml(SPEED_LABELS[each.type] ?? each.type)} ${formatNumber(each.value)}`)
+    .join(" · ");
+  return `
+    <aside class="poke5e-encounter-planner__inspector" aria-label="Ficha de ${escapeHtml(row.localizedName)}">
+      <header class="poke5e-encounter-planner__inspector-head">
+        ${portrait.startsWith("assets/") ? `<img src="modules/poke5e-local/${escapeHtml(portrait)}" alt="" loading="lazy" decoding="async">` : ""}
+        <div>
+          <strong>${escapeHtml(row.localizedName)}</strong>
+          <small>${species.dexNumber ? `Nº ${formatNumber(species.dexNumber)} · ` : ""}Nv ${formatNumber(row.level)}</small>
+          <div class="poke5e-encounter-planner__encounter-badges">
+            ${renderTypeChips(species.types)}
+            <span class="poke5e-encounter-planner__sr">${escapeHtml(formatSr(species.sr))}</span>
+          </div>
+        </div>
+        <button type="button" data-action="close-inspector" title="Cerrar la ficha" aria-label="Cerrar la ficha">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+      ${combat.ac || combat.hp ? `
+        <dl class="poke5e-encounter-planner__inspector-stats" title="Valores base de la especie; la hoja los ajusta al nivel al crearla.">
+          <div><dt>CA</dt><dd>${formatNumber(combat.ac ?? 0)}</dd></div>
+          <div><dt>PG base</dt><dd>${formatNumber(combat.hp ?? 0)}</dd></div>
+          ${ABILITY_SCORE_LABELS.map(([key, label]) => `<div><dt>${label}</dt><dd>${formatNumber(combat.attributes?.[key] ?? 0)}</dd></div>`).join("")}
+        </dl>` : ""}
+      ${speeds ? `<p class="poke5e-encounter-planner__inspector-speed">Velocidad: ${speeds} pies</p>` : ""}
+      ${renderRowDetails(row)}
+    </aside>`;
+}
+
+// Habilidad, Objeto and Moves of a row: on each Detallada card and in the Compacta inspector.
+function renderRowDetails(row) {
+  return `
+      <div class="poke5e-encounter-planner__encounter-details">
+
+        <div class="poke5e-encounter-planner__encounter-detail">
+
+          <span>
+            <i
+              class="fa-solid fa-wand-magic-sparkles"
+              aria-hidden="true"
+            ></i>
+
+            Habilidad
+          </span>
+
+          <strong>
+            ${
+              row.abilityName
+                ? escapeHtml(
+                    row.abilityName
+                  )
+                : "Se genera al crear"
+            }
+          </strong>
+
+          ${
+            row.abilityHidden
+              ? `
+                <small>
+                  Habilidad oculta
+                </small>
+              `
+              : ""
+          }
+
+        </div>
+
+
+        <div class="poke5e-encounter-planner__encounter-detail">
+
+          <span>
+            <i
+              class="fa-solid fa-box-archive"
+              aria-hidden="true"
+            ></i>
+
+            Objeto
+          </span>
+
+          <strong>
+            ${
+              row.itemResolved ===
+                true
+                ? (
+                    escapeHtml(row.itemName) ||
+                    "Sin objeto"
+                  )
+                : "Se genera al crear"
+            }
+          </strong>
+
+          ${
+            row.itemResolved ===
+              true &&
+            row.itemName &&
+            row.itemTypeLabel
+              ? `
+                <small>
+                  ${escapeHtml(
+                    row.itemTypeLabel
+                  )}
+                </small>
+              `
+              : ""
+          }
+
+        </div>
+
+
+        <div
+          class="
+            poke5e-encounter-planner__encounter-detail
+            poke5e-encounter-planner__encounter-detail--moves
+          "
+        >
+
+          <span>
+            <i
+              class="fa-solid fa-bolt"
+              aria-hidden="true"
+            ></i>
+
+            Moves${row.moveRole ? ` · ${escapeHtml(row.moveRole)}` : ""}
+          </span>
+
+          <strong>
+            ${
+              row.moveNames.length
+                ? escapeHtml(
+                    row.moveNames.join(
+                      " · "
+                    )
+                  )
+                : "Se generan al crear"
+            }
+          </strong>
+
+        </div>
+
+      </div>
+  `;
+}
+
 function renderEncounterCard(
   row,
   encounterType,
@@ -2446,7 +2617,7 @@ function renderEncounterCard(
         compact
           ? " is-compact"
           : ""
-      }"
+      }${row.change ? " is-changed" : ""}${row.inspected ? " is-inspected" : ""}"
       data-encounter-row-id="${escapeHtml(
         row.id
       )}"
@@ -2469,10 +2640,19 @@ function renderEncounterCard(
 
 
           <div>
-
-            <strong>
-              ${escapeHtml(row.localizedName)}
-            </strong>
+            ${
+              compact
+                ? `<button
+                    type="button"
+                    class="poke5e-encounter-planner__inspect"
+                    data-action="inspect-row"
+                    data-row-id="${escapeHtml(row.id)}"
+                    aria-pressed="${row.inspected ? "true" : "false"}"
+                    title="Ver la ficha de la especie, la habilidad, el objeto y los Moves"
+                  ><strong>${escapeHtml(row.localizedName)}</strong></button>`
+                : `<strong>${escapeHtml(row.localizedName)}</strong>`
+            }
+            ${renderChangeTag(row.change)}
 
             <span>
               ${escapeHtml(
@@ -2684,115 +2864,7 @@ function renderEncounterCard(
       </div>
 
 
-      <div class="poke5e-encounter-planner__encounter-details">
-
-        <div class="poke5e-encounter-planner__encounter-detail">
-
-          <span>
-            <i
-              class="fa-solid fa-wand-magic-sparkles"
-              aria-hidden="true"
-            ></i>
-
-            Habilidad
-          </span>
-
-          <strong>
-            ${
-              row.abilityName
-                ? escapeHtml(
-                    row.abilityName
-                  )
-                : "Se genera al crear"
-            }
-          </strong>
-
-          ${
-            row.abilityHidden
-              ? `
-                <small>
-                  Habilidad oculta
-                </small>
-              `
-              : ""
-          }
-
-        </div>
-
-
-        <div class="poke5e-encounter-planner__encounter-detail">
-
-          <span>
-            <i
-              class="fa-solid fa-box-archive"
-              aria-hidden="true"
-            ></i>
-
-            Objeto
-          </span>
-
-          <strong>
-            ${
-              row.itemResolved ===
-                true
-                ? (
-                    row.itemName ||
-                    "Sin objeto"
-                  )
-                : "Se genera al crear"
-            }
-          </strong>
-
-          ${
-            row.itemResolved ===
-              true &&
-            row.itemName &&
-            row.itemTypeLabel
-              ? `
-                <small>
-                  ${escapeHtml(
-                    row.itemTypeLabel
-                  )}
-                </small>
-              `
-              : ""
-          }
-
-        </div>
-
-
-        <div
-          class="
-            poke5e-encounter-planner__encounter-detail
-            poke5e-encounter-planner__encounter-detail--moves
-          "
-        >
-
-          <span>
-            <i
-              class="fa-solid fa-bolt"
-              aria-hidden="true"
-            ></i>
-
-            Moves${row.moveRole ? ` · ${escapeHtml(row.moveRole)}` : ""}
-          </span>
-
-          <strong>
-            ${
-              row.moveNames.length
-                ? escapeHtml(
-                    row.moveNames.join(
-                      " · "
-                    )
-                  )
-                : "Se generan al crear"
-            }
-          </strong>
-
-        </div>
-
-      </div>
-
+      ${renderRowDetails(row)}
     </article>
   `;
 }
@@ -2978,14 +3050,20 @@ export function renderPlannerContent(
     const encounterCompositionMarkup =
       renderEncounterComposition({
         rows:
-          context.rows,
+          context.rows.map(row => ({
+            ...row,
+            change: view.changes?.rows[row.id],
+            inspected: row.id === view.inspectedRow?.id
+          })),
 
         encounterType:
           state.type,
 
         trainers:
-          state
-            .trainers,
+          state.trainers.map(trainer => ({ ...trainer, change: view.changes?.trainers[trainer.id] })),
+
+        changedBoosts:
+          view.changes?.boosts ?? [],
 
         compositionView,
 
@@ -4151,6 +4229,8 @@ export function renderPlannerContent(
           </section>
 
         </main>
+
+        ${compositionView === "compact" && activeStudioTab === "composition" ? renderRowInspector(view.inspectedRow) : ""}
 
       </section>
     `;

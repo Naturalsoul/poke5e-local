@@ -1710,3 +1710,22 @@ export function catalogLabel(value, language = "es") {
   if (language === "es" && BIOME_LABELS_ES[text]) {return BIOME_LABELS_ES[text];}
   return text.replace(/[-_]+/g, " ").replace(/\b\w/g, character => character.toUpperCase());
 }
+
+// What the last draw or difficulty step changed, against the snapshot taken just before it.
+// Defeated/captured/locked are the GM's own marks, not the draw's, so they don't count.
+export function diffEncounterChanges(before, after) {
+  const comparable = ({ locked, defeated, captured, ...rest }) => JSON.stringify(rest);
+  const changedIn = (oldList = [], newList = []) => {
+    const old = new Map(oldList.map(each => [each.id, comparable(each)]));
+    return Object.fromEntries(newList
+      .filter(each => old.get(each.id) !== comparable(each))
+      .map(each => [each.id, old.has(each.id) ? "changed" : "new"]));
+  };
+  const oldBoosts = before?.boosts ?? {};
+  const newBoosts = after?.boosts ?? {};
+  return {
+    rows: changedIn(before?.rows, after?.rows),
+    trainers: changedIn(before?.trainers, after?.trainers),
+    boosts: Object.keys(newBoosts).filter(key => newBoosts[key] !== oldBoosts[key])
+  };
+}
