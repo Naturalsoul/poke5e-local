@@ -6178,3 +6178,27 @@ input[type="number"] {
     grid-column: 1 / -1;
   }
 }
+
+/* "Más pasos": the rest of the difficulty steps, folded so the card stays short. */
+.poke5e-encounter-planner__more-steps {
+  flex-basis: 100%;
+}
+
+.poke5e-encounter-planner__more-steps > summary {
+  width: fit-content;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+  cursor: pointer;
+}
+
+.poke5e-encounter-planner__more-steps > summary:hover {
+  color: var(--encounter-gold);
+}
+
+/* Deshacer names what it undoes; a long step name is cut, the title has it whole. */
+.poke5e-encounter-planner__history-button > span {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

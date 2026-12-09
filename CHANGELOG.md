@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.139.0] — 2026-12-09
+
+- **No se pierde trabajo por un clic:** «Cargar» y «Nuevo» avisan si el encuentro tiene cambios sin guardar con «Crear encuentro», y dejan cancelar.
+- **Deshacer dice qué deshace** («Deshacer: +1 nivel a todos», «Deshacer: sorteo de Pokémon»). Si después marcaste derrotados o capturados, pregunta antes de quitarlos. Lo deshecho se puede **Rehacer** mientras no cambies nada más.
+- **La dificultad se lee de un vistazo:** en un combate de Entrenador la tarjeta muestra el nivel (Fácil, Media…) y al lado la probabilidad de que gane el rival.
+- **Menos chips:** «Subir a …» y los tres pasos que menos suben la dificultad; el resto, en «Más pasos». Los porcentajes ya no cambian solos al cambiar de vista o abrir la ficha.
+
 ## [0.138.0] — 2026-12-09
 
 - **Ficha del Pokémon a la derecha:** en la vista Compacta, al pulsar el nombre de un Pokémon se abre su ficha al lado de la lista: retrato, número de la Pokédex, CA, PG base, características, velocidades, y la Habilidad, el Objeto y los Moves que lleva. Se cierra con la ×. En una ventana estrecha los datos se abren dentro de la propia fila.

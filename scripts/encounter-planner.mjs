@@ -544,6 +544,8 @@ export class PokemonEncounterPlanner
       difficulty: this.#describeDifficulty(context.rows),
       progress: this.#describeProgress(context.rows),
       changes: this.#lastChanges(),
+      undoLabel: this._encounterState.stepHistory?.at(-1)?.label ?? "",
+      redoLabel: this.#redoEntry()?.label ?? null,
       inspectedRow: context.rows.find(row => row.id === this._inspectedRowId) ?? null
     });
   }
@@ -849,7 +851,7 @@ export class PokemonEncounterPlanner
       "click",
 
       () => {
-        this.#newEncounter();
+        void this.#newEncounter();
       }
     );
   }
@@ -2397,6 +2399,10 @@ export class PokemonEncounterPlanner
     // One in the wild draw, one in the trainer steps.
     root.querySelectorAll('[data-action="undo-step"]').forEach(button =>
       button.addEventListener("click", () => void this.#undoStep()));
+    root.querySelector('[data-role="more-steps"]')?.addEventListener("toggle", event => {
+      this._moreSteps = event.currentTarget.open;
+    });
+    root.querySelector('[data-action="redo-step"]')?.addEventListener("click", () => void this.#redoStep());
     root.querySelectorAll('[data-action="inspect-row"]').forEach(button =>
       button.addEventListener("click", () => {
         this._inspectedRowId = this._inspectedRowId === button.dataset.rowId ? null : button.dataset.rowId;
@@ -3115,6 +3121,9 @@ export class PokemonEncounterPlanner
 
       return;
     }
+    if (!(await this.#confirmDiscard("load"))) {
+      return;
+    }
 
 
     const queryService =
@@ -3160,7 +3169,10 @@ export class PokemonEncounterPlanner
   }
 
 
-  #newEncounter() {
+  async #newEncounter() {
+    if (!(await this.#confirmDiscard("new"))) {
+      return;
+    }
     this.#resetEncounterState();
 
 
@@ -3224,6 +3236,7 @@ export class PokemonEncounterPlanner
 
     this._encounterState.rerollItems =
       false;
+    this.#markSaved();
   }
 
 
@@ -3482,7 +3495,7 @@ export class PokemonEncounterPlanner
           }
         );
 
-
+      this.#markSaved();
       return;
     }
 
@@ -3550,6 +3563,7 @@ export class PokemonEncounterPlanner
           };
         }
       );
+    this.#markSaved();
   }
 
   #getRowFromElement(
@@ -4637,28 +4651,33 @@ export class PokemonEncounterPlanner
         next
       );
 
-    this._stepPreviews =
-      previewSteps(
-        state,
-        this.#stepTools(),
-        measure
-      );
+    // The previews draw moves and Pokémon at random: recompute them only when the encounter or the group changes,
+    // so the chips don't shift between renders.
+    const stepKey = JSON.stringify({ state, party: this.#party() });
+    if (stepKey !== this._stepKey) {
+      this._stepKey = stepKey;
+      this._stepPreviews =
+        previewSteps(
+          state,
+          this.#stepTools(),
+          measure
+        );
+      this._stepClimb =
+        climbToNextTier(
+          state,
+          this.#stepTools(),
+          measure
+        );
+    }
 
-    this._stepClimb =
-      climbToNextTier(
-        state,
-        this.#stepTools(),
-        measure
-      );
-
-    const rankId = this._encounterState.trainerRandomRank;
-    const winShown = (rankId === "boss" && state.trainers.length === 1) || Boolean(getTrainerRank(rankId).winChance);
     return renderStepPanel({
-      current: winShown && current.win !== null ? { ...current, bossWin: Math.round(current.win * 100) } : current,
+      current: current.win === null || current.win === undefined ? current : { ...current, bossWin: Math.round(current.win * 100) },
       previews:
         this._stepPreviews,
       climb:
-        this._stepClimb
+        this._stepClimb,
+      expanded:
+        Boolean(this._moreSteps)
     });
   }
 
@@ -4707,7 +4726,7 @@ export class PokemonEncounterPlanner
       return;
     }
 
-    this.#pushHistory();
+    this.#pushHistory(stepId === "next" ? `Subir a ${preview.tier?.label ?? "la siguiente dificultad"}` : preview.step.label);
 
     this.#setStepState(
       preview.state
@@ -4717,10 +4736,60 @@ export class PokemonEncounterPlanner
   }
 
   // Deshacer goes back through the steps and the draws alike.
-  #pushHistory() {
+  // label: what Deshacer says it undoes («+1 nivel a todos», «sorteo de Pokémon»).
+  #pushHistory(label = "") {
     const state = this._encounterState;
-    this._changeBase = structuredClone({ trainers: state.trainers, rows: state.rows, boosts: this.#boosts() });
+    this._changeBase = { ...this.#snapshot(), label };
     state.stepHistory = [...(state.stepHistory ?? []), this._changeBase];
+    this._redo = [];
+  }
+
+  #snapshot() {
+    const state = this._encounterState;
+    return structuredClone({ trainers: state.trainers, rows: state.rows, boosts: this.#boosts() });
+  }
+
+  // What would be lost, against the last time the encounter was loaded, saved or started.
+  #workSignature() {
+    const state = this._encounterState;
+    return JSON.stringify({ rows: state.rows, trainers: state.trainers, boosts: this.#boosts(), name: state.name, location: state.location });
+  }
+
+  #markSaved() {
+    this._savedSignature = this.#workSignature();
+  }
+
+  // true when nothing is unsaved or the GM agrees to drop it.
+  async #confirmDiscard(action) {
+    if (!this._encounterState.rows.length || this.#workSignature() === this._savedSignature) {
+      return true;
+    }
+    return foundry.applications.api.DialogV2.confirm({
+      window: { title: "Cambios sin guardar" },
+      content: "<p>Este encuentro tiene cambios que no se han guardado con «Crear encuentro».</p>" +
+        `<p>Si ${action === "load" ? "cargas otro" : "empiezas uno nuevo"}, se pierden y no se pueden deshacer.</p>`,
+      yes: { label: action === "load" ? "Descartar y cargar" : "Descartar y empezar", icon: "fa-solid fa-trash" },
+      no: { label: "Cancelar", icon: "fa-solid fa-xmark" },
+      rejectClose: false
+    });
+  }
+
+  // Rehacer is offered only while nothing changed since the undo.
+  #redoEntry() {
+    const entry = this._redo?.at(-1);
+    return entry && entry.after === this.#workSignature() ? entry : null;
+  }
+
+  async #redoStep() {
+    const entry = this.#redoEntry();
+    if (!entry) {
+      return;
+    }
+    const remaining = this._redo.slice(0, -1);
+    this.#pushHistory(entry.label);
+    this._redo = remaining;
+    this.#setStepState(entry.state);
+    await this.render();
   }
 
   // Marks only while the snapshot on top of the history is the one this window took: undo, Nuevo or a load drop it.
@@ -4735,35 +4804,41 @@ export class PokemonEncounterPlanner
   }
 
   async #undoStep() {
-    const history =
-      this._encounterState
-        .stepHistory ??
-      [];
-
+    const history = this._encounterState.stepHistory ?? [];
     if (!history.length) {
       return;
     }
-
-    this.#setStepState(
-      history.at(
-        -1
-      )
-    );
-
-    this._encounterState.stepHistory =
-      history.slice(
-        0,
-        -1
-      );
-
+    const top = history.at(-1);
+    // Defeated/captured marked after that draw or step go back with it: ask first.
+    const before = new Map(top.rows.map(row => [row.id, row]));
+    const marked = this._encounterState.rows.filter(row => {
+      const old = before.get(row.id);
+      return (row.defeated ?? 0) > (old?.defeated ?? 0) || (row.captured ?? 0) > (old?.captured ?? 0);
+    });
+    if (marked.length) {
+      const confirmed = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "Deshacer" },
+        content: `<p>Deshacer «${escapeHtml(top.label || "el último cambio")}» también quita los derrotados y capturados que marcaste después en ${marked.length} Pokémon.</p>`,
+        yes: { label: "Deshacer", icon: "fa-solid fa-rotate-left" },
+        no: { label: "Cancelar", icon: "fa-solid fa-xmark" },
+        rejectClose: false
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+    const undone = { label: top.label, state: this.#snapshot() };
+    this.#setStepState(top);
+    this._encounterState.stepHistory = history.slice(0, -1);
     // The draw being undone may have picked a trainer that is gone again.
     const state = this._encounterState;
     if (!state.trainers.some(trainer => trainer.id === state.selectedTrainerId)) {
       state.selectedTrainerId = state.trainers[0]?.id ?? "";
     }
-
+    this._redo = [...(this._redo ?? []), { ...undone, after: this.#workSignature() }];
     await this.render();
   }
+
 
   async #toggleOptional() {
     const optional =
@@ -4970,8 +5045,7 @@ export class PokemonEncounterPlanner
       tier,
       power,
       partyPower,
-      matchup,
-      win
+      matchup
     } =
       this.#difficulty(
         rows
@@ -4991,9 +5065,9 @@ export class PokemonEncounterPlanner
       tier:
         tier.id,
 
-      // Trainer battles show the rival's chance to win: the tier words no longer tell the special ranks apart.
+      // The tier is the headline; in trainer battles the rival's chance to win sits beside it, with the steps.
       label:
-        trainerBattle && win !== null ? `Rival gana ${Math.round(win * 100)} %` : tier.label,
+        tier.label,
 
       title:
         (trainerBattle ? `${tier.label}. ` : "") +
@@ -6358,7 +6432,7 @@ export class PokemonEncounterPlanner
         return;
       }
 
-      this.#pushHistory();
+      this.#pushHistory(`sorteo del equipo de ${trainer.name}`);
       state.rows = rows;
       state.activeTab = "composition";
       // The new Pokémon take the roles around the locked ones.
@@ -6425,7 +6499,7 @@ export class PokemonEncounterPlanner
         nextRowId: () => this.#nextRowId()
       });
 
-      this.#pushHistory();
+      this.#pushHistory("sorteo de entrenadores");
       state.trainers = trainers;
       state.rows = rows;
       // Team Moves chosen now, so the composition shows each Pokémon's role and the plan.
@@ -6477,7 +6551,7 @@ export class PokemonEncounterPlanner
         nextRowId: () => this.#nextRowId()
       });
 
-      this.#pushHistory();
+      this.#pushHistory("sorteo de Pokémon");
       state.rows = rows;
       state.search = "";
       state.activeTab = "composition";
@@ -6656,6 +6730,8 @@ export class PokemonEncounterPlanner
           normalizeSavedEncounterLocation(
             result.encounter.location
           );
+
+        this.#markSaved();
       }
 
 
