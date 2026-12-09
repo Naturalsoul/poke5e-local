@@ -2464,12 +2464,13 @@ export function renderRowInspector(row) {
           ${ABILITY_SCORE_LABELS.map(([key, label]) => `<div><dt>${label}</dt><dd>${formatNumber(combat.attributes?.[key] ?? 0)}</dd></div>`).join("")}
         </dl>` : ""}
       ${speeds ? `<p class="poke5e-encounter-planner__inspector-speed">Velocidad: ${speeds} pies</p>` : ""}
-      ${renderRowDetails(row)}
+      ${renderRowDetails(row, { full: true })}
     </aside>`;
 }
 
-// Habilidad, Objeto and Moves of a row: on each Detallada card and in the Compacta inspector.
-function renderRowDetails(row) {
+// Habilidad, Objeto and Moves of a row: on each Detallada card and in the inspector.
+// full (the inspector): the ability's text and one line per Move with what it does.
+function renderRowDetails(row, { full = false } = {}) {
   return `
       <div class="poke5e-encounter-planner__encounter-details">
 
@@ -2503,6 +2504,7 @@ function renderRowDetails(row) {
               `
               : ""
           }
+          ${full && row.abilityDescription ? `<p class="poke5e-encounter-planner__inspector-text">${escapeHtml(row.abilityDescription)}</p>` : ""}
 
         </div>
 
@@ -2564,17 +2566,16 @@ function renderRowDetails(row) {
             Moves${row.moveRole ? ` · ${escapeHtml(row.moveRole)}` : ""}
           </span>
 
-          <strong>
-            ${
-              row.moveNames.length
-                ? escapeHtml(
-                    row.moveNames.join(
-                      " · "
-                    )
-                  )
-                : "Se generan al crear"
-            }
-          </strong>
+          ${
+            full && row.moveDetails?.length
+              ? `<ul class="poke5e-encounter-planner__inspector-moves">${row.moveDetails.map(move => `
+                  <li title="${escapeHtml(move.description)}">
+                    <strong>${escapeHtml(move.name)}</strong>
+                    <small>${escapeHtml(move.line)}</small>
+                  </li>`).join("")}
+                </ul>`
+              : `<strong>${row.moveNames.length ? escapeHtml(row.moveNames.join(" · ")) : "Se generan al crear"}</strong>`
+          }
 
         </div>
 
@@ -2651,27 +2652,17 @@ function renderEncounterCard(
 
 
           <div>
-            ${
-              compact
-                ? `<button
-                    type="button"
-                    class="poke5e-encounter-planner__inspect"
-                    data-action="inspect-row"
-                    data-row-id="${escapeHtml(row.id)}"
-                    aria-pressed="${row.inspected ? "true" : "false"}"
-                    title="Ver la ficha de la especie, la habilidad, el objeto y los Moves"
-                  ><strong>${escapeHtml(row.localizedName)}</strong></button>`
-                : `<strong>${escapeHtml(row.localizedName)}</strong>`
-            }
+            <button
+              type="button"
+              class="poke5e-encounter-planner__inspect"
+              data-action="inspect-row"
+              data-row-id="${escapeHtml(row.id)}"
+              aria-pressed="${row.inspected ? "true" : "false"}"
+              title="Ver la ficha de la especie, la habilidad, el objeto y los Moves"
+            ><strong>${escapeHtml(row.localizedName)}</strong></button>
             ${renderChangeTag(row.change)}
 
-            <span>
-              ${escapeHtml(
-                String(
-                  row.pokemon.id
-                )
-              )}
-            </span>
+            ${row.pokemon.dexNumber ? `<span>Nº ${formatNumber(row.pokemon.dexNumber)}</span>` : ""}
 
 
           </div>
@@ -4257,7 +4248,7 @@ export function renderPlannerContent(
 
         </main>
 
-        ${compositionView === "compact" && activeStudioTab === "composition" ? renderRowInspector(view.inspectedRow) : ""}
+        ${activeStudioTab === "composition" ? renderRowInspector(view.inspectedRow) : ""}
 
       </section>
     `;

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildEncounterDefinition,
   catalogLabel,
+  describeMove,
   normalizeEncounterStudioTab,
   validateTrainerState
 } from "../scripts/encounter-planner-data.mjs";
@@ -63,4 +64,13 @@ test("the old Entrenadores and Estrategia tabs open Sortear, or Composición in 
   assert.equal(normalizeEncounterStudioTab("strategy", false), "composition");
   assert.equal(normalizeEncounterStudioTab("options", false), "options");
   assert.equal(normalizeEncounterStudioTab("nope", true), "composition");
+});
+
+test("a Move's line says how it is used and, at the level, its damage or its effect", () => {
+  const tackle = { activation: { type: "action" }, range: { raw: "melee" }, attack: { scope: "melee" },
+    damage: { dice: { 1: "1d6", 5: "1d10", 10: "2d8" }, modifier: "MOVE", type: ["normal"] } };
+  assert.match(describeMove(tackle, 7, "es"), /^Acción · cuerpo a cuerpo · ataque · 1d10 \+ MOV /);
+  const growl = { activation: { type: "bonus" }, range: { raw: "self (30ft radius)" }, save: { attribute: ["wis"] },
+    description: { es: ["Gruñes con fuerza. Los enemigos pierden ánimo."] } };
+  assert.equal(describeMove(growl, 3, "es"), "Acción adicional · personal (radio de 30 pies) · salvación de SAB · Gruñes con fuerza.");
 });

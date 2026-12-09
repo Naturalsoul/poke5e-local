@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.144.0] — 2026-12-09
+
+- **La ficha se abre en las dos vistas:** pulsar el nombre de un Pokémon abre su ficha también en Detallada, no solo en Compacta.
+- **Ficha más útil en la mesa:** la habilidad trae su texto, y cada Move va en su propia línea, sin cortarse, con lo que hace a ese nivel («Acción · cuerpo a cuerpo · ataque · 1d10 + MOV Normal»). Los Moves sin daño dicen la primera frase de su efecto, y al pasar el ratón se lee el texto entero.
+- **Sin códigos internos:** bajo el nombre de cada Pokémon sale su número de Pokédex en vez del id interno.
+
 ## [0.143.0] — 2026-12-09
 
 - **Una sola señal de dificultad:** la tarjeta Dificultad enseña el nivel (Fácil, Media…), sin el «Gana el rival ≈ %» al lado, que a veces lo contradecía. Esa probabilidad sigue en el detalle al pasar el ratón, como dato aparte.

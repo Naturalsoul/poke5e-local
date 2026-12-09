@@ -12,6 +12,7 @@ import {
 import { getDefaultEncounterItemPolicy } from "./encounter-item-policy.mjs";
 import { MOVE_ROLES, roleOf } from "./encounter-move-selector.mjs";
 import { clampInteger } from "./numbers.mjs";
+import { pokemonTypeLabel } from "./types.mjs";
 
 const MODULE_ID =
   "poke5e-local";
@@ -148,6 +149,23 @@ export function prepareEncounterRow({
             )
           ].es
         : null,
+
+    // The inspector's full sheet: each Move with what it does at this level, and the ability's text.
+    moveDetails:
+      (row.moveIds ?? [])
+        .map(id => database.moves?.find(move => move.id === id))
+        .filter(Boolean)
+        .map(move => ({
+          name: localized(move.name, language, move.id),
+          line: describeMove(move, level, language),
+          description: descriptionText(move.description, language)
+        })),
+
+    abilityDescription:
+      descriptionText(
+        (database.abilities ?? []).find(ability => ability.id === row.abilityId)?.description,
+        language
+      ),
 
     abilityName:
       resolveAbilityName(
@@ -1625,6 +1643,46 @@ export function clampPokemonLevel(
     20,
     minimum
   );
+}
+
+const MOVE_ACTIVATIONS = { action: "Acción", bonus: "Acción adicional", reaction: "Reacción" };
+const MOVE_SHAPES = { radius: "radio", line: "línea", cone: "cono" };
+const SAVE_LABELS = { str: "FUE", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR" };
+
+// A description in the language, whether the data keeps it as a string or as paragraphs.
+export function descriptionText(value, language) {
+  const text = value && typeof value === "object" && !Array.isArray(value) ? value[language] ?? value.en ?? value.es : value;
+  return (Array.isArray(text) ? text.join(" ") : String(text ?? "")).trim();
+}
+
+// shortcut: translates the range words the Move data uses today (ft, melee, self, radius, line, cone); a new word stays in English.
+function moveRange(raw) {
+  return String(raw ?? "")
+    .replace(/(\d+)\s*ft\s+(radius|line|cone)\b/g, (_, feet, shape) => `${MOVE_SHAPES[shape]} de ${feet} pies`)
+    .replace(/(\d+)\s*ft\b/g, "$1 pies")
+    .replace(/\bmelee\b/, "cuerpo a cuerpo")
+    .replace(/\bself\b/, "personal");
+}
+
+// What a Move does at a level, in one line: «Acción · cuerpo a cuerpo · ataque · 1d10 + MOV Normal».
+// A Move without damage ends with the first sentence of its description.
+export function describeMove(move, level, language) {
+  const parts = [MOVE_ACTIVATIONS[move.activation?.type], moveRange(move.range?.raw)];
+  if (move.attack) {parts.push("ataque");}
+  if (move.save?.attribute?.length) {
+    parts.push(`salvación de ${move.save.attribute.map(key => SAVE_LABELS[key] ?? key).join("/")}`);
+  }
+  const dice = Object.entries(move.damage?.dice ?? {})
+    .filter(([from]) => Number(from) <= level)
+    .sort((left, right) => Number(right[0]) - Number(left[0]))[0]?.[1];
+  if (dice) {
+    const types = (move.damage.type ?? []).map(type => pokemonTypeLabel(type, language)).join("/");
+    parts.push(`${dice}${move.damage.modifier === "MOVE" ? " + MOV" : ""} ${types}`.trim());
+  } else {
+    const description = descriptionText(move.description, language);
+    parts.push(description.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? description);
+  }
+  return parts.filter(Boolean).join(" · ");
 }
 
 export function localized(
