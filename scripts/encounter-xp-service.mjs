@@ -94,11 +94,19 @@ export function levelProgress(total, gained) {
  * part. With level scaling, each rival's part is scaled against the
  * receiver's own level, so the party's weaker Pokémon get more and the strongest less.
  */
+// True once at least one rival is marked defeated or captured.
+export function hasCombatResults(rows) {
+  return rows.some(row => (row.defeated ?? 0) + (row.captured ?? 0) > 0);
+}
+
 export function encounterShare(rows, receiverLevel, participants, { context = null } = {}) {
   const scaled = context?.scaling;
-  const total = rows.reduce((sum, row) => sum +
-    calculatePokemonEncounterXp({ level: row.level, sr: row.sr, context: context && { ...context, scaling: false } }).defeated *
-    (scaled ? levelScaling(row.level, receiverLevel) : 1) * row.quantity, 0);
+  // quantity counts as defeated; captured (optional) pays the capture XP.
+  const total = rows.reduce((sum, row) => {
+    const xp = calculatePokemonEncounterXp({ level: row.level, sr: row.sr, context: context && { ...context, scaling: false } });
+    return sum + (xp.defeated * row.quantity + xp.captured * (row.captured ?? 0)) *
+      (scaled ? levelScaling(row.level, receiverLevel) : 1);
+  }, 0);
   return Math.round(total / Math.max(1, participants));
 }
 
