@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.138.0] — 2026-12-09
+
+- **Ficha del Pokémon a la derecha:** en la vista Compacta, al pulsar el nombre de un Pokémon se abre su ficha al lado de la lista: retrato, número de la Pokédex, CA, PG base, características, velocidades, y la Habilidad, el Objeto y los Moves que lleva. Se cierra con la ×. En una ventana estrecha los datos se abren dentro de la propia fila.
+- **Se ve qué cambió:** tras un sorteo o un paso de dificultad, los Pokémon tocados llevan la etiqueta «Nuevo» o «Cambió», igual que el Entrenador o la mejora del rival que haya cambiado. Deshacer quita las etiquetas. El primer sorteo de un encuentro vacío no marca nada.
+- El nombre del encuentro no se encoge en la cabecera: si falta sitio, los botones bajan a otra línea. Las tarjetas de resumen y la tabla se pliegan según el sitio que les queda con la ficha abierta.
+
 ## [0.137.0] — 2026-12-09
 
 - **La dificultad se ajusta desde su tarjeta:** en un encuentro de Entrenador, los pasos para subirla salen como chips pequeños bajo «Dificultad», con lo que suma cada uno (+12 %…). Primero va «Subir a …», que encadena los cambios más suaves. Solo aparecen los pasos que sirven para ese encuentro, y ya no hay que ir a Sortear para usarlos.
