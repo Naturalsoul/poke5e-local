@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.140.0] — 2026-12-09
+
+- **La ficha del Pokémon ya no aplasta la lista:** con la ficha abierta, las tarjetas de resumen se quedan en una franja de una línea (Grupo, Experiencia, En la escena) con la Dificultad y sus pasos debajo, y el Pokémon que pulsaste se queda a la vista.
+- **Tras el combate manda «Publicar recompensa»:** pasa a ser el botón rojo de la derecha y «Crear encuentro» queda como secundario.
+
 ## [0.139.0] — 2026-12-09
 
 - **No se pierde trabajo por un clic:** «Cargar» y «Nuevo» avisan si el encuentro tiene cambios sin guardar con «Crear encuentro», y dejan cancelar.
