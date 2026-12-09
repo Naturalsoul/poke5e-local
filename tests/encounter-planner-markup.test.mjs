@@ -4,7 +4,7 @@ import { getDefaultEncounterItemPolicy } from "../scripts/encounter-item-policy.
 import { listTrainerArchetypeGroups, getTrainerArchetype } from "../scripts/encounter-trainer-archetypes.mjs";
 import { calculateEncounterTotals, getDefaultMixedTrainerArchetypeIds } from "../scripts/encounter-planner-data.mjs";
 import { plannerBoosts } from "../scripts/encounter-planner-generation.mjs";
-import { describeParty, renderPlannerContent } from "../scripts/encounter-planner-markup.mjs";
+import { describeParty, renderEncounterComposition, renderPlannerContent, renderStepPanel } from "../scripts/encounter-planner-markup.mjs";
 
 globalThis.game = { settings: { get: () => "es" }, user: { isGM: true } };
 
@@ -81,4 +81,28 @@ test("the Grupo card counts Pokémon per player in a trainer battle and particip
   assert.deepEqual(describeParty(party, "trainer"), { summary: "4 × Nv 11", caption: "5 Pokémon por jugador" });
   assert.equal(describeParty(party, "wild").caption, "4 Pokémon participan");
   assert.equal(describeParty(null, "wild").summary, "—");
+});
+
+test("the difficulty steps are chips: the climb first, then only the steps that apply", () => {
+  assert.equal(renderStepPanel({ current: null }), "");
+  const hard = { id: "hard", label: "Difícil" };
+  const html = renderStepPanel({
+    current: { tier: { id: "medium", label: "Media" }, ratio: 1 },
+    climb: { tier: hard, steps: [{ label: "Características +1" }] },
+    previews: [
+      { step: { id: "stats-1", label: "Características +1", hint: "h" }, state: {}, tier: hard, ratio: 1.12 },
+      { step: { id: "ace", label: "As +1 nivel", hint: "h" }, state: null }
+    ]
+  });
+  assert.ok(html.indexOf('data-step="next"') < html.indexOf('data-step="stats-1"'));
+  assert.match(html, /\+12 %/);
+  assert.doesNotMatch(html, /As \+1 nivel/);
+});
+
+test("Compacta names the columns once per list; Detallada keeps its labels", () => {
+  const rows = [{ id: "r1", localizedName: "Onix", level: 10, quantity: 1, locked: false, moveNames: [], captured: 0, defeated: 0, earnedXp: 0, xp: { defeated: 10, captured: 0 }, pokemon: { id: "onix", sr: 3, types: ["rock"] } }];
+  const compact = renderEncounterComposition({ rows, encounterType: "wild", compositionView: "compact" });
+  assert.equal(compact.split("__table-head").length - 1, 1);
+  const detailed = renderEncounterComposition({ rows, encounterType: "wild", compositionView: "detailed" });
+  assert.doesNotMatch(detailed, /__table-head/);
 });

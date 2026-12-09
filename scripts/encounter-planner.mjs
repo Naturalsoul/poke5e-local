@@ -4643,13 +4643,7 @@ export class PokemonEncounterPlanner
       previews:
         this._stepPreviews,
       climb:
-        this._stepClimb,
-      canUndo:
-        Boolean(
-          this._encounterState
-            .stepHistory
-            ?.length
-        )
+        this._stepClimb
     });
   }
 

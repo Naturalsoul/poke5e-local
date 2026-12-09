@@ -5129,241 +5129,61 @@ input[type="number"] {
 }
 
 /* ============================================================
- * AJUSTAR PASO A PASO
+ * AJUSTAR PASO A PASO — chips in the Dificultad card
  * ============================================================ */
 
 .poke5e-encounter-planner__steps {
-  margin-top:
-    10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
 }
 
-.poke5e-encounter-planner__steps-empty {
-  margin:
-    0;
-
-  color:
-    var(--encounter-muted);
-
-  font-size:
-    var(--poke5e-ui-text-md);
+.poke5e-encounter-planner__steps-win {
+  margin-right: 4px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
 }
 
-.poke5e-encounter-planner__steps-bar {
-  display:
-    flex;
-
-  flex-wrap:
-    wrap;
-
-  align-items:
-    center;
-
-  gap:
-    8px;
-
-  margin-bottom:
-    9px;
-
-  padding:
-    8px;
-
-  border:
-    1px solid
-    color-mix(in srgb, var(--poke5e-ui-accent) 20%, transparent);
-
-  border-radius:
-    6px;
-
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--poke5e-ui-accent) 7%, transparent),
-      color-mix(in srgb, var(--poke5e-ui-accent) 2%, transparent)
-    );
+.poke5e-encounter-planner__steps button.poke5e-encounter-planner__step[data-action] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: 24px;
+  margin: 0;
+  padding: 0 9px;
+  border: 1px solid var(--encounter-border);
+  border-radius: 999px;
+  background: var(--encounter-panel-alt);
+  color: var(--encounter-text);
+  font-size: var(--poke5e-ui-text-sm);
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.poke5e-encounter-planner__steps-current {
-  display:
-    flex;
-
-  flex-direction:
-    column;
-
-  margin-right:
-    auto;
-
-  line-height:
-    1.1;
+.poke5e-encounter-planner__steps button.poke5e-encounter-planner__step[data-action]:hover {
+  border-color: var(--encounter-gold);
 }
 
-.poke5e-encounter-planner__steps-current small {
-  color:
-    var(--encounter-muted);
-
-  font-size:
-    var(--poke5e-ui-text-xs);
-
-  font-weight:
-    900;
-
-  letter-spacing:
-    0.055em;
-
-  text-transform:
-    uppercase;
+.poke5e-encounter-planner__steps button.poke5e-encounter-planner__step.is-primary[data-action] {
+  border-color: var(--encounter-gold);
+  color: var(--encounter-gold);
 }
 
-.poke5e-encounter-planner__steps-current strong {
-  color:
-    var(--encounter-cream);
-
-  font-size:
-    14px;
-}
-
-.poke5e-encounter-planner__steps-current[data-tier="easy"] strong {
-  color:
-    var(--encounter-green);
-}
-
-.poke5e-encounter-planner__steps-current[data-tier="medium"] strong {
-  color:
-    var(--encounter-gold);
-}
-
-.poke5e-encounter-planner__steps-current[data-tier="hard"] strong,
-.poke5e-encounter-planner__steps-current[data-tier="deadly"] strong,
-.poke5e-encounter-planner__steps-current[data-tier="extreme"] strong {
-  color:
-    var(--encounter-red);
-}
-
-.poke5e-encounter-planner__steps-bar
-button {
-  min-height:
-    32px;
-
-  padding:
-    4px 12px;
-
-  font-size:
-    var(--poke5e-ui-text-sm);
-}
-
-.poke5e-encounter-planner__steps-bar
-button small {
-  color:
-    inherit;
-
-  font-size:
-    var(--poke5e-ui-text-xs);
-
-  opacity:
-    0.8;
-}
-
-/* Subir: the panel's main action, like Generar. */
-.poke5e-encounter-planner__steps-bar
-button.is-primary {
-  border-color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 72%, transparent);
-
-  background:
-    linear-gradient(
-      180deg,
-      var(--encounter-red),
-      var(--encounter-red-dark)
-    );
-
-  color:
-    white;
-
-  box-shadow:
-    0 4px 10px
-      rgba(0, 0, 0, 0.28);
-}
-
-.poke5e-encounter-planner__steps-grid {
-  display:
-    grid;
-
-  grid-template-columns:
-    repeat(
-      auto-fill,
-      minmax(150px, 1fr)
-    );
-
-  gap:
-    6px;
-}
-
-/* Two classes, so the planner's base button style doesn't win over these. */
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step {
-  flex-direction:
-    column;
-
-  align-items:
-    flex-start;
-
-  justify-content:
-    center;
-
-  gap:
-    3px;
-
-  min-height:
-    44px;
-
-  padding:
-    6px 9px;
-
-  text-align:
-    left;
-}
-
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step strong {
-  font-size:
-    var(--poke5e-ui-text-md);
-}
-
-.poke5e-encounter-planner__steps
 .poke5e-encounter-planner__step small {
-  color:
-    var(--encounter-muted);
-
-  font-size:
-    var(--poke5e-ui-text-sm);
-
-  font-weight:
-    700;
+  color: var(--encounter-muted);
 }
 
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step[data-tier="medium"] small {
-  color:
-    var(--encounter-gold);
+/* A step that only creeps the numbers up reads quieter than one that changes the fight. */
+.poke5e-encounter-planner__steps button.poke5e-encounter-planner__step.is-creep[data-action] {
+  border-style: dashed;
 }
 
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step[data-tier="hard"] small,
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step[data-tier="deadly"] small,
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step[data-tier="extreme"] small {
-  color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 65%, var(--poke5e-ui-text));
-}
-
-/* Levels: the power creep, set apart. */
-.poke5e-encounter-planner__steps
-.poke5e-encounter-planner__step.is-creep {
-  border-style:
-    dashed;
-
-  border-color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 50%, transparent);
+/* With steps to offer, the Dificultad card takes two columns. */
+.poke5e-encounter-planner__cards:has(.poke5e-encounter-planner__steps) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 
 /* The rivals' extras, over the trainers in the composition. */
@@ -5955,8 +5775,13 @@ button.is-primary {
     grid-template-columns: 190px minmax(0, 1fr);
   }
 
-  .poke5e-encounter-planner__cards {
+  .poke5e-encounter-planner__cards,
+  .poke5e-encounter-planner__cards:has(.poke5e-encounter-planner__steps) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .poke5e-encounter-planner__card--difficulty:has(.poke5e-encounter-planner__steps) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -5991,4 +5816,113 @@ button.is-primary {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ============================================================
+ * CONSOLA — Compacta as a table: one line per Pokémon, column names once on top
+ * ============================================================ */
+
+.poke5e-encounter-planner__encounter-card.is-compact,
+.poke5e-encounter-planner__table-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "header stats";
+}
+
+.poke5e-encounter-planner__table-head {
+  display: grid;
+  align-items: end;
+  padding: 0 1px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.poke5e-encounter-planner__table-head > span {
+  padding: 0 8px;
+}
+
+.poke5e-encounter-planner__table-cells,
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
+  display: flex;
+  gap: 3px;
+  padding: 3px 5px;
+}
+
+/* Fixed widths so every row lines up under the header, whichever cells the phase shows. */
+.poke5e-encounter-planner__table-cells > *,
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats > * {
+  flex: 0 0 84px;
+  box-sizing: border-box;
+}
+
+.poke5e-encounter-planner__table-cell {
+  padding: 0 4px;
+}
+
+/* The row's own 1px right border, so the right edges meet. */
+.poke5e-encounter-planner__table-head {
+  padding-right: 1px;
+}
+
+/* Name, types and actions on one line. */
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-card-header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  border-bottom: none;
+}
+
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-badges {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-actions {
+  align-self: center;
+}
+
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field,
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric {
+  min-height: 0;
+  justify-content: center;
+  padding: 1px 4px;
+}
+
+/* The header row names the columns; the row labels stay for screen readers only. */
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
+.poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The table needs room for the name column beside every number column: it folds by its own width, not the window's. */
+.poke5e-encounter-planner__encounter-list--compact {
+  container: encounter-list / inline-size;
+}
+
+@container encounter-list (max-width: 880px) {
+  .poke5e-encounter-planner__table-head {
+    display: none;
+  }
+
+  .poke5e-encounter-planner__encounter-card.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "stats";
+  }
+
+  .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-stats {
+    flex-wrap: wrap;
+  }
+
+  .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-field > span,
+  .poke5e-encounter-planner__encounter-card.is-compact .poke5e-encounter-planner__encounter-metric > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
 }
