@@ -217,36 +217,6 @@
 
 
 .poke5e-encounter-planner__sidebar
-> .poke5e-encounter-planner__hero {
-  position:
-    sticky;
-
-  top:
-    0;
-
-  z-index:
-    4;
-
-  grid-template-columns:
-    auto
-    minmax(0, 1fr);
-
-  min-height:
-    78px;
-}
-
-
-.poke5e-encounter-planner__sidebar
-.poke5e-encounter-planner__type-badge {
-  grid-column:
-    1 / -1;
-
-  justify-self:
-    start;
-}
-
-
-.poke5e-encounter-planner__sidebar
 .poke5e-encounter-planner__panel {
   padding:
     10px;
@@ -318,57 +288,6 @@ small {
 
   padding-inline:
     5px;
-}
-
-
-.poke5e-encounter-planner__sidebar
-.poke5e-encounter-planner__config-grid {
-  grid-template-columns:
-    1fr;
-}
-
-/* ============================================================
- * WORKSPACE TOOLBAR / TABS
- * ============================================================ */
-
-.poke5e-encounter-planner__workspace-toolbar {
-  /* The tabs and the Obligatorio/Opcional toggle share one row. */
-  display:
-    flex;
-
-  align-items:
-    center;
-
-  gap:
-    8px;
-
-  padding-right:
-    10px;
-
-  position:
-    sticky;
-
-  top:
-    -14px;
-
-  z-index:
-    6;
-
-  margin:
-    -14px
-    -14px
-    0;
-
-  border-bottom:
-    2px solid
-    var(--encounter-border);
-
-  background:
-    color-mix(in srgb, var(--poke5e-ui-bg) 98.5%, transparent);
-
-  box-shadow:
-    0 5px 14px
-    var(--encounter-shadow);
 }
 
 
@@ -528,244 +447,6 @@ i {
     12px;
 }
 
-/* ============================================================
- * HERO
- * ============================================================ */
-
-.poke5e-encounter-planner__hero {
-  position:
-    relative;
-
-  display:
-    grid;
-
-  grid-template-columns:
-    auto
-    minmax(0, 1fr)
-    auto;
-
-  align-items:
-    center;
-
-  min-height:
-    70px;
-
-  gap:
-    12px;
-
-  padding:
-    12px 14px;
-
-  overflow:
-    hidden;
-
-  border:
-    2px solid
-    var(--encounter-border);
-
-  border-left:
-    5px solid
-    var(--encounter-red);
-
-  border-radius:
-    9px;
-
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--poke5e-ui-accent) 12%, transparent),
-      color-mix(in srgb, var(--poke5e-ui-panel) 96%, transparent) 42%,
-      color-mix(in srgb, var(--poke5e-ui-bg) 98%, transparent)
-    );
-
-  box-shadow:
-    inset 0 0 0 1px
-      rgba(255, 255, 255, 0.035),
-    0 5px 14px
-      var(--encounter-shadow);
-}
-
-
-.poke5e-encounter-planner__hero::after {
-  content:
-    "";
-
-  position:
-    absolute;
-
-  top:
-    -52px;
-
-  right:
-    -42px;
-
-  width:
-    150px;
-
-  height:
-    150px;
-
-  border:
-    12px solid
-    color-mix(in srgb, var(--poke5e-ui-accent) 8%, transparent);
-
-  border-radius:
-    50%;
-
-  pointer-events:
-    none;
-}
-
-
-.poke5e-encounter-planner__hero-icon {
-  display:
-    grid;
-
-  width:
-    42px;
-
-  height:
-    42px;
-
-  place-items:
-    center;
-
-  border:
-    2px solid
-    color-mix(in srgb, var(--poke5e-ui-accent) 55%, transparent);
-
-  border-radius:
-    8px;
-
-  background:
-    color-mix(in srgb, var(--poke5e-ui-accent) 12%, transparent);
-
-  color:
-    var(--encounter-red);
-
-  font-size:
-    18px;
-}
-
-
-.poke5e-encounter-planner__hero-body {
-  min-width:
-    0;
-}
-
-
-.poke5e-encounter-planner__hero h2 {
-  margin:
-    0;
-
-  overflow:
-    hidden;
-
-  color:
-    var(--encounter-text);
-
-  font-size:
-    22px;
-
-  line-height:
-    1.1;
-
-  text-overflow:
-    ellipsis;
-
-  white-space:
-    nowrap;
-}
-
-
-.poke5e-encounter-planner__location {
-  display:
-    inline-flex;
-
-  align-items:
-    center;
-
-  gap:
-    5px;
-
-  margin-top:
-    5px;
-
-  color:
-    var(--encounter-muted);
-
-  font-size:
-    var(--poke5e-ui-text-md);
-}
-
-
-.poke5e-encounter-planner__type-badge {
-  position:
-    relative;
-
-  z-index:
-    1;
-
-  display:
-    inline-flex;
-
-  align-items:
-    center;
-
-  gap:
-    5px;
-
-  padding:
-    5px 9px;
-
-  border:
-    1px solid
-    var(--encounter-border);
-
-  border-radius:
-    999px;
-
-  background:
-    rgba(0, 0, 0, 0.2);
-
-  color:
-    var(--encounter-cream);
-
-  font-size:
-    var(--poke5e-ui-text-sm);
-
-  font-weight:
-    900;
-
-  letter-spacing:
-    0.04em;
-
-  text-transform:
-    uppercase;
-}
-
-
-.poke5e-encounter-planner__type-badge[
-  data-encounter-type="wild"
-] {
-  border-color:
-    color-mix(in srgb, var(--poke5e-ui-success) 50%, transparent);
-
-  color:
-    color-mix(in srgb, var(--poke5e-ui-success) 65%, var(--poke5e-ui-text));
-}
-
-
-.poke5e-encounter-planner__type-badge[
-  data-encounter-type="trainer"
-] {
-  border-color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 58%, transparent);
-
-  color:
-    #e78379;
-}
-
 
 /* ============================================================
  * PANELS
@@ -880,23 +561,6 @@ small {
     auto
     auto
     auto;
-
-  align-items:
-    end;
-
-  gap:
-    8px;
-}
-
-
-.poke5e-encounter-planner__config-grid {
-  display:
-    grid;
-
-  grid-template-columns:
-    180px
-    minmax(0, 1fr)
-    minmax(0, 1fr);
 
   align-items:
     end;
@@ -4337,8 +4001,6 @@ strong {
 }
 
 
-
-
 .poke5e-encounter-planner__content
 .hint {
   color:
@@ -4509,31 +4171,6 @@ strong {
     grid-template-columns:
       1fr;
   }
-}
-
-/* ============================================================
- * STATUS BAR
- * ============================================================ */
-
-.poke5e-encounter-planner__statusbar {
-  /* One column per visible item: Preparar and trainer encounters hide some. */
-  display:
-    grid;
-
-  grid-auto-flow:
-    column;
-
-  grid-auto-columns:
-    minmax(0, 1fr);
-
-  flex:
-    1 1 auto;
-
-  min-width:
-    0;
-
-  gap:
-    6px;
 }
 
 
@@ -5189,148 +4826,13 @@ input[type="number"] {
 }
 
 
-.poke5e-encounter-planner__footer {
-  /* Never shrunk by a long workspace: its buttons must always show. */
-  flex:
-    none;
-
-  position:
-    sticky;
-
-  bottom:
-    -14px;
-
-  z-index:
-    5;
-
-  /* The summary on its own row (its labels do not fit beside the buttons), the two actions under it. */
-  display:
-    grid;
-
-  grid-template-columns:
-    auto
-    minmax(0, 1fr);
-
-  align-items:
-    center;
-
-  gap:
-    10px;
-
-  min-height:
-    58px;
-
-  margin:
-    0
-    -14px
-    -14px;
-
-  padding:
-    8px
-    14px
-    14px;
-
-  border-top:
-    1px solid
-    var(--encounter-border);
-
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--poke5e-ui-bg) 94%, transparent),
-      color-mix(in srgb, var(--poke5e-ui-bg) 99.5%, transparent) 36%
-    );
-
-  box-shadow:
-    0 -6px 16px
-    rgba(0, 0, 0, 0.22);
-}
-
-
-.poke5e-encounter-planner__footer
-.poke5e-encounter-planner__statusbar {
-  grid-column:
-    1 / -1;
-}
-
-
-.poke5e-encounter-planner__footer
-button[data-action="generate"] {
-  width:
-    100%;
-
-  min-height:
-    38px;
-}
-
-/* Publicar recompensa: next to Generar, gold like the rewards, quieter than the main action. */
-.poke5e-encounter-planner__footer
-button[data-action="publish-reward"] {
-  min-height:
-    38px;
-  padding:
-    7px 14px;
-  border-color:
-    color-mix(in srgb, var(--poke5e-ui-gold) 60%, transparent);
-  background:
-    color-mix(in srgb, var(--poke5e-ui-gold) 14%, transparent);
-  color:
-    var(--encounter-gold);
-  white-space:
-    nowrap;
-}
-
-.poke5e-encounter-planner__footer
-button[data-action="publish-reward"]:hover:not(:disabled) {
-  background:
-    color-mix(in srgb, var(--poke5e-ui-gold) 26%, transparent);
-}
-
-
-/* ============================================================
- * RESPONSIVE
- * ============================================================ */
-
-@container planner (max-width: 900px) {
-
-  .poke5e-encounter-planner__config-grid {
-    grid-template-columns:
-      1fr
-      1fr;
-  }
-
-
-  .poke5e-encounter-planner__config-grid
-  label:first-child {
-    grid-column:
-      1 / -1;
-  }
-}
-
-
 @container planner (max-width: 620px) {
 
-  .poke5e-encounter-planner__saved-grid,
-  .poke5e-encounter-planner__config-grid {
+  .poke5e-encounter-planner__saved-grid {
     grid-template-columns:
       1fr;
   }
 
-
-  .poke5e-encounter-planner__hero {
-    grid-template-columns:
-      auto
-      minmax(0, 1fr);
-  }
-
-
-  .poke5e-encounter-planner__type-badge {
-    grid-column:
-      1 / -1;
-
-    justify-self:
-      start;
-  }
 
   .poke5e-encounter-planner__trainer-settings {
     grid-template-columns:
@@ -5426,39 +4928,6 @@ button[data-action="publish-reward"]:hover:not(:disabled) {
   > div {
     grid-column:
       auto;
-  }
-}
-
-/* ============================================================
- * STUDIO PHASE 2 — RESPONSIVE
- * ============================================================ */
-
-@container planner (max-width: 1050px) {
-
-
-  .poke5e-encounter-planner__statusbar {
-    grid-auto-flow:
-      row;
-
-    grid-template-columns:
-      repeat(
-        3,
-        minmax(0, 1fr)
-      );
-  }
-}
-
-
-@container planner (max-width: 620px) {
-  .poke5e-encounter-planner__statusbar {
-    grid-auto-flow:
-      row;
-
-    grid-template-columns:
-      repeat(
-        2,
-        minmax(0, 1fr)
-      );
   }
 }
 
@@ -6170,10 +5639,6 @@ button.is-primary {
   display: none;
 }
 
-/* Without Publicar recompensa, the main button takes the whole row. */
-.poke5e-encounter-planner__content[data-phase="prepare"] .poke5e-encounter-planner__footer button[data-action="generate"] {
-  grid-column: 1 / -1;
-}
 
 .poke5e-encounter-planner__composition-header h3 {
   white-space: nowrap;
@@ -6211,4 +5676,319 @@ button.is-primary {
 
 .poke5e-encounter-planner__strategy-body p {
   margin: 4px 0;
+}
+
+/* ============================================================
+ * CONSOLA — menu on the left, the encounter in the centre
+ * ============================================================ */
+
+.poke5e-encounter-planner__content {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+/* Menu */
+.poke5e-encounter-planner__sidebar {
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.poke5e-encounter-planner__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 10px;
+  border-bottom: 1px solid var(--encounter-border-soft);
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 22px;
+  color: var(--encounter-text);
+}
+
+.poke5e-encounter-planner__leds {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.poke5e-encounter-planner__leds i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--encounter-border);
+}
+
+.poke5e-encounter-planner__leds i:first-child {
+  background: var(--encounter-red);
+  box-shadow: 0 1px 6px color-mix(in srgb, var(--encounter-red) 60%, transparent);
+}
+
+.poke5e-encounter-planner__leds i:last-child {
+  background: var(--encounter-green);
+}
+
+.poke5e-encounter-planner__menu-label {
+  padding: 12px 14px 4px;
+  color: var(--encounter-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__studio-tabs {
+  flex-direction: column;
+  flex: none;
+  align-self: stretch;
+  gap: 0;
+}
+
+.poke5e-encounter-planner__sidebar button.poke5e-encounter-planner__studio-tab[data-action] {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--encounter-muted);
+  text-align: left;
+}
+
+.poke5e-encounter-planner__sidebar button.poke5e-encounter-planner__studio-tab[data-action]:hover {
+  background: var(--encounter-panel-alt);
+  color: var(--encounter-text);
+}
+
+.poke5e-encounter-planner__sidebar button.poke5e-encounter-planner__studio-tab.is-active[data-action] {
+  border-left-color: var(--encounter-red);
+  background: var(--encounter-panel-alt);
+  color: var(--encounter-text);
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__studio-tab.is-active::after {
+  display: none;
+}
+
+.poke5e-encounter-planner__library {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.poke5e-encounter-planner__library > small {
+  color: var(--encounter-muted);
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid > div {
+  grid-column: 1 / -1;
+}
+
+/* Header: where the encounter lives, its name, and what to do with it */
+.poke5e-encounter-planner__console-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--encounter-border-soft);
+}
+
+.poke5e-encounter-planner__crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-field input[type="text"],
+.poke5e-encounter-planner__content .poke5e-encounter-planner__title-field input[type="text"] {
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-field input[type="text"] {
+  field-sizing: content;
+  min-width: 12ch;
+  max-width: 48ch;
+  height: 24px;
+  padding: 0 4px;
+  font-size: inherit;
+}
+
+.poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-field input[type="text"]:hover,
+.poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-field input[type="text"]:focus,
+.poke5e-encounter-planner__content .poke5e-encounter-planner__title-field input[type="text"]:hover,
+.poke5e-encounter-planner__content .poke5e-encounter-planner__title-field input[type="text"]:focus {
+  border-color: var(--encounter-border);
+  background: var(--encounter-panel);
+}
+
+.poke5e-encounter-planner__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The name never truncates: the field grows with it and the actions wrap below. */
+.poke5e-encounter-planner__title-field {
+  flex: 1 1 18ch;
+  min-width: 0;
+}
+
+.poke5e-encounter-planner__content .poke5e-encounter-planner__title-field input[type="text"] {
+  width: 100%;
+  height: 40px;
+  padding: 0 6px;
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 30px;
+  color: var(--encounter-text);
+}
+
+/* An empty name reads as a hint, not as the encounter's name. */
+.poke5e-encounter-planner__content .poke5e-encounter-planner__title-field input[type="text"]::placeholder {
+  color: var(--encounter-muted);
+  opacity: 0.55;
+}
+
+.poke5e-encounter-planner__content .poke5e-encounter-planner__type-field select {
+  height: 32px;
+}
+
+.poke5e-encounter-planner__head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.poke5e-encounter-planner__head-actions button {
+  width: auto;
+  height: 32px;
+  white-space: nowrap;
+}
+
+.poke5e-encounter-planner__head-actions button[data-action="generate"] {
+  border-color: var(--encounter-red-dark);
+  background: var(--encounter-red);
+  color: var(--encounter-cream);
+}
+
+/* Four summary cards */
+.poke5e-encounter-planner__cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.poke5e-encounter-planner__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--encounter-border-soft);
+  border-radius: 8px;
+  background: var(--encounter-panel);
+}
+
+.poke5e-encounter-planner__card-label {
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+  font-weight: 700;
+}
+
+.poke5e-encounter-planner__card > strong {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--encounter-text);
+}
+
+.poke5e-encounter-planner__card > small {
+  color: var(--encounter-muted);
+}
+
+.poke5e-encounter-planner__card .poke5e-encounter-planner__status-item {
+  min-height: 22px;
+  padding: 0;
+  border-left: 0;
+}
+
+.poke5e-encounter-planner__card .poke5e-encounter-planner__status-item strong {
+  font-family: "Jersey 25", var(--font-primary, sans-serif);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* The difficulty is a small chip, never the headline. */
+.poke5e-encounter-planner__card--difficulty .poke5e-encounter-planner__status-item {
+  justify-self: start;
+  width: fit-content;
+  padding: 2px 10px;
+  border: 1px solid var(--encounter-gold);
+  border-radius: 999px;
+}
+
+.poke5e-encounter-planner__card--difficulty .poke5e-encounter-planner__status-item > span {
+  display: none;
+}
+
+.poke5e-encounter-planner__card .poke5e-encounter-planner__composition-count {
+  display: block;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+/* The window is resized, not the screen: the menu narrows, then the cards go two by two. */
+@container planner (max-width: 1050px) {
+  .poke5e-encounter-planner__content {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+
+  .poke5e-encounter-planner__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container planner (max-width: 760px) {
+  .poke5e-encounter-planner__content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .poke5e-encounter-planner__sidebar,
+  .poke5e-encounter-planner__workspace {
+    min-height: auto;
+  }
+
+  .poke5e-encounter-planner__sidebar {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 2px solid var(--encounter-border);
+  }
+
+  .poke5e-encounter-planner__workspace {
+    overflow: visible;
+  }
+}
+
+.poke5e-encounter-planner .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
