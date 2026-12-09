@@ -4683,7 +4683,7 @@ export class PokemonEncounterPlanner
     }
 
     return renderStepPanel({
-      current: current.win === null || current.win === undefined ? current : { ...current, bossWin: Math.round(current.win * 100) },
+      current,
       previews:
         this._stepPreviews,
       climb:
@@ -4738,6 +4738,11 @@ export class PokemonEncounterPlanner
       return;
     }
 
+    // A second click while the list is open would apply the climb twice.
+    if (stepId === "next" && (this._confirmingClimb || !(await this.#confirmClimb(preview)))) {
+      return;
+    }
+
     this.#pushHistory(stepId === "next" ? `Subir a ${preview.tier?.label ?? "la siguiente dificultad"}` : preview.step.label);
 
     this.#setStepState(
@@ -4745,6 +4750,28 @@ export class PokemonEncounterPlanner
     );
 
     await this.render();
+  }
+
+  // «Subir a…» chains several steps: list them before applying.
+  async #confirmClimb(climb) {
+    // The same step can repeat (+1 nivel three times): one line each, with how many times.
+    const counts = new Map();
+    for (const step of climb.steps) {counts.set(step.id, { step, times: (counts.get(step.id)?.times ?? 0) + 1 });}
+    const items = [...counts.values()].map(({ step, times }) =>
+      `<li><strong>${escapeHtml(step.label)}${times > 1 ? ` ×${times}` : ""}</strong>: ${escapeHtml(step.hint)}</li>`).join("");
+    this._confirmingClimb = true;
+    try {
+      return await foundry.applications.api.DialogV2.confirm({
+        window: { title: `Subir a ${climb.tier.label}` },
+        content: `<p>Con lo más suave primero, ${countLabel(climb.steps.length, "cambio", "cambios")}:</p><ol>${items}</ol>` +
+          "<p>Se puede deshacer de una vez con «Deshacer».</p>",
+        yes: { label: "Aplicar", icon: "fa-solid fa-arrow-up" },
+        no: { label: "Cancelar", icon: "fa-solid fa-xmark" },
+        rejectClose: false
+      });
+    } finally {
+      this._confirmingClimb = false;
+    }
   }
 
   // Deshacer goes back through the steps and the draws alike.
@@ -5053,10 +5080,15 @@ export class PokemonEncounterPlanner
     const percent = value =>
       `${Math.round(value * 100)} %`;
 
+    // A whole level from one fight is more than any tier should hand out.
+    const warning = share >= 1;
+
     return {
+      warning,
       label:
         `+${percent(share)}`,
       title:
+        (warning ? "Mucha XP: este encuentro le da un nivel entero o más. " : "") +
         `${party.strongest.name} (Nv. ${before.level}, ${percent(before.progress)}): ` +
         `${formatNumber(total)} XP si se derrota a todos ÷ ${party.participants} Pokémon que participan = ` +
         `${formatNumber(gained)} XP` +
@@ -5097,7 +5129,8 @@ export class PokemonEncounterPlanner
       tier,
       power,
       partyPower,
-      matchup
+      matchup,
+      win
     } =
       this.#difficulty(
         rows
@@ -5117,7 +5150,7 @@ export class PokemonEncounterPlanner
       tier:
         tier.id,
 
-      // The tier is the headline; in trainer battles the rival's chance to win sits beside it, with the steps.
+      // The tier is the only headline; in trainer battles the rival's simulated chance to win stays in the tooltip.
       label:
         tier.label,
 
@@ -5128,6 +5161,11 @@ export class PokemonEncounterPlanner
           trainerBattle
             ? "Un combate parejo, con tantos Pokémon en campo como los jugadores, es Difícil."
             : "Una pelea pareja es Media."
+        ) +
+        (
+          typeof win === "number"
+            ? ` Aparte, en combates simulados el rival gana ≈ ${Math.round(win * 100)} %.`
+            : ""
         )
     };
   }
@@ -5220,6 +5258,8 @@ export class PokemonEncounterPlanner
     if (progressStatus) {
       progressStatus.title =
         progress.title;
+
+      progressStatus.classList.toggle("is-warning", Boolean(progress.warning));
 
       progressStatus.querySelector(
         '[data-total="progress"]'

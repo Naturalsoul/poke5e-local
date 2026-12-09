@@ -774,14 +774,13 @@ export function renderStepPanel({
 
   return `
     <div class="poke5e-encounter-planner__steps" role="group" aria-label="Ajustar la dificultad paso a paso">
-      ${current.bossWin === undefined ? "" : `<span class="poke5e-encounter-planner__steps-win" title="Según combates simulados contra el grupo.">Gana el rival ≈ ${current.bossWin} %</span>`}
       ${climb ? `
         <button
           type="button"
           class="poke5e-encounter-planner__step is-primary"
           data-action="apply-step"
           data-step="next"
-          title="${escapeHtml(`Con lo más suave primero: ${climb.steps.map(step => step.label).join(", ")}.`)}"
+          title="Muestra los cambios antes de aplicarlos."
         >
           <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
           Subir a ${escapeHtml(climb.tier.label)}
@@ -3560,6 +3559,7 @@ export function renderPlannerContent(
                 class="
                   poke5e-encounter-planner__status-item
                   poke5e-encounter-planner__status-item--progress
+                  ${view.progress.warning ? "is-warning" : ""}
                 "
                 data-role="progress-status"
                 title="${escapeHtml(view.progress.title)}"
