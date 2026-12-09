@@ -738,101 +738,50 @@ function renderTrainerExtras({
       </div>`;
 }
 
-// "Ajustar paso a paso": where the encounter stands, the next step up, undo, and every step with where it leads.
+// The difficulty steps, as small chips in the Dificultad card: "Subir a …" first, then each step that applies to this encounter.
 export function renderStepPanel({
   current,
   previews = [],
-  climb = null,
-  canUndo = false
+  climb = null
 }) {
   if (!current) {
-    return `
-      <section class="poke5e-encounter-planner__panel poke5e-encounter-planner__steps">
-        <header class="poke5e-encounter-planner__panel-header">
-          <i class="fa-solid fa-stairs" aria-hidden="true"></i>
-          <h3>Ajustar paso a paso</h3>
-        </header>
-        <p class="poke5e-encounter-planner__steps-empty">
-          Genera un Entrenador (con el rango Ruta, la base es Fácil) y sube la dificultad desde aquí sin regenerarlo.
-        </p>
-      </section>`;
+    return "";
   }
 
-  const buttons =
+  const chips =
     previews
-      .map(
-        ({
-          step,
-          state,
-          tier,
-          ratio
-        }) => `
+      .filter(({ state }) => state)
+      .map(({ step, tier, ratio }) => `
           <button
             type="button"
             class="poke5e-encounter-planner__step${step.creep ? " is-creep" : ""}"
             data-action="apply-step"
             data-step="${step.id}"
             data-tier="${tier?.id ?? ""}"
-            title="${escapeHtml(step.hint)}"
-            ${state ? "" : " disabled"}
+            title="${escapeHtml(`${step.hint} → ${tier.label}.`)}"
           >
-            <strong>${escapeHtml(step.label)}</strong>
-            <small>${
-              state
-                ? `→ ${escapeHtml(tier.label)} · +${Math.max(0, Math.round((ratio / current.ratio - 1) * 100))} %`
-                : "No aplica"
-            }</small>
-          </button>`
-      )
+            ${escapeHtml(step.label)}
+            <small>+${Math.max(0, Math.round((ratio / current.ratio - 1) * 100))} %</small>
+          </button>`)
       .join("");
 
   return `
-    <section class="poke5e-encounter-planner__panel poke5e-encounter-planner__steps">
-      <header class="poke5e-encounter-planner__panel-header">
-        <i class="fa-solid fa-stairs" aria-hidden="true"></i>
-        <h3>Ajustar paso a paso</h3>
-        <small>Sobre el encuentro actual, sin regenerarlo</small>
-      </header>
-
-      <div class="poke5e-encounter-planner__steps-bar">
-        <span class="poke5e-encounter-planner__steps-current" data-tier="${current.tier.id}">
-          <small>Ahora</small>
-          <strong>${escapeHtml(current.tier.label)}</strong>
-          ${current.bossWin === undefined ? "" : `<small title="Según combates simulados contra el grupo.">Gana el rival ≈ ${current.bossWin} %</small>`}
-        </span>
-
+    <div class="poke5e-encounter-planner__steps" role="group" aria-label="Ajustar la dificultad paso a paso">
+      ${current.bossWin === undefined ? "" : `<span class="poke5e-encounter-planner__steps-win" title="Según combates simulados contra el grupo.">Gana el rival ≈ ${current.bossWin} %</span>`}
+      ${climb ? `
         <button
           type="button"
-          data-action="undo-step"
-          title="Deshace el último paso o sorteo."
-          ${canUndo ? "" : " disabled"}
-        >
-          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-          Deshacer
-        </button>
-
-        <button
-          type="button"
-          class="is-primary"
+          class="poke5e-encounter-planner__step is-primary"
           data-action="apply-step"
           data-step="next"
-          title="${escapeHtml(
-            climb
-              ? `Con lo más suave primero: ${climb.steps.map(step => step.label).join(", ")}.`
-              : "Ya no quedan cambios que suban la dificultad."
-          )}"
-          ${climb ? "" : " disabled"}
+          title="${escapeHtml(`Con lo más suave primero: ${climb.steps.map(step => step.label).join(", ")}.`)}"
         >
           <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
-          ${climb ? `Subir a ${escapeHtml(climb.tier.label)}` : "Subir"}
-          ${climb ? `<small>(${climb.steps.length} cambio${climb.steps.length === 1 ? "" : "s"})</small>` : ""}
-        </button>
-      </div>
-
-      <div class="poke5e-encounter-planner__steps-grid">
-        ${buttons}
-      </div>
-    </section>`;
+          Subir a ${escapeHtml(climb.tier.label)}
+          <small>${climb.steps.length} cambio${climb.steps.length === 1 ? "" : "s"}</small>
+        </button>` : ""}
+      ${chips}
+    </div>`;
 }
 
 export function renderTrainerRandomControls({
@@ -1965,6 +1914,28 @@ export function buildCompositionSummary({
   );
 }
 
+// Compacta reads as a table: the column names go once on top instead of on every row.
+// Cells carry the same phase/type classes as the row cells, so both hide together.
+function renderCompactTableHead(view) {
+  if (view !== "compact") {
+    return "";
+  }
+  const cell = (label, extra = "") => `<span class="poke5e-encounter-planner__table-cell${extra}">${label}</span>`;
+  return `
+    <div class="poke5e-encounter-planner__table-head" aria-hidden="true">
+      <span>Pokémon</span>
+      <div class="poke5e-encounter-planner__table-cells">
+        ${cell("Nivel")}
+        ${cell("Cantidad")}
+        ${cell("EXP derrota")}
+        ${cell("EXP captura", " poke5e-encounter-planner__capture-only")}
+        ${cell("Derrotados", " poke5e-encounter-planner__after-combat")}
+        ${cell("Capturados", " poke5e-encounter-planner__after-combat poke5e-encounter-planner__capture-only")}
+        ${cell("EXP obtenida", " poke5e-encounter-planner__after-combat")}
+      </div>
+    </div>`;
+}
+
 export function renderEncounterComposition({
   rows,
   encounterType,
@@ -2011,6 +1982,7 @@ export function renderEncounterComposition({
         poke5e-encounter-planner__encounter-list--${view}
       "
     >
+      ${renderCompactTableHead(view)}
       ${
         rows
           .map(
@@ -2266,6 +2238,7 @@ function renderTrainerCompositionGroup({
             poke5e-encounter-planner__encounter-list--${compositionView}
           "
         >
+          ${renderCompactTableHead(compositionView)}
           ${
             rows
               .map(
@@ -3408,6 +3381,7 @@ export function renderPlannerContent(
                 </strong>
 
               </div>
+              ${view.stepPanel ?? ""}
             </div>
 
             <div class="poke5e-encounter-planner__card poke5e-encounter-planner__card--xp">
@@ -3676,8 +3650,6 @@ export function renderPlannerContent(
               visible:
                 trainerEncounter
             })}
-
-            ${view.stepPanel}
 
           </section>
 

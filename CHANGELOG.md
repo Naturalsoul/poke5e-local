@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.137.0] — 2026-12-09
+
+- **La dificultad se ajusta desde su tarjeta:** en un encuentro de Entrenador, los pasos para subirla salen como chips pequeños bajo «Dificultad», con lo que suma cada uno (+12 %…). Primero va «Subir a …», que encadena los cambios más suaves. Solo aparecen los pasos que sirven para ese encuentro, y ya no hay que ir a Sortear para usarlos.
+- **La vista Compacta es una tabla:** un Pokémon por línea, con nombre, tipos y candado a la izquierda y Nivel, Cantidad y EXP en columnas. Los nombres de las columnas van una sola vez arriba de cada lista. En una ventana estrecha cada fila vuelve a llevar sus etiquetas.
+
 ## [0.136.0] — 2026-12-09
 
 - **El planificador pasa a ser una consola:** un menú a la izquierda con Composición, Sortear y Opciones, y debajo la biblioteca de encuentros guardados (ubicación, encuentro, Cargar, Eliminar, Nuevo y el resumen de la ruta).
