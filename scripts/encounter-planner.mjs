@@ -82,6 +82,7 @@ import {
 } from "./encounter-planner-data.mjs";
 import {
   buildCompositionSummary,
+  countLabel,
   describeParty,
   formatNumber,
   renderRandomSelectOptions,
@@ -1389,7 +1390,7 @@ export class PokemonEncounterPlanner
 
           ui.notifications.info(
             party.detected
-              ? `Grupo: ${party.size} jugador(es), nivel ${party.level}, ${party.team} Pokémon cada uno.`
+              ? `Grupo: ${countLabel(party.size, "jugador", "jugadores")}, nivel ${party.level}, ${party.team} Pokémon cada uno.`
               : "No hay entrenadores de jugadores con Pokémon; ajusta el grupo a mano."
           );
 
@@ -2769,10 +2770,10 @@ export class PokemonEncounterPlanner
         result.affected > 0
       ) {
         ui.notifications.info(
-          `Habilidades de encuentros: ${result.repaired} agregada(s)` +
+          `Habilidades de encuentros: ${countLabel(result.repaired, "agregada", "agregadas")}` +
           (
             result.adopted
-              ? ` · ${result.adopted} existente(s) adoptada(s)`
+              ? ` · ${countLabel(result.adopted, "existente adoptada", "existentes adoptadas")}`
               : ""
           ) +
           "."
@@ -4158,8 +4159,8 @@ export class PokemonEncounterPlanner
         title="Lo que gana ${escapeHtml(party.strongest.name)} (Nv. ${party.strongest.level}) si combate en todos, con ${party.participants} Pokémon que participan."
       >
         <i class="fa-solid fa-route" aria-hidden="true"></i>
-        ${totals.mandatory.count} obligatorio(s): +${percent(totals.mandatory.xp)} ·
-        ${totals.optional.count} opcional(es): +${percent(totals.optional.xp)} ·
+        ${countLabel(totals.mandatory.count, "obligatorio", "obligatorios")}: +${percent(totals.mandatory.xp)} ·
+        ${countLabel(totals.optional.count, "opcional", "opcionales")}: +${percent(totals.optional.xp)} ·
         con todos, Nv. ${end.level} (${Math.round(end.progress * 100)} %)
       </p>`;
   }
@@ -5013,7 +5014,7 @@ export class PokemonEncounterPlanner
         ` → Nv. ${after.level}, ${percent(after.progress)}.` +
         (
           toLevel
-            ? ` Con ${toLevel} encuentro(s) así sube de nivel.`
+            ? ` Con ${countLabel(toLevel, "encuentro así sube de nivel", "encuentros así sube de nivel")}.`
             : ""
         )
     };
@@ -5055,13 +5056,13 @@ export class PokemonEncounterPlanner
 
     const group =
       trainerBattle
-        ? `${party.size} jugador(es), nivel ${party.level}, ${party.team} Pokémon cada uno` +
+        ? `${countLabel(party.size, "jugador", "jugadores")}, nivel ${party.level}, ${party.team} Pokémon cada uno` +
           (
             party.pokemon.length
               ? `; tipos ×${matchup.toFixed(2)}`
               : "; detecta el grupo para contar los tipos"
           )
-        : `${party.size} jugador(es), nivel ${party.level}`;
+        : `${countLabel(party.size, "jugador", "jugadores")}, nivel ${party.level}`;
 
     return {
       tier:
@@ -5839,7 +5840,7 @@ export class PokemonEncounterPlanner
 
 
       const details = [
-        `${result.deleted} Actor(s) eliminado(s)`
+        `${countLabel(result.deleted, "Actor eliminado", "Actores eliminados")}`
       ];
 
 
@@ -5847,7 +5848,7 @@ export class PokemonEncounterPlanner
         result.retained
       ) {
         details.push(
-          `${result.retained} conservado(s) por estar desplegado(s)`
+          `${countLabel(result.retained, "conservado por estar desplegado", "conservados por estar desplegados")}`
         );
       }
 
@@ -6213,7 +6214,7 @@ export class PokemonEncounterPlanner
       if (metaElement) {
         metaElement.textContent =
           selectedArchetypes.length
-            ? `${selectedArchetypes.length} arquetipo(s) permitido(s).`
+            ? `${countLabel(selectedArchetypes.length, "arquetipo permitido", "arquetipos permitidos")}.`
             : "";
       }
 
@@ -6442,8 +6443,8 @@ export class PokemonEncounterPlanner
         this.#adaptTrainerMoves(trainer.id, row => row.locked === true);
       }
       ui.notifications.info(
-        `Equipo de "${trainer.name}": ${generatedRows.length} Pokémon regenerado(s)` +
-        (lockedCount ? ` · ${lockedCount} bloqueado(s).` : ".")
+        `Equipo de "${trainer.name}": ${countLabel(generatedRows.length, "Pokémon regenerado", "Pokémon regenerados")}` +
+        (lockedCount ? ` · ${countLabel(lockedCount, "bloqueado", "bloqueados")}.` : ".")
       );
       void this.render({ force: true });
     } catch (error) {
@@ -6513,7 +6514,7 @@ export class PokemonEncounterPlanner
       state.activeTab = "composition";
       // The whispered plan spoke of the trainers just replaced.
       state.strategy = "";
-      ui.notifications.info(`Encuentro aleatorio: ${trainers.length} Entrenador(es), ${rows.length} Pokémon.`);
+      ui.notifications.info(`Encuentro aleatorio: ${countLabel(trainers.length, "Entrenador", "Entrenadores")}, ${rows.length} Pokémon.`);
       void this.render({ force: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error generando Entrenadores aleatorios`, error);
@@ -6558,7 +6559,7 @@ export class PokemonEncounterPlanner
       state.search = "";
       state.activeTab = "composition";
       const total = rows.reduce((sum, row) => sum + row.quantity, 0);
-      ui.notifications.info(`Encuentro aleatorio: ${rows.length} especie(s), ${total} Pokémon.`);
+      ui.notifications.info(`Encuentro aleatorio: ${countLabel(rows.length, "especie", "especies")}, ${total} Pokémon.`);
       void this.render({ force: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error generando encuentro aleatorio`, error);
@@ -6675,8 +6676,8 @@ export class PokemonEncounterPlanner
 
 
       const details = [
-        `${result.created} creado(s)`,
-        `${result.updated} actualizado(s)`
+        `${countLabel(result.created, "creado", "creados")}`,
+        `${countLabel(result.updated, "actualizado", "actualizados")}`
       ];
 
 
@@ -6684,7 +6685,7 @@ export class PokemonEncounterPlanner
         result.deleted
       ) {
         details.push(
-          `${result.deleted} eliminado(s)`
+          `${countLabel(result.deleted, "eliminado", "eliminados")}`
         );
       }
 
@@ -6693,7 +6694,7 @@ export class PokemonEncounterPlanner
         result.retained
       ) {
         details.push(
-          `${result.retained} conservado(s) por estar desplegado(s)`
+          `${countLabel(result.retained, "conservado por estar desplegado", "conservados por estar desplegados")}`
         );
       }
 

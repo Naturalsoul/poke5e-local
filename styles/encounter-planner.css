@@ -3091,8 +3091,8 @@ span {
     rgba(255, 255, 255, 0.08);
 
   border-left:
-    4px solid
-    var(--encounter-blue);
+    1px solid
+    color-mix(in srgb, var(--encounter-blue) 45%, transparent);
 
   border-radius:
     8px;
@@ -6246,5 +6246,89 @@ input[type="number"] {
   .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card--xp .poke5e-encounter-planner__status-item ~ .poke5e-encounter-planner__status-item,
   .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card [data-role="composition-summary"] {
     display: none;
+  }
+}
+
+/* ============================================================
+ * CONSOLA — polish and accessibility
+ * ============================================================ */
+
+/* Nothing in the planner below 12px. */
+.poke5e-encounter-planner {
+  --poke5e-ui-text-xs: 12px;
+  --poke5e-ui-text-sm: 12.5px;
+}
+
+/* Cream on the accent red read at 2.9:1; the dark accent reaches 4.6:1. */
+.poke5e-encounter-planner__head-actions button[data-action="generate"],
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="publish-reward"] {
+  border-color: #7f2c25;
+  background: var(--encounter-red-dark);
+}
+
+/* White text on these type colours fell under 4.5:1. */
+.poke5e-encounter-planner__type-chip[data-type="fire"] { --pokemon-type-bg: #b05f24; }
+.poke5e-encounter-planner__type-chip[data-type="water"] { --pokemon-type-bg: #4f73c0; }
+.poke5e-encounter-planner__type-chip[data-type="psychic"] { --pokemon-type-bg: #c7446c; }
+
+/* Unchecked boxes disappeared against the panel. */
+.poke5e-encounter-planner__toggle input[type="checkbox"]:not(:checked) {
+  outline: 1px solid var(--encounter-muted);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+
+/* The active view or phase must not look like a focus ring: a solid fill and bright text. */
+.poke5e-encounter-planner__content .poke5e-encounter-planner__composition-view-button.is-active {
+  border-color: color-mix(in srgb, var(--poke5e-ui-success) 70%, transparent);
+  background: color-mix(in srgb, var(--poke5e-ui-success) 26%, transparent);
+  color: var(--encounter-text);
+}
+
+
+/* The menu is ~190px wide: the three library buttons keep only their word, or «Eliminar» overflows. */
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid {
+  column-gap: 4px;
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid button[data-action] {
+  min-width: 0;
+  padding-inline: 2px;
+}
+
+.poke5e-encounter-planner__saved-grid button > i {
+  display: none;
+}
+
+/* Secondary figures and menu labels were 10–11.7px. */
+.poke5e-encounter-planner small,
+.poke5e-encounter-planner .poke5e-encounter-planner__menu-label {
+  font-size: 12px;
+}
+
+/* Narrow window: the menu shrinks to two rows (tabs side by side, library on one line) so the encounter shows first. */
+@container planner (max-width: 760px) {
+  .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__brand,
+  .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__menu-label,
+  .poke5e-encounter-planner__library > small {
+    display: none;
+  }
+
+  .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__studio-tabs {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__studio-tabs > * {
+    flex: 1 1 0;
+  }
+
+  .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) repeat(3, auto);
+    align-items: end;
+  }
+
+  .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid > div {
+    display: contents;
   }
 }

@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.141.0] — 2026-12-09
+
+- **Se lee mejor:** «Crear encuentro», «Publicar recompensa» y los tipos Fuego, Agua y Psíquico tienen más contraste, y ningún texto del planificador baja de 12 px.
+- **Los tipos salen en el idioma del módulo** (Agua, Fuego…), como el resto de catálogos, en vez de siempre en inglés.
+- **Plurales de verdad:** «1 entrada», «3 entradas», «2 jugadores», sin «(s)».
+- **Más claro qué está activo:** la vista y el momento elegidos (Compacta, Preparar, Tras el combate) se rellenan de verde; el borde de foco ya no se confunde con ellos. Las casillas sin marcar se ven.
+- **Filas más limpias:** sin la franja gruesa de color a la izquierda.
+- **Ventanas estrechas:** los botones Cargar, Eliminar y Nuevo ya no se salen del menú, y por debajo de ~760 px el menú ocupa dos líneas y el encuentro se ve enseguida.
+
 ## [0.140.0] — 2026-12-09
 
 - **La ficha del Pokémon ya no aplasta la lista:** con la ficha abierta, las tarjetas de resumen se quedan en una franja de una línea (Grupo, Experiencia, En la escena) con la Dificultad y sus pasos debajo, y el Pokémon que pulsaste se queda a la vista.
