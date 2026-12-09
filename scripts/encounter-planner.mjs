@@ -2406,7 +2406,9 @@ export class PokemonEncounterPlanner
     root.querySelectorAll('[data-action="inspect-row"]').forEach(button =>
       button.addEventListener("click", () => {
         this._inspectedRowId = this._inspectedRowId === button.dataset.rowId ? null : button.dataset.rowId;
-        void this.render();
+        // The sheet narrows the centre and the strip reflows: keep the clicked row on screen.
+        void this.render().then(() =>
+          this.element?.querySelector(`[data-encounter-row-id="${CSS.escape(button.dataset.rowId)}"]`)?.scrollIntoView({ block: "nearest" }));
       }));
     root.querySelector('[data-action="close-inspector"]')?.addEventListener("click", () => {
       const rowId = this._inspectedRowId;

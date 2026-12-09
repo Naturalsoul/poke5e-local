@@ -6202,3 +6202,49 @@ input[type="number"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ============================================================
+ * CONSOLA — room for the list
+ * ============================================================ */
+
+/* After combat the job is handing out XP: «Publicar recompensa» takes the primary look and the last place. */
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="publish-reward"] {
+  order: 1;
+  border-color: var(--encounter-red-dark);
+  background: var(--encounter-red);
+  color: var(--encounter-cream);
+}
+
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="generate"] {
+  border-color: var(--encounter-border);
+  background: var(--encounter-panel-alt);
+  color: var(--encounter-text);
+}
+
+/* With the Pokémon sheet open, the summary becomes a strip: one line per card, the steps on a row of their own. */
+/* Below 761px the sheet is hidden (the row opens its own details), so the strip only applies above. */
+@container planner (min-width: 761px) {
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__cards:has(.poke5e-encounter-planner__steps) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card--difficulty:has(.poke5e-encounter-planner__steps) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card {
+    padding: 5px 9px;
+  }
+
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card > small,
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card--xp .poke5e-encounter-planner__status-item ~ .poke5e-encounter-planner__status-item,
+  .poke5e-encounter-planner__content:has(> .poke5e-encounter-planner__inspector) .poke5e-encounter-planner__card [data-role="composition-summary"] {
+    display: none;
+  }
+}
