@@ -18,6 +18,7 @@ import {
 } from "./encounter-trainer-archetypes.mjs";
 import { clampInteger } from "./numbers.mjs";
 import { getLanguage } from "./i18n.mjs";
+import { pokemonTypeLabel } from "./types.mjs";
 import {
   SEARCH_LIMIT,
   MIXED_TRAINER_ARCHETYPE_ID,
@@ -366,7 +367,7 @@ export function renderRandomEncounterControls({
       <div class="poke5e-encounter-planner__random-hint">
         ${
           lockedCount > 0
-            ? `${lockedCount} fila(s) bloqueada(s). Solo se reemplazarán las demás.`
+            ? `${countLabel(lockedCount, "fila bloqueada", "filas bloqueadas")}. Solo se reemplazarán las demás.`
             : "El resultado reemplaza la selección actual de Pokémon."
         }
         No se crean Actors hasta guardar el encuentro.
@@ -1054,7 +1055,7 @@ export function renderTrainerRandomControls({
             isMixed
               ? (
                   mixedArchetypeIds.length
-                    ? `${mixedArchetypeIds.length} arquetipo(s) permitido(s).`
+                    ? `${countLabel(mixedArchetypeIds.length, "arquetipo permitido", "arquetipos permitidos")}.`
                     : ""
                 )
               : ""
@@ -1649,7 +1650,7 @@ export function renderTrainerControls({
 
                       ${
                         lockedCount > 0
-                          ? ` · ${lockedCount} bloqueado(s)`
+                          ? ` · ${countLabel(lockedCount, "bloqueado", "bloqueados")}`
                           : ""
                       }
 
@@ -1912,14 +1913,14 @@ export function buildCompositionSummary({
       "trainer"
   ) {
     return (
-      `${trainerCount} Entrenador(es) · ` +
+      `${countLabel(trainerCount, "Entrenador", "Entrenadores")} · ` +
       `${formatNumber(tokens)} Pokémon`
     );
   }
 
 
   return (
-    `${rowCount} entrada(s) · ` +
+    `${countLabel(rowCount, "entrada", "entradas")} · ` +
     `${formatNumber(tokens)} Pokémon`
   );
 }
@@ -2224,14 +2225,14 @@ function renderTrainerPlan(
     </div>`;
 }
 
-// "3 entrada(s) · 2 en campo": how many it brings and sends out at once.
+// "3 entradas · 2 en campo": how many it brings and sends out at once.
 function trainerCompositionCount(
   count,
   onField
 ) {
   return onField
-    ? `${count} entrada(s) · ${Math.min(onField, count)} en campo`
-    : `${count} entrada(s)`;
+    ? `${countLabel(count, "entrada", "entradas")} · ${Math.min(onField, count)} en campo`
+    : `${countLabel(count, "entrada", "entradas")}`;
 }
 
 function renderTrainerCompositionGroup({
@@ -2928,7 +2929,7 @@ function renderTypeChips(
                 class="poke5e-encounter-planner__type-chip"
                 data-type="${escapeHtml(type)}"
               >
-                ${escapeHtml(type)}
+                ${escapeHtml(pokemonTypeLabel(type, getLanguage()))}
               </span>
             `
           )
@@ -2947,6 +2948,11 @@ function formatSr(
       "—"
     )}`
   );
+}
+
+// "1 entrada" / "3 entradas": the count with the word in the right number.
+export function countLabel(count, one, many) {
+  return `${formatNumber(count)} ${Number(count) === 1 ? one : many}`;
 }
 
 export function formatNumber(
