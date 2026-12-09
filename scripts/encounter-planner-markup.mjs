@@ -738,11 +738,15 @@ function renderTrainerExtras({
       </div>`;
 }
 
-// The difficulty steps, as small chips in the Dificultad card: "Subir a …" first, then each step that applies to this encounter.
+// The difficulty steps, as small chips in the Dificultad card: "Subir a …" first, then the three gentlest steps
+// that apply; the rest wait under "Más pasos".
+const VISIBLE_STEPS = 3;
+
 export function renderStepPanel({
   current,
   previews = [],
-  climb = null
+  climb = null,
+  expanded = false
 }) {
   if (!current) {
     return "";
@@ -751,6 +755,7 @@ export function renderStepPanel({
   const chips =
     previews
       .filter(({ state }) => state)
+      .sort((left, right) => left.ratio - right.ratio)
       .map(({ step, tier, ratio }) => `
           <button
             type="button"
@@ -762,8 +767,8 @@ export function renderStepPanel({
           >
             ${escapeHtml(step.label)}
             <small>+${Math.max(0, Math.round((ratio / current.ratio - 1) * 100))} %</small>
-          </button>`)
-      .join("");
+          </button>`);
+  const more = chips.slice(VISIBLE_STEPS);
 
   return `
     <div class="poke5e-encounter-planner__steps" role="group" aria-label="Ajustar la dificultad paso a paso">
@@ -780,7 +785,12 @@ export function renderStepPanel({
           Subir a ${escapeHtml(climb.tier.label)}
           <small>${climb.steps.length} cambio${climb.steps.length === 1 ? "" : "s"}</small>
         </button>` : ""}
-      ${chips}
+      ${chips.slice(0, VISIBLE_STEPS).join("")}
+      ${more.length ? `
+        <details class="poke5e-encounter-planner__more-steps" data-role="more-steps"${expanded ? " open" : ""}>
+          <summary>Más pasos (${more.length})</summary>
+          <div class="poke5e-encounter-planner__steps">${more.join("")}</div>
+        </details>` : ""}
     </div>`;
 }
 
@@ -3371,13 +3381,23 @@ export function renderPlannerContent(
                   ${state.stepHistory?.length ? `
                     <button
                       type="button"
-                      class="poke5e-encounter-planner__composition-view-button"
+                      class="poke5e-encounter-planner__composition-view-button poke5e-encounter-planner__history-button"
                       data-action="undo-step"
-                      title="Deshace el último sorteo o paso de dificultad."
+                      title="${escapeHtml(`Deshace ${view.undoLabel ? `«${view.undoLabel}»` : "el último sorteo o paso de dificultad"}. Lo que hayas editado a mano después también vuelve atrás.`)}"
                     >
                       <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                      Deshacer
+                      <span>Deshacer${view.undoLabel ? `: ${escapeHtml(view.undoLabel)}` : ""}</span>
                     </button>` : ""}
+                  ${view.redoLabel === null || view.redoLabel === undefined ? "" : `
+                    <button
+                      type="button"
+                      class="poke5e-encounter-planner__composition-view-button poke5e-encounter-planner__history-button"
+                      data-action="redo-step"
+                      title="${escapeHtml(`Vuelve a aplicar ${view.redoLabel ? `«${view.redoLabel}»` : "lo deshecho"}.`)}"
+                    >
+                      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                      <span>Rehacer</span>
+                    </button>`}
             <button
               type="button"
               class="poke5e-encounter-planner__after-combat"

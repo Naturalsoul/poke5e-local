@@ -135,3 +135,16 @@ test("the inspector is read-only and only shows in Compacta on the Composición 
   assert.doesNotMatch(html, /data-role=|data-row-id=/);
   assert.equal(renderRowInspector(null), "");
 });
+
+test("the card shows the three gentlest steps and folds the rest under Más pasos", () => {
+  const hard = { id: "hard", label: "Difícil" };
+  const previews = [1.5, 1.1, 1.3, 1.05, 1.2].map((ratio, index) => ({
+    step: { id: `s${index}`, label: `Paso ${index}`, hint: "h" }, state: {}, tier: hard, ratio
+  }));
+  const html = renderStepPanel({ current: { tier: { id: "medium", label: "Media" }, ratio: 1 }, previews });
+  const [visible, folded] = html.split("Más pasos (2)");
+  assert.ok(folded, "the two biggest steps are folded");
+  assert.deepEqual([...visible.matchAll(/data-step="(s\d)"/g)].map(match => match[1]), ["s3", "s1", "s4"]);
+  assert.deepEqual([...folded.matchAll(/data-step="(s\d)"/g)].map(match => match[1]), ["s2", "s0"]);
+  assert.match(renderStepPanel({ current: { tier: { id: "medium", label: "Media" }, ratio: 1 }, previews, expanded: true }), /<details[^>]*open/);
+});
