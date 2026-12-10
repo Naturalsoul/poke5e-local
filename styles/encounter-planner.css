@@ -6124,7 +6124,37 @@ input[type="number"] {
   gap: 6px;
 }
 
-/* The name in a Compacta row opens the inspector. */
+/* The full sheet: the ability's text and one line per Move, whole, without cutting. */
+.poke5e-encounter-planner__inspector-text {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--encounter-text);
+  font-size: var(--poke5e-ui-text-sm);
+  line-height: 1.4;
+}
+
+.poke5e-encounter-planner__inspector-moves {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-encounter-planner__inspector-moves li {
+  display: grid;
+  gap: 1px;
+}
+
+.poke5e-encounter-planner__inspector-moves small {
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+  line-height: 1.35;
+  white-space: normal;
+}
+
+/* The name in a row opens the inspector. */
 .poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[data-action] {
   width: auto;
   height: auto;
