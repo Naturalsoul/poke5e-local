@@ -5,7 +5,8 @@ import {
 
 import {
   getPokemonShinyState,
-  rollPokemonShiny
+  rollPokemonShiny,
+  synchronizePokemonShinyArtwork
 } from "./shiny-runtime.mjs";
 import { isAuthority } from "./foundry-runtime.mjs";
 
@@ -217,6 +218,15 @@ export function registerPokemonShinyEngine() {
       );
     }
   );
+
+
+  // The importer and a capture create actors with the static sprite; only the startup sync would animate them.
+  Hooks.on("createActor", actor => {
+    if (!isAuthority() || actor.getFlag?.(MODULE_ID, "kind") !== "pokemon") {return;}
+    void synchronizePokemonShinyArtwork(actor).catch(error => {
+      console.error(`[${MODULE_ID}] No se pudo sincronizar el sprite de ${actor.name}.`, error);
+    });
+  });
 
 
   console.log(

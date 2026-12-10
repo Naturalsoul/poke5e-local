@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.155.3] — 2026-12-10
+
+- **Sprite animado al capturar o importar:** un Pokémon capturado o recién importado tenía el sprite quieto hasta recargar el mundo. Al capturar a Bagon, su token salía de la Poké Ball sin animar. Ahora el sprite animado se pone al crear el Pokémon.
+
 ## [0.155.2] — 2026-12-10
 
 - **El susurro de reacciones calla si el Pokémon no puede reaccionar:** un Pokémon Confundido, Dormido, Congelado o con el turno bloqueado por la Confusión ya no recibe la lista de reacciones, que el módulo después no le dejaba usar.
