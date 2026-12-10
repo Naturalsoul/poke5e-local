@@ -4,6 +4,17 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.154.0] — 2026-12-10
+
+- **Textos más claros:** «Región de los Pokémon» en lugar de «Región del pool», «el rival gana el 20 %» en los rangos, «Elegir los Moves de nuevo» en Opciones, y el estado vacío explica que «Sortear» usa los filtros de su pestaña.
+- **EXP por Pokémon:** las columnas «EXP derrota» y «EXP captura» de cada fila dicen «c/u», porque son por unidad.
+- **«Bandland» era «Badland»:** el bioma mal escrito en los datos sale y sortea como Badland, igual que en la Pokédex.
+- **Resumen del lugar más legible:** al pie de la biblioteca dice para quién se mide (sin repetir su nivel), los obligatorios y opcionales en una línea y el nivel al que se llega con todos.
+- **Grupo con marco:** la pestaña Grupo usa el mismo marco y encabezado que Sortear y Opciones.
+- **La Poké Ball de la fila abre la ficha:** ahora forma parte del botón del nombre, en lugar de parecer un botón que no hace nada.
+- **Teclado en la búsqueda:** Enter añade el Pokémon cuando solo hay un resultado, y las flechas bajan y suben por los resultados.
+- **Foco solo con teclado:** al hacer clic en una pestaña o un botón ya no queda el recuadro de foco; con Tab sigue viéndose.
+
 ## [0.153.0] — 2026-12-10
 
 - **Lugares con sitio:** la lista de lugares de la biblioteca ocupa el hueco libre del menú (unos 7 lugares a la vista en lugar de 3 y medio) y se encoge en ventanas bajas sin que el menú tenga que desplazarse. Los nombres largos se cortan con «…» y ya no aparece desplazamiento horizontal.

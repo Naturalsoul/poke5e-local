@@ -1,4 +1,5 @@
 import { clampInteger } from "./numbers.mjs";
+import { BIOME_ALIASES } from "./pokedex-entries.mjs";
 
 export const RANDOM_REGION_ALL =
   "__all-regions__";
@@ -63,7 +64,7 @@ export class EncounterRandomCatalog {
     return uniqueSorted(
       source.flatMap(
         pokemon =>
-          normalizeStringArray(
+          normalizeBiomes(
             pokemon.habitat?.biomes
           )
       )
@@ -166,7 +167,7 @@ export class EncounterRandomCatalog {
 
 
         const biomes =
-          normalizeStringArray(
+          normalizeBiomes(
             habitat.biomes
           );
 
@@ -365,6 +366,10 @@ function uniqueSorted(
   );
 }
 
+
+function normalizeBiomes(value) {
+  return normalizeStringArray(value).map(biome => BIOME_ALIASES[biome] ?? biome);
+}
 
 function normalizeStringArray(
   value

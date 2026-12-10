@@ -207,7 +207,8 @@ export function evolutionStages(id, evolutions) {
 }
 
 // shortcut: the data spells one biome "bandland"; drop this alias once the data is fixed.
-const BIOME_ALIASES = { bandland: "badland" };
+// The source data spells one badland «bandland»: every list reads it as the same biome.
+export const BIOME_ALIASES = Object.freeze({ bandland: "badland" });
 
 // What each list filter reads from a species. A species may hold several values; any one matches.
 const FILTER_VALUES = {

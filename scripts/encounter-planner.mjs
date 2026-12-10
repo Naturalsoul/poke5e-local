@@ -2208,6 +2208,27 @@ export class PokemonEncounterPlanner
         '[data-role="pokemon-search"]'
       );
 
+    searchInput?.addEventListener("keydown", event => {
+      const results = [...root.querySelectorAll('[data-role="pokemon-search-results"] [data-action="add-pokemon"]:not(:disabled)')];
+      if (event.key === "Enter" && results.length === 1) {
+        event.preventDefault();
+        results[0].click();
+      } else if (event.key === "ArrowDown" && results.length) {
+        event.preventDefault();
+        results[0].focus();
+      }
+    });
+
+    root.querySelector('[data-role="pokemon-search-results"]')?.addEventListener("keydown", event => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {return;}
+      const results = [...root.querySelectorAll('[data-role="pokemon-search-results"] [data-action="add-pokemon"]:not(:disabled)')];
+      const index = results.indexOf(event.target.closest?.('[data-action="add-pokemon"]'));
+      if (index < 0) {return;}
+      event.preventDefault();
+      const next = index + (event.key === "ArrowDown" ? 1 : -1);
+      (next < 0 ? root.querySelector('[data-role="pokemon-search"]') : results[Math.min(next, results.length - 1)])?.focus();
+    });
+
     searchInput?.addEventListener(
       "input",
 
@@ -4289,10 +4310,9 @@ export class PokemonEncounterPlanner
         class="poke5e-encounter-planner__route-summary"
         title="Lo que gana ${escapeHtml(party.strongest.name)} (Nv. ${party.strongest.level}) si combate en todos, con ${party.participants} Pokémon que participan."
       >
-        <i class="fa-solid fa-route" aria-hidden="true"></i>
-        ${countLabel(totals.mandatory.count, "obligatorio", "obligatorios")}: +${percent(totals.mandatory.xp)} ·
-        ${countLabel(totals.optional.count, "opcional", "opcionales")}: +${percent(totals.optional.xp)} ·
-        con todos, Nv. ${end.level} (${Math.round(end.progress * 100)} %)
+        <strong><i class="fa-solid fa-route" aria-hidden="true"></i> Este lugar, para ${escapeHtml(party.strongest.name.replace(/\s*\((?:lv|nv)\.?\s*\d+\)/i, ""))}</strong>
+        <span>${countLabel(totals.mandatory.count, "obligatorio", "obligatorios")} +${percent(totals.mandatory.xp)} · ${countLabel(totals.optional.count, "opcional", "opcionales")} +${percent(totals.optional.xp)}</span>
+        <span>Con todos: Nv. ${end.level} y ${Math.round(end.progress * 100)} %</span>
       </p>`;
   }
 
