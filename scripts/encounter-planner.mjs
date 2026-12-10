@@ -549,6 +549,7 @@ export class PokemonEncounterPlanner
       progress: this.#describeProgress(context.rows),
       changes: this.#lastChanges(),
       undoLabel: this._encounterState.stepHistory?.at(-1)?.label ?? "",
+      rewardPublishedAt: this._rewardPublishedAt ?? null,
       redoLabel: this.#redoEntry()?.label ?? null,
       inspectedRow: context.rows.find(row => row.id === this._inspectedRowId) ?? null
     });
@@ -609,13 +610,48 @@ export class PokemonEncounterPlanner
 
     this.renderUiState =
       null;
+
+    // A render can drop the focus (the focused button is gone, a dialog just closed): give it back to the window,
+    // after restorePlannerUiState's own frame, so no key falls through to the scene.
+    window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (this._ownsFocus && this.element && !this.element.contains(active) && !active?.closest?.(".application")) {
+        this.element.focus({ preventScroll: true });
+      }
+    });
   }
 
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
-    // The frame outlives every render, so the listener goes on once.
+    // The frame outlives every render, so the listeners go on once.
+    this.element.tabIndex = -1;
     this.element.addEventListener("keydown", event => this.#onKeyDown(event));
+    this.element.addEventListener("focusin", () => {
+      this._ownsFocus = true;
+    });
+    document.addEventListener("pointerdown", this.#trackFocusOwner, true);
+    document.addEventListener("keydown", this.#guardStrayKeys, true);
   }
+
+  async _onClose(options) {
+    document.removeEventListener("pointerdown", this.#trackFocusOwner, true);
+    document.removeEventListener("keydown", this.#guardStrayKeys, true);
+    return super._onClose(options);
+  }
+
+  // The GM is working in the planner until they click somewhere else; a click in a dialog it opened doesn't count.
+  #trackFocusOwner = event => {
+    if (event.target.closest?.(".application.dialog")) {return;}
+    this._ownsFocus = Boolean(this.element?.contains(event.target));
+  };
+
+  // A key that lands on the page while the GM works in the planner (the focus was lost) is the planner's,
+  // never the scene's: Ctrl+Z there would undo a token move.
+  #guardStrayKeys = event => {
+    if (!this._ownsFocus || !this.rendered || event.target !== document.body) {return;}
+    this.element.focus({ preventScroll: true });
+    this.#onKeyDown(event);
+  };
 
   #onKeyDown(event) {
     if (event.key === "Escape") {return;}
@@ -3184,6 +3220,7 @@ export class PokemonEncounterPlanner
     this.#applyEncounter(
       encounter
     );
+    this._rewardPublishedAt = null;
 
     this._encounterState.collapsedTrainerIds =
       new Set();
@@ -3210,6 +3247,8 @@ export class PokemonEncounterPlanner
 
 
   #resetEncounterState() {
+    this._rewardPublishedAt = null;
+
     this._encounterState.activeTab =
       "composition";
 
@@ -5009,7 +5048,21 @@ export class PokemonEncounterPlanner
       ui.notifications.warn("Marca en «Tras el combate» los Pokémon derrotados o capturados antes de publicar la recompensa.");
       return;
     }
-    await publishEncounterReward({
+    // Each card can be claimed: a second one pays the same fight twice.
+    if (this._rewardPublishedAt) {
+      const again = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "Recompensa ya publicada" },
+        content: `<p>La recompensa de este encuentro ya se publicó a las ${escapeHtml(this._rewardPublishedAt)}. ` +
+          "Si publicas otra, los jugadores pueden cobrar la XP dos veces.</p>",
+        yes: { label: "Publicar otra", icon: "fa-solid fa-star" },
+        no: { label: "Cancelar", icon: "fa-solid fa-xmark" },
+        rejectClose: false
+      });
+      if (!again) {
+        return;
+      }
+    }
+    const published = await publishEncounterReward({
       rows:
         this.#xpRows(
           rows
@@ -5018,8 +5071,12 @@ export class PokemonEncounterPlanner
         this.#xpContext(),
       name:
         this._encounterState.name.trim() ||
-        "Encuentro"
+        "Encuentro sin nombre"
     });
+    if (published) {
+      this._rewardPublishedAt = new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      await this.render();
+    }
   }
 
   /*
