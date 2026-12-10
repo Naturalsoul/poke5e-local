@@ -1,15 +1,10 @@
 const MODULE_ID = "poke5e-local";
 let sequence = 0;
 
+// Revealed means unmasked (Dice So Nice's .dsn-hide), not on screen: the GM may be on the Combat tab.
 function resultIsVisible(html) {
   const result = html?.querySelector?.(".dice-total") ?? html;
-  if (html?.isConnected === false || result?.closest?.(".dsn-hide, [hidden]")) {
-    return false;
-  }
-  if (typeof result?.checkVisibility === "function") {
-    return result.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
-  }
-  return true;
+  return html?.isConnected !== false && !result?.closest?.(".dsn-hide, [hidden]");
 }
 
 export function waitForVisibleResult(record) {
