@@ -372,7 +372,7 @@ export function renderRandomEncounterControls({
             ? `${countLabel(lockedCount, "fila bloqueada", "filas bloqueadas")}. Solo se reemplazarán las demás.`
             : "El resultado reemplaza la selección actual de Pokémon."
         }
-        No se crean Actors hasta guardar el encuentro.
+        No se crea ningún actor hasta guardar el encuentro.
       </div>
 
     </section>
@@ -769,7 +769,7 @@ export function renderStepPanel({
             title="${escapeHtml(`${step.hint} → ${tier.label}.`)}"
           >
             ${escapeHtml(step.label)}
-            <small>+${Math.max(0, Math.round((ratio / current.ratio - 1) * 100))} %</small>
+            <small>+${Math.max(0, Math.round((ratio / current.ratio - 1) * 100))} % fuerza</small>
           </button>`);
   const more = chips.slice(VISIBLE_STEPS);
 
@@ -858,7 +858,7 @@ export function renderTrainerRandomControls({
         )
       : getTrainerArchetypeDescription(
           archetype,
-          language
+          "es"
         );
 
 
@@ -3380,17 +3380,14 @@ export function renderPlannerContent(
               </label>
                 <button
                   type="button"
-                  class="poke5e-encounter-planner__optional-toggle${state.optional ? " is-active" : ""}"
+                  class="poke5e-encounter-planner__optional-toggle${state.optional ? "" : " is-on"}"
                   data-action="toggle-optional"
-                  aria-pressed="${state.optional ? "true" : "false"}"
-                  title="Un encuentro opcional no hace falta para avanzar; el resumen de la ruta lo cuenta aparte. En un encuentro guardado, se guarda al momento."
+                  role="switch"
+                  aria-checked="${state.optional ? "false" : "true"}"
+                  title="Apagado, el encuentro es opcional: no hace falta para avanzar y el resumen de la ruta lo cuenta aparte. En un encuentro guardado, se guarda al momento."
                 >
-                  <i
-                    class="fa-solid ${state.optional ? "fa-route" : "fa-flag-checkered"}"
-                    aria-hidden="true"
-                  ></i>
-
-                  ${state.optional ? "Opcional" : "Obligatorio"}
+                  <span class="poke5e-encounter-planner__switch" aria-hidden="true"></span>
+                  Obligatorio
                 </button>
               </span>
             </div>
@@ -4134,6 +4131,8 @@ export function renderPlannerContent(
 
                   </div>
 
+
+                  <p class="poke5e-encounter-planner__weight-hint">Peso de cada categoría, relativo a las demás: con 2 y 1 salen el doble de bayas que de medicinas.</p>
 
                   <div class="poke5e-encounter-planner__weight-grid">
 
