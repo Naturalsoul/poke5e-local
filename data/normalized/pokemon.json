@@ -429690,7 +429690,7 @@
         "water"
       ],
       "primaryType": "fighting",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -430134,7 +430134,7 @@
         "dark"
       ],
       "primaryType": "fighting",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {

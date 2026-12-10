@@ -6,7 +6,7 @@ solo se corrige algo.
 
 ## [0.157.0] — 2026-12-10
 
-- **Tamaños de especie revisados:** 64 especies cambian de tamaño para parecerse a como las imagina la mesa. Pasan a grande Charizard, Garchomp, Hydreigon, Ursaring, Nidoking, Nidoqueen, Golem, Torterra, Avalugg, Mewtwo y las demás de tamaño mediano que miden 1,8 m y pesan 100 kg o más, o pesan 250 kg o más. Milotic pasa a enorme, como Gyarados. Terapagos en su forma astral deja de ser diminuto y pasa a grande. Los diminutos que miden 0,7 m y pesan 10 kg o más pasan a pequeño: Machop, Riolu, Gible, Farfetch'd y otros nueve. Seviper y Honchkrow pasan a mediano. Pumpkaboo es diminuto y Gourgeist pequeño; antes caían en mediano.
+- **Tamaños de especie revisados:** 66 especies cambian de tamaño para parecerse a como las imagina la mesa. Pasan a grande Charizard, Garchomp, Hydreigon, Ursaring, Nidoking, Nidoqueen, Golem, Torterra, Avalugg, Mewtwo y las demás de tamaño mediano que miden 1,8 m y pesan 100 kg o más, o pesan 250 kg o más. Milotic pasa a enorme, como Gyarados. Terapagos en su forma astral deja de ser diminuto y pasa a grande. Los diminutos que miden 0,7 m y pesan 10 kg o más pasan a pequeño: Machop, Riolu, Gible, Farfetch'd y otros nueve. Seviper y Honchkrow pasan a mediano. Pumpkaboo es diminuto y Gourgeist pequeño; antes caían en mediano.
 - **Los Pokémon ya importados también cambian:** la primera vez que el GM carga el mundo se actualizan los Pokémon que aún tienen el tamaño antiguo de su especie, con su token prototipo y los tokens ya colocados en escena. No se tocan los tamaños ni los tokens cambiados a mano, ni los Pokémon guardados en compendios. Si algo falla, se reintenta al recargar.
 
 ## [0.156.0] — 2026-12-10

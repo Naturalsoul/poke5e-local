@@ -22,7 +22,7 @@ export const SPECIES_SIZE_CHANGES = Object.freeze({
     "goodra", "avalugg", "bewear", "golisopod", "type-null", "silvally", "turtonator",
     "dracozolt", "arctovish", "regidrago", "revavroom", "clodsire", "kingambit", "iron-hands",
     "chien-pao", "roaring-moon", "golem", "glalie", "probopass", "gigalith", "goodra-hisui",
-    "avalugg-hisui", "palossand", "skeledirge", "iron-thorns"
+    "avalugg-hisui", "palossand", "skeledirge", "iron-thorns", "urshifu-single", "urshifu-rapid"
   ].map(id => [id, ["med", "lg"]]))
 });
 
