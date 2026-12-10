@@ -204,7 +204,7 @@ export function nextStep(previews, currentRatio) {
 
 /**
  * Up to the next tier: the gentlest steps, one after another, until the tier changes. { state, steps, tier } or null
- * when nothing raises it any more; if the steps run out first, as high as they get.
+ * when no tier is left to reach: the top one, or the steps run out first (a «Subir a» to the same tier says nothing).
  */
 export function climbToNextTier(state, tools, measure, { limit = 40, steps: options = TRAINER_STEPS } = {}) {
   const start = measure(state);
@@ -216,5 +216,5 @@ export function climbToNextTier(state, tools, measure, { limit = 40, steps: opti
     steps.push(step.step);
     current = step;
   }
-  return steps.length ? { state: current.state, steps, tier: current.tier } : null;
+  return current.tier.id !== start.tier.id ? { state: current.state, steps, tier: current.tier } : null;
 }

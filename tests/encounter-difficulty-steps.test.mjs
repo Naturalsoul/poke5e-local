@@ -141,3 +141,8 @@ test("wild steps add one more of the weakest Pokémon, or a level to all", () =>
   assert.equal(climb.tier.id, "hard");
   assert.ok(climb.steps.every(step => WILD_STEPS.includes(step)));
 });
+
+test("at the top tier there is nothing to climb to", () => {
+  const top = state => ({ ratio: state.rows.reduce((sum, r) => sum + r.level, 0), tier: { id: "extreme", label: "Extrema" } });
+  assert.equal(climbToNextTier(base(), tools, top), null);
+});

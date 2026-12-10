@@ -895,13 +895,28 @@ export class PokemonEncounterPlanner
       }
     );
 
-    root.querySelector('[data-action="redraw"]')?.addEventListener("click", () => {
+    root.querySelectorAll('[data-action="redraw"]').forEach(button => button.addEventListener("click", () => {
       if (this._encounterState.type === "trainer") {
         this.#generateRandomTrainerEncounter();
       } else {
         this.#generateRandomEncounter();
       }
-    });
+    }));
+
+    root.querySelectorAll('[data-action="open-group-tab"]').forEach(button =>
+      button.addEventListener("click", () => this.#activateStudioTab(root, "group")));
+
+    // The library by place: picking one lists its encounters, without redrawing the window.
+    root.querySelectorAll('[data-action="pick-location"]').forEach(button => button.addEventListener("click", () => {
+      this._encounterState.selectedEncounterLocation = String(button.dataset.location ?? "");
+      this._encounterState.selectedEncounterKey = "";
+      root.querySelectorAll('[data-action="pick-location"]').forEach(each => {
+        const active = each === button;
+        each.classList.toggle("is-active", active);
+        each.setAttribute("aria-pressed", String(active));
+      });
+      this.#refreshSavedEncounterPickerUi(root, context.existingEncounters);
+    }));
 
     root.querySelector(
       '[data-action="load-encounter"]'
@@ -1463,7 +1478,9 @@ export class PokemonEncounterPlanner
               partyPokemon:
                 party.pokemon,
               partyStrongest:
-                party.strongest
+                party.strongest,
+              partyRoster:
+                party.roster ?? []
             }
           );
 
@@ -2459,31 +2476,21 @@ export class PokemonEncounterPlanner
   }
 
   // Difficulty steps, the XP reward and creating the encounter.
-  #bindActionListeners(root) {
-    for (
-      const button
-      of root.querySelectorAll(
-        '[data-action="apply-step"]'
-      )
-    ) {
-      button.addEventListener(
-        "click",
+  // The step chips, bound again whenever the panel is swapped after a hand edit.
+  #bindStepListeners(root) {
+    root.querySelectorAll('[data-action="apply-step"]').forEach(button =>
+      button.addEventListener("click", () => void this.#applyStep(button.dataset.step)));
+    root.querySelector('[data-role="more-steps"]')?.addEventListener("toggle", event => {
+      this._moreSteps = event.currentTarget.open;
+    });
+  }
 
-        () => {
-          void this
-            .#applyStep(
-              button.dataset.step
-            );
-        }
-      );
-    }
+  #bindActionListeners(root) {
+    this.#bindStepListeners(root);
 
     // One in the wild draw, one in the trainer steps.
     root.querySelectorAll('[data-action="undo-step"]').forEach(button =>
       button.addEventListener("click", () => void this.#undoStep()));
-    root.querySelector('[data-role="more-steps"]')?.addEventListener("toggle", event => {
-      this._moreSteps = event.currentTarget.open;
-    });
     root.querySelector('[data-action="redo-step"]')?.addEventListener("click", () => void this.#redoStep());
     root.querySelectorAll('[data-action="inspect-row"]').forEach(button =>
       button.addEventListener("click", () => {
@@ -2748,7 +2755,7 @@ export class PokemonEncounterPlanner
       encounterSelect.innerHTML =
         `
           <option value="">
-            Seleccionar encuentro…
+            Elegir…
           </option>
         ` +
         renderSavedEncounterOptions(
@@ -4029,6 +4036,9 @@ export class PokemonEncounterPlanner
 
       this._encounterState.partyStrongest =
         party.strongest;
+
+      this._encounterState.partyRoster =
+        party.roster ?? [];
     }
 
     return {
@@ -4053,6 +4063,11 @@ export class PokemonEncounterPlanner
         this._encounterState
           .partyStrongest ??
         null,
+
+      roster:
+        this._encounterState
+          .partyRoster ??
+        [],
 
       // One per player unless changed: those that take part and stay standing share the XP.
       participants:
@@ -5311,7 +5326,7 @@ export class PokemonEncounterPlanner
     const party =
       describeParty(this.#party(), this._encounterState.type);
 
-    for (const [role, text] of [["party-summary", party.summary], ["party-caption", party.caption]]) {
+    for (const [role, text] of [["party-summary", party.summary], ["party-caption", party.caption], ["party-count", String(this.#party().size)]]) {
       const element = root.querySelector(`[data-role="${role}"]`);
       if (element) {element.textContent = text;}
     }
@@ -5444,6 +5459,26 @@ export class PokemonEncounterPlanner
             totals.tokens
         });
     }
+
+    this.#scheduleStepPanelRefresh(root);
+  }
+
+  /*
+   * Hand edits don't re-render: the step chips are swapped on their own, a moment after the last edit (trainer
+   * previews choose Moves, too slow for every keystroke), so the field being typed in stays as it is.
+   */
+  #scheduleStepPanelRefresh(root) {
+    clearTimeout(this._stepRefreshTimer);
+    this._stepRefreshTimer = setTimeout(() => {
+      const card = root.querySelector(".poke5e-encounter-planner__card--difficulty");
+      if (!this.rendered || !card?.isConnected) {return;}
+      const holder = document.createElement("div");
+      holder.innerHTML = this.#stepPanel();
+      const fresh = holder.firstElementChild;
+      const old = card.querySelector(".poke5e-encounter-planner__steps");
+      if (old && fresh) {old.replaceWith(fresh);} else if (old) {old.remove();} else if (fresh) {card.append(fresh);}
+      if (fresh) {this.#bindStepListeners(fresh);}
+    }, 400);
   }
 
   #refreshTrainerNameInRowsUi(

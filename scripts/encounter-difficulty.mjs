@@ -270,10 +270,11 @@ const byFrequency = values => {
 // or else every Pokémon they own), and the attacking types super effective against any of those Pokémon, those that
 // hit the most of them first.
 export function detectEncounterParty() {
-  const players = playerTeams().map(({ pokemon }) => {
+  const players = playerTeams().map(({ trainer, pokemon }) => {
     const matchups = pokemon.map(each => ({ types: typesOf(each), moveTypes: damagingMoveTypes(each), sr: Number(each.getFlag?.(MODULE_ID, "sr")) || 0 }));
     const weakTo = matchups.flatMap(each => calculatePokemonDefenses(each.types).vulnerabilities);
-    return { level: Math.max(0, ...pokemon.map(pokemonLevel)), team: Math.min(6, pokemon.length), weakTo, matchups,
+    return { name: trainer.name, list: pokemon.map(each => ({ name: each.name, level: pokemonLevel(each) })),
+      level: Math.max(0, ...pokemon.map(pokemonLevel)), team: Math.min(6, pokemon.length), weakTo, matchups,
       strongest: pokemon.reduce((best, each) => (pokemonLevel(each) > pokemonLevel(best ?? {}) ? each : best), null) };
   }).filter(player => player.level > 0);
   if (!players.length) {return null;}
@@ -283,6 +284,8 @@ export function detectEncounterParty() {
     team: clamp(average(players.map(player => player.team)), 1, 6),
     weakTo: byFrequency(players.flatMap(player => player.weakTo)),
     pokemon: players.flatMap(player => player.matchups),
-    strongest: strongestOf(players.map(player => player.strongest))
+    strongest: strongestOf(players.map(player => player.strongest)),
+    // Who was read, for the Grupo view: each trainer and their Pokémon by name and level.
+    roster: players.map(player => ({ name: player.name, pokemon: player.list }))
   };
 }

@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.150.0] — 2026-12-10
+
+- **Pestaña Grupo:** jugadores, nivel del grupo, Pokémon por jugador y los que participan, con «Detectar grupo», en su propia pestaña. Debajo, cada entrenador de los jugadores con los Pokémon que se leyeron. El menú muestra cuántos jugadores hay, y Sortear dice para qué grupo sortea, con un botón para cambiarlo.
+- **Biblioteca por lugar:** los lugares salen en una lista con cuántos encuentros guarda cada uno; al elegir uno, el desplegable de debajo muestra sus encuentros.
+- **Estados vacíos:** un encuentro sin Pokémon ofrece «Sortear» ahí mismo, la biblioteca sin encuentros guardados explica dónde aparecerán, y Grupo avisa cuando no hay entrenadores de jugadores con Pokémon.
+- **Pasos al día:** al cambiar un nivel, una cantidad o el grupo a mano, los porcentajes de los pasos de dificultad se recalculan solos sin mover el cursor del campo.
+- **Corregido:** en Extrema, la dificultad más alta, ya no aparece «Subir a Extrema» con decenas de cambios que no la suben.
+
 ## [0.149.0] — 2026-12-10
 
 - **Menos inglés fijo:** la descripción de cada arquetipo de Entrenador sale siempre en español, y el aviso del sorteo dice «No se crea ningún actor hasta guardar el encuentro». Los tipos, los biomas y los nombres de arquetipo siguen el idioma del módulo, como los Moves y los objetos.
