@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createHooks, installFoundryUtils, MockRoll, renderMockRollMessage } from "./helpers/foundry-mocks.mjs";
-import { HELD_ITEM_DAMAGE_TYPES, heldItemCriticalRange, heldItemDamageBonus, PUNCHING_MOVE_IDS } from "../scripts/held-item-rules.mjs";
+import {
+  HELD_ITEM_DAMAGE_TYPES, heldItemCriticalRange, heldItemDamageBonus, metronomeBonus, nextMetronomeRecord, PUNCHING_MOVE_IDS, ringTargetMultipliers
+} from "../scripts/held-item-rules.mjs";
 import {
   applyHeldItemRollBonuses, captureHeldItemAppliedDamage, processHeldItemAppliedDamage,
   processHeldItemEndTurn, synchronizeHeldItemPassives, registerHeldItemEngine,
   applyExpertBeltDamage, heldItemPreventsContactReactions, applyHeldItemDefenses,
   validateHeldItemMove, validateHeldItemHealing, processHeldItemHealing, repairHeldAirBalloon,
-  setHeldItemEvolutionLookup, announceChoiceLock, applyEvioliteReduction
+  setHeldItemEvolutionLookup, announceChoiceLock, applyEvioliteReduction, captureRingTargetDamage, applyRingTargetDamage
 } from "../scripts/held-item-engine.mjs";
 import { heldItemConfiguration } from "../scripts/held-item-config.mjs";
 
@@ -705,4 +707,73 @@ test("Eviolite reduces each damage application by 3 only while the species can s
   } finally {
     setHeldItemEvolutionLookup(null);
   }
+});
+
+test("Metronome streak grows once per consecutive round, caps at +3 and resets on gaps, other moves and new combats", () => {
+  const use = (round, moveId = "ember", combatId = "c1") => ({ moveId, combatId, round });
+  let record = null;
+  const bonuses = [];
+  for (const round of [1, 2, 3, 4, 5]) {
+    bonuses.push(metronomeBonus(record, use(round)));
+    record = nextMetronomeRecord(record, use(round));
+  }
+  assert.deepEqual(bonuses, [0, 1, 2, 3, 3]);
+  assert.equal(metronomeBonus(record, use(5)), 3);
+  assert.equal(nextMetronomeRecord(record, use(5)).streak, record.streak);
+  assert.equal(metronomeBonus(record, use(7)), 0);
+  assert.equal(metronomeBonus(record, use(6, "tackle")), 0);
+  assert.equal(metronomeBonus(record, use(6, "ember", "c2")), 0);
+  assert.equal(nextMetronomeRecord(record, use(6, "tackle")).streak, 1);
+  assert.equal(metronomeBonus(record, { moveId: "ember", combatId: null, round: 0 }), 0);
+  assert.equal(nextMetronomeRecord(record, { moveId: "ember", combatId: null, round: 0 }), null);
+});
+
+test("Metronome records effective damage in combat and boosts the next round's damage roll of the same move", async () => {
+  const holder = pokemon("metronome");
+  const subject = activity(holder, { moveId: "ember" });
+  globalThis.game.combat = { id: "c1", round: 1 };
+  try {
+    const first = [new MockRoll("1d6", {}, { type: "fire" })];
+    applyHeldItemRollBonuses(first, config(subject));
+    assert.equal(first[0].formula, "1d6");
+    await processHeldItemAppliedDamage(pokemon("charcoal"), 4, { originatingMessage: messageFor(subject) });
+    await processHeldItemAppliedDamage(pokemon("charcoal"), 0, { originatingMessage: messageFor(subject),
+      [MODULE_ID]: { heldItemDamageApplied: 0 } });
+    assert.deepEqual(holder.getFlag(MODULE_ID, "metronome"), { moveId: "ember", combatId: "c1", round: 1, streak: 1 });
+    globalThis.game.combat.round = 2;
+    const second = [new MockRoll("1d6", {}, { type: "fire" })];
+    applyHeldItemRollBonuses(second, config(subject));
+    assert.equal(second[0].formula, "(1d6) + 1");
+    const struggle = pokemon("metronome");
+    await processHeldItemAppliedDamage(pokemon("charcoal"), 4, { originatingMessage: messageFor(activity(struggle, { struggle: true })) });
+    assert.equal(struggle.getFlag(MODULE_ID, "metronome"), undefined);
+  } finally {
+    delete globalThis.game.combat;
+  }
+});
+
+test("Ring Target turns type immunities neutral and keeps the other type's resistance or weakness", () => {
+  assert.deepEqual(ringTargetMultipliers(["ghost", "normal"]), { normal: 1, fighting: 2, ghost: 2 });
+  assert.equal(ringTargetMultipliers(["flying", "steel"]).ground, 2);
+  assert.equal(ringTargetMultipliers(["ground", "flying"]).electric, 2);
+  assert.equal(ringTargetMultipliers(["ghost"]).normal, 1);
+  const holder = pokemon("ring-target", { types: ["ghost", "normal"] });
+  const damages = [{ type: "fighting", value: 5 }, { type: "fire", value: 4 }];
+  captureRingTargetDamage(holder, damages);
+  // Simula el cálculo de dnd5e: inmunidad a Lucha, Fuego normal.
+  damages[0].value = 0;
+  damages[0].active = { multiplier: 0, type: { immunity: true } };
+  damages[1].active = { multiplier: 1 };
+  damages.amount = 4;
+  applyRingTargetDamage(holder, damages, { multiplier: 0.5 });
+  applyRingTargetDamage(holder, damages, { multiplier: 0.5 });
+  assert.equal(damages[0].value, 5);
+  assert.equal(damages[0].active.type.vulnerability, true);
+  assert.equal(damages.amount, 9);
+  const other = pokemon("charcoal", { types: ["ghost"] });
+  const blocked = [{ type: "normal", value: 5 }];
+  captureRingTargetDamage(other, blocked);
+  blocked[0].value = 0; blocked[0].active = { multiplier: 0 }; blocked.amount = 0;
+  applyRingTargetDamage(other, blocked);
+  assert.equal(blocked.amount, 0);
 });

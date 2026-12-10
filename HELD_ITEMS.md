@@ -22,6 +22,8 @@ Recarga Foundry como GM después de instalar los cambios.
 | Eviolite | Si la especie del portador tiene alguna evolución (incluidos los Fakemon), cada aplicación de daño baja en 3, sin afectar a la curación. Se muestra como efecto pasivo; se recalcula al equipar, quitar o cambiar de especie. No impide evolucionar. |
 | Choice Band | Suma el modificador MOVE del movimiento al daño cuando la fórmula de daño usa MOVE, una vez por movimiento. Un MOVE negativo no se duplica. El chat recuerda el bloqueo de movimiento; no se impone. |
 | Light Ball | Solo Pikachu: +1 a las tiradas de ataque de movimientos y +1 al daño de los que usan MOVE. La CD de salvación no cambia. |
+| Metronome | En combate, cada ronda seguida en que el portador hace daño con el mismo movimiento suma +1 al daño de ese movimiento en la ronda siguiente, hasta +3. Se reinicia con otro movimiento que haga daño, con una ronda sin hacer daño con él o en otro combate. Varias tiradas en la misma ronda no alargan la racha. |
+| Ring Target | Las inmunidades al daño que vienen de los tipos pasan a neutrales y se aplica la resistencia o debilidad del otro tipo. Si el GM añade a mano una inmunidad al mismo tipo, también se ignora. |
 | Thick Club / Griseous Orb | Suman otra vez el STAB del movimiento: Cubone, Marowak y Marowak de Alola / Giratina (ambas formas) con movimientos Dragón o Fantasma. |
 | Black Sludge, efecto perjudicial | Un usuario que no sea de tipo Veneno recibe 1d6 de daño Veneno al final de su turno. Pasa por las defensas de tipo habituales. |
 | Binding Band | Guarda la competencia del portador al aplicar el atrapamiento. La añade al daño continuado una vez por objetivo y ronda, sin modificar el impacto inicial. |
