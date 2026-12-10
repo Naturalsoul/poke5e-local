@@ -5779,7 +5779,7 @@
         "flying"
       ],
       "primaryType": "fire",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -14226,7 +14226,7 @@
         "steel"
       ],
       "primaryType": "ice",
-      "size": "tiny",
+      "size": "small",
       "sr": 0.5,
       "minimumLevel": 1,
       "biology": {
@@ -16995,7 +16995,7 @@
         "ground"
       ],
       "primaryType": "poison",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -17981,7 +17981,7 @@
         "ground"
       ],
       "primaryType": "poison",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -37880,7 +37880,7 @@
         "fighting"
       ],
       "primaryType": "fighting",
-      "size": "tiny",
+      "size": "small",
       "sr": 0.5,
       "minimumLevel": 1,
       "biology": {
@@ -43158,7 +43158,7 @@
         "electric"
       ],
       "primaryType": "rock",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -43709,7 +43709,7 @@
         "ground"
       ],
       "primaryType": "rock",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -48635,7 +48635,7 @@
         "flying"
       ],
       "primaryType": "normal",
-      "size": "tiny",
+      "size": "small",
       "sr": 3,
       "minimumLevel": 1,
       "biology": {
@@ -48969,7 +48969,7 @@
         "fighting"
       ],
       "primaryType": "fighting",
-      "size": "tiny",
+      "size": "small",
       "sr": 3,
       "minimumLevel": 1,
       "biology": {
@@ -84907,7 +84907,7 @@
         "psychic"
       ],
       "primaryType": "psychic",
-      "size": "medium",
+      "size": "large",
       "sr": 15,
       "minimumLevel": 20,
       "biology": {
@@ -88180,7 +88180,7 @@
         "grass"
       ],
       "primaryType": "grass",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -117913,7 +117913,7 @@
         "steel"
       ],
       "primaryType": "bug",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -120875,7 +120875,7 @@
         "normal"
       ],
       "primaryType": "normal",
-      "size": "medium",
+      "size": "large",
       "sr": 6,
       "minimumLevel": 5,
       "biology": {
@@ -125279,7 +125279,7 @@
         "flying"
       ],
       "primaryType": "water",
-      "size": "medium",
+      "size": "large",
       "sr": 11,
       "minimumLevel": 8,
       "biology": {
@@ -127162,7 +127162,7 @@
         "dragon"
       ],
       "primaryType": "water",
-      "size": "medium",
+      "size": "large",
       "sr": 12,
       "minimumLevel": 10,
       "biology": {
@@ -131257,7 +131257,7 @@
         "fire"
       ],
       "primaryType": "fire",
-      "size": "tiny",
+      "size": "small",
       "sr": 2,
       "minimumLevel": 1,
       "biology": {
@@ -164277,7 +164277,7 @@
         "bug"
       ],
       "primaryType": "bug",
-      "size": "tiny",
+      "size": "small",
       "sr": 7,
       "minimumLevel": 5,
       "biology": {
@@ -175114,7 +175114,7 @@
         "poison"
       ],
       "primaryType": "poison",
-      "size": "small",
+      "size": "medium",
       "sr": 5,
       "minimumLevel": 5,
       "biology": {
@@ -180853,7 +180853,7 @@
         "water"
       ],
       "primaryType": "water",
-      "size": "large",
+      "size": "huge",
       "sr": 10,
       "minimumLevel": 8,
       "biology": {
@@ -186728,7 +186728,7 @@
         "ice"
       ],
       "primaryType": "ice",
-      "size": "tiny",
+      "size": "small",
       "sr": 0.25,
       "minimumLevel": 1,
       "biology": {
@@ -187134,7 +187134,7 @@
         "ice"
       ],
       "primaryType": "ice",
-      "size": "medium",
+      "size": "large",
       "sr": 11,
       "minimumLevel": 10,
       "biology": {
@@ -193213,7 +193213,7 @@
         "ice"
       ],
       "primaryType": "ice",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -193662,7 +193662,7 @@
         "steel"
       ],
       "primaryType": "steel",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -200042,7 +200042,7 @@
         "ground"
       ],
       "primaryType": "grass",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -218223,7 +218223,7 @@
         "flying"
       ],
       "primaryType": "dark",
-      "size": "small",
+      "size": "medium",
       "sr": 10,
       "minimumLevel": 8,
       "biology": {
@@ -224074,7 +224074,7 @@
         "ground"
       ],
       "primaryType": "dragon",
-      "size": "tiny",
+      "size": "small",
       "sr": 1,
       "minimumLevel": 1,
       "biology": {
@@ -225040,7 +225040,7 @@
         "ground"
       ],
       "primaryType": "dragon",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 12,
       "biology": {
@@ -226116,7 +226116,7 @@
         "fighting"
       ],
       "primaryType": "fighting",
-      "size": "tiny",
+      "size": "small",
       "sr": 0.5,
       "minimumLevel": 1,
       "biology": {
@@ -227599,7 +227599,7 @@
         "ground"
       ],
       "primaryType": "ground",
-      "size": "medium",
+      "size": "large",
       "sr": 10,
       "minimumLevel": 5,
       "biology": {
@@ -234969,7 +234969,7 @@
         "electric"
       ],
       "primaryType": "electric",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 12,
       "biology": {
@@ -240080,7 +240080,7 @@
         "steel"
       ],
       "primaryType": "rock",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 8,
       "biology": {
@@ -266004,7 +266004,7 @@
         "rock"
       ],
       "primaryType": "rock",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -273242,7 +273242,7 @@
         "poison"
       ],
       "primaryType": "bug",
-      "size": "medium",
+      "size": "large",
       "sr": 11,
       "minimumLevel": 8,
       "biology": {
@@ -278888,7 +278888,7 @@
         "ice"
       ],
       "primaryType": "ice",
-      "size": "tiny",
+      "size": "small",
       "sr": 1,
       "minimumLevel": 1,
       "biology": {
@@ -296026,7 +296026,7 @@
         "ghost"
       ],
       "primaryType": "water",
-      "size": "medium",
+      "size": "large",
       "sr": 12,
       "minimumLevel": 8,
       "biology": {
@@ -303261,7 +303261,7 @@
         "dragon"
       ],
       "primaryType": "dragon",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -314080,7 +314080,7 @@
         "dragon"
       ],
       "primaryType": "dark",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -325408,7 +325408,7 @@
         "grass"
       ],
       "primaryType": "grass",
-      "size": "tiny",
+      "size": "small",
       "sr": 5,
       "minimumLevel": 5,
       "biology": {
@@ -330782,7 +330782,7 @@
         "flying"
       ],
       "primaryType": "fire",
-      "size": "tiny",
+      "size": "small",
       "sr": 6,
       "minimumLevel": 5,
       "biology": {
@@ -349477,7 +349477,7 @@
         "dragon"
       ],
       "primaryType": "dragon",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -349983,7 +349983,7 @@
         "dragon"
       ],
       "primaryType": "steel",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -351947,7 +351947,7 @@
         "grass"
       ],
       "primaryType": "ghost",
-      "size": "varies",
+      "size": "tiny",
       "sr": 2,
       "minimumLevel": 1,
       "biology": {
@@ -352314,7 +352314,7 @@
         "grass"
       ],
       "primaryType": "ghost",
-      "size": "varies",
+      "size": "small",
       "sr": 12,
       "minimumLevel": 8,
       "biology": {
@@ -353092,7 +353092,7 @@
         "ice"
       ],
       "primaryType": "ice",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 8,
       "biology": {
@@ -353554,7 +353554,7 @@
         "rock"
       ],
       "primaryType": "ice",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 8,
       "biology": {
@@ -378629,7 +378629,7 @@
         "fighting"
       ],
       "primaryType": "normal",
-      "size": "medium",
+      "size": "large",
       "sr": 10,
       "minimumLevel": 5,
       "biology": {
@@ -381997,7 +381997,7 @@
         "water"
       ],
       "primaryType": "bug",
-      "size": "medium",
+      "size": "large",
       "sr": 9,
       "minimumLevel": 5,
       "biology": {
@@ -382874,7 +382874,7 @@
         "ground"
       ],
       "primaryType": "ghost",
-      "size": "medium",
+      "size": "large",
       "sr": 11,
       "minimumLevel": 8,
       "biology": {
@@ -383594,7 +383594,7 @@
         "normal"
       ],
       "primaryType": "normal",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 8,
       "biology": {
@@ -383903,7 +383903,7 @@
         "normal"
       ],
       "primaryType": "normal",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -385647,7 +385647,7 @@
         "dragon"
       ],
       "primaryType": "fire",
-      "size": "medium",
+      "size": "large",
       "sr": 12,
       "minimumLevel": 10,
       "biology": {
@@ -418951,7 +418951,7 @@
         "fighting"
       ],
       "primaryType": "fighting",
-      "size": "tiny",
+      "size": "small",
       "sr": 10,
       "minimumLevel": 8,
       "biology": {
@@ -424684,7 +424684,7 @@
         "dragon"
       ],
       "primaryType": "electric",
-      "size": "medium",
+      "size": "large",
       "sr": 9,
       "minimumLevel": 8,
       "biology": {
@@ -425430,7 +425430,7 @@
         "ice"
       ],
       "primaryType": "water",
-      "size": "medium",
+      "size": "large",
       "sr": 9,
       "minimumLevel": 8,
       "biology": {
@@ -429690,7 +429690,7 @@
         "water"
       ],
       "primaryType": "fighting",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -430134,7 +430134,7 @@
         "dark"
       ],
       "primaryType": "fighting",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 10,
       "biology": {
@@ -431365,7 +431365,7 @@
         "dragon"
       ],
       "primaryType": "dragon",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -439988,7 +439988,7 @@
         "ghost"
       ],
       "primaryType": "fire",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 10,
       "biology": {
@@ -460232,7 +460232,7 @@
         "poison"
       ],
       "primaryType": "steel",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 8,
       "biology": {
@@ -465529,7 +465529,7 @@
         "ground"
       ],
       "primaryType": "poison",
-      "size": "medium",
+      "size": "large",
       "sr": 6,
       "minimumLevel": 5,
       "biology": {
@@ -467168,7 +467168,7 @@
         "steel"
       ],
       "primaryType": "dark",
-      "size": "medium",
+      "size": "large",
       "sr": 13,
       "minimumLevel": 15,
       "biology": {
@@ -470702,7 +470702,7 @@
         "electric"
       ],
       "primaryType": "fighting",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -471885,7 +471885,7 @@
         "electric"
       ],
       "primaryType": "rock",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -474527,7 +474527,7 @@
         "ice"
       ],
       "primaryType": "dark",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -475529,7 +475529,7 @@
         "dark"
       ],
       "primaryType": "dragon",
-      "size": "medium",
+      "size": "large",
       "sr": 14,
       "minimumLevel": 15,
       "biology": {
@@ -484647,7 +484647,7 @@
         "normal"
       ],
       "primaryType": "normal",
-      "size": "tiny",
+      "size": "large",
       "sr": 15,
       "minimumLevel": 20,
       "biology": {

@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.157.0] — 2026-12-10
+
+- **Tamaños de especie revisados:** 66 especies cambian de tamaño para parecerse a como las imagina la mesa. Pasan a grande Charizard, Garchomp, Hydreigon, Ursaring, Nidoking, Nidoqueen, Golem, Torterra, Avalugg, Mewtwo y las demás de tamaño mediano que miden 1,8 m y pesan 100 kg o más, o pesan 250 kg o más. Milotic pasa a enorme, como Gyarados. Terapagos en su forma astral deja de ser diminuto y pasa a grande. Los diminutos que miden 0,7 m y pesan 10 kg o más pasan a pequeño: Machop, Riolu, Gible, Farfetch'd y otros nueve. Seviper y Honchkrow pasan a mediano. Pumpkaboo es diminuto y Gourgeist pequeño; antes caían en mediano.
+- **Los Pokémon ya importados también cambian:** la primera vez que el GM carga el mundo se actualizan los Pokémon que aún tienen el tamaño antiguo de su especie, con su token prototipo y los tokens ya colocados en escena. No se tocan los tamaños ni los tokens cambiados a mano, ni los Pokémon guardados en compendios. Si algo falla, se reintenta al recargar.
+
 ## [0.156.0] — 2026-12-10
 
 - **Al quedar debilitado, el Pokémon pierde sus efectos temporales:** al llegar a 0 PG se le quitan los estados (también Quemado, Envenenado o Dormido), las subidas y bajadas de stats, los efectos periódicos, las condiciones de Moves, los bloqueos y los bonos de Cheerleader y Spirit. Su concentración termina, así que un Bind que mantenía suelta al rival. Raging Fury ya no confunde al Pokémon si su concentración acaba por un KO o un cambio. La naturaleza, las habilidades, el objeto equipado, Inconsciente, Muerto y el agotamiento se quedan. Un efecto con el flag `persistsOnFaint` también se queda. Los efectos que el GM crea a mano solo se quitan si son condiciones de combate (Derribado, Asustado, Aturdido…).

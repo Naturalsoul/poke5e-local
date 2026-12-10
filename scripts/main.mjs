@@ -36,7 +36,9 @@ import {
   Poke5eImporter,
   loadDatabase,
   migrateLegacyPokemonGender,
-  migratePokemonHoverMovement
+  migratePokemonHoverMovement,
+  migratePokemonSpeciesSizes,
+  SPECIES_SIZES_SETTING
 } from "./importer.mjs";
 
 import {
@@ -307,6 +309,8 @@ Hooks.once(
           "es"
       }
     );
+
+    game.settings.register(MODULE_ID, SPECIES_SIZES_SETTING, { scope: "world", config: false, type: String, default: "" });
 
     game.settings.register(
       MODULE_ID,
@@ -785,6 +789,12 @@ Hooks.once(
       await migratePokemonHoverMovement({ notify: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error migrando velocidades de levitación.`, error);
+    }
+
+    try {
+      await migratePokemonSpeciesSizes({ notify: true });
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error actualizando tamaños de especie.`, error);
     }
 
     // Without the gender ratio flag, gender-engine never rolls a gender for that Pokémon.
