@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.159.0] — 2026-12-10
+
+- **Metronome:** si el portador usa el mismo movimiento de daño en rondas seguidas del mismo combate y hace daño, suma +1 al daño por cada ronda seguida, hasta +3. La racha se corta al usar otro movimiento con daño, al fallar o no hacer daño, al saltarse una ronda o al acabar el combate. Varios golpes en la misma ronda no la alargan. Fuera de combate no hace nada.
+- **Ring Target:** el portador pierde las inmunidades que le dan sus tipos. Un Fantasma/Normal recibe daño Lucha ×2, por la debilidad del tipo Normal, en vez de nada. El tipo del Pokémon no cambia.
+
 ## [0.158.0] — 2026-12-10
 
 - **Toxic Orb:** al final de su turno deja al portador Gravemente envenenado, igual que Flame Orb con Quemado. Respeta las inmunidades y la exclusividad de estados.

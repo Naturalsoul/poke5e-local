@@ -2,7 +2,9 @@ import { consumePokemonHeldItem, getPokemonHeldItem } from "./pokemon-held-item-
 import { isPokemonActor } from "./trainer-party-service.mjs";
 import { pokemonTypes } from "./status-runtime.mjs";
 import { buildPokemonStatusEffect } from "./status-effects.mjs";
-import { heldItemCriticalRange, heldItemDamageBonus, PUNCHING_MOVE_IDS, TYPE_GEMS } from "./held-item-rules.mjs";
+import {
+  heldItemCriticalRange, heldItemDamageBonus, metronomeBonus, nextMetronomeRecord, PUNCHING_MOVE_IDS, ringTargetMultipliers, TYPE_GEMS
+} from "./held-item-rules.mjs";
 import { heldItemConfiguration, isHeldItemHealing } from "./held-item-config.mjs";
 import { evolutionCandidatesFrom } from "./pokemon-evolution-rules.mjs";
 import { registerBerryHealingChat } from "./berry-healing.mjs";
@@ -16,6 +18,7 @@ let registered = false;
 const EXPERT_BELT_APPLIED = Symbol("expert-belt-applied");
 const DEFENSE_APPLIED = Symbol("held-item-defense-applied");
 const EVIOLITE_APPLIED = Symbol("eviolite-applied");
+const RING_TARGET_RAW = Symbol("ring-target-raw");
 const reservedSashes = new WeakSet();
 const EVIOLITE_REDUCTION = 3;
 
@@ -54,6 +57,10 @@ function moveModifier(actor, move) {
   const listed = [definition.powerAbilities ?? definition.power].flat().filter(id => ABILITY_IDS.includes(id));
   const abilities = listed.length ? listed : [definition.attack?.scope === "melee" ? "str" : "dex"];
   return Math.max(...abilities.map(id => Number(actor.system?.abilities?.[id]?.mod) || 0));
+}
+
+function metronomeUse(move) {
+  return { moveId: moveSourceId(move), combatId: game.combat?.id ?? null, round: Number(game.combat?.round ?? 0) };
 }
 
 function moveSourceId(move) {
@@ -132,7 +139,8 @@ function applyDamageBonus(rolls, activity, held, { actor, useId }) {
   const context = {
     scope, proficiency: proficiency(actor), moveId: moveSourceId(activity.item),
     moveModifier: moveModifier(actor, activity.item), stab: stab?.eligible ? stab.bonus : 0,
-    speciesId: actor.getFlag(MODULE_ID, "sourceId")
+    speciesId: actor.getFlag(MODULE_ID, "sourceId"),
+    metronome: id === "metronome" ? metronomeBonus(actor.getFlag(MODULE_ID, "metronome"), metronomeUse(activity.item)) : 0
   };
   const deferred = id === "expert-belt";
   const index = rolls.findIndex(roll => {
@@ -285,6 +293,12 @@ export async function processHeldItemAppliedDamage(_target, amount, options) {
   await serializeActor(actor, async () => {
     const held = heldItem(actor);
     const id = sourceId(held);
+    if (id === "metronome" && !move.getFlag(MODULE_ID, "struggle")?.noAmplification) {
+      const previous = actor.getFlag(MODULE_ID, "metronome") ?? null;
+      const record = nextMetronomeRecord(previous, metronomeUse(move));
+      if (record || previous) {await actor.setFlag(MODULE_ID, "metronome", record);}
+      return;
+    }
     if (!["shell-bell", "life-orb"].includes(id)) {
       return;
     }
@@ -440,6 +454,29 @@ async function configureHeldItem(item) {
     updates[`system.activities.${id}`] = activity;
   }
   await item.update(updates);
+}
+
+// dnd5e anula por inmunidad sin conservar el valor: se guarda antes del cálculo.
+export function captureRingTargetDamage(target, damages) {
+  if (sourceId(heldItem(target)) !== "ring-target") {return;}
+  const multipliers = ringTargetMultipliers(pokemonTypes(target));
+  for (const part of damages) {
+    if (part.type in multipliers && part.value > 0) {part[RING_TARGET_RAW] = { value: part.value, multiplier: multipliers[part.type] };}
+  }
+}
+
+// Debe ir antes de Expert Belt, que lee la vulnerabilidad resultante.
+export function applyRingTargetDamage(_target, damages, options = {}) {
+  for (const part of damages) {
+    const raw = part[RING_TARGET_RAW];
+    if (!raw || part.active?.multiplier !== 0 || part.active?.threshold) {continue;}
+    delete part[RING_TARGET_RAW];
+    const multiplier = Number(options.multiplier ?? 1) * raw.multiplier;
+    part.value = Math.trunc(raw.value * multiplier);
+    part.active = { ...part.active, multiplier, heldItemRingTarget: true,
+      type: { ...part.active.type, immunity: false, resistance: raw.multiplier < 1, vulnerability: raw.multiplier > 1 } };
+    damages.amount += part.value;
+  }
 }
 
 // El efecto pasivo solo existe si la especie aún puede evolucionar (se decide al sincronizar).
@@ -605,6 +642,8 @@ export function registerHeldItemEngine() {
   Hooks.on("dnd5e.preUseActivity", validateHeldItemHealing);
   Hooks.on("dnd5e.postUseActivity", activity => { run(processHeldItemHealing(activity)); });
   Hooks.on("dnd5e.postUseActivity", activity => { run(announceChoiceLock(activity)); });
+  Hooks.on("dnd5e.preCalculateDamage", captureRingTargetDamage);
+  Hooks.on("dnd5e.calculateDamage", applyRingTargetDamage);
   Hooks.on("dnd5e.calculateDamage", applyExpertBeltDamage);
   Hooks.on("dnd5e.calculateDamage", applyHeldItemDefenses);
   Hooks.on("dnd5e.calculateDamage", applyBindingDamageBonus);
