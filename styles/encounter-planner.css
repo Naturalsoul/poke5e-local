@@ -5708,6 +5708,28 @@ input[type="number"] {
   margin-left: auto;
 }
 
+/* Unsaved work, beside the name: text, so it reads without colour. */
+.poke5e-encounter-planner__unsaved {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--encounter-gold) 55%, transparent);
+  border-radius: 999px;
+  color: var(--encounter-gold);
+  font-size: var(--poke5e-ui-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.poke5e-encounter-planner__unsaved[hidden] {
+  display: none;
+}
+
+/* Why the main action is off, under the actions. */
+.poke5e-encounter-planner__action-hint {
+  flex-basis: 100%;
+  color: var(--encounter-muted);
+  text-align: right;
+}
+
 .poke5e-encounter-planner__head-actions button {
   width: auto;
   height: 32px;

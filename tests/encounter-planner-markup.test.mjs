@@ -4,7 +4,7 @@ import { getDefaultEncounterItemPolicy } from "../scripts/encounter-item-policy.
 import { listTrainerArchetypeGroups, getTrainerArchetype } from "../scripts/encounter-trainer-archetypes.mjs";
 import { calculateEncounterTotals, getDefaultMixedTrainerArchetypeIds } from "../scripts/encounter-planner-data.mjs";
 import { plannerBoosts } from "../scripts/encounter-planner-generation.mjs";
-import { describeParty, renderEncounterComposition, renderPlannerContent, renderStepPanel } from "../scripts/encounter-planner-markup.mjs";
+import { deleteLabel, describeParty, renderEncounterComposition, renderPlannerContent, renderStepPanel } from "../scripts/encounter-planner-markup.mjs";
 
 globalThis.game = { settings: { get: () => "es" }, user: { isGM: true } };
 
@@ -147,4 +147,10 @@ test("the card shows the three gentlest steps and folds the rest under Más paso
   assert.deepEqual([...visible.matchAll(/data-step="(s\d)"/g)].map(match => match[1]), ["s3", "s1", "s4"]);
   assert.deepEqual([...folded.matchAll(/data-step="(s\d)"/g)].map(match => match[1]), ["s2", "s0"]);
   assert.match(renderStepPanel({ current: { tier: { id: "medium", label: "Media" }, ratio: 1 }, previews, expanded: true }), /<details[^>]*open/);
+});
+
+test("Eliminar names the encounter picked in the list", () => {
+  const saved = [{ key: "ruta-3::a", name: "Emboscada" }];
+  assert.equal(deleteLabel(saved, "ruta-3::a"), "Eliminar «Emboscada»");
+  assert.equal(deleteLabel(saved, ""), "Eliminar");
 });
