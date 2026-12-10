@@ -1,4 +1,4 @@
-import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
+import { getPokemonExperienceState, getPokemonLevelCap } from "./pokemon-experience-service.mjs";
 import { getPokemonTypes } from "./pokemon-type-service.mjs";
 import { isTrainerActor } from "./trainer-service.mjs";
 import { calculatePokemonDefenses } from "./types.mjs";
@@ -229,7 +229,7 @@ const damagingMoveTypes = pokemon => [...new Set((pokemon.items?.contents ?? Arr
   .map(item => item.getFlag(MODULE_ID, "moveType"))
   .filter(Boolean))];
 
-// The players' strongest Pokémon, with its XP: { name, level, xp }.
+// The players' strongest Pokémon, with its XP and its trainer's level cap: { name, level, xp, cap }.
 const strongestOf = candidates => {
   const pokemon = candidates.reduce((best, each) => (pokemonLevel(each) > pokemonLevel(best ?? {}) ? each : best), null);
   if (!pokemon) {return null;}
@@ -239,7 +239,7 @@ const strongestOf = candidates => {
   } catch {
     xp = 0;
   }
-  return { name: pokemon.name, level: pokemonLevel(pokemon), xp };
+  return { name: pokemon.name, level: pokemonLevel(pokemon), xp, cap: getPokemonLevelCap(pokemon) };
 };
 
 const typesOf = pokemon => {

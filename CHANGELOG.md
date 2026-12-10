@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.148.0] — 2026-12-10
+
+- **«Sortear otra vez» en Composición:** vuelve a sortear con los filtros de la pestaña Sortear sin salir de la lista. Los Pokémon bloqueados se quedan y se puede deshacer.
+- **Niveles del sorteo según el grupo:** al abrir el planificador, el rango de niveles de los salvajes va de dos por debajo del nivel del grupo hasta ese nivel, en vez de 1–5.
+- **Pasos de dificultad en salvajes:** «+1 Pokémon» (uno más del de nivel más bajo), «+1 nivel a todos» y «Subir a…», igual que en los combates de entrenador.
+- **El aviso de sorteo se queda en la tarjeta:** si los filtros no llegan a la dificultad pedida, se ve bajo «Dificultad» hasta que cambias el encuentro, en vez de un aviso que desaparece.
+- **Avance con el tope de nivel:** si el Pokémon más fuerte del grupo llega al nivel de su Entrenador, «Avance» dice «Tope Nv. 11» y, al pasar el ratón, cuánta XP se pierde. El resumen de la ruta cuenta igual.
+- **Más espacio:** con la ventana ancha, el nombre y los botones quedan fijos arriba al desplazarte. Nivel y Cantidad son más estrechos en la vista Detallada, y los desplegables de la biblioteca ya no cortan su texto.
+
 ## [0.147.0] — 2026-12-10
 
 - **«Sin guardar» a la vista:** junto al nombre aparece la etiqueta «Sin guardar» cuando el encuentro tiene cambios que no se han guardado con «Crear encuentro» o «Guardar cambios». En un encuentro cargado, «Guardar cambios» espera a que cambies algo.

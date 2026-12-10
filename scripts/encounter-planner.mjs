@@ -9,7 +9,9 @@ import {
   climbToNextTier,
   withAceBerry,
   withMoves,
-  previewSteps
+  previewSteps,
+  TRAINER_STEPS,
+  WILD_STEPS
 } from "./encounter-difficulty-steps.mjs";
 import { selectEncounterItem } from "./encounter-item-selector.mjs";
 import {
@@ -23,7 +25,7 @@ import {
   encounterShare,
   getEncounterXpRules,
   hasCombatResults,
-  levelProgress,
+  cappedProgress,
   calculatePokemonEncounterXp
 } from "./encounter-xp-service.mjs";
 import { EncounterRandomCatalog } from "./encounter-random-catalog.mjs";
@@ -349,6 +351,13 @@ export class PokemonEncounterPlanner
 
 
   async _prepareContext() {
+    // The wild draw's levels start around the party's, once; what the GM sets afterwards stays.
+    if (!this._levelsSeeded) {
+      this._levelsSeeded = true;
+      const partyLevel = clampInteger(this.#party().level, 1, 20, 5);
+      this._encounterState.randomMinLevel = Math.max(1, partyLevel - 2);
+      this._encounterState.randomMaxLevel = partyLevel;
+    }
 
     const language =
       getLanguage();
@@ -545,13 +554,14 @@ export class PokemonEncounterPlanner
       party: this.#party(),
       boosts: this.#boosts(),
       routeSummary: this.#routeSummary(context.savedEncountersForLocation),
-      stepPanel: trainerEncounter ? this.#stepPanel() : "",
+      stepPanel: this.#stepPanel(),
       difficulty: this.#describeDifficulty(context.rows),
       progress: this.#describeProgress(context.rows),
       changes: this.#lastChanges(),
       undoLabel: this._encounterState.stepHistory?.at(-1)?.label ?? "",
       rewardPublishedAt: this._rewardPublishedAt ?? null,
       dirty: this.#isDirty(),
+      drawWarning: this.#drawWarning(),
       redoLabel: this.#redoEntry()?.label ?? null,
       inspectedRow: context.rows.find(row => row.id === this._inspectedRowId) ?? null
     });
@@ -884,6 +894,14 @@ export class PokemonEncounterPlanner
         }
       }
     );
+
+    root.querySelector('[data-action="redraw"]')?.addEventListener("click", () => {
+      if (this._encounterState.type === "trainer") {
+        this.#generateRandomTrainerEncounter();
+      } else {
+        this.#generateRandomEncounter();
+      }
+    });
 
     root.querySelector(
       '[data-action="load-encounter"]'
@@ -4214,12 +4232,12 @@ export class PokemonEncounterPlanner
         );
     }
 
+    const progress = xp => cappedProgress(party.strongest.xp, xp, party.strongest.cap);
     const percent = xp =>
-      `${Math.round(levelProgress(party.strongest.xp, xp).share * 100)} %`;
+      `${Math.round(progress(xp).share * 100)} %`;
 
     const end =
-      levelProgress(
-        party.strongest.xp,
+      progress(
         totals.mandatory.xp +
           totals.optional.xp
       ).after;
@@ -4671,11 +4689,12 @@ export class PokemonEncounterPlanner
       ),
       {
         trainerBattle:
-          true,
+          this._encounterState.type === "trainer",
         boosts:
           state.boosts,
+        // Wild Pokémon come out all at once: no trainer sends them, and any onField makes it a trainer battle.
         onField:
-          fieldedActions(
+          this._encounterState.type !== "trainer" ? 0 : fieldedActions(
             state.trainers,
             trainer => countTrainerRowQuantity(
               state.rows.filter(
@@ -4691,10 +4710,9 @@ export class PokemonEncounterPlanner
 
   // The current encounter and each step's outcome; kept, so a step applies exactly what it previewed.
   #stepPanel() {
+    const wild = this._encounterState.type !== "trainer";
     if (
-      this._encounterState.type !==
-        "trainer" ||
-      !this._encounterState.trainers.length ||
+      (!wild && !this._encounterState.trainers.length) ||
       !this._encounterState.rows.length
     ) {
       this._stepPreviews =
@@ -4727,14 +4745,15 @@ export class PokemonEncounterPlanner
 
     // The previews draw moves and Pokémon at random: recompute them only when the encounter or the group changes,
     // so the chips don't shift between renders.
-    const stepKey = JSON.stringify({ state, party: this.#party() });
+    const steps = wild ? WILD_STEPS : TRAINER_STEPS;
+    const stepKey = JSON.stringify({ wild, state, party: this.#party() });
     // Kept per encounter state, so Deshacer brings back the same suggestions it showed.
     this._stepCache ??= new Map();
     let cached = this._stepCache.get(stepKey);
     if (!cached) {
       cached = {
-        previews: previewSteps(state, this.#stepTools(), measure),
-        climb: climbToNextTier(state, this.#stepTools(), measure)
+        previews: previewSteps(state, this.#stepTools(), measure, steps),
+        climb: climbToNextTier(state, this.#stepTools(), measure, { steps })
       };
       this._stepCache.set(stepKey, cached);
       // shortcut: keeps the last 20 states, about what one session's undo history reaches; raise it if older ones reshuffle.
@@ -4881,6 +4900,19 @@ export class PokemonEncounterPlanner
     this._savedSignature = this.#workSignature();
   }
 
+  // The draw's warning holds while the encounter is the one it drew.
+  #drawSignature() {
+    return JSON.stringify({ rows: this._encounterState.rows, trainers: this._encounterState.trainers });
+  }
+
+  #setDrawWarning(text) {
+    this._drawWarning = text ? { text, signature: this.#drawSignature() } : null;
+  }
+
+  #drawWarning() {
+    return this._drawWarning?.signature === this.#drawSignature() ? this._drawWarning.text : null;
+  }
+
   #isDirty() {
     return this._encounterState.rows.length > 0 && this.#workSignature() !== this._savedSignature;
   }
@@ -4888,6 +4920,7 @@ export class PokemonEncounterPlanner
   // Edits by hand don't re-render: the first one after a save (or the undo back to it) re-renders once,
   // so «Sin guardar» and «Guardar cambios» follow.
   #syncSaveState() {
+    if (!this.#drawWarning()) {this.element?.querySelector('[data-role="draw-warning"]')?.remove();}
     const dirty = this.#isDirty();
     if (dirty !== Boolean(this.element?.querySelector('[data-role="unsaved"]:not([hidden])'))) {
       void this.render();
@@ -5163,12 +5196,16 @@ export class PokemonEncounterPlanner
       before,
       after,
       share,
-      toLevel
+      toLevel,
+      lost,
+      atCap
     } =
-      levelProgress(
+      cappedProgress(
         party.strongest.xp,
-        gained
+        gained,
+        party.strongest.cap
       );
+    const cap = party.strongest.cap;
 
     const percent = value =>
       `${Math.round(value * 100)} %`;
@@ -5179,9 +5216,12 @@ export class PokemonEncounterPlanner
     return {
       warning,
       label:
-        `+${percent(share)}`,
+        atCap ? `Tope Nv. ${cap}` : `+${percent(share)}`,
       title:
         (warning ? "Mucha XP: este encuentro le da un nivel entero o más. " : "") +
+        (lost > 0
+          ? `Tope Nv. ${cap}, el de su Entrenador: ${atCap ? "ya está en él y " : ""}pierde ${formatNumber(lost)} XP. `
+          : "") +
         `${party.strongest.name} (Nv. ${before.level}, ${percent(before.progress)}): ` +
         `${formatNumber(total)} XP si se derrota a todos ÷ ${party.participants} Pokémon que participan = ` +
         `${formatNumber(gained)} XP` +
@@ -6670,12 +6710,6 @@ export class PokemonEncounterPlanner
         evolutions: this.database.evolutions ?? []
       });
 
-      if (missedTarget) {
-        ui.notifications.warn(
-          `${rank.label} apunta a ${missedTarget.wanted} y con este grupo queda ${missedTarget.reached}. ` +
-          "Prueba fijar más o menos Pokémon por Entrenador o en campo."
-        );
-      }
 
       // Current ids stay reserved so a full reroll never reuses an earlier Trainer's identity.
       const reservedIds = new Set(state.trainers.map(trainer => trainer.id));
@@ -6698,6 +6732,9 @@ export class PokemonEncounterPlanner
       if (state.boostBestMoves === true) {
         state.rows = withMoves({ trainers, rows, boosts: this.#boosts() }, this.#boosts(), this.#stepTools()).rows;
       }
+      this.#setDrawWarning(missedTarget &&
+        `${rank.label} apunta a ${missedTarget.wanted} y con este grupo queda ${missedTarget.reached}. ` +
+        "Prueba fijar más o menos Pokémon por Entrenador o en campo.");
       state.selectedTrainerId = trainers[0]?.id ?? "";
       state.search = "";
       state.activeTab = "composition";
@@ -6726,6 +6763,7 @@ export class PokemonEncounterPlanner
       return;
     }
 
+    let missed = null;
     try {
       const rows = rollWildEncounterRows({
         state,
@@ -6739,11 +6777,13 @@ export class PokemonEncounterPlanner
         party: this.#party(),
         minLevel,
         maxLevel,
-        nextRowId: () => this.#nextRowId()
+        nextRowId: () => this.#nextRowId(),
+        warn: message => { missed = message; }
       });
 
       this.#pushHistory("sorteo de Pokémon");
       state.rows = rows;
+      this.#setDrawWarning(missed);
       state.search = "";
       state.activeTab = "composition";
       void this.render({ force: true });

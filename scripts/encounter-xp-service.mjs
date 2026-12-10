@@ -89,6 +89,13 @@ export function levelProgress(total, gained) {
   };
 }
 
+// levelProgress under the trainer's level cap: past the threshold of that level the XP is lost, as the claim applies it.
+export function cappedProgress(total, gained, cap = null) {
+  const ceiling = cap == null ? Infinity : getPokemonExperienceThreshold(cap);
+  const kept = Math.max(0, Math.min(gained, ceiling - total));
+  return { ...levelProgress(total, kept), lost: gained - kept, atCap: kept === 0 && gained > 0 };
+}
+
 /**
  * One receiving Pokémon's share: the XP of every rival (as many as each row's quantity) divided among those taking
  * part. With level scaling, each rival's part is scaled against the

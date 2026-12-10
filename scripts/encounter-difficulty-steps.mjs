@@ -169,11 +169,27 @@ export const TRAINER_STEPS = Object.freeze([
   }
 ]);
 
+// Wild Pokémon have no trainer, items or Moves to tune: one more of them, or a level for all.
+export const WILD_STEPS = Object.freeze([
+  {
+    id: "wild-pokemon",
+    label: "+1 Pokémon",
+    hint: "Uno más del Pokémon de nivel más bajo.",
+    apply: state => {
+      const weakest = state.rows.reduce((best, row) => (!best || row.level < best.level ? row : best), null);
+      if (!weakest) {return null;}
+      weakest.quantity = (Number(weakest.quantity) || 1) + 1;
+      return state;
+    }
+  },
+  TRAINER_STEPS.find(step => step.id === "levels")
+]);
+
 /**
  * Every step's outcome on this encounter, measured: [{ step, state, ratio, tier }], null state where it can't apply.
  */
-export function previewSteps(state, tools, measure) {
-  return TRAINER_STEPS.map(step => {
+export function previewSteps(state, tools, measure, steps = TRAINER_STEPS) {
+  return steps.map(step => {
     const next = step.apply(structuredClone(state), tools);
     return { step, state: next, ...(next ? measure(next) : {}) };
   });
@@ -190,12 +206,12 @@ export function nextStep(previews, currentRatio) {
  * Up to the next tier: the gentlest steps, one after another, until the tier changes. { state, steps, tier } or null
  * when nothing raises it any more; if the steps run out first, as high as they get.
  */
-export function climbToNextTier(state, tools, measure, limit = 40) {
+export function climbToNextTier(state, tools, measure, { limit = 40, steps: options = TRAINER_STEPS } = {}) {
   const start = measure(state);
   let current = { state, ...start };
   const steps = [];
   for (let i = 0; i < limit && current.tier.id === start.tier.id; i += 1) {
-    const step = nextStep(previewSteps(current.state, tools, measure), current.ratio);
+    const step = nextStep(previewSteps(current.state, tools, measure, options), current.ratio);
     if (!step) {break;}
     steps.push(step.step);
     current = step;
