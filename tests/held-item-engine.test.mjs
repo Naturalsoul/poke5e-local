@@ -570,6 +570,9 @@ test("registers native roll and damage hooks only once", () => {
     assert.equal(hooks.get(name).length, 1);
   }
   assert.equal(hooks.get("dnd5e.calculateDamage").at(-1), applyEvioliteReduction);
+  assert.equal(hooks.get("dnd5e.preCalculateDamage"), undefined);
+  hooks.get("ready")[0]();
+  assert.deepEqual(hooks.get("dnd5e.preCalculateDamage"), [captureRingTargetDamage]);
 });
 
 test("a gem doubles the bonus once for its own type and is used up; Quick Powder only helps Ditto", async () => {
@@ -770,6 +773,11 @@ test("Ring Target turns type immunities neutral and keeps the other type's resis
   assert.equal(damages[0].value, 5);
   assert.equal(damages[0].active.type.vulnerability, true);
   assert.equal(damages.amount, 9);
+  const levitating = [{ type: "fighting", value: 0 }];
+  captureRingTargetDamage(holder, levitating);
+  levitating[0].active = { multiplier: 0 }; levitating.amount = 0;
+  applyRingTargetDamage(holder, levitating);
+  assert.equal(levitating.amount, 0);
   const other = pokemon("charcoal", { types: ["ghost"] });
   const blocked = [{ type: "normal", value: 5 }];
   captureRingTargetDamage(other, blocked);
