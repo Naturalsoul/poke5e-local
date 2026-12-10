@@ -38,8 +38,22 @@ export const PUNCHING_MOVE_IDS = Object.freeze([
   "sky-uppercut", "surging-strikes", "thunder-punch", "wicked-blow"
 ]);
 
-export function heldItemDamageBonus(sourceId, { type, scope, proficiency, moveId }) {
+export const THICK_CLUB_SPECIES = Object.freeze(["cubone", "marowak", "alolan-marowak"]);
+export const GRISEOUS_ORB_SPECIES = Object.freeze(["giratina-altered-forme", "giratina-origin-forme"]);
+
+// moveModifier: MOVE del movimiento, o null si su daño no lo usa; stab: bono STAB si es elegible.
+export function heldItemDamageBonus(sourceId, { type, scope, proficiency, moveId, moveModifier = 0, stab = 0, speciesId }) {
   const bonus = Math.max(0, Number(proficiency) || 0);
+  if (sourceId === "choice-band") {
+    return Math.max(0, Number(moveModifier) || 0);
+  }
+  if (sourceId === "light-ball") {
+    return speciesId === "pikachu" && moveModifier !== null ? 1 : 0;
+  }
+  if ((sourceId === "thick-club" && THICK_CLUB_SPECIES.includes(speciesId)) ||
+    (sourceId === "griseous-orb" && GRISEOUS_ORB_SPECIES.includes(speciesId) && ["dragon", "ghost"].includes(type))) {
+    return Math.max(0, Number(stab) || 0);
+  }
   if (TYPE_GEMS[sourceId] === type && type) {
     return bonus * 2;
   }

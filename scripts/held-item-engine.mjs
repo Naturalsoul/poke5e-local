@@ -4,6 +4,7 @@ import { pokemonTypes } from "./status-runtime.mjs";
 import { buildPokemonStatusEffect } from "./status-effects.mjs";
 import { heldItemCriticalRange, heldItemDamageBonus, PUNCHING_MOVE_IDS, TYPE_GEMS } from "./held-item-rules.mjs";
 import { heldItemConfiguration, isHeldItemHealing } from "./held-item-config.mjs";
+import { evolutionCandidatesFrom } from "./pokemon-evolution-rules.mjs";
 import { registerBerryHealingChat } from "./berry-healing.mjs";
 import { applyBindingDamageBonus, captureBindingDamage, recordBindingDamage, synchronizeBindingMoves } from "./periodic-engine.mjs";
 import { publishRollBeforeDamage } from "./chat-roll-display.mjs";
@@ -14,7 +15,9 @@ const pendingActors = new Map();
 let registered = false;
 const EXPERT_BELT_APPLIED = Symbol("expert-belt-applied");
 const DEFENSE_APPLIED = Symbol("held-item-defense-applied");
+const EVIOLITE_APPLIED = Symbol("eviolite-applied");
 const reservedSashes = new WeakSet();
+const EVIOLITE_REDUCTION = 3;
 
 function heldItem(actor) {
   if (!isPokemonActor(actor)) {
@@ -40,6 +43,17 @@ function announce(actor, item, es, en) {
 
 function proficiency(actor) {
   return Math.max(0, Number(actor.system?.attributes?.prof ?? actor.getFlag(MODULE_ID, "proficiencyBonus")) || 0);
+}
+
+const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
+
+// Igual que el constructor: el mejor modificador entre las características de poder del movimiento.
+function moveModifier(actor, move) {
+  const definition = move.getFlag(MODULE_ID, "moveDefinition");
+  if (!/\bMOVE\b/.test(String(definition?.damage?.modifier ?? ""))) {return null;}
+  const listed = [definition.powerAbilities ?? definition.power].flat().filter(id => ABILITY_IDS.includes(id));
+  const abilities = listed.length ? listed : [definition.attack?.scope === "melee" ? "str" : "dex"];
+  return Math.max(...abilities.map(id => Number(actor.system?.abilities?.[id]?.mod) || 0));
 }
 
 function moveSourceId(move) {
@@ -93,7 +107,7 @@ export function applyHeldItemRollBonuses(rolls, config, _dialog, message) {
       config.event?.target?.closest?.("[data-message-id]")?.dataset?.messageId;
     applyDamageBonus(rolls, activity, held, { actor, useId });
   } else if (hooks.has("attack")) {
-    applyAttackBonus(rolls, id, actor);
+    applyAttackBonus(rolls, id, actor, Boolean(move.getFlag(MODULE_ID, "struggle")?.noAmplification));
   }
 }
 
@@ -114,20 +128,22 @@ function applyDamageBonus(rolls, activity, held, { actor, useId }) {
   const scope = activity.type === "attack"
     ? activity.item.getFlag(MODULE_ID, "moveDefinition")?.attack?.scope
     : null;
-  const moveId = activity.item.getFlag(MODULE_ID, "sourceId") ??
-    activity.item.getFlag(MODULE_ID, "moveDefinition")?.id;
+  const stab = activity.item.getFlag(MODULE_ID, "stab");
+  const context = {
+    scope, proficiency: proficiency(actor), moveId: moveSourceId(activity.item),
+    moveModifier: moveModifier(actor, activity.item), stab: stab?.eligible ? stab.bonus : 0,
+    speciesId: actor.getFlag(MODULE_ID, "sourceId")
+  };
   const deferred = id === "expert-belt";
   const index = rolls.findIndex(roll => {
     const type = roll.options?.type;
     return !["healing", "temphp", "maximum"].includes(type) &&
-      (deferred || heldItemDamageBonus(id, { type, scope, proficiency: proficiency(actor), moveId }) > 0);
+      (deferred || heldItemDamageBonus(id, { ...context, type }) > 0);
   });
   if (index < 0) {
     return;
   }
-  const bonus = deferred ? proficiency(actor) : heldItemDamageBonus(id, {
-    type: rolls[index].options?.type, scope, proficiency: proficiency(actor), moveId
-  });
+  const bonus = deferred ? proficiency(actor) : heldItemDamageBonus(id, { ...context, type: rolls[index].options?.type });
   const marker = { sourceId: id, itemId: held.id, bonus, useId };
   if (deferred) {
     // El objetivo aún no se conoce. Guardar el bono, sin sumarlo a la tirada compartida.
@@ -172,9 +188,11 @@ export function applyExpertBeltDamage(_target, damages, options) {
   damages[EXPERT_BELT_APPLIED] = true;
 }
 
-function applyAttackBonus(rolls, id, actor) {
+function applyAttackBonus(rolls, id, actor, struggle = false) {
   const range = heldItemCriticalRange(id, actor.getFlag(MODULE_ID, "sourceId"));
-  if (!range && id !== "wide-lens") {
+  // Light Ball sube MOVE en 1, y MOVE entra en todas las tiradas de ataque de movimientos.
+  const accuracy = id === "wide-lens" || (id === "light-ball" && !struggle && actor.getFlag(MODULE_ID, "sourceId") === "pikachu") ? 1 : 0;
+  if (!range && !accuracy) {
     return;
   }
   for (let index = 0; index < rolls.length; index++) {
@@ -182,8 +200,8 @@ function applyAttackBonus(rolls, id, actor) {
     if (roll.options?.[MODULE_ID]?.heldItemAttack) {
       continue;
     }
-    if (id === "wide-lens") {
-      roll = replaceRoll(roll, 1, { sourceId: id, bonus: 1 });
+    if (accuracy) {
+      roll = replaceRoll(roll, accuracy, { sourceId: id, bonus: accuracy });
       rolls[index] = roll;
     }
     if (range) {
@@ -363,7 +381,7 @@ export async function processHeldItemEndTurn(actor) {
     await actor.applyDamage([{ type: "poison", value: roll.total }]);
     return;
   }
-  const status = id === "flame-orb" ? "burned" : null;
+  const status = { "flame-orb": "burned", "toxic-orb": "badly-poisoned" }[id];
   if (status) {
     const language = game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es";
     const effect = buildPokemonStatusEffect(status, language, { sourceId: id });
@@ -384,7 +402,10 @@ export function synchronizeHeldItemPassives(actor) {
     await configureHeldItem(held);
     const effects = Array.from(actor.effects ?? []).filter(effect => effect.getFlag(MODULE_ID, "heldItemPassive"));
     const id = sourceId(held);
-    const changes = passiveChanges(actor, id);
+    const changes = passiveChanges(actor, id, id === "eviolite" && await canEvolve(actor).catch(error => {
+      console.warn(`[${MODULE_ID}] No se pudo comprobar la evolución para Eviolite:`, error);
+      return false;
+    }));
     if (changes.length && effects.length === 1 && !effects[0].disabled &&
       effects[0].origin === held.uuid && JSON.stringify(effects[0].changes.map(change => ({
         key: change.key, mode: change.mode, value: change.value
@@ -419,6 +440,27 @@ async function configureHeldItem(item) {
     updates[`system.activities.${id}`] = activity;
   }
   await item.update(updates);
+}
+
+// El efecto pasivo solo existe si la especie aún puede evolucionar (se decide al sincronizar).
+function evioliteActive(target, held) {
+  return sourceId(held) === "eviolite" && Array.from(target.effects ?? [])
+    .some(effect => effect.getFlag(MODULE_ID, "heldItemPassive") && effect.origin === held.uuid && !effect.disabled);
+}
+
+// Se registra después de Binding Band para que la reducción cubra también ese bono.
+export function applyEvioliteReduction(target, damages) {
+  if (damages[EVIOLITE_APPLIED] || !evioliteActive(target, heldItem(target))) {return;}
+  let left = EVIOLITE_REDUCTION;
+  for (const part of damages) {
+    if (left <= 0) {break;}
+    if (["healing", "temphp", "maximum"].includes(part.type) || !(part.value > 0)) {continue;}
+    const removed = Math.min(part.value, left);
+    part.value -= removed;
+    damages.amount -= removed;
+    left -= removed;
+  }
+  damages[EVIOLITE_APPLIED] = true;
 }
 
 export function applyHeldItemDefenses(target, damages, options = {}) {
@@ -472,6 +514,18 @@ export async function processHeldItemHealing(activity) {
   });
 }
 
+// El bloqueo de Choice Band se recuerda en el chat; el turno siguiente no se controla.
+export async function announceChoiceLock(activity) {
+  const move = activity?.item;
+  if (move?.getFlag(MODULE_ID, "kind") !== "move" || move.getFlag(MODULE_ID, "struggle")?.noAmplification ||
+    activity.flags?.[MODULE_ID]?.bindingContinuation) {return;}
+  const actor = activity.actor ?? move.actor;
+  const held = heldItem(actor);
+  if (sourceId(held) !== "choice-band") {return;}
+  await announce(actor, held, `solo puede usar ${move.name} hasta el final de su siguiente turno`,
+    `can only use ${move.name} until the end of its next turn`);
+}
+
 export async function repairHeldAirBalloon(actor) {
   const item = heldItem(actor);
   if (sourceId(item) === "air-balloon" && item.getFlag(MODULE_ID, "popped")) {
@@ -479,8 +533,23 @@ export async function repairHeldAirBalloon(actor) {
   }
 }
 
-function passiveChanges(actor, id) {
+async function speciesCanEvolve(actor) {
+  const { loadDatabase } = await import("./importer.mjs");
+  return evolutionCandidatesFrom((await loadDatabase()).evolutions, actor.getFlag(MODULE_ID, "sourceId")).length > 0;
+}
+
+let canEvolve = speciesCanEvolve;
+
+// Las pruebas de Node no pueden cargar el importador, que depende de Foundry.
+export function setHeldItemEvolutionLookup(lookup) {
+  canEvolve = lookup ?? speciesCanEvolve;
+}
+
+function passiveChanges(actor, id, evolves = false) {
   const add = (key, value) => ({ key, mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: String(value) });
+  if (id === "eviolite" && evolves) {
+    return [{ key: `flags.${MODULE_ID}.evioliteReduction`, mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE, value: String(EVIOLITE_REDUCTION) }];
+  }
   if (id === "quick-claw") {return [add("system.attributes.init.bonus", 3)];}
   if (id === "assault-vest") {
     const field = actor.system?.attributes?.ac?.calc === "flat" ? "flat" : "bonus";
@@ -535,9 +604,11 @@ export function registerHeldItemEngine() {
   Hooks.on("dnd5e.preUseActivity", validateHeldItemMove);
   Hooks.on("dnd5e.preUseActivity", validateHeldItemHealing);
   Hooks.on("dnd5e.postUseActivity", activity => { run(processHeldItemHealing(activity)); });
+  Hooks.on("dnd5e.postUseActivity", activity => { run(announceChoiceLock(activity)); });
   Hooks.on("dnd5e.calculateDamage", applyExpertBeltDamage);
   Hooks.on("dnd5e.calculateDamage", applyHeldItemDefenses);
   Hooks.on("dnd5e.calculateDamage", applyBindingDamageBonus);
+  Hooks.on("dnd5e.calculateDamage", applyEvioliteReduction);
   Hooks.on("dnd5e.preApplyDamage", captureHeldItemAppliedDamage);
   Hooks.on("dnd5e.applyDamage", (actor, amount, options) => {
     run(processHeldItemAppliedDamage(actor, amount, options));
