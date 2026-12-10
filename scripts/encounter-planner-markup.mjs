@@ -3062,12 +3062,12 @@ export function renderPlannerContent(
       state.encounterKey
 
         ? (
-            `Editando: ` +
+            `Abierto: ` +
             `${state.location} — ` +
             `${state.name}`
           )
 
-        : "Nuevo encuentro";
+        : "Abierto: un encuentro nuevo";
 
     const compositionSummary =
       buildCompositionSummary({
@@ -3234,9 +3234,6 @@ export function renderPlannerContent(
 
           <span class="poke5e-encounter-planner__menu-label">Biblioteca</span>
           <section class="poke5e-encounter-planner__library">
-            <small data-role="editing-label">
-              ${escapeHtml(editingLabel)}
-            </small>
             <label class="poke5e-encounter-planner__library-search">
               <span class="visually-hidden">Buscar encuentro guardado</span>
               <input
@@ -3356,6 +3353,8 @@ export function renderPlannerContent(
               </button>
 
             </div>
+
+            <small class="poke5e-encounter-planner__editing" data-role="editing-label">${escapeHtml(editingLabel)}</small>
 
             <div data-role="route-summary">
               ${view.routeSummary}

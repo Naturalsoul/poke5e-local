@@ -5661,12 +5661,12 @@ export class PokemonEncounterPlanner
           .encounterKey
 
           ? (
-              `Editando: ` +
+              `Abierto: ` +
               `${this._encounterState.location} — ` +
               `${this._encounterState.name}`
             )
 
-          : "Nuevo encuentro";
+          : "Abierto: un encuentro nuevo";
     }
 
     this.#syncSaveState();
