@@ -3023,10 +3023,9 @@ export function renderPlannerContent(
           : state.encounterKey && !view.dirty
             ? "Sin cambios que guardar."
             : "";
-    const actionHint =
-      state.combatPhase === "after" && context.rows.length && !hasCombatResults(context.rows)
-        ? "Marca derrotados o capturados para publicar la recompensa."
-        : generateBlocked;
+    // After the combat the hint is kept, hidden, so marking a result by hand (no render) can switch it off and on.
+    const publishHint = state.combatPhase === "after" && context.rows.length > 0;
+    const actionHint = publishHint && !hasCombatResults(context.rows) ? "" : generateBlocked;
 
     const activeStudioTab =
       state.activeTab;
@@ -3375,6 +3374,21 @@ export function renderPlannerContent(
                 >
               </label>
               <span class="poke5e-encounter-planner__crumb-actions">
+              <span class="poke5e-encounter-planner__head-summary" aria-hidden="true">
+                <span
+                  class="poke5e-encounter-planner__status-item poke5e-encounter-planner__status-item--difficulty"
+                  data-role="head-difficulty"
+                  data-tier="${view.difficulty.tier}"
+                >
+                  <i class="fa-solid fa-skull" aria-hidden="true"></i>
+                  <strong>${view.difficulty.label}</strong>
+                </span>
+                <span class="poke5e-encounter-planner__head-xp">
+                  <i class="fa-solid fa-burst" aria-hidden="true"></i>
+                  <strong data-role="head-xp">${formatNumber(context.totals.defeated)}</strong>
+                  EXP
+                </span>
+              </span>
               <label class="poke5e-encounter-planner__type-field">
                 <span class="visually-hidden">Tipo</span>
                 <select data-role="encounter-type">
@@ -3432,29 +3446,29 @@ export function renderPlannerContent(
               </label>
 
 
-              <span class="poke5e-encounter-planner__unsaved" data-role="unsaved"${view.dirty ? "" : " hidden"}>Sin guardar</span>
-
               <span class="poke5e-encounter-planner__head-actions">
-                  ${state.stepHistory?.length ? `
+                  <span class="poke5e-encounter-planner__unsaved" data-role="unsaved"${view.dirty ? "" : " hidden"}>Sin guardar</span>
+                  ${state.stepHistory?.length || (view.redoLabel !== null && view.redoLabel !== undefined) ? `
                     <button
                       type="button"
                       class="poke5e-encounter-planner__composition-view-button poke5e-encounter-planner__history-button"
                       data-action="undo-step"
+                      ${state.stepHistory?.length ? "" : " disabled"}
                       title="${escapeHtml(`Deshace ${view.undoLabel ? `«${view.undoLabel}»` : "el último cambio"}.`)}"
                     >
                       <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                       <span>Deshacer${view.undoLabel ? `: ${escapeHtml(view.undoLabel)}` : ""}</span>
-                    </button>` : ""}
-                  ${view.redoLabel === null || view.redoLabel === undefined ? "" : `
+                    </button>
                     <button
                       type="button"
                       class="poke5e-encounter-planner__composition-view-button poke5e-encounter-planner__history-button"
                       data-action="redo-step"
-                      title="${escapeHtml(`Vuelve a aplicar ${view.redoLabel ? `«${view.redoLabel}»` : "lo deshecho"}.`)}"
+                      ${view.redoLabel === null || view.redoLabel === undefined ? " disabled" : ""}
+                      title="${escapeHtml(view.redoLabel ? `Vuelve a aplicar «${view.redoLabel}».` : "Vuelve a aplicar lo deshecho.")}"
                     >
                       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                       <span>Rehacer</span>
-                    </button>`}
+                    </button>` : ""}
             <button
               type="button"
               class="poke5e-encounter-planner__after-combat"
@@ -3495,8 +3509,9 @@ export function renderPlannerContent(
               }
 
             </button>
-            ${actionHint ? `<small class="poke5e-encounter-planner__action-hint">${escapeHtml(actionHint)}</small>` : ""}
               </span>
+              ${publishHint ? `<small class="poke5e-encounter-planner__action-hint" data-role="publish-hint"${hasCombatResults(context.rows) ? " hidden" : ""}>Marca derrotados o capturados para publicar la recompensa.</small>` : ""}
+              ${actionHint ? `<small class="poke5e-encounter-planner__action-hint">${escapeHtml(actionHint)}</small>` : ""}
             </div>
           </header>
 

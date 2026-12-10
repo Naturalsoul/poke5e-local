@@ -2082,17 +2082,17 @@ button[data-action="generate"] {
     7px 14px;
 
   border-color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 72%, transparent);
+    color-mix(in srgb, var(--poke5e-ui-gold) 80%, black);
 
+  /* A touch darker than the token: the light dnd5e gold reached 4.4:1 with the page colour on it. */
   background:
-    linear-gradient(
-      180deg,
-      var(--encounter-red),
-      var(--encounter-red-dark)
-    );
+    color-mix(in srgb, var(--poke5e-ui-gold) 92%, black);
 
   color:
-    white;
+    var(--encounter-bg);
+
+  font-weight:
+    700;
 
   font-size:
     var(--poke5e-ui-text-sm);
@@ -5740,6 +5740,7 @@ input[type="number"] {
 .poke5e-encounter-planner__head-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-left: auto;
 }
@@ -5772,10 +5773,19 @@ input[type="number"] {
   white-space: nowrap;
 }
 
-.poke5e-encounter-planner__head-actions button[data-action="generate"] {
-  border-color: var(--encounter-red-dark);
-  background: var(--encounter-red);
-  color: var(--encounter-cream);
+/* The primary action is gold; red is kept for deleting and warnings. Off, it is plain, not a dimmed colour. */
+/* Hover rings instead of lightening: a lighter fill lost the light theme's contrast. */
+button[data-action="generate"]:not(:disabled):hover,
+.poke5e-encounter-planner__content[data-phase="after"] button[data-action="publish-reward"]:not(:disabled):hover {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--poke5e-ui-gold) 45%, transparent);
+}
+
+button[data-action="generate"]:disabled {
+  border-color: var(--encounter-border);
+  background: var(--encounter-panel-alt);
+  color: var(--encounter-muted);
+  font-weight: 400;
+  box-shadow: none;
 }
 
 /* Four summary cards */
@@ -6323,17 +6333,23 @@ input[type="number"] {
  * ============================================================ */
 
 /* After combat the job is handing out XP: «Publicar recompensa» takes the primary look and the last place. */
-.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="publish-reward"] {
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="publish-reward"]:not(:disabled) {
   order: 1;
-  border-color: var(--encounter-red-dark);
-  background: var(--encounter-red);
-  color: var(--encounter-cream);
+  border-color: color-mix(in srgb, var(--poke5e-ui-gold) 80%, black);
+  background: color-mix(in srgb, var(--poke5e-ui-gold) 92%, black);
+  color: var(--encounter-bg);
+  font-weight: 700;
+}
+
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="publish-reward"]:disabled {
+  order: 1;
 }
 
 .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="generate"] {
   border-color: var(--encounter-border);
   background: var(--encounter-panel-alt);
   color: var(--encounter-text);
+  font-weight: 400;
 }
 
 /* With the Pokémon sheet open, the summary becomes a strip: one line per card, the steps on a row of their own. */
@@ -6372,13 +6388,6 @@ input[type="number"] {
 .poke5e-encounter-planner {
   --poke5e-ui-text-xs: 12px;
   --poke5e-ui-text-sm: 12.5px;
-}
-
-/* Cream on the accent red read at 2.9:1; the dark accent reaches 4.6:1. */
-.poke5e-encounter-planner__head-actions button[data-action="generate"],
-.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__head-actions button[data-action="publish-reward"] {
-  border-color: #7f2c25;
-  background: var(--encounter-red-dark);
 }
 
 /* White text on these type colours fell under 4.5:1. */
@@ -6459,14 +6468,46 @@ input[type="number"] {
   background: var(--poke5e-ui-panel);
 }
 
-/* Narrow, it wraps to three lines: fixed, it would take a quarter of a short window. */
+/* Narrow (the Pokémon sheet open, a small window), Deshacer and Rehacer keep their icon; the label stays in the tooltip. */
 @container workspace (max-width: 830px) {
-  .poke5e-encounter-planner__console-head {
-    position: static;
-    margin: 0;
-    padding: 0 0 10px;
-    background: none;
+  .poke5e-encounter-planner__history-button span {
+    display: none;
   }
+}
+
+/* Very narrow (a small window with the sheet open) the hint would be the header's fourth line; the button's tooltip keeps it. */
+@container workspace (max-width: 600px) {
+  .poke5e-encounter-planner__action-hint {
+    display: none;
+  }
+}
+
+/* Difficulty and EXP in the header only once the cards have scrolled under it. */
+.poke5e-encounter-planner__head-summary {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__console-head.is-condensed .poke5e-encounter-planner__head-summary {
+  display: inline-flex;
+}
+
+.poke5e-encounter-planner__head-summary .poke5e-encounter-planner__status-item--difficulty {
+  min-height: 0;
+  padding: 2px 8px;
+}
+
+.poke5e-encounter-planner__head-xp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--encounter-muted);
+}
+
+.poke5e-encounter-planner__head-xp strong {
+  color: var(--encounter-text);
 }
 
 /* Nivel and Cantidad take a number of two or three digits, not the row's width. */

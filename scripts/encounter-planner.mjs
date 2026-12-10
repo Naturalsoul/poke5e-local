@@ -623,6 +623,8 @@ export class PokemonEncounterPlanner
     this.renderUiState =
       null;
 
+    this.#watchSummaryCards(root);
+
     // A render can drop the focus (the focused button is gone, a dialog just closed): give it back to the window,
     // after restorePlannerUiState's own frame, so no key falls through to the scene.
     window.requestAnimationFrame(() => {
@@ -645,7 +647,23 @@ export class PokemonEncounterPlanner
     document.addEventListener("keydown", this.#guardStrayKeys, true);
   }
 
+  // With the cards out of view, the header carries the difficulty and the EXP, so an edit far down the list still answers.
+  #watchSummaryCards(root) {
+    this._cardsObserver?.disconnect();
+    const head = root.querySelector(".poke5e-encounter-planner__console-head");
+    // The badge, not the whole row of cards: the step chips under it can stay in view after the numbers are gone.
+    const cards = root.querySelector('[data-role="difficulty-status"]');
+    if (!head || !cards) {return;}
+    this._cardsObserver = new IntersectionObserver(
+      ([entry]) => head.classList.toggle("is-condensed", !entry.isIntersecting),
+      // The content, not the workspace: in one column (narrow) the whole content scrolls, menu included.
+      { root: root.querySelector(".poke5e-encounter-planner__content"), rootMargin: `-${head.offsetHeight}px 0px 0px 0px` }
+    );
+    this._cardsObserver.observe(cards);
+  }
+
   async _onClose(options) {
+    this._cardsObserver?.disconnect();
     document.removeEventListener("pointerdown", this.#trackFocusOwner, true);
     document.removeEventListener("keydown", this.#guardStrayKeys, true);
     return super._onClose(options);
@@ -2151,7 +2169,7 @@ export class PokemonEncounterPlanner
 
         this._editKey = null;
         // The first undoable step has no button yet: draw it now that the field is done.
-        if (!root.querySelector('[data-action="undo-step"]')) {
+        if (!root.querySelector('[data-action="undo-step"]:not([disabled])')) {
           void this.render();
         }
         // A new level changes what it can learn: its Moves again, with its team.
@@ -3936,6 +3954,8 @@ export class PokemonEncounterPlanner
     const publish = root.querySelector('[data-action="publish-reward"]');
     if (publish) {
       publish.disabled = !hasCombatResults(this._encounterState.rows);
+      const hint = root.querySelector('[data-role="publish-hint"]');
+      if (hint) {hint.hidden = !publish.disabled;}
     }
     this.#syncSaveState();
   }
@@ -4891,8 +4911,13 @@ export class PokemonEncounterPlanner
     if (undo) {
       undo.querySelector("span").textContent = label ? `Deshacer: ${label}` : "Deshacer";
       undo.title = `Deshace ${label ? `«${label}»` : "el último cambio"}.`;
+      undo.disabled = !this._encounterState.stepHistory?.length;
     }
-    root.querySelector('[data-action="redo-step"]')?.remove();
+    const redo = root.querySelector('[data-action="redo-step"]');
+    if (redo) {
+      redo.disabled = true;
+      redo.title = "Vuelve a aplicar lo deshecho.";
+    }
   }
 
   #rowName(rowId) {
@@ -5433,6 +5458,14 @@ export class PokemonEncounterPlanner
       ).textContent =
         difficulty.label;
     }
+
+    const headDifficulty = root.querySelector('[data-role="head-difficulty"]');
+    if (headDifficulty) {
+      headDifficulty.dataset.tier = difficulty.tier;
+      headDifficulty.querySelector("strong").textContent = difficulty.label;
+    }
+    const headXp = root.querySelector('[data-role="head-xp"]');
+    if (headXp) {headXp.textContent = formatNumber(totals.defeated);}
 
     const compositionSummary =
       root.querySelector(

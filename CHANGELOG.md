@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.151.0] — 2026-12-10
+
+- **Cabecera siempre a la vista:** el nombre, Guardar o Crear y Deshacer se quedan arriba al bajar por la lista, también con la ficha de un Pokémon abierta y en ventanas estrechas (ahí Deshacer y Rehacer muestran solo el icono).
+- **Dificultad y EXP en la cabecera:** cuando las tarjetas quedan fuera de la vista, la cabecera muestra la dificultad y la EXP de derrota, y cambian al editar un nivel o una cantidad a mano.
+- **«Tras el combate» en orden:** la cabecera ya no se parte en tres filas; «Sin guardar» va junto a los botones y el aviso «Marca derrotados o capturados…» se va en cuanto marcas uno.
+- **Deshacer no se mueve:** Deshacer y Rehacer aparecen juntos y el que no puede actuar se ve apagado, así que pulsar dos veces en el mismo sitio deshace dos veces.
+- **Botón principal en dorado:** Crear encuentro, Guardar cambios y Publicar recompensa (tras el combate) pasan a dorado; el rojo queda para borrar y los avisos. Apagado, el botón se ve neutro.
+
 ## [0.150.0] — 2026-12-10
 
 - **Pestaña Grupo:** jugadores, nivel del grupo, Pokémon por jugador y los que participan, con «Detectar grupo», en su propia pestaña. Debajo, cada entrenador de los jugadores con los Pokémon que se leyeron. El menú muestra cuántos jugadores hay, y Sortear dice para qué grupo sortea, con un botón para cambiarlo.
