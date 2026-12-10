@@ -124,6 +124,9 @@ export async function publishEncounterReward({ rows, context, name }) {
     element.querySelector('[data-role="summary"]').textContent = given.length
       ? `${given.length} Pokémon · ${given.reduce((sum, input) => sum + Number(input.value), 0).toLocaleString()} XP en total`
       : "Ningún Pokémon marcado.";
+    // Nothing to give, nothing to publish: the card would go out empty.
+    const publish = element.querySelector('button[data-action="publish"]');
+    if (publish) {publish.disabled = !given.length;}
   };
 
   // Every share from zero: the fighters, and the Exp. Share holders that didn't fight as one more participant.
@@ -154,6 +157,7 @@ export async function publishEncounterReward({ rows, context, name }) {
       element.querySelectorAll("input[type=checkbox]").forEach(box => box.addEventListener("change", () => refresh(element)));
       // A share edited by hand stays as typed.
       element.querySelectorAll("[data-share]").forEach(input => input.addEventListener("input", () => summarize(element)));
+      summarize(element);
     },
     buttons: [
       {
