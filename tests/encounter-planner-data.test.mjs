@@ -4,6 +4,7 @@ import {
   buildEncounterDefinition,
   catalogLabel,
   describeMove,
+  findSavedEncounter,
   normalizeEncounterStudioTab,
   validateTrainerState
 } from "../scripts/encounter-planner-data.mjs";
@@ -73,4 +74,15 @@ test("a Move's line says how it is used and, at the level, its damage or its eff
   const growl = { activation: { type: "bonus" }, range: { raw: "self (30ft radius)" }, save: { attribute: ["wis"] },
     description: { es: ["Gruñes con fuerza. Los enemigos pierden ánimo."] } };
   assert.equal(describeMove(growl, 3, "es"), "Acción adicional · personal (radio de 30 pies) · salvación de SAB · Gruñes con fuerza.");
+  // Some Moves keep one word, not a list, as their damage type.
+  const heal = { activation: { type: "action" }, range: { raw: "varies" }, damage: { dice: { 1: "1d8" }, modifier: "MOVE", type: "healing" } };
+  assert.equal(describeMove(heal, 1, "es"), "Acción · variable · 1d8 + MOV de curación");
+  assert.equal(describeMove({ ...heal, damage: { ...heal.damage, type: "typeless" } }, 1, "es"), "Acción · variable · 1d8 + MOV");
+});
+
+test("the library search finds a saved encounter by «name · place», and nothing while half typed", () => {
+  const saved = [{ key: "a", name: "Emboscada", location: "Ruta 3" }, { key: "b", name: "Emboscada", location: "Ruta 4" }];
+  assert.equal(findSavedEncounter(saved, " Emboscada · Ruta 4 ")?.key, "b");
+  assert.equal(findSavedEncounter(saved, "Embos"), null);
+  assert.equal(findSavedEncounter(saved, ""), null);
 });

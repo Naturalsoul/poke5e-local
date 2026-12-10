@@ -33,7 +33,8 @@ import {
   normalizeEncounterCompositionView,
   normalizeSavedEncounterLocation,
   normalizeSearch,
-  normalizeTrainerTeamSize
+  normalizeTrainerTeamSize,
+  savedEncounterLabel
 } from "./encounter-planner-data.mjs";
 
 export function renderSearchResultsMarkup({
@@ -223,9 +224,9 @@ export function renderRandomEncounterControls({
           aria-hidden="true"
         ></i>
 
-        <h3>
+        <h2>
           Encuentro aleatorio
-        </h3>
+        </h2>
 
         <small data-role="random-candidate-count">
           ${candidateCount} especies compatibles
@@ -881,9 +882,9 @@ export function renderTrainerRandomControls({
           aria-hidden="true"
         ></i>
 
-        <h3>
+        <h2>
           Generador de Entrenadores
-        </h3>
+        </h2>
 
         <small data-role="trainer-random-candidate-count">
           ${candidateCount} especies compatibles
@@ -941,7 +942,7 @@ export function renderTrainerRandomControls({
 
         <button
           type="button"
-          class="poke5e-encounter-planner__trainer-random-button"
+          class="poke5e-encounter-planner__random-button poke5e-encounter-planner__trainer-random-button"
           data-action="randomize-trainers"
           ${
             canGenerateRandomTrainerEncounter(
@@ -1745,9 +1746,9 @@ export function renderTrainerControls({
           aria-hidden="true"
         ></i>
 
-        <h3>
+        <h2>
           Entrenadores rivales
-        </h3>
+        </h2>
 
         <small>
           Organización del encuentro
@@ -3192,6 +3193,18 @@ export function renderPlannerContent(
             <small data-role="editing-label">
               ${escapeHtml(editingLabel)}
             </small>
+            <label class="poke5e-encounter-planner__library-search">
+              <span class="visually-hidden">Buscar encuentro guardado</span>
+              <input
+                type="search"
+                data-role="encounter-search"
+                list="poke5e-encounter-planner-saved"
+                placeholder="Buscar encuentro…"
+              >
+              <datalist id="poke5e-encounter-planner-saved">
+                ${(context.existingEncounters ?? []).map(encounter => `<option value="${escapeHtml(savedEncounterLabel(encounter))}"></option>`).join("")}
+              </datalist>
+            </label>
             <div class="poke5e-encounter-planner__saved-grid">
 
               <div>
@@ -3258,6 +3271,21 @@ export function renderPlannerContent(
 
               <button
                 type="button"
+                data-action="new-encounter"
+              >
+
+                <i
+                  class="fa-solid fa-plus"
+                  aria-hidden="true"
+                ></i>
+
+                Nuevo
+
+              </button>
+
+              <button
+                type="button"
+                class="poke5e-encounter-planner__delete-encounter"
                 data-action="delete-encounter"
                 title="Eliminar encuentro"
                 aria-label="Eliminar encuentro"
@@ -3274,20 +3302,6 @@ export function renderPlannerContent(
                 ></i>
 
                 Eliminar
-
-              </button>
-
-              <button
-                type="button"
-                data-action="new-encounter"
-              >
-
-                <i
-                  class="fa-solid fa-plus"
-                  aria-hidden="true"
-                ></i>
-
-                Nuevo
 
               </button>
 
@@ -3315,21 +3329,7 @@ export function renderPlannerContent(
                   )}"
                 >
               </label>
-            </div>
-
-            <div class="poke5e-encounter-planner__title-row">
-              <label class="poke5e-encounter-planner__title-field">
-                <span class="visually-hidden">Nombre del encuentro</span>
-                <input
-                  type="text"
-                  data-role="encounter-name"
-                  placeholder="Ej. Emboscada al atardecer"
-                  value="${escapeHtml(
-                    state.name
-                  )}"
-                >
-              </label>
-
+              <span class="poke5e-encounter-planner__crumb-actions">
               <label class="poke5e-encounter-planner__type-field">
                 <span class="visually-hidden">Tipo</span>
                 <select data-role="encounter-type">
@@ -3373,6 +3373,22 @@ export function renderPlannerContent(
 
                   ${state.optional ? "Opcional" : "Obligatorio"}
                 </button>
+              </span>
+            </div>
+
+            <div class="poke5e-encounter-planner__title-row">
+              <label class="poke5e-encounter-planner__title-field">
+                <span class="visually-hidden">Nombre del encuentro</span>
+                <input
+                  type="text"
+                  data-role="encounter-name"
+                  placeholder="Ej. Emboscada al atardecer"
+                  value="${escapeHtml(
+                    state.name
+                  )}"
+                >
+              </label>
+
 
               <span class="poke5e-encounter-planner__head-actions">
                   ${state.stepHistory?.length ? `
@@ -3763,9 +3779,9 @@ export function renderPlannerContent(
 
               <header class="poke5e-encounter-planner__composition-header">
 
-                <h3>
+                <h2>
                   Pokémon del encuentro
-                </h3>
+                </h2>
 
 
                 <div class="poke5e-encounter-planner__composition-tools">

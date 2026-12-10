@@ -514,7 +514,7 @@ i {
 
 
 .poke5e-encounter-planner__panel-header
-h3 {
+h2 {
   margin:
     0;
 
@@ -1094,31 +1094,6 @@ select {
 
   margin-top:
     2px;
-
-  border-color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 62%, transparent) !important;
-
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--poke5e-ui-accent) 19%, transparent),
-      color-mix(in srgb, var(--poke5e-ui-accent-dark) 10%, transparent)
-    ) !important;
-
-  color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 65%, var(--poke5e-ui-text)) !important;
-}
-
-
-.poke5e-encounter-planner__trainer-random-button:hover:not(:disabled) {
-  border-color:
-    var(--encounter-red) !important;
-
-  background:
-    color-mix(in srgb, var(--poke5e-ui-accent) 22%, transparent) !important;
-
-  color:
-    color-mix(in srgb, var(--poke5e-ui-accent) 65%, var(--poke5e-ui-text)) !important;
 }
 
 @container planner (max-width: 900px) {
@@ -2196,7 +2171,7 @@ button[data-action="generate"] {
 
 
 .poke5e-encounter-planner__composition-header
-h3 {
+h2 {
   margin:
     0;
 
@@ -2748,7 +2723,7 @@ span {
 .poke5e-encounter-planner__trainer-composition-header
 small {
   color:
-    var(--encounter-red);
+    color-mix(in srgb, var(--encounter-red) 70%, white);
 
   font-size:
     var(--poke5e-ui-text-xs);
@@ -4028,7 +4003,7 @@ strong {
 
 .poke5e-encounter-planner__earned {
   color:
-    var(--encounter-gold);
+    color-mix(in srgb, var(--encounter-gold) 80%, white);
 
   font-size:
     var(--poke5e-ui-text-md);
@@ -5463,7 +5438,7 @@ input[type="number"] {
 }
 
 
-.poke5e-encounter-planner__composition-header h3 {
+.poke5e-encounter-planner__composition-header h2 {
   white-space: nowrap;
 }
 
@@ -5605,7 +5580,28 @@ input[type="number"] {
 }
 
 .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid button.poke5e-encounter-planner__delete-encounter[data-action] {
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: auto;
+  height: 24px;
+  margin-top: 4px;
+  border-color: transparent;
+  background: none;
+  color: color-mix(in srgb, var(--encounter-red) 70%, white);
+}
+
+.poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid button.poke5e-encounter-planner__delete-encounter[data-action]:disabled {
+  color: var(--encounter-muted);
+}
+
+.poke5e-encounter-planner__library-search input[type="search"] {
+  width: 100%;
+  height: 28px;
+  margin-bottom: 4px;
 }
 
 .poke5e-encounter-planner__sidebar .poke5e-encounter-planner__saved-grid > div {
@@ -5627,6 +5623,25 @@ input[type="number"] {
   gap: 6px;
   color: var(--encounter-muted);
   font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__crumb-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.poke5e-encounter-planner__crumb-actions button,
+.poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-actions select {
+  width: auto;
+  height: 28px;
+}
+
+/* The location hint reads at full contrast (it was 4.0:1). */
+.poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-field input[type="text"]::placeholder {
+  color: var(--encounter-muted);
+  opacity: 1;
 }
 
 .poke5e-encounter-planner__content .poke5e-encounter-planner__crumb-field input[type="text"],
@@ -5789,14 +5804,23 @@ input[type="number"] {
 }
 
 @container workspace (max-width: 830px) {
-  .poke5e-encounter-planner__cards,
-  .poke5e-encounter-planner__cards:has(.poke5e-encounter-planner__steps) {
+  .poke5e-encounter-planner__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The three small cards share a row and Dificultad, with its steps, takes the next. */
+  .poke5e-encounter-planner__cards:has(.poke5e-encounter-planner__steps) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .poke5e-encounter-planner__card--difficulty:has(.poke5e-encounter-planner__steps) {
     grid-column: 1 / -1;
+    order: 1;
   }
+}
+
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__card--difficulty .poke5e-encounter-planner__steps {
+  display: none;
 }
 
 @container planner (max-width: 760px) {
@@ -6230,7 +6254,7 @@ input[type="number"] {
 
 /* Deshacer names what it undoes; a long step name is cut, the title has it whole. */
 .poke5e-encounter-planner__history-button > span {
-  max-width: 24ch;
+  max-width: 34ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

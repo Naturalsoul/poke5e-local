@@ -76,6 +76,7 @@ import {
   normalizeOptionalCanonicalId,
   normalizeOptionalNumberInput,
   normalizeSavedEncounterLocation,
+  findSavedEncounter,
   normalizeTrainerTeamSize,
   optionalNumber,
   prepareEncounterRow,
@@ -621,6 +622,16 @@ export class PokemonEncounterPlanner
     // Foundry listens on window: Tab cycles tokens, arrows and W/E pan the canvas. None of it while the planner has focus.
     event.stopPropagation();
     if (event.key === "Tab") {this.#wrapTab(event);}
+    // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes; inside a text field the browser keeps its own.
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.target.closest?.("input, textarea, select")) {return;}
+    const key = event.key.toLowerCase();
+    if (key === "z" && !event.shiftKey) {
+      event.preventDefault();
+      void this.#undoStep();
+    } else if (key === "y" || (key === "z" && event.shiftKey)) {
+      event.preventDefault();
+      void this.#redoStep();
+    }
   }
 
   // Tab past either end goes round inside the window, never out to the page behind.
@@ -756,6 +767,14 @@ export class PokemonEncounterPlanner
   }
 
   #bindSavedEncounterListeners(root, context) {
+    root.querySelector('[data-role="encounter-search"]')?.addEventListener("change", event => {
+      const encounter = findSavedEncounter(context.existingEncounters, event.currentTarget.value);
+      if (!encounter) {return;}
+      this._encounterState.selectedEncounterLocation = normalizeSavedEncounterLocation(encounter.location);
+      this._encounterState.selectedEncounterKey = String(encounter.key);
+      void this.render();
+    });
+
     root.querySelector(
       '[data-role="existing-encounter-location"]'
     )?.addEventListener(
@@ -1390,11 +1409,10 @@ export class PokemonEncounterPlanner
             }
           );
 
-          ui.notifications.info(
-            party.detected
-              ? `Grupo: ${countLabel(party.size, "jugador", "jugadores")}, nivel ${party.level}, ${party.team} Pokémon cada uno.`
-              : "No hay entrenadores de jugadores con Pokémon; ajusta el grupo a mano."
-          );
+          // A detected group shows in the Grupo card; only the miss needs saying.
+          if (!party.detected) {
+            ui.notifications.info("No hay entrenadores de jugadores con Pokémon; ajusta el grupo a mano.");
+          }
 
           void this.render({
             force:
@@ -4666,21 +4684,22 @@ export class PokemonEncounterPlanner
     // The previews draw moves and Pokémon at random: recompute them only when the encounter or the group changes,
     // so the chips don't shift between renders.
     const stepKey = JSON.stringify({ state, party: this.#party() });
-    if (stepKey !== this._stepKey) {
-      this._stepKey = stepKey;
-      this._stepPreviews =
-        previewSteps(
-          state,
-          this.#stepTools(),
-          measure
-        );
-      this._stepClimb =
-        climbToNextTier(
-          state,
-          this.#stepTools(),
-          measure
-        );
+    // Kept per encounter state, so Deshacer brings back the same suggestions it showed.
+    this._stepCache ??= new Map();
+    let cached = this._stepCache.get(stepKey);
+    if (!cached) {
+      cached = {
+        previews: previewSteps(state, this.#stepTools(), measure),
+        climb: climbToNextTier(state, this.#stepTools(), measure)
+      };
+      this._stepCache.set(stepKey, cached);
+      // shortcut: keeps the last 20 states, about what one session's undo history reaches; raise it if older ones reshuffle.
+      if (this._stepCache.size > 20) {
+        this._stepCache.delete(this._stepCache.keys().next().value);
+      }
     }
+    this._stepPreviews = cached.previews;
+    this._stepClimb = cached.climb;
 
     return renderStepPanel({
       current,
@@ -4745,9 +4764,8 @@ export class PokemonEncounterPlanner
 
     this.#pushHistory(stepId === "next" ? `Subir a ${preview.tier?.label ?? "la siguiente dificultad"}` : preview.step.label);
 
-    this.#setStepState(
-      preview.state
-    );
+    // A copy: the cached preview stays as it was, whatever is edited by hand afterwards.
+    this.#setStepState(structuredClone(preview.state));
 
     await this.render();
   }
@@ -6518,7 +6536,7 @@ export class PokemonEncounterPlanner
     const { minLevel, maxLevel } = trainerTeamLevels(state.rows, trainer.id, hasTeam ? null : this.#party().level);
 
     try {
-      const { generatedRows, lockedCount, rows } = rerollTrainerTeamRows({
+      const { generatedRows, rows } = rerollTrainerTeamRows({
         trainer,
         rows: state.rows,
         candidates: this.randomCatalog.trainerCandidates(this.#trainerPool(maxLevel)),
@@ -6540,10 +6558,6 @@ export class PokemonEncounterPlanner
       if (state.boostBestMoves === true) {
         this.#adaptTrainerMoves(trainer.id, row => row.locked === true);
       }
-      ui.notifications.info(
-        `Equipo de "${trainer.name}": ${countLabel(generatedRows.length, "Pokémon regenerado", "Pokémon regenerados")}` +
-        (lockedCount ? ` · ${countLabel(lockedCount, "bloqueado", "bloqueados")}.` : ".")
-      );
       void this.render({ force: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error regenerando equipo de Entrenador`, error);
@@ -6612,7 +6626,6 @@ export class PokemonEncounterPlanner
       state.activeTab = "composition";
       // The whispered plan spoke of the trainers just replaced.
       state.strategy = "";
-      ui.notifications.info(`Encuentro aleatorio: ${countLabel(trainers.length, "Entrenador", "Entrenadores")}, ${rows.length} Pokémon.`);
       void this.render({ force: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error generando Entrenadores aleatorios`, error);
@@ -6656,8 +6669,6 @@ export class PokemonEncounterPlanner
       state.rows = rows;
       state.search = "";
       state.activeTab = "composition";
-      const total = rows.reduce((sum, row) => sum + row.quantity, 0);
-      ui.notifications.info(`Encuentro aleatorio: ${countLabel(rows.length, "especie", "especies")}, ${total} Pokémon.`);
       void this.render({ force: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error generando encuentro aleatorio`, error);
