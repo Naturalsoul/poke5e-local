@@ -18,7 +18,11 @@ Recarga Foundry como GM después de instalar los cambios.
 | Scope Lens | Amplía en uno el rango de crítico, acumulándose con el rango del movimiento. |
 | Lucky Punch / Leek | Amplían el rango de crítico para Chansey / Farfetch'd, Farfetch'd de Galar y Sirfetch'd, respectivamente. |
 | Quick Claw | +3 a iniciativa mediante un efecto activo. Se sincroniza al equipar, quitar, transferir y cargar el mundo. |
-| Flame Orb | Intenta aplicar Quemado al final del turno, respetando las inmunidades, la exclusividad y los periodos de gracia del motor existente. |
+| Flame Orb / Toxic Orb | Intentan aplicar Quemado / Gravemente envenenado al final del turno, respetando las inmunidades, la exclusividad y los periodos de gracia del motor existente. |
+| Eviolite | Si la especie del portador tiene alguna evolución (incluidos los Fakemon), cada aplicación de daño baja en 3, sin afectar a la curación. Se muestra como efecto pasivo; se recalcula al equipar, quitar o cambiar de especie. No impide evolucionar. |
+| Choice Band | Suma el modificador MOVE del movimiento al daño cuando la fórmula de daño usa MOVE, una vez por movimiento. Un MOVE negativo no se duplica. El chat recuerda el bloqueo de movimiento; no se impone. |
+| Light Ball | Solo Pikachu: +1 a las tiradas de ataque de movimientos y +1 al daño de los que usan MOVE. La CD de salvación no cambia. |
+| Thick Club / Griseous Orb | Suman otra vez el STAB del movimiento: Cubone, Marowak y Marowak de Alola / Giratina (ambas formas) con movimientos Dragón o Fantasma. |
 | Black Sludge, efecto perjudicial | Un usuario que no sea de tipo Veneno recibe 1d6 de daño Veneno al final de su turno. Pasa por las defensas de tipo habituales. |
 | Binding Band | Guarda la competencia del portador al aplicar el atrapamiento. La añade al daño continuado una vez por objetivo y ronda, sin modificar el impacto inicial. |
 | Rocky Helmet | Al recibir daño de contacto, inflige al atacante daño sin tipo igual a la competencia del portador, una vez por activación del movimiento. Respeta Protective Pads y Punching Glove. |
@@ -140,10 +144,9 @@ El contacto sigue la clasificación cuerpo a cuerpo usada por el módulo.
 
 ## Pendiente
 
-Continúan manuales los Choice items, los efectos no curativos de las bayas, cambios de forma,
-objetos de evolución y otros objetos que no figuran en la tabla de cobertura.
-Toxic Orb necesita implementar primero el estado Gravemente envenenado: el
-motor actual reconoce su identificador, pero no construye ni procesa ese estado.
+Continúan manuales Choice Specs, Choice Scarf, el bloqueo de Choice Band, los efectos
+no curativos de las bayas, cambios de forma, objetos de evolución y otros objetos que no
+figuran en la tabla de cobertura.
 De las 61 descripciones caseras añadidas, los cinco inciensos, Punching Glove,
 Expert Belt, Binding Band, Rocky Helmet y Sticky Barb tienen automatización.
 Las otras 51 siguen siendo manuales, salvo la protección parcial de Protective

@@ -7,14 +7,15 @@ import {
   applyHeldItemRollBonuses, captureHeldItemAppliedDamage, processHeldItemAppliedDamage,
   processHeldItemEndTurn, synchronizeHeldItemPassives, registerHeldItemEngine,
   applyExpertBeltDamage, heldItemPreventsContactReactions, applyHeldItemDefenses,
-  validateHeldItemMove, validateHeldItemHealing, processHeldItemHealing, repairHeldAirBalloon
+  validateHeldItemMove, validateHeldItemHealing, processHeldItemHealing, repairHeldAirBalloon,
+  setHeldItemEvolutionLookup, announceChoiceLock, applyEvioliteReduction
 } from "../scripts/held-item-engine.mjs";
 import { heldItemConfiguration } from "../scripts/held-item-config.mjs";
 
 installFoundryUtils();
 createHooks();
 const MODULE_ID = "poke5e-local";
-globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
+globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1, OVERRIDE: 5 } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, settings: { get: () => "es" } };
 globalThis.Roll = class extends MockRoll {
   async evaluate() { return this.evaluateSync(); }
@@ -535,11 +536,12 @@ test("only the active GM synchronizes passives", async () => {
 });
 
 test("Flame Orb uses native status creation and Black Sludge damages only non-Poison holders", async () => {
-  for (const [id, status] of [["flame-orb", "burned"]]) {
+  for (const [id, status, badly] of [["flame-orb", "burned", undefined], ["toxic-orb", "poisoned", true]]) {
     const actor = pokemon(id);
     await processHeldItemEndTurn(actor);
     assert.equal(actor.writes[0].type, "ActiveEffect");
     assert.equal(actor.writes[0].sources[0].flags[MODULE_ID].status, status);
+    assert.equal(actor.writes[0].sources[0].flags[MODULE_ID].badlyPoisoned, badly);
     assert.equal(actor.writes[0].sources[0].origin, actor.items[0].uuid);
   }
   const sludge = pokemon("black-sludge");
@@ -565,6 +567,7 @@ test("registers native roll and damage hooks only once", () => {
   for (const name of ["dnd5e.postRollConfiguration", "dnd5e.preApplyDamage", "dnd5e.applyDamage", "updateActor", "ready"]) {
     assert.equal(hooks.get(name).length, 1);
   }
+  assert.equal(hooks.get("dnd5e.calculateDamage").at(-1), applyEvioliteReduction);
 });
 
 test("a gem doubles the bonus once for its own type and is used up; Quick Powder only helps Ditto", async () => {
@@ -594,4 +597,112 @@ test("a gem doubles the bonus once for its own type and is used up; Quick Powder
   const pikachu = pokemon("quick-powder");
   await synchronizeHeldItemPassives(pikachu);
   assert.equal(pikachu.writes.length, 0);
+});
+
+function powerMove(actor, { modifier = "MOVE", power = ["str", "dex"], stab = { eligible: true, bonus: 3 }, moveId = "tackle" } = {}) {
+  actor.system.abilities = { str: { mod: 4 }, dex: { mod: 2 }, con: { mod: -1 } };
+  const flags = { kind: "move", sourceId: moveId, stab,
+    moveDefinition: { id: moveId, power, attack: { scope: "melee" }, damage: { modifier } } };
+  return { actor, type: "attack", item: { actor, name: moveId, getFlag: (_moduleId, key) => flags[key] } };
+}
+
+test("Choice Band adds the best MOVE modifier once, only to moves whose damage uses MOVE", () => {
+  const band = pokemon("choice-band");
+  const rolls = [new MockRoll("1d8 + 4 + 3", {}, { type: "normal" })];
+  applyHeldItemRollBonuses(rolls, config(powerMove(band)));
+  applyHeldItemRollBonuses(rolls, config(powerMove(band)));
+  assert.equal(rolls[0].formula, "(1d8 + 4 + 3) + 4");
+  for (const subject of [powerMove(band, { modifier: "LEVEL" }), powerMove(band, { power: ["con"] })]) {
+    const flat = [new MockRoll("10", {}, { type: "normal" })];
+    applyHeldItemRollBonuses(flat, config(subject));
+    assert.equal(flat[0].formula, "10");
+  }
+});
+
+test("Choice Band reminds the move lock in chat, except for Struggle and other items", async () => {
+  chat.length = 0;
+  await announceChoiceLock(powerMove(pokemon("choice-band"), { moveId: "tackle" }));
+  assert.ok(said("solo puede usar tackle hasta el final de su siguiente turno"));
+  chat.length = 0;
+  await announceChoiceLock(activity(pokemon("choice-band"), { struggle: true }));
+  await announceChoiceLock({ ...powerMove(pokemon("choice-band")), flags: { [MODULE_ID]: { bindingContinuation: true } } });
+  await announceChoiceLock(powerMove(pokemon("charcoal")));
+  assert.equal(chat.length, 0);
+});
+
+test("Light Ball gives Pikachu +1 to move attacks and MOVE damage, and nothing to other species", () => {
+  const ball = pokemon("light-ball");
+  const attack = [new MockRoll("1d20 + 6", {}, { criticalSuccess: 20 })];
+  applyHeldItemRollBonuses(attack, config(powerMove(ball), "attack"));
+  applyHeldItemRollBonuses(attack, config(powerMove(ball), "attack"));
+  assert.equal(attack[0].formula, "(1d20 + 6) + 1");
+  const struggle = [new MockRoll("1d20 + 6", {}, {})];
+  applyHeldItemRollBonuses(struggle, config(activity(ball, { struggle: true }), "attack"));
+  assert.equal(struggle[0].formula, "1d20 + 6");
+  const damage = [new MockRoll("1d6 + 4", {}, { type: "electric" })];
+  applyHeldItemRollBonuses(damage, config(powerMove(ball)));
+  assert.equal(damage[0].formula, "(1d6 + 4) + 1");
+  const level = [new MockRoll("5", {}, { type: "electric" })];
+  applyHeldItemRollBonuses(level, config(powerMove(ball, { modifier: "LEVEL" })));
+  assert.equal(level[0].formula, "5");
+  const raichu = pokemon("light-ball", { species: "raichu" });
+  const other = [new MockRoll("1d20", {}, {}), new MockRoll("1d6", {}, { type: "electric" })];
+  applyHeldItemRollBonuses([other[0]], config(powerMove(raichu), "attack"));
+  applyHeldItemRollBonuses([other[1]], config(powerMove(raichu)));
+  assert.deepEqual(other.map(roll => roll.formula), ["1d20", "1d6"]);
+});
+
+test("Thick Club and Griseous Orb double STAB only for their species and types", () => {
+  const club = [new MockRoll("1d8 + 2 + 3", {}, { type: "ground" })];
+  applyHeldItemRollBonuses(club, config(powerMove(pokemon("thick-club", { species: "alolan-marowak" }))));
+  assert.equal(club[0].formula, "(1d8 + 2 + 3) + 3");
+  const noStab = [new MockRoll("1d8", {}, { type: "normal" })];
+  applyHeldItemRollBonuses(noStab, config(powerMove(pokemon("thick-club", { species: "cubone" }), { stab: { eligible: false, bonus: 0 } })));
+  assert.equal(noStab[0].formula, "1d8");
+  const wrongSpecies = [new MockRoll("1d8", {}, { type: "ground" })];
+  applyHeldItemRollBonuses(wrongSpecies, config(powerMove(pokemon("thick-club", { species: "pikachu" }))));
+  assert.equal(wrongSpecies[0].formula, "1d8");
+  const giratina = pokemon("griseous-orb", { species: "giratina-origin-forme" });
+  const ghost = [new MockRoll("2d10", {}, { type: "ghost" })];
+  applyHeldItemRollBonuses(ghost, config(powerMove(giratina)));
+  assert.equal(ghost[0].formula, "(2d10) + 3");
+  const flying = [new MockRoll("2d10", {}, { type: "flying" })];
+  applyHeldItemRollBonuses(flying, config(powerMove(giratina)));
+  assert.equal(flying[0].formula, "2d10");
+  assert.equal(heldItemDamageBonus("griseous-orb", { type: "dragon", stab: 3, speciesId: "giratina-altered-forme" }), 3);
+});
+
+test("Eviolite reduces each damage application by 3 only while the species can still evolve", async () => {
+  setHeldItemEvolutionLookup(async actor => actor.getFlag(MODULE_ID, "sourceId") === "pikachu");
+  try {
+    const pikachu = pokemon("eviolite");
+    await synchronizeHeldItemPassives(pikachu);
+    assert.equal(pikachu.effects.length, 1);
+    const damages = [{ type: "electric", value: 2 }, { type: "healing", value: 5 }, { type: "fire", value: 4 }];
+    damages.amount = 6;
+    applyEvioliteReduction(pikachu, damages);
+    applyEvioliteReduction(pikachu, damages);
+    assert.equal(damages.amount, 3);
+    assert.deepEqual(damages.map(part => part.value), [0, 5, 3]);
+    const small = [{ type: "normal", value: 2 }]; small.amount = 2;
+    applyEvioliteReduction(pikachu, small);
+    assert.equal(small.amount, 0);
+    const raichu = pokemon("eviolite", { species: "raichu" });
+    await synchronizeHeldItemPassives(raichu);
+    assert.equal(raichu.effects.length, 0);
+    const full = [{ type: "normal", value: 5 }]; full.amount = 5;
+    applyEvioliteReduction(raichu, full);
+    assert.equal(full.amount, 5);
+    setHeldItemEvolutionLookup(async () => { throw new Error("offline"); });
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await synchronizeHeldItemPassives(pikachu);
+    } finally {
+      console.warn = warn;
+    }
+    assert.equal(pikachu.effects.length, 0);
+  } finally {
+    setHeldItemEvolutionLookup(null);
+  }
 });

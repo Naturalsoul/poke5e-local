@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.158.0] — 2026-12-10
+
+- **Toxic Orb:** al final de su turno deja al portador Gravemente envenenado, igual que Flame Orb con Quemado. Respeta las inmunidades y la exclusividad de estados.
+- **Eviolite:** si la especie del portador aún puede evolucionar, cada daño que recibe baja en 3. La curación no cambia. Aparece como efecto en la hoja del Pokémon; en una forma final no hace nada. No impide evolucionar: eso sigue siendo manual.
+- **Choice Band:** suma otra vez el modificador MOVE al daño de los movimientos que lo usan, una vez por movimiento. Al usar un movimiento, el chat recuerda que el Pokémon solo puede usar ese hasta el final de su siguiente turno; el bloqueo no se aplica solo. Un MOVE negativo no se duplica.
+- **Light Ball:** Pikachu suma +1 a sus tiradas de ataque de movimientos y al daño de los que usan MOVE. La CD de salvación sigue siendo manual.
+- **Thick Club y Griseous Orb:** duplican el STAB de Cubone, Marowak y Marowak de Alola, y el de los movimientos Dragón y Fantasma de Giratina en sus dos formas.
+
 ## [0.157.0] — 2026-12-10
 
 - **Tamaños de especie revisados:** 66 especies cambian de tamaño para parecerse a como las imagina la mesa. Pasan a grande Charizard, Garchomp, Hydreigon, Ursaring, Nidoking, Nidoqueen, Golem, Torterra, Avalugg, Mewtwo y las demás de tamaño mediano que miden 1,8 m y pesan 100 kg o más, o pesan 250 kg o más. Milotic pasa a enorme, como Gyarados. Terapagos en su forma astral deja de ser diminuto y pasa a grande. Los diminutos que miden 0,7 m y pesan 10 kg o más pasan a pequeño: Machop, Riolu, Gible, Farfetch'd y otros nueve. Seviper y Honchkrow pasan a mediano. Pumpkaboo es diminuto y Gourgeist pequeño; antes caían en mediano.
