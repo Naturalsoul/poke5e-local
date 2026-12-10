@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.152.0] — 2026-12-10
+
+- **«Sortear entrenadores» avisa:** si ya hay entrenadores, debajo del botón dice que el sorteo los reemplaza a ellos y sus equipos, y que se puede deshacer.
+- **«Publicar en el chat» espera a que marques a alguien:** con ningún Pokémon marcado el botón está apagado, así no sale una tarjeta vacía.
+- **Derrotados y capturados avisan al recortarse:** si escribes más de los que hay, el planificador lo corrige y te dice a cuánto lo dejó.
+- **Pokémon añadidos al nivel del grupo:** el que añades desde la búsqueda entra al nivel del grupo (o al mínimo de su especie, si es mayor), no a Nv 1.
+- **«Subir a…» más claro:** el diálogo pone los pasos en una línea («2 veces» en lugar de «×2»), qué Pokémon cambian y cómo (nivel, cantidad, nuevos) y en qué dificultad y EXP queda el encuentro.
+
 ## [0.151.0] — 2026-12-10
 
 - **Cabecera siempre a la vista:** el nombre, Guardar o Crear y Deshacer se quedan arriba al bajar por la lista, también con la ficha de un Pokémon abierta y en ventanas estrechas (ahí Deshacer y Rehacer muestran solo el icono).

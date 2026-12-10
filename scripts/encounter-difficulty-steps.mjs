@@ -218,3 +218,18 @@ export function climbToNextTier(state, tools, measure, { limit = 40, steps: opti
   }
   return current.tier.id !== start.tier.id ? { state: current.state, steps, tier: current.tier } : null;
 }
+
+/**
+ * What a climb changed, row by row, for the confirmation: { pokemonId, added, from, to } with level and quantity.
+ * Rows it left alone are not listed.
+ */
+export function describeClimbChanges(before, after) {
+  const byId = new Map(before.map(row => [row.id, row]));
+  return after.flatMap(row => {
+    const old = byId.get(row.id);
+    const to = { level: row.level, quantity: row.quantity };
+    if (!old) {return [{ pokemonId: row.pokemonId, added: true, from: null, to }];}
+    if (old.level === row.level && old.quantity === row.quantity) {return [];}
+    return [{ pokemonId: row.pokemonId, added: false, from: { level: old.level, quantity: old.quantity }, to }];
+  });
+}

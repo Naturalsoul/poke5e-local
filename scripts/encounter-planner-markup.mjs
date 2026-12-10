@@ -779,7 +779,8 @@ export function renderTrainerRandomControls({
   boosts,
   weakTo,
   bossWinChance,
-  visible
+  visible,
+  currentTrainers = 0
 }) {
   const regionOptions =
     renderTrainerRegionOptions(
@@ -1029,6 +1030,11 @@ export function renderTrainerRandomControls({
           }
         </span>
       </div>
+
+      ${currentTrainers > 0 ? `
+        <div class="poke5e-encounter-planner__random-hint">
+          El resultado reemplaza ${currentTrainers === 1 ? "al entrenador actual y su equipo" : `a los ${currentTrainers} entrenadores actuales y sus equipos`}. Se puede deshacer.
+        </div>` : ""}
 
     </section>
   `;
@@ -3739,6 +3745,9 @@ export function renderPlannerContent(
             })}
 
             ${renderTrainerRandomControls({
+              currentTrainers:
+                state.trainers?.length ?? 0,
+
               regions:
                 context.randomRegions,
 

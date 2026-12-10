@@ -7,6 +7,7 @@ import { publishEncounterReward } from "./encounter-xp-reward.mjs";
 import {
   adaptTrainerMoves,
   climbToNextTier,
+  describeClimbChanges,
   withAceBerry,
   withMoves,
   previewSteps,
@@ -2167,6 +2168,11 @@ export class PokemonEncounterPlanner
           input
         );
 
+        if (this._clampNote) {
+          ui.notifications.info(this._clampNote);
+          this._clampNote = null;
+        }
+
         this._editKey = null;
         // The first undoable step has no button yet: draw it now that the field is done.
         if (!root.querySelector('[data-action="undo-step"]:not([disabled])')) {
@@ -2965,8 +2971,9 @@ export class PokemonEncounterPlanner
       trainerId,
 
       level:
-        getPokemonMinimumLevel(
-          pokemon
+        clampPokemonLevel(
+          pokemon,
+          Math.max(getPokemonMinimumLevel(pokemon), this.#party().level || 1)
         ),
 
       quantity:
@@ -4873,15 +4880,26 @@ export class PokemonEncounterPlanner
     // The same step can repeat (+1 nivel three times): one line each, with how many times.
     const counts = new Map();
     for (const step of climb.steps) {counts.set(step.id, { step, times: (counts.get(step.id)?.times ?? 0) + 1 });}
-    const items = [...counts.values()].map(({ step, times }) =>
-      `<li><strong>${escapeHtml(step.label)}${times > 1 ? ` ×${times}` : ""}</strong>: ${escapeHtml(step.hint)}</li>`).join("");
+    const steps = [...counts.values()].map(({ step, times }) =>
+      `<span title="${escapeHtml(step.hint)}">${escapeHtml(step.label)}${times > 1 ? ` (${times} veces)` : ""}</span>`).join(", ");
+    const changes = describeClimbChanges(this._encounterState.rows, climb.state.rows).map(change => {
+      const pokemon = findPokemon(this.database.pokemon, change.pokemonId);
+      const name = escapeHtml(pokemon ? localized(pokemon.name, getLanguage()) : "Pokémon");
+      if (change.added) {return `<li><strong>${name}</strong>: nuevo, Nv. ${change.to.level} ×${change.to.quantity}</li>`;}
+      const parts = [];
+      if (change.from.level !== change.to.level) {parts.push(`Nv. ${change.from.level} → ${change.to.level}`);}
+      if (change.from.quantity !== change.to.quantity) {parts.push(`cantidad ${change.from.quantity} → ${change.to.quantity}`);}
+      return `<li><strong>${name}</strong>: ${parts.join(", ")}</li>`;
+    }).join("");
+    const after = climb.state.rows.map(row => this.#prepareRow(row)).filter(Boolean);
+    const xp = formatNumber(calculateEncounterTotals(after, this._encounterState.type).defeated);
     this._confirmingClimb = true;
     try {
       return await foundry.applications.api.DialogV2.confirm({
         window: { title: `Subir a ${climb.tier.label}` },
         classes: ["poke5e-encounter-climb"],
-        content: "<p>De lo más suave a lo más fuerte; ×3 es el mismo paso tres veces:</p>" + `<ol>${items}</ol>` +
-          "<p>Se puede deshacer de una vez con «Deshacer».</p>",
+        content: `<p>Pasos: ${steps}.</p>` + (changes ? `<ul>${changes}</ul>` : "") +
+          `<p>Queda en <strong>${escapeHtml(climb.tier.label)}</strong>, ${xp} EXP de derrota. Se deshace de una vez con «Deshacer».</p>`,
         yes: { label: "Aplicar", icon: "fa-solid fa-arrow-up", default: true },
         no: { label: "Cancelar", icon: "fa-solid fa-xmark", default: false },
         rejectClose: false
@@ -5860,6 +5878,9 @@ export class PokemonEncounterPlanner
     input
   ) {
 
+    // Only the field's last value speaks: 5 typed and corrected to 1 before leaving it says nothing.
+    this._clampNote = null;
+
     const row =
       this.#getRowFromElement(
         input
@@ -5968,6 +5989,10 @@ export class PokemonEncounterPlanner
               0
             );
 
+          if (Number(input.value) > row.defeated) {
+            this._clampNote = `Derrotados se queda en ${row.defeated}: no puede pasar de la cantidad.`;
+          }
+
 
           row.captured =
             this._encounterState.type ===
@@ -6019,6 +6044,10 @@ export class PokemonEncounterPlanner
                     defeated,
                   0
                 );
+
+          if (this._encounterState.type !== "trainer" && Number(input.value) > row.captured) {
+            this._clampNote = `Capturados se queda en ${row.captured}: con los derrotados no puede pasar de la cantidad (${quantity}).`;
+          }
         }
     };
 

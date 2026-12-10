@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { TRAINER_STEPS, WILD_STEPS, adaptTrainerMoves, climbToNextTier, nextStep, previewSteps } = await import("../scripts/encounter-difficulty-steps.mjs");
+const { TRAINER_STEPS, WILD_STEPS, adaptTrainerMoves, climbToNextTier, describeClimbChanges, nextStep, previewSteps } = await import("../scripts/encounter-difficulty-steps.mjs");
 
 const base = () => ({
   trainers: [{ id: "t1", archetypeId: "bug-catcher", onField: 1 }],
@@ -145,4 +145,14 @@ test("wild steps add one more of the weakest Pokémon, or a level to all", () =>
 test("at the top tier there is nothing to climb to", () => {
   const top = state => ({ ratio: state.rows.reduce((sum, r) => sum + r.level, 0), tier: { id: "extreme", label: "Extrema" } });
   assert.equal(climbToNextTier(base(), tools, top), null);
+});
+
+test("a climb lists only the rows it changed or added", () => {
+  const before = [{ id: "r1", pokemonId: "1", level: 5, quantity: 1 }, { id: "r2", pokemonId: "2", level: 6, quantity: 2 }];
+  const after = [{ id: "r1", pokemonId: "1", level: 5, quantity: 1 }, { id: "r2", pokemonId: "2", level: 7, quantity: 3 },
+    { id: "r3", pokemonId: "3", level: 6, quantity: 1 }];
+  assert.deepEqual(describeClimbChanges(before, after), [
+    { pokemonId: "2", added: false, from: { level: 6, quantity: 2 }, to: { level: 7, quantity: 3 } },
+    { pokemonId: "3", added: true, from: null, to: { level: 6, quantity: 1 } }
+  ]);
 });
