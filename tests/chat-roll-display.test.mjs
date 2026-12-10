@@ -86,6 +86,15 @@ test("an animated but masked result cannot apply damage until it is revealed and
   } finally {delete game.dice3d;}
 });
 
+test("a revealed result in a chat log hidden behind the Combat tab still continues", { timeout: 2000 }, async () => {
+  const total = { closest: () => null, checkVisibility: () => false };
+  const value = fixture();
+  value.show({ isConnected: true, querySelector: () => total });
+  await paints();
+  await value.task;
+  assert.equal(value.applied(), 1);
+});
+
 test("publishing or animation failures do not continue into damage and remove listeners", async () => {
   await assert.rejects(publishRollBeforeDamage({ toMessage: async () => undefined }, {}), /No se pudo publicar/);
   game.dice3d = { waitFor3DAnimationByMessageID: async () => { throw new Error("animation failed"); } };
