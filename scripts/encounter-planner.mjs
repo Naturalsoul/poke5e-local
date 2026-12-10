@@ -92,6 +92,7 @@ import {
   renderSavedEncounterOptions,
   renderSearchResultsMarkup,
   renderStepPanel,
+  deleteLabel,
   renderPlannerContent
 } from "./encounter-planner-markup.mjs";
 import {
@@ -550,6 +551,7 @@ export class PokemonEncounterPlanner
       changes: this.#lastChanges(),
       undoLabel: this._encounterState.stepHistory?.at(-1)?.label ?? "",
       rewardPublishedAt: this._rewardPublishedAt ?? null,
+      dirty: this.#isDirty(),
       redoLabel: this.#redoEntry()?.label ?? null,
       inspectedRow: context.rows.find(row => row.id === this._inspectedRowId) ?? null
     });
@@ -877,6 +879,8 @@ export class PokemonEncounterPlanner
         if (deleteButton) {
           deleteButton.disabled =
             disabled;
+          deleteButton.querySelector('[data-role="delete-label"]').textContent =
+            deleteLabel(context.existingEncounters, this._encounterState.selectedEncounterKey);
         }
       }
     );
@@ -3908,6 +3912,7 @@ export class PokemonEncounterPlanner
     if (publish) {
       publish.disabled = !hasCombatResults(this._encounterState.rows);
     }
+    this.#syncSaveState();
   }
 
 
@@ -4876,6 +4881,19 @@ export class PokemonEncounterPlanner
     this._savedSignature = this.#workSignature();
   }
 
+  #isDirty() {
+    return this._encounterState.rows.length > 0 && this.#workSignature() !== this._savedSignature;
+  }
+
+  // Edits by hand don't re-render: the first one after a save (or the undo back to it) re-renders once,
+  // so «Sin guardar» and «Guardar cambios» follow.
+  #syncSaveState() {
+    const dirty = this.#isDirty();
+    if (dirty !== Boolean(this.element?.querySelector('[data-role="unsaved"]:not([hidden])'))) {
+      void this.render();
+    }
+  }
+
   // true when nothing is unsaved or the GM agrees to drop it.
   async #confirmDiscard(action) {
     if (!this._encounterState.rows.length || this.#workSignature() === this._savedSignature) {
@@ -5523,6 +5541,8 @@ export class PokemonEncounterPlanner
 
           : "Nuevo encuentro";
     }
+
+    this.#syncSaveState();
   }
 
 

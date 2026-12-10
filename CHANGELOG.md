@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.147.0] — 2026-12-10
+
+- **«Sin guardar» a la vista:** junto al nombre aparece la etiqueta «Sin guardar» cuando el encuentro tiene cambios que no se han guardado con «Crear encuentro» o «Guardar cambios». En un encuentro cargado, «Guardar cambios» espera a que cambies algo.
+- **Por qué un botón no responde:** bajo los botones de la cabecera se lee el motivo («Añade Pokémon para crear el encuentro», «Asigna un entrenador…», «Sin cambios que guardar», «Marca derrotados o capturados para publicar la recompensa»), sin pasar el ratón.
+- **«Al crear» en vez de «En la escena»:** la tarjeta cuenta lo que se colocará al crear el encuentro, no lo que ya hay en la escena.
+- **Eliminar dice qué borra:** «Eliminar «Pelotón #7»», con el encuentro elegido en la lista, aunque no sea el que tienes cargado.
+
 ## [0.146.0] — 2026-12-10
 
 - **Las teclas no se escapan a la escena:** si trabajas en el planificador y un redibujado o un diálogo te quita el foco, la ventana lo recupera. Una tecla que caiga en la página sigue yendo al planificador hasta que haces clic en otro sitio, así que Ctrl+Z ya no puede deshacer un movimiento de token.

@@ -2419,6 +2419,12 @@ function renderCompositionEmptyState() {
   `;
 }
 
+// Eliminar says which saved encounter goes: the one picked in the list, which may not be the one loaded.
+export function deleteLabel(encounters, key) {
+  const name = (encounters ?? []).find(encounter => String(encounter.key) === String(key ?? ""))?.name;
+  return name ? `Eliminar «${name}»` : "Eliminar";
+}
+
 // "Nuevo" / "Cambió": what the last draw or difficulty step touched. Text, so it reads without colour.
 function renderChangeTag(change) {
   if (!change) {
@@ -2995,6 +3001,20 @@ export function renderPlannerContent(
 
     const { itemPolicy } = view;
 
+    // Why «Crear encuentro» / «Guardar cambios» (or, after the combat, «Publicar recompensa») is off, in words.
+    const generateBlocked =
+      !context.rows.length
+        ? "Añade Pokémon para crear el encuentro."
+        : unassignedCount
+          ? `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`
+          : state.encounterKey && !view.dirty
+            ? "Sin cambios que guardar."
+            : "";
+    const actionHint =
+      state.combatPhase === "after" && context.rows.length && !hasCombatResults(context.rows)
+        ? "Marca derrotados o capturados para publicar la recompensa."
+        : generateBlocked;
+
     const activeStudioTab =
       state.activeTab;
 
@@ -3287,8 +3307,7 @@ export function renderPlannerContent(
                 type="button"
                 class="poke5e-encounter-planner__delete-encounter"
                 data-action="delete-encounter"
-                title="Eliminar encuentro"
-                aria-label="Eliminar encuentro"
+                title="Borra el encuentro elegido en la lista, aunque no sea el que tienes cargado."
                 ${
                   state.selectedEncounterKey
                     ? ""
@@ -3301,7 +3320,7 @@ export function renderPlannerContent(
                   aria-hidden="true"
                 ></i>
 
-                Eliminar
+                <span data-role="delete-label">${escapeHtml(deleteLabel(context.savedEncountersForLocation, state.selectedEncounterKey))}</span>
 
               </button>
 
@@ -3390,6 +3409,8 @@ export function renderPlannerContent(
               </label>
 
 
+              <span class="poke5e-encounter-planner__unsaved" data-role="unsaved"${view.dirty ? "" : " hidden"}>Sin guardar</span>
+
               <span class="poke5e-encounter-planner__head-actions">
                   ${state.stepHistory?.length ? `
                     <button
@@ -3430,14 +3451,8 @@ export function renderPlannerContent(
               type="button"
               data-action="generate"
               ${
-                unassignedCount
-                  ? ` title="Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro."`
-                  : ""
-              }
-              ${
                 state.busy ||
-                !context.rows.length ||
-                unassignedCount
+                generateBlocked
                   ? " disabled"
                   : ""
               }
@@ -3457,6 +3472,7 @@ export function renderPlannerContent(
               }
 
             </button>
+            ${actionHint ? `<small class="poke5e-encounter-planner__action-hint">${escapeHtml(actionHint)}</small>` : ""}
               </span>
             </div>
           </header>
@@ -3591,7 +3607,7 @@ export function renderPlannerContent(
             </div>
 
             <div class="poke5e-encounter-planner__card">
-              <span class="poke5e-encounter-planner__card-label">En la escena</span>
+              <span class="poke5e-encounter-planner__card-label" title="Lo que se coloca en la escena al crear el encuentro.">Al crear</span>
               <div
                 class="
                   poke5e-encounter-planner__status-item
