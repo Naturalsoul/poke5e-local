@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.153.0] — 2026-12-10
+
+- **Lugares con sitio:** la lista de lugares de la biblioteca ocupa el hueco libre del menú (unos 7 lugares a la vista en lugar de 3 y medio) y se encoge en ventanas bajas sin que el menú tenga que desplazarse. Los nombres largos se cortan con «…» y ya no aparece desplazamiento horizontal.
+- **Menú estrecho en orden:** con la ventana estrecha, los lugares pasan a una fila de botones que se desplaza de lado, y debajo van el encuentro y Cargar, Nuevo y Eliminar en una línea.
+- **«Abierto:» al pie de la biblioteca:** el aviso de qué encuentro está abierto («Abierto: un encuentro nuevo» o «Abierto: Ruta 3 — Domador») baja al final de la biblioteca; arriba parecía la etiqueta del buscador.
+
 ## [0.152.0] — 2026-12-10
 
 - **«Sortear entrenadores» avisa:** si ya hay entrenadores, debajo del botón dice que el sorteo los reemplaza a ellos y sus equipos, y que se puede deshacer.
