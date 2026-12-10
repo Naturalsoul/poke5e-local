@@ -556,8 +556,8 @@ function renderDifficultyControls({
 }) {
   // Trainer battles pick the rival's rank (and show the difficulty it aims at); wild ones a difficulty.
   const targetLabel = entry => {
-    if (entry.winChance) {return ` · gana el rival ${entry.winChance} %`;}
-    if (entry.id === "boss") {return " · gana el rival lo que elijas";}
+    if (entry.winChance) {return ` · el rival gana el ${entry.winChance} %`;}
+    if (entry.id === "boss") {return " · el rival gana lo que elijas";}
     return entry.target ? ` · ${DIFFICULTIES.find(tier => tier.id === entry.target)?.label}` : "";
   };
 
@@ -872,7 +872,7 @@ export function renderTrainerRandomControls({
 
 
         <label>
-          Región del pool
+          Región de los Pokémon
 
           <select data-role="trainer-random-region">
             ${regionOptions}
@@ -1911,8 +1911,8 @@ function renderCompactTableHead(view) {
       <div class="poke5e-encounter-planner__table-cells">
         ${cell("Nivel")}
         ${cell("Cantidad")}
-        ${cell("EXP derrota")}
-        ${cell("EXP captura", " poke5e-encounter-planner__capture-only")}
+        ${cell("EXP derrota c/u")}
+        ${cell("EXP captura c/u", " poke5e-encounter-planner__capture-only")}
         ${cell("Derrotados", " poke5e-encounter-planner__after-combat")}
         ${cell("Capturados", " poke5e-encounter-planner__after-combat poke5e-encounter-planner__capture-only")}
         ${cell("EXP obtenida", " poke5e-encounter-planner__after-combat")}
@@ -2384,7 +2384,7 @@ function renderCompositionEmptyState() {
       </strong>
 
       <span>
-        Sortéalo con los filtros de la pestaña Sortear, o busca un Pokémon arriba para añadirlo.
+        «Sortear» usa los filtros de la pestaña Sortear. También puedes buscar un Pokémon arriba y añadirlo.
       </span>
 
       <button type="button" class="poke5e-encounter-planner__random-button" data-action="redraw">
@@ -2405,9 +2405,12 @@ function renderPartyPanel(party, trainerBattle) {
     </label>`;
   const roster = party.roster ?? [];
   return `
-    <section class="poke5e-encounter-planner__party">
-      <h2>Grupo</h2>
-      <p class="poke5e-encounter-planner__party-intro">La dificultad, la XP y el sorteo se miden contra este grupo.</p>
+    <section class="poke5e-encounter-planner__panel poke5e-encounter-planner__party">
+      <header class="poke5e-encounter-planner__panel-header">
+        <i class="fa-solid fa-users" aria-hidden="true"></i>
+        <h2>Grupo</h2>
+        <small>La dificultad, la XP y el sorteo se miden contra este grupo.</small>
+      </header>
       <div class="poke5e-encounter-planner__party-fields">
         ${number("party-size", "Jugadores", party.size, 12, "Uno por jugador.")}
         ${number("party-level", "Nivel del grupo", party.level, 20, "El de su Pokémon más fuerte.")}
@@ -2669,14 +2672,6 @@ function renderEncounterCard(
 
         <div class="poke5e-encounter-planner__encounter-identity">
 
-          <span class="poke5e-encounter-planner__encounter-ball">
-            <i
-              class="fa-solid fa-circle-dot"
-              aria-hidden="true"
-            ></i>
-          </span>
-
-
           <div>
             <button
               type="button"
@@ -2685,7 +2680,7 @@ function renderEncounterCard(
               data-row-id="${escapeHtml(row.id)}"
               aria-pressed="${row.inspected ? "true" : "false"}"
               title="Ver la ficha de la especie, la habilidad, el objeto y los Moves"
-            ><strong>${escapeHtml(row.localizedName)}</strong></button>
+            ><span class="poke5e-encounter-planner__encounter-ball" aria-hidden="true"><i class="fa-solid fa-circle-dot"></i></span><strong>${escapeHtml(row.localizedName)}</strong></button>
             ${renderChangeTag(row.change)}
 
             ${row.pokemon.dexNumber ? `<span>Nº ${formatNumber(row.pokemon.dexNumber)}</span>` : ""}
@@ -2804,7 +2799,7 @@ function renderEncounterCard(
 
 
         <div class="poke5e-encounter-planner__encounter-metric">
-          <span>EXP derrota</span>
+          <span>EXP derrota c/u</span>
 
           <strong
             class="poke5e-encounter-planner__xp"
@@ -2816,7 +2811,7 @@ function renderEncounterCard(
 
 
         <div class="poke5e-encounter-planner__encounter-metric poke5e-encounter-planner__capture-only">
-          <span>EXP captura</span>
+          <span>EXP captura c/u</span>
 
           <strong
             class="poke5e-encounter-planner__xp"
@@ -4072,7 +4067,7 @@ export function renderPlannerContent(
 
                       <span>
                         <strong>Moves</strong>
-                        <small>Generar nuevamente los movimientos.</small>
+                        <small>Elegir los Moves de nuevo.</small>
                       </span>
 
                     </label>

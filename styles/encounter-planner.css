@@ -6283,6 +6283,13 @@ button[data-action="generate"]:disabled {
   cursor: pointer;
 }
 
+/* The ball sits inside the name's button: clicking either opens the sheet. */
+.poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[data-action] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[data-action]:hover strong,
 .poke5e-encounter-planner__encounter-identity button.poke5e-encounter-planner__inspect[aria-pressed="true"] strong {
   color: var(--encounter-gold);
@@ -6763,4 +6770,21 @@ button.poke5e-encounter-planner__place.is-active {
 
 .poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__composition-empty [data-action="redraw"] {
   display: none;
+}
+
+/* The route summary: who it is measured for, then one line each. */
+.poke5e-encounter-planner__route-summary {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.poke5e-encounter-planner__route-summary strong {
+  color: var(--encounter-text);
+  font-weight: 600;
+}
+
+/* Foundry rings every focused button, mouse included: with the active tab beside it, two read as selected. Only the keyboard rings here. */
+.poke5e-encounter-planner :is(button, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
 }
