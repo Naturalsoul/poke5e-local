@@ -3219,7 +3219,7 @@ export function renderPlannerContent(
                 type="search"
                 data-role="encounter-search"
                 list="poke5e-encounter-planner-saved"
-                placeholder="Buscar encuentro…"
+                placeholder="Buscar…"
               >
               <datalist id="poke5e-encounter-planner-saved">
                 ${(context.existingEncounters ?? []).map(encounter => `<option value="${escapeHtml(savedEncounterLabel(encounter))}"></option>`).join("")}
@@ -3235,7 +3235,7 @@ export function renderPlannerContent(
                   <select data-role="existing-encounter-location">
 
                     <option value="">
-                      Seleccionar ubicación…
+                      Elegir…
                     </option>
 
                     ${savedLocationOptions}
@@ -3258,7 +3258,7 @@ export function renderPlannerContent(
                   >
 
                     <option value="">
-                      Seleccionar encuentro…
+                      Elegir…
                     </option>
 
                     ${existingOptions}
@@ -3510,6 +3510,7 @@ export function renderPlannerContent(
                 </strong>
 
               </div>
+              ${view.drawWarning ? `<p class="poke5e-encounter-planner__draw-warning" data-role="draw-warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(view.drawWarning)}</p>` : ""}
               ${view.stepPanel ?? ""}
             </div>
 
@@ -3803,6 +3804,16 @@ export function renderPlannerContent(
 
 
                 <div class="poke5e-encounter-planner__composition-tools">
+                  ${state.combatPhase === "after" ? "" : `
+                    <button
+                      type="button"
+                      class="poke5e-encounter-planner__random-button"
+                      data-action="redraw"
+                      title="Sortea de nuevo con los filtros de la pestaña Sortear; los Pokémon bloqueados se quedan. Se puede deshacer."
+                    >
+                      <i class="fa-solid fa-dice" aria-hidden="true"></i>
+                      ${context.rows.length ? "Sortear otra vez" : "Sortear"}
+                    </button>`}
                   <div
                     class="poke5e-encounter-planner__composition-view-switch"
                     role="group"

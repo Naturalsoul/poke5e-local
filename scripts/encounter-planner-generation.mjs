@@ -157,7 +157,7 @@ export function buildTrainerRoster({ generatedTrainers, teamSize, language, next
 }
 
 // Locked rows survive the reroll with the Ability and item they had.
-export function rollWildEncounterRows({ state, candidates, party, minLevel, maxLevel, nextRowId }) {
+export function rollWildEncounterRows({ state, candidates, party, minLevel, maxLevel, nextRowId, warn }) {
   const lockedRows = state.rows.filter(row => row.locked === true);
   const lockedById = new Map(lockedRows.map(row => [buildEncounterRowAbilityKey(row), {
     abilityId: normalizeOptionalCanonicalId(row.abilityId),
@@ -169,7 +169,8 @@ export function rollWildEncounterRows({ state, candidates, party, minLevel, maxL
     () => generateRandomEncounterRows(options),
     rows => encounterDifficulty(party, rows),
     state.randomDifficulty,
-    "Prueba otro rango de niveles o tamaño."
+    "Prueba otro rango de niveles o tamaño.",
+    warn
   );
   return generatedRows.map(row => {
     const kept = row.locked === true ? lockedById.get(buildEncounterRowAbilityKey(row)) : null;
@@ -258,7 +259,8 @@ export function rollForDifficulty(
   generate,
   measure,
   difficulty,
-  advice
+  advice,
+  warn = message => ui.notifications.warn(message)
 ) {
   if (!difficulty) {
     return generate();
@@ -279,7 +281,7 @@ export function rollForDifficulty(
             difficulty
       )?.label;
 
-    ui.notifications.warn(
+    warn(
       `Con estos filtros no se llega a ${wanted}: queda ${best.tier.label}. ${advice}`
     );
   }

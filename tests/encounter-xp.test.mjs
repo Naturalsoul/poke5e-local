@@ -3,7 +3,7 @@ import test from "node:test";
 import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
-const { calculatePokemonEncounterXp, encounterShare, hasCombatResults, levelProgress, poolExpShare, levelScaling } = await import("../scripts/encounter-xp-service.mjs");
+const { calculatePokemonEncounterXp, encounterShare, hasCombatResults, levelProgress, cappedProgress, poolExpShare, levelScaling } = await import("../scripts/encounter-xp-service.mjs");
 
 test("poke5e's rule: 200 × Level × SR, capture a fifth", () => {
   assert.deepEqual(calculatePokemonEncounterXp({ level: 10, sr: 8 }), { defeated: 16000, captured: 3200 });
@@ -56,4 +56,17 @@ test("the reward pays the defeated at full XP and the captured at capture XP", (
   assert.equal(encounterShare([{ level: 10, sr: 4, quantity: 0 }], 10, 1), 0, "nothing beaten, nothing paid");
   assert.equal(hasCombatResults([{ defeated: 0, captured: 0 }, { defeated: 0 }]), false);
   assert.equal(hasCombatResults([{ defeated: 0, captured: 1 }]), true);
+});
+
+test("the trainer's level cap keeps the XP below its level and counts the rest as lost", async () => {
+  const { getPokemonExperienceThreshold } = await import("../scripts/pokemon-experience-service.mjs");
+  const start = getPokemonExperienceThreshold(11);
+  const roomLeft = getPokemonExperienceThreshold(12) - start;
+  const capped = cappedProgress(start, roomLeft + 500, 12);
+  assert.equal(capped.after.level, 12);
+  assert.equal(capped.lost, 500);
+  assert.equal(capped.atCap, false);
+  const atCap = cappedProgress(getPokemonExperienceThreshold(12), 300, 12);
+  assert.deepEqual([atCap.share, atCap.lost, atCap.atCap], [0, 300, true]);
+  assert.equal(cappedProgress(start, 300, null).lost, 0, "no trainer, no cap");
 });

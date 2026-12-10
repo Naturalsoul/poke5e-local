@@ -6411,3 +6411,37 @@ input[type="number"] {
     display: contents;
   }
 }
+
+/* The name and its actions stay in view while the list scrolls; the cards scroll away, so a short window still shows rows. */
+.poke5e-encounter-planner__console-head {
+  position: sticky;
+  top: -14px;
+  /* Above the composition's own sticky search (z-index 3) and the rows' popovers. */
+  z-index: 10;
+  margin: -14px -14px 0;
+  padding: 14px 14px 10px;
+  background: var(--poke5e-ui-panel);
+}
+
+/* Narrow, it wraps to three lines: fixed, it would take a quarter of a short window. */
+@container workspace (max-width: 830px) {
+  .poke5e-encounter-planner__console-head {
+    position: static;
+    margin: 0;
+    padding: 0 0 10px;
+    background: none;
+  }
+}
+
+/* Nivel and Cantidad take a number of two or three digits, not the row's width. */
+.poke5e-encounter-planner__encounter-card:not(.is-compact) .poke5e-encounter-planner__encounter-stats {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 120px));
+}
+
+/* A draw that missed its difficulty: said in the card until the encounter changes. */
+.poke5e-encounter-planner__draw-warning {
+  margin: 6px 0 0;
+  color: var(--encounter-gold);
+  font-size: var(--poke5e-ui-text-sm);
+  line-height: 1.35;
+}

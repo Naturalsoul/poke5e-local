@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { TRAINER_STEPS, adaptTrainerMoves, climbToNextTier, nextStep, previewSteps } = await import("../scripts/encounter-difficulty-steps.mjs");
+const { TRAINER_STEPS, WILD_STEPS, adaptTrainerMoves, climbToNextTier, nextStep, previewSteps } = await import("../scripts/encounter-difficulty-steps.mjs");
 
 const base = () => ({
   trainers: [{ id: "t1", archetypeId: "bug-catcher", onField: 1 }],
@@ -127,4 +127,17 @@ test("ace berry: the marked or highest-level Pokémon of each trainer, unless it
   ];
   const items = Object.fromEntries(withAceBerry(rows).map(row => [row.id, row.itemId ?? null]));
   assert.deepEqual(items, { a: null, b: "sitrus-berry", c: null, d: "oran-berry", e: "charcoal", f: null });
+});
+
+test("wild steps add one more of the weakest Pokémon, or a level to all", () => {
+  const wild = { trainers: [], rows: [{ id: "a", level: 7, quantity: 1 }, { id: "b", level: 4, quantity: 2 }], boosts: {} };
+  const ratio = state => state.rows.reduce((sum, r) => sum + r.level * r.quantity, 0);
+  const wildMeasure = state => ({ ratio: ratio(state), tier: { id: ratio(state) >= 25 ? "hard" : "easy", label: "x" } });
+  const [more, levels] = previewSteps(wild, tools, wildMeasure, WILD_STEPS);
+  assert.equal(more.state.rows.find(r => r.id === "b").quantity, 3);
+  assert.deepEqual(levels.state.rows.map(r => r.level), [8, 5]);
+  assert.equal(wild.rows[1].quantity, 2, "previews work on a copy");
+  const climb = climbToNextTier(wild, tools, wildMeasure, { steps: WILD_STEPS });
+  assert.equal(climb.tier.id, "hard");
+  assert.ok(climb.steps.every(step => WILD_STEPS.includes(step)));
 });
