@@ -642,7 +642,6 @@ export function registerHeldItemEngine() {
   Hooks.on("dnd5e.preUseActivity", validateHeldItemHealing);
   Hooks.on("dnd5e.postUseActivity", activity => { run(processHeldItemHealing(activity)); });
   Hooks.on("dnd5e.postUseActivity", activity => { run(announceChoiceLock(activity)); });
-  Hooks.on("dnd5e.preCalculateDamage", captureRingTargetDamage);
   Hooks.on("dnd5e.calculateDamage", applyRingTargetDamage);
   Hooks.on("dnd5e.calculateDamage", applyExpertBeltDamage);
   Hooks.on("dnd5e.calculateDamage", applyHeldItemDefenses);
@@ -662,5 +661,9 @@ export function registerHeldItemEngine() {
   });
   Hooks.on("createToken", token => { run(synchronizeHeldItemPassives(token.actor)); });
   Hooks.on("dnd5e.restCompleted", actor => { run(repairHeldAirBalloon(actor)); });
-  Hooks.once("ready", () => { run(synchronizeAllPassives()); });
+  Hooks.once("ready", () => {
+    // Al final: las habilidades (Levitate, absorciones, Guard) ya han reducido o anulado su daño.
+    Hooks.on("dnd5e.preCalculateDamage", captureRingTargetDamage);
+    run(synchronizeAllPassives());
+  });
 }
