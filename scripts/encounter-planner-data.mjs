@@ -322,6 +322,17 @@ export function buildSavedEncounterLocations(
   );
 }
 
+// How a saved encounter reads in the library search: «Emboscada · Ruta 3».
+export function savedEncounterLabel(encounter) {
+  return [encounter?.name, encounter?.location].map(part => String(part ?? "").trim()).filter(Boolean).join(" · ");
+}
+
+// The saved encounter the search text names exactly, or null while it is still being typed.
+export function findSavedEncounter(encounters, text) {
+  const wanted = String(text ?? "").trim();
+  return wanted ? (encounters ?? []).find(encounter => savedEncounterLabel(encounter) === wanted) ?? null : null;
+}
+
 export function filterSavedEncountersByLocation(
   encounters,
   locationKey
@@ -1646,7 +1657,9 @@ export function clampPokemonLevel(
 }
 
 const MOVE_ACTIVATIONS = { action: "Acción", bonus: "Acción adicional", reaction: "Reacción" };
-const MOVE_SHAPES = { radius: "radio", line: "línea", cone: "cono" };
+const MOVE_SHAPES = { radius: "radio", line: "línea", cone: "cono", reach: "alcance" };
+// Damage kinds that are not Pokémon types: a healing Move «cura», a typeless one names no type.
+const DAMAGE_KINDS = { healing: "de curación", typeless: "" };
 const SAVE_LABELS = { str: "FUE", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR" };
 
 // A description in the language, whether the data keeps it as a string or as paragraphs.
@@ -1655,13 +1668,14 @@ export function descriptionText(value, language) {
   return (Array.isArray(text) ? text.join(" ") : String(text ?? "")).trim();
 }
 
-// shortcut: translates the range words the Move data uses today (ft, melee, self, radius, line, cone); a new word stays in English.
+// shortcut: translates the range words the Move data uses today (ft, melee, self, varies, radius, line, cone, reach); a new word stays in English.
 function moveRange(raw) {
   return String(raw ?? "")
-    .replace(/(\d+)\s*ft\s+(radius|line|cone)\b/g, (_, feet, shape) => `${MOVE_SHAPES[shape]} de ${feet} pies`)
+    .replace(/(\d+)\s*ft\s+(radius|line|cone|reach)\b/g, (_, feet, shape) => `${MOVE_SHAPES[shape]} de ${feet} pies`)
     .replace(/(\d+)\s*ft\b/g, "$1 pies")
     .replace(/\bmelee\b/, "cuerpo a cuerpo")
-    .replace(/\bself\b/, "personal");
+    .replace(/\bself\b/, "personal")
+    .replace(/\bvaries\b/, "variable");
 }
 
 // What a Move does at a level, in one line: «Acción · cuerpo a cuerpo · ataque · 1d10 + MOV Normal».
@@ -1676,7 +1690,11 @@ export function describeMove(move, level, language) {
     .filter(([from]) => Number(from) <= level)
     .sort((left, right) => Number(right[0]) - Number(left[0]))[0]?.[1];
   if (dice) {
-    const types = (move.damage.type ?? []).map(type => pokemonTypeLabel(type, language)).join("/");
+    // The data keeps a list of types, or one word for healing, typeless and stellar damage.
+    const types = [move.damage.type ?? []].flat()
+      .map(type => DAMAGE_KINDS[type] ?? pokemonTypeLabel(type, language))
+      .filter(Boolean)
+      .join("/");
     parts.push(`${dice}${move.damage.modifier === "MOVE" ? " + MOV" : ""} ${types}`.trim());
   } else {
     const description = descriptionText(move.description, language);

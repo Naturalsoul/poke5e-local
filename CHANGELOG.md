@@ -4,6 +4,16 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.145.0] — 2026-12-09
+
+- **Más sitio para la lista:** el tipo de encuentro y «Obligatorio» suben a la línea de la ubicación, así el nombre y sus botones caben en una línea. En ventanas estrechas las tres tarjetas pequeñas comparten fila. Tras el combate se ocultan los pasos de dificultad.
+- **Atajos:** Ctrl+Z deshace y Ctrl+Y (o Ctrl+Mayús+Z) rehace, salvo cuando escribes en un campo.
+- **Buscar en la biblioteca:** un buscador encima de Ubicación encuentra cualquier encuentro guardado por su nombre y lugar, y lo deja listo para Cargar.
+- **Eliminar va aparte:** Cargar y Nuevo quedan juntos; Eliminar baja a su propia línea, en rojo.
+- **Menos avisos encima de la cabecera:** sortear, regenerar un equipo o detectar el grupo ya no sacan un aviso que repite lo que se ve en la ventana.
+- **Corregido:** un Pokémon con un Move de curación (u otro con daño sin tipo) ya no deja la ventana sin dibujar desde la 0.144.0. Su línea dice «de curación».
+- **Detalles:** los dos botones de sortear tienen el mismo estilo; «Deshacer: …» enseña más texto antes de cortarse; los pasos sugeridos ya no cambian al deshacer; «Entrenador», el ejemplo de ubicación y la XP obtenida se leen con más contraste.
+
 ## [0.144.0] — 2026-12-09
 
 - **La ficha se abre en las dos vistas:** pulsar el nombre de un Pokémon abre su ficha también en Detallada, no solo en Compacta.
