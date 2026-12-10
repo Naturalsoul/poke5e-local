@@ -20,6 +20,13 @@
   margin: 0;
 }
 
+/* A reaction the player may use right now: gold rule, stronger tint. */
+.chat-message .poke5e-turn-message.poke5e-reaction-reminder {
+  border-left-width: 5px;
+  border-left-color: var(--poke5e-ui-gold);
+  background: color-mix(in srgb, var(--poke5e-ui-gold) 22%, transparent);
+}
+
 .chat-message .poke5e-turn-message p + p {
   margin-top: 4px;
 }
