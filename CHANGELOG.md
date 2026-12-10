@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.155.0] — 2026-12-10
+
+- **Susurro de reacciones:** cada tirada de ataque contra un Pokémon que conoce un Move de reacción con PP (Protect, Withdraw, Counter, Noble Roar, Spore…) susurra la lista a sus dueños y al GM, con un marco dorado. Solo salen los que sirven contra ese ataque: Counter o Reflect contra cuerpo a cuerpo, Mirror Coat o Light Screen contra distancia. Si ataca un jugador, el susurro lo escribe el GM para que el atacante no vea las reacciones del rival.
+- **Protect ya no pregunta:** Protect, Detect, Obstruct, Baneful Bunker, King's Shield y Spiky Shield dejan de abrir la ventana «¿Usar?» y de convertir el golpe en fallo solos. Salen en el susurro y el jugador los aplica a mano, con sus PP, la tirada de d20 > 15 desde el segundo uso y sus efectos contra el atacante.
+
 ## [0.154.0] — 2026-12-10
 
 - **Textos más claros:** «Región de los Pokémon» en lugar de «Región del pool», «el rival gana el 20 %» en los rangos, «Elegir los Moves de nuevo» en Opciones, y el estado vacío explica que «Sortear» usa los filtros de su pestaña.

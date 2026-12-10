@@ -22,7 +22,7 @@ import { registerMoveRiders } from "./move-riders.mjs";
 import { registerLingeringAreaMoves } from "./lingering-area-moves.mjs";
 import { registerStatusFieldMoves } from "./status-field-moves.mjs";
 import { registerSleepMoves } from "./sleep-moves.mjs";
-import { registerProtectMoves } from "./protect-moves.mjs";
+import { registerReactionMoveReminders } from "./reaction-move-reminders.mjs";
 import { registerBattlefieldService } from "./battlefield-service.mjs";
 import { registerRivalTrainerPanel } from "./rival-trainer-panel.mjs";
 import { registerBattlefieldEffects } from "./battlefield-effects.mjs";
@@ -488,7 +488,7 @@ Hooks.once(
     registerLingeringAreaMoves();
     registerStatusFieldMoves();
     registerSleepMoves();
-    registerProtectMoves();
+    registerReactionMoveReminders();
     registerBattlefieldService();
     registerRivalTrainerPanel();
     registerBattlefieldEffects();
