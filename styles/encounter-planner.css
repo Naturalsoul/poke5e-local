@@ -4275,8 +4275,9 @@ strong {
 i,
 .poke5e-encounter-planner__status-item--progress.is-warning
 strong {
+  /* Lightened: the plain red is 3.7:1 on the card, under 4.5:1. */
   color:
-    var(--encounter-red);
+    color-mix(in srgb, var(--encounter-red) 70%, white);
 }
 
 /* The difficulty, coloured by tier: trivial and easy calm, medium gold, hard and deadly red. */
@@ -5094,10 +5095,45 @@ input[type="number"] {
   border-color: var(--encounter-cream);
 }
 
-.poke5e-encounter-planner__optional-toggle.is-active {
-  border-color: color-mix(in srgb, var(--poke5e-ui-gold) 70%, transparent);
-  background: color-mix(in srgb, var(--poke5e-ui-gold) 16%, transparent);
-  color: var(--encounter-gold);
+/* A switch: the track fills and the knob moves right when the encounter is mandatory. */
+.poke5e-encounter-planner__switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 14px;
+  border: 1px solid var(--encounter-border);
+  border-radius: 999px;
+  background: var(--encounter-panel);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.poke5e-encounter-planner__switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--encounter-muted);
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.poke5e-encounter-planner__optional-toggle.is-on .poke5e-encounter-planner__switch {
+  border-color: var(--encounter-gold);
+  background: color-mix(in srgb, var(--poke5e-ui-gold) 35%, transparent);
+}
+
+.poke5e-encounter-planner__optional-toggle.is-on .poke5e-encounter-planner__switch::after {
+  background: var(--encounter-gold);
+  transform: translateX(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poke5e-encounter-planner__switch,
+  .poke5e-encounter-planner__switch::after {
+    transition: none;
+  }
 }
 
 
@@ -6444,4 +6480,19 @@ input[type="number"] {
   color: var(--encounter-gold);
   font-size: var(--poke5e-ui-text-sm);
   line-height: 1.35;
+}
+
+/* Item weights have no unit: one line says they're relative. */
+.poke5e-encounter-planner__weight-hint {
+  margin: 4px 0 6px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+/* «Subir a…»: Aplicar is the action the GM came for; Cancelar stays plain. */
+.poke5e-encounter-climb footer button[data-action="yes"] {
+  border-color: var(--poke5e-ui-gold);
+  background: color-mix(in srgb, var(--poke5e-ui-gold) 28%, transparent);
+  color: #f6e7b4;
+  font-weight: 700;
 }

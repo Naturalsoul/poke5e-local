@@ -4844,10 +4844,11 @@ export class PokemonEncounterPlanner
     try {
       return await foundry.applications.api.DialogV2.confirm({
         window: { title: `Subir a ${climb.tier.label}` },
-        content: `<p>Con lo más suave primero, ${countLabel(climb.steps.length, "cambio", "cambios")}:</p><ol>${items}</ol>` +
+        classes: ["poke5e-encounter-climb"],
+        content: "<p>De lo más suave a lo más fuerte; ×3 es el mismo paso tres veces:</p>" + `<ol>${items}</ol>` +
           "<p>Se puede deshacer de una vez con «Deshacer».</p>",
-        yes: { label: "Aplicar", icon: "fa-solid fa-arrow-up" },
-        no: { label: "Cancelar", icon: "fa-solid fa-xmark" },
+        yes: { label: "Aplicar", icon: "fa-solid fa-arrow-up", default: true },
+        no: { label: "Cancelar", icon: "fa-solid fa-xmark", default: false },
         rejectClose: false
       });
     } finally {
@@ -6466,7 +6467,7 @@ export class PokemonEncounterPlanner
       descriptionElement.textContent =
         getTrainerArchetypeDescription(
           archetype,
-          getLanguage()
+          "es"
         );
     }
 

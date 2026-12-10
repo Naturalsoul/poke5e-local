@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.149.0] — 2026-12-10
+
+- **Menos inglés fijo:** la descripción de cada arquetipo de Entrenador sale siempre en español, y el aviso del sorteo dice «No se crea ningún actor hasta guardar el encuentro». Los tipos, los biomas y los nombres de arquetipo siguen el idioma del módulo, como los Moves y los objetos.
+- **«Obligatorio» es un interruptor:** el texto no cambia; el interruptor encendido marca que el encuentro hace falta para avanzar, y apagado, que es opcional.
+- **«Subir a…» más claro:** el diálogo ya no cuenta cambios que la lista agrupa (×3 es el mismo paso tres veces), y «Aplicar» es el botón destacado.
+- **Unidades:** los pasos dicen «+5 % fuerza», y los pesos de objetos explican que son relativos entre categorías.
+- **Contraste:** el aviso rojo de «Avance» se lee mejor sobre la tarjeta (5,6:1, antes 3,7:1).
+
 ## [0.148.0] — 2026-12-10
 
 - **«Sortear otra vez» en Composición:** vuelve a sortear con los filtros de la pestaña Sortear sin salir de la lista. Los Pokémon bloqueados se quedan y se puede deshacer.
