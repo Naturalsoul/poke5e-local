@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.155.2] — 2026-12-10
+
+- **El susurro de reacciones calla si el Pokémon no puede reaccionar:** un Pokémon Confundido, Dormido, Congelado o con el turno bloqueado por la Confusión ya no recibe la lista de reacciones, que el módulo después no le dejaba usar.
+
 ## [0.155.1] — 2026-12-10
 
 - **El resultado de la tirada sale aunque el chat esté cerrado:** con la pestaña Combate abierta, el GM veía el d8 de la Confusión pero no la línea con lo que significa, y el Struggle del 1 o 2, el bloqueo del 3 y la cuenta de las tres rondas no llegaban hasta abrir el chat. Pasaba igual con Parálisis, Dormido y el daño de Quemado o Envenenado. Ahora se espera solo a que Dice So Nice termine de mostrar el dado.

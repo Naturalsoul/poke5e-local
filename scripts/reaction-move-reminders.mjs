@@ -1,6 +1,7 @@
 import { isPokemonActor } from "./trainer-party-service.mjs";
 import { subscribeAttackOutcome } from "./attack-outcome-engine.mjs";
 import { messageRollShown } from "./chat-roll-display.mjs";
+import { hasPokemonStatus } from "./status-runtime.mjs";
 
 /* ============================================================
  * REACTION MOVE REMINDERS
@@ -34,8 +35,12 @@ const actorFrom = uuid => {
   return document?.actor ?? document;
 };
 
+// Confused blocks reactions; Asleep, Frozen and the confusion turn lock add Incapacitated.
+const cannotReact = pokemon => pokemon?.statuses?.has?.("incapacitated") || hasPokemonStatus(pokemon, "confused");
+
 // The Moves with PP left this Pokémon could react with against an attack of this kind ("melee", "ranged" or other).
 export function reactionMovesFor(pokemon, attackKind) {
+  if (cannotReact(pokemon)) {return [];}
   return Array.from(pokemon?.items ?? []).filter(item => {
     const answers = REACTION_MOVES[moveId(item)];
     return answers && ppLeft(item) && (answers === "any" || answers === attackKind);
@@ -60,7 +65,7 @@ async function whisperReminder(pokemon, attackName, attackKind) {
 
 const attackKindOf = activity => activity?.attack?.type?.value ?? activity?.attack?.type ?? null;
 
-async function onAttackOutcome(outcome, context) {
+export async function onAttackOutcome(outcome, context) {
   const pokemon = actorFrom(outcome?.targetActorUuid);
   const attackKind = attackKindOf(context?.activity);
   if (!isPokemonActor(pokemon) || !reactionMovesFor(pokemon, attackKind).length) {return;}
@@ -75,15 +80,18 @@ async function onAttackOutcome(outcome, context) {
   if (gm) {game.socket.emit(SOCKET_CHANNEL, { type: REMINDER, targetGmId: gm.id, pokemonUuid: pokemon.uuid, attackName, attackKind });}
 }
 
+// The active GM writes the whisper a player's attack asked for.
+export async function onReminderRequest(payload) {
+  if (payload?.type !== REMINDER || payload.targetGmId !== game.user.id) {return;}
+  const pokemon = actorFrom(payload.pokemonUuid);
+  if (isPokemonActor(pokemon)) {await whisperReminder(pokemon, String(payload.attackName ?? ""), payload.attackKind ?? null);}
+}
+
 let registered = false;
 
 export function registerReactionMoveReminders() {
   if (registered) {return;}
   registered = true;
   subscribeAttackOutcome(onAttackOutcome);
-  Hooks.once("ready", () => game.socket.on(SOCKET_CHANNEL, payload => {
-    if (payload?.type !== REMINDER || payload.targetGmId !== game.user.id) {return;}
-    const pokemon = actorFrom(payload.pokemonUuid);
-    if (isPokemonActor(pokemon)) {void whisperReminder(pokemon, String(payload.attackName ?? ""), payload.attackKind ?? null);}
-  }));
+  Hooks.once("ready", () => game.socket.on(SOCKET_CHANNEL, payload => void onReminderRequest(payload)));
 }
