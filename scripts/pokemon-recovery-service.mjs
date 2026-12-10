@@ -622,8 +622,82 @@ export async function clearPokemonOnSwitch(
   });
 }
 
+/* ============================================================
+ * FAINTING
+ *
+ * At 0 HP a Pokémon loses everything temporary: what the combat end clears, plus non-volatile statuses, every
+ * periodic effect, Ability buffs (Anger Shell), move locks, temporary modifiers and trainer team bonuses.
+ * Its concentrations end too. Nature, proficiencies, held items, Abilities, unconscious, dead and exhaustion stay,
+ * and so does any effect flagged persistsOnFaint. Kindless effects follow the combat-end rule (D&D conditions only).
+ * ============================================================ */
+
+const FAINT_EFFECT_KINDS =
+  new Set([
+    "pokemon-status",
+    "pokemon-periodic",
+    "pokemon-ability-state",
+    "pokemon-move-lock",
+    "pokemon-temporary-modifier",
+    "trainer-cheerleader",
+    "trainer-spirit"
+  ]);
+
+export function endsOnFaint(
+  effect
+) {
+
+  const flags =
+    effect?.flags?.[MODULE_ID] ??
+    {};
+
+  if (flags.persistsOnFaint === true) {
+    return false;
+  }
+
+  return FAINT_EFFECT_KINDS.has(flags.kind) || isCombatEffect(effect);
+}
+
+const faintSweeps =
+  new Set();
+
+// Two HP updates to 0 in a row (temp HP, then HP) would end the same concentration twice.
+export async function clearPokemonOnFaint(
+  pokemon
+) {
+
+  if (faintSweeps.has(pokemon.uuid)) {
+    return;
+  }
+
+  faintSweeps.add(pokemon.uuid);
+  try {
+    await withPokemonRecoveryContext(pokemon, async () => {
+      await endAllConcentrations(pokemon);
+      await clearCombatEffects(pokemon, endsOnFaint);
+    });
+  } finally {
+    faintSweeps.delete(pokemon.uuid);
+  }
+}
+
 const isAuthority =
   () => game.user.isGM && (!game.users?.activeGM || game.users.activeGM.id === game.user.id);
+
+// Any route to 0 HP (a Move, a periodic tick, recoil, a hand edit) counts; the sweep is idempotent.
+function onUpdateActor(
+  actor,
+  changes
+) {
+
+  const hp =
+    foundry.utils.getProperty(changes, "system.attributes.hp.value");
+
+  if (hp === undefined || Number(hp) > 0 || !isAuthority() || !isPokemonActor(actor)) {
+    return;
+  }
+
+  void clearPokemonOnFaint(actor).catch(error => console.error(`[${MODULE_ID}] Error limpiando ${actor.name} al debilitarse`, error));
+}
 
 let combatEndRegistered =
   false;
@@ -642,4 +716,6 @@ export function registerCombatEndRecovery() {
       void clearPokemonAfterCombat();
     }
   });
+
+  Hooks.on("updateActor", onUpdateActor);
 }

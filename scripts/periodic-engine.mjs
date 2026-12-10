@@ -1313,27 +1313,7 @@ async function processLeechSeed(
   }
 
 
-  /* ==========================================================
-   * SI LEECH SEED LO HIZO FAINT
-   * ========================================================== */
-
-  const finalHp =
-    Number(
-      target.system
-        ?.attributes
-        ?.hp
-        ?.value ??
-      0
-    );
-
-
-  if (
-    periodic.removeWhenFainted &&
-    finalHp <= 0
-  ) {
-
-    await effect.delete();
-  }
+  // If Leech Seed made it faint, the faint sweep (pokemon-recovery-service) already removes the seed.
 }
 
 
@@ -1420,7 +1400,8 @@ async function processBindingEndTurn(actor, effect, periodic) {
   if (bonus) {await recordBindingRound(actor, bindingRoundKey(effect));}
   await publishRollBeforeDamage(roll, { speaker: ChatMessage.getSpeaker({ actor }), flavor: effect.name });
   await actor.applyDamage([{ value: roll.total, type: periodic.damage.type }]);
-  if (periodic.remainingTurns <= 1 || actor.system.attributes.hp.value <= 0) {await effect.delete();}
+  // At 0 HP the faint sweep (pokemon-recovery-service) removes it; deleting here too would race it.
+  if (periodic.remainingTurns <= 1 && actor.system.attributes.hp.value > 0) {await effect.delete();}
 }
 
 function actorFromConcentrationUuid(uuid) {

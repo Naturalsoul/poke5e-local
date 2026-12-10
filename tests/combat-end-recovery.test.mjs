@@ -9,7 +9,7 @@ globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, actors: [], scenes: [], settings: { get: () => "es" } };
 globalThis.canvas = { tokens: { controlled: [], placeables: [] } };
 globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-const { clearPokemonAfterCombat, clearPokemonOnSwitch, isCombatEffect, recoverPokemonAtCenter, registerCombatEndRecovery } = await import("../scripts/pokemon-recovery-service.mjs");
+const { clearPokemonAfterCombat, clearPokemonOnFaint, clearPokemonOnSwitch, endsOnFaint, isCombatEffect, recoverPokemonAtCenter, registerCombatEndRecovery } = await import("../scripts/pokemon-recovery-service.mjs");
 const { isPokemonRecoveryInProgress } = await import("../scripts/pokemon-recovery-context.mjs");
 
 let sequence = 0;
@@ -122,4 +122,47 @@ test("switching out ends volatile statuses, concentrations and battle effects; p
   assert.deepEqual(gengar.effects.map(entry => [...entry.statuses][0] ?? Object.keys(entry.flags[MODULE_ID])[0]),
     ["kind", "burned", "unconscious", "exhaustion", "kind", "heldItem", "conditionalAbility"]);
   assert.equal(gengar.effects[0], seeded, "the periodic engine decides on switch");
+});
+
+test("fainting clears statuses, periodic effects and buffs, but keeps passives, the faint itself and persistsOnFaint", () => {
+  for (const ends of [status("burned", false), status("confused", true), effect({ kind: "pokemon-modifier" }),
+    effect({ kind: "pokemon-periodic", periodic: { removeOnCombatEnd: false } }), effect({ kind: "pokemon-ability-state" }),
+    effect({ kind: "pokemon-move-lock" }), effect({ kind: "pokemon-temporary-modifier" }), effect({ kind: "trainer-cheerleader" }),
+    effect({ kind: "trainer-spirit" }), effect({ kind: "move-condition", condition: "prone" }, ["prone"]), effect({}, ["stunned"])]) {
+    assert.equal(endsOnFaint(ends), true, JSON.stringify(ends.flags));
+  }
+  for (const stays of [effect({}, ["unconscious"]), effect({}, ["dead"]), effect({}, ["exhaustion"]), effect({ kind: "pokemon-nature" }),
+    effect({ kind: "pokemon-proficiency" }), effect({ heldItem: true }), effect({ conditionalAbility: "guts" }), effect({}),
+    effect({ kind: "pokemon-status", status: "asleep", persistsOnFaint: true }, ["asleep"])]) {
+    assert.equal(endsOnFaint(stays), false, JSON.stringify(stays.flags));
+  }
+});
+
+test("reaching 0 HP ends concentrations and clears the Pokémon inside the recovery context, so no grace period starts", async () => {
+  const concentrating = effect({}, ["concentrating"]);
+  const nature = effect({ kind: "pokemon-nature" });
+  const unconscious = effect({}, ["unconscious"]);
+  const machamp = pokemon("Machamp", [concentrating, status("burned", false), effect({ kind: "pokemon-modifier" }), nature, unconscious]);
+  const contexts = [];
+  machamp.concentration = { effects: new Set([concentrating]) };
+  machamp.endConcentration = async id => { machamp.effects = machamp.effects.filter(entry => entry.id !== id); };
+  const remove = machamp.deleteEmbeddedDocuments;
+  machamp.deleteEmbeddedDocuments = async (type, ids) => { contexts.push(isPokemonRecoveryInProgress(machamp)); return remove(type, ids); };
+  await clearPokemonOnFaint(machamp);
+  assert.deepEqual(machamp.effects, [nature, unconscious]);
+  assert.deepEqual(contexts, [true]);
+});
+
+test("the updateActor hook sweeps only a Pokémon whose HP drops to 0", async () => {
+  const fainted = pokemon("Ditto", [status("poisoned", false)]);
+  const hurt = pokemon("Eevee", [status("poisoned", false)]);
+  const trainer = { ...pokemon("Red", [status("poisoned", false)]), getFlag: () => "trainer" };
+  const onUpdate = hooks.handler("updateActor");
+  onUpdate(fainted, { system: { attributes: { hp: { value: 0 } } } });
+  onUpdate(hurt, { system: { attributes: { hp: { value: 5 } } } });
+  onUpdate(trainer, { system: { attributes: { hp: { value: 0 } } } });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(fainted.effects, []);
+  assert.equal(hurt.effects.length, 1);
+  assert.equal(trainer.effects.length, 1);
 });

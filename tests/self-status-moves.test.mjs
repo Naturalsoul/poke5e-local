@@ -62,7 +62,7 @@ test("Rest and Thrash leave a status for the end of the turn; Petal Dance only o
   game.combat = null;
 });
 
-test("Raging Fury's concentration ending in combat confuses its user", () => {
+test("Raging Fury's concentration ending in combat confuses its user", async () => {
   const actor = pokemon();
   const concentration = item => ({ parent: actor, statuses: new Set(["concentrating"]), origin: item.uuid,
     getFlag: (scope, key) => (scope === "dnd5e" && key === "item" ? { uuid: item.uuid } : undefined) });
@@ -70,6 +70,10 @@ test("Raging Fury's concentration ending in combat confuses its user", () => {
   game.combat = { started: true, round: 1 };
   assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), actor);
   assert.equal(moves.ragingFuryEnded(concentration(move("agility"))), null);
+  const { withPokemonRecoveryContext } = await import("../scripts/pokemon-recovery-context.mjs");
+  await withPokemonRecoveryContext(actor, async () => {
+    assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), null, "fainting or a switch ended it");
+  });
   game.combat = null;
 });
 
