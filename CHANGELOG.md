@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.156.0] — 2026-12-10
+
+- **Al quedar debilitado, el Pokémon pierde sus efectos temporales:** al llegar a 0 PG se le quitan los estados (también Quemado, Envenenado o Dormido), las subidas y bajadas de stats, los efectos periódicos, las condiciones de Moves, los bloqueos y los bonos de Cheerleader y Spirit. Su concentración termina, así que un Bind que mantenía suelta al rival. Raging Fury ya no confunde al Pokémon si su concentración acaba por un KO o un cambio. La naturaleza, las habilidades, el objeto equipado, Inconsciente, Muerto y el agotamiento se quedan. Un efecto con el flag `persistsOnFaint` también se queda. Los efectos que el GM crea a mano solo se quitan si son condiciones de combate (Derribado, Asustado, Aturdido…).
+
 ## [0.155.3] — 2026-12-10
 
 - **Sprite animado al capturar o importar:** un Pokémon capturado o recién importado tenía el sprite quieto hasta recargar el mundo. Al capturar a Bagon, su token salía de la Poké Ball sin animar. Ahora el sprite animado se pone al crear el Pokémon.

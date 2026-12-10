@@ -1,6 +1,7 @@
 import { findStatusEffect, removeStatusWithNotice } from "./status-runtime.mjs";
 import { applyPokemonStatus } from "./pokemon-status-service.mjs";
 import { isPokemonActor } from "./trainer-party-service.mjs";
+import { isPokemonRecoveryInProgress } from "./pokemon-recovery-context.mjs";
 
 /* ============================================================
  * MOVES THAT CHANGE THEIR USER'S STATUS
@@ -8,7 +9,7 @@ import { isPokemonActor } from "./trainer-party-service.mjs";
  * - on use: Refresh cures its poison, paralysis or burn; Flame Wheel and Fusion Flare thaw it out;
  * - at the end of its turn: Rest puts it to sleep, Thrash confuses it, and so does Petal Dance used
  *   two rounds in a row (the "hit automatically" second use);
- * - Raging Fury confuses it when its concentration ends during a combat;
+ * - Raging Fury confuses it when its concentration ends during a combat, unless fainting or a switch ended it;
  * - on other Pokémon (applied by the GM from the usage card's targets): Yawn puts its target to sleep at
  *   the end of the target's next turn unless it leaves the battle, and Venom Drench turns poison into
  *   badly poisoned (a failed save against it poisons, through the status table).
@@ -88,7 +89,8 @@ export function ragingFuryEnded(effect) {
   if (!effect?.statuses?.has?.("concentrating") || !game.combat?.started) {return null;}
   const uuid = effect.getFlag?.("dnd5e", "item")?.uuid ?? effect.origin;
   const item = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  return moveId(item) === "raging-fury" && isPokemonActor(effect.parent) ? effect.parent : null;
+  // A cleanup (fainting, switching out) ends it without the rampage running its course.
+  return moveId(item) === "raging-fury" && isPokemonActor(effect.parent) && !isPokemonRecoveryInProgress(effect.parent) ? effect.parent : null;
 }
 
 function onDeleteEffect(effect, _options, userId) {
