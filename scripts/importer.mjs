@@ -1,4 +1,5 @@
 import { escapeHtml } from "./html.mjs";
+import { revisedSpeciesSize, revisedTokenSize } from "./species-size-changes.mjs";
 import {
   buildActorSource,
   buildPokemonMedia,
@@ -3384,6 +3385,61 @@ export async function migratePokemonHoverMovement({ notify = false } = {}) {
     ui.notifications.info(`Poke5e: velocidad de levitación reparada en ${affected} Pokémon.`);
   }
   return { affected };
+}
+
+function pokemonSourceId(actor) {
+  return getDocumentFlag(actor, "kind") === "pokemon" ? String(getDocumentFlag(actor, "sourceId") ?? "") : "";
+}
+
+export const SPECIES_SIZES_SETTING = "speciesSizesRevision";
+const SPECIES_SIZES_REVISION = "0.157.0";
+
+async function resizeSpeciesActors(attempt) {
+  let count = 0;
+  for (const actor of game.actors ?? []) {
+    const size = revisedSpeciesSize(pokemonSourceId(actor), actor.system?.traits?.size);
+    // dnd5e resizes the prototype token along with the size.
+    if (size && await attempt(() => actor.update({ "system.traits.size": size }), actor.name)) {count += 1;}
+  }
+  return count;
+}
+
+// Placed tokens keep their own width and height. A token whose delta overrides the size was set by hand.
+async function resizeSpeciesTokens(attempt) {
+  let count = 0;
+  for (const scene of game.scenes ?? []) {
+    for (const token of scene.tokens ?? []) {
+      const actor = token.actor;
+      const squares = actor && revisedTokenSize(pokemonSourceId(actor), actor.system?.traits?.size, token.width, token.height);
+      if (squares && await attempt(() => token.update({ width: squares, height: squares }), token.name)) {count += 1;}
+    }
+  }
+  return count;
+}
+
+// Runs once per world, so a GM who later sets a revised species back to its old size keeps it.
+export async function migratePokemonSpeciesSizes({ notify = false } = {}) {
+  if (!game.user.isGM || game.settings.get(MODULE_ID, SPECIES_SIZES_SETTING) === SPECIES_SIZES_REVISION) {
+    return { actors: 0, tokens: 0, failed: 0 };
+  }
+  let failed = 0;
+  const attempt = async (update, label) => {
+    try {
+      await update();
+      return true;
+    } catch (error) {
+      failed += 1;
+      console.error(`[${MODULE_ID}] No se pudo actualizar el tamaño de ${label}.`, error);
+      return false;
+    }
+  };
+  const actors = await resizeSpeciesActors(attempt);
+  const tokens = await resizeSpeciesTokens(attempt);
+  if (!failed) {await game.settings.set(MODULE_ID, SPECIES_SIZES_SETTING, SPECIES_SIZES_REVISION);}
+  const message = `Poke5e: tamaño de especie actualizado en ${actors} Pokémon y ${tokens} tokens.`;
+  if (notify && failed) {ui.notifications.warn(`${message} ${failed} no se pudieron actualizar; se reintentará al recargar.`);}
+  else if (notify && (actors || tokens)) {ui.notifications.info(message);}
+  return { actors, tokens, failed };
 }
 
 export async function migrateLegacyPokemonGender({
