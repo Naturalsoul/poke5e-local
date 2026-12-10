@@ -3415,14 +3415,16 @@ export function renderPlannerContent(
               type="button"
               class="poke5e-encounter-planner__after-combat"
               data-action="publish-reward"
-              title="Publica en el chat la XP de los Pokémon derrotados y capturados; cada jugador elige qué Pokémon suyos participaron."
+              title="${view.rewardPublishedAt
+                ? `Ya publicada a las ${escapeHtml(view.rewardPublishedAt)}; otra paga el combate dos veces.`
+                : "Publica en el chat la XP de los Pokémon derrotados y capturados; antes eliges qué Pokémon de los jugadores participaron."}"
               ${hasCombatResults(context.rows) ? "" : " disabled"}
             >
               <i
-                class="fa-solid fa-star"
+                class="fa-solid ${view.rewardPublishedAt ? "fa-check" : "fa-star"}"
                 aria-hidden="true"
               ></i>
-              Publicar recompensa
+              ${view.rewardPublishedAt ? `Publicada · ${escapeHtml(view.rewardPublishedAt)}` : "Publicar recompensa"}
             </button>
             <button
               type="button"

@@ -116,7 +116,7 @@ export async function publishEncounterReward({ rows, context, name }) {
   const { expShareTrainerOnly } = getEncounterXpRules();
   if (!teams.length) {
     ui.notifications.warn("No hay Pokémon de jugadores a los que dar XP.");
-    return;
+    return false;
   }
 
   const summarize = element => {
@@ -174,13 +174,13 @@ export async function publishEncounterReward({ rows, context, name }) {
     ],
     rejectClose: false
   });
-  if (!Array.isArray(chosen)) {return;}
+  if (!Array.isArray(chosen)) {return false;}
 
   const entries = chosen.filter(entry => entry.xp > 0).map(entry => {
     const actor = fromUuidSync(entry.uuid);
     return actor && { ...entry, name: actor.name, img: actor.img };
   }).filter(Boolean);
-  if (!entries.length) {return;}
+  if (!entries.length) {return false;}
 
   await ChatMessage.create({
     // Not the GM's assigned character.
@@ -188,6 +188,7 @@ export async function publishEncounterReward({ rows, context, name }) {
     content: renderCard(name, entries),
     flags: { [MODULE_ID]: { reward: { name, entries } } }
   });
+  return true;
 }
 
 /**

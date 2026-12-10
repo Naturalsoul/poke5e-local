@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.146.0] — 2026-12-10
+
+- **Las teclas no se escapan a la escena:** si trabajas en el planificador y un redibujado o un diálogo te quita el foco, la ventana lo recupera. Una tecla que caiga en la página sigue yendo al planificador hasta que haces clic en otro sitio, así que Ctrl+Z ya no puede deshacer un movimiento de token.
+- **La recompensa avisa si ya salió:** tras publicarla, el botón dice «Publicada · 21:40». Si la publicas otra vez, pide confirmación, porque los jugadores podrían cobrar la XP dos veces. Un encuentro sin nombre sale en el chat como «Encuentro sin nombre».
+
 ## [0.145.0] — 2026-12-09
 
 - **Más sitio para la lista:** el tipo de encuentro y «Obligatorio» suben a la línea de la ubicación, así el nombre y sus botones caben en una línea. En ventanas estrechas las tres tarjetas pequeñas comparten fila. Tras el combate se ocultan los pasos de dificultad.
