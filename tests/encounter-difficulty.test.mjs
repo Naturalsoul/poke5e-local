@@ -42,10 +42,11 @@ test("the party is each player's trainer, at their strongest team Pokémon's lev
     getFlag: (_scope, key) => ({ kind: "trainer", trainerParty: { pokemonUuids: team } })[key] });
   globalThis.fromUuidSync = uuid => all[uuid] ?? null;
   globalThis.game = { actors: [trainer("ash", ["a1", "a2"]), trainer("misty", ["b1"]), trainer("rival", ["a1"], false)] };
-  const { weakTo, pokemon: matchups, strongest, ...party } = detectEncounterParty();
+  const { weakTo, pokemon: matchups, strongest, roster, ...party } = detectEncounterParty();
   assert.equal(strongest.level, 9, "the strongest Pokémon, for the progress");
   assert.deepEqual(party, { size: 2, level: 7, team: 2 }, "9 and 4, teams of 2 and 1: the NPC rival doesn't count");
   assert.ok(Array.isArray(weakTo));
+  assert.deepEqual(roster.map(player => player.pokemon.map(each => each.level)), [[6, 9], [4]], "who was read, for Grupo");
   assert.equal(matchups.length, 3, "every team Pokémon, for the type matchup");
   globalThis.game = { actors: [] };
   assert.equal(detectEncounterParty(), null);

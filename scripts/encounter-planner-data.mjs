@@ -24,6 +24,7 @@ const ENCOUNTER_STUDIO_TABS =
   new Set([
     "composition",
     "generator",
+    "group",
     "options"
   ]);
 

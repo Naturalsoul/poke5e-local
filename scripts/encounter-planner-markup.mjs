@@ -576,27 +576,6 @@ function renderDifficultyControls({
       )
       .join("");
 
-  const number = (
-    inputRole,
-    label,
-    value,
-    max
-  ) => `
-        <label>
-          ${label}
-
-          <input
-            type="number"
-            data-role="${inputRole}"
-            min="1"
-            max="${max}"
-            step="1"
-            value="${value}"
-          >
-        </label>`;
-
-
-
   return `
     <div
       class="
@@ -626,24 +605,11 @@ function renderDifficultyControls({
 
       ${trainerBattle && difficulty === "boss" ? renderBossWinChance(bossWinChance) : ""}
 
-      ${number("party-size", "Jugadores", party.size, 12)}
-      ${number("party-level", "Nivel del grupo", party.level, 20)}
-      ${trainerBattle ? number("party-team", "Pokémon / jugador", party.team, 6) : ""}
-      ${number("party-participants", "Pokémon que participan", party.participants, 24)}
-
-      <button
-        type="button"
-        class="poke5e-encounter-planner__difficulty-detect"
-        data-action="detect-party"
-        title="Lee los entrenadores de los jugadores: uno por jugador, al nivel de su Pokémon más fuerte y con su equipo."
-      >
-        <i
-          class="fa-solid fa-users"
-          aria-hidden="true"
-        ></i>
-
-        Detectar grupo
-      </button>
+      <p class="poke5e-encounter-planner__party-line">
+        <i class="fa-solid fa-users" aria-hidden="true"></i>
+        Para ${escapeHtml(describeParty(party, trainerBattle ? "trainer" : "wild").summary)}
+        <button type="button" data-action="open-group-tab">Cambiar en Grupo</button>
+      </p>
 
       ${trainerBattle ? renderTrainerExtras({ boosts, weakTo }) : ""}
 
@@ -2412,11 +2378,58 @@ function renderCompositionEmptyState() {
       </strong>
 
       <span>
-        Usa el buscador o la sección Sortear para crear la composición.
+        Sortéalo con los filtros de la pestaña Sortear, o busca un Pokémon arriba para añadirlo.
       </span>
+
+      <button type="button" class="poke5e-encounter-planner__random-button" data-action="redraw">
+        <i class="fa-solid fa-dice" aria-hidden="true"></i>
+        Sortear
+      </button>
 
     </div>
   `;
+}
+
+// Grupo: who the difficulty and the XP are measured against, by hand or read from the players' trainers.
+function renderPartyPanel(party, trainerBattle) {
+  const number = (inputRole, label, value, max, hint) => `
+    <label title="${escapeHtml(hint)}">
+      ${label}
+      <input type="number" data-role="${inputRole}" min="1" max="${max}" step="1" value="${value}">
+    </label>`;
+  const roster = party.roster ?? [];
+  return `
+    <section class="poke5e-encounter-planner__party">
+      <h2>Grupo</h2>
+      <p class="poke5e-encounter-planner__party-intro">La dificultad, la XP y el sorteo se miden contra este grupo.</p>
+      <div class="poke5e-encounter-planner__party-fields">
+        ${number("party-size", "Jugadores", party.size, 12, "Uno por jugador.")}
+        ${number("party-level", "Nivel del grupo", party.level, 20, "El de su Pokémon más fuerte.")}
+        ${trainerBattle ? number("party-team", "Pokémon / jugador", party.team, 6, "Los que lleva cada jugador en su equipo.") : ""}
+        ${number("party-participants", "Pokémon que participan", party.participants, 24, "Los que se reparten la XP del encuentro.")}
+        <button
+          type="button"
+          class="poke5e-encounter-planner__difficulty-detect"
+          data-action="detect-party"
+          title="Lee los entrenadores de los jugadores: uno por jugador, al nivel de su Pokémon más fuerte y con su equipo."
+        >
+          <i class="fa-solid fa-users" aria-hidden="true"></i>
+          Detectar grupo
+        </button>
+      </div>
+      ${roster.length ? `
+        <h3>Leído de los entrenadores de los jugadores</h3>
+        <ul class="poke5e-encounter-planner__roster">
+          ${roster.map(player => `
+            <li>
+              <strong>${escapeHtml(player.name)}</strong>
+              <span>${player.pokemon.map(each => escapeHtml(/\b(lv|nv)\.?\s*\d/i.test(each.name) ? each.name : `${each.name} · Nv. ${each.level}`)).join(", ") || "Sin Pokémon"}</span>
+            </li>`).join("")}
+        </ul>` : `
+        <p class="poke5e-encounter-planner__party-empty">
+          No hay entrenadores de jugadores con Pokémon. Ajusta los números a mano, o pulsa «Detectar grupo» cuando los tengan.
+        </p>`}
+    </section>`;
 }
 
 // Eliminar says which saved encounter goes: the one picked in the list, which may not be the one loaded.
@@ -3033,13 +3046,6 @@ export function renderPlannerContent(
           context.language
       });
 
-    const savedLocationOptions =
-      renderSavedEncounterLocationOptions(
-        context.savedEncounterLocations,
-        state
-          .selectedEncounterLocation
-      );
-
     const existingOptions =
       renderSavedEncounterOptions(
         context.savedEncountersForLocation,
@@ -3179,6 +3185,19 @@ export function renderPlannerContent(
                 Sortear
               </button>
 
+              <button
+                type="button"
+                class="poke5e-encounter-planner__studio-tab${activeStudioTab === "group" ? " is-active" : ""}"
+                data-action="switch-studio-tab"
+                data-tab="group"
+                role="tab"
+                aria-selected="${activeStudioTab === "group" ? "true" : "false"}"
+              >
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                Grupo
+                <small class="poke5e-encounter-planner__tab-count" data-role="party-count">${view.party?.size ?? ""}</small>
+              </button>
+
 
               <button
                 type="button"
@@ -3229,20 +3248,27 @@ export function renderPlannerContent(
 
               <div>
 
-                <label>
-                  Ubicación
-
-                  <select data-role="existing-encounter-location">
-
-                    <option value="">
-                      Elegir…
-                    </option>
-
-                    ${savedLocationOptions}
-
-                  </select>
-
-                </label>
+                <span class="poke5e-encounter-planner__places-label">Lugares</span>
+                ${context.savedEncounterLocations?.length ? `
+                  <ul class="poke5e-encounter-planner__places">
+                    ${context.savedEncounterLocations.map(location => {
+                      const active = location.key === normalizeSavedEncounterLocation(state.selectedEncounterLocation);
+                      return `
+                        <li>
+                          <button
+                            type="button"
+                            class="poke5e-encounter-planner__place${active ? " is-active" : ""}"
+                            data-action="pick-location"
+                            data-location="${escapeHtml(location.key)}"
+                            aria-pressed="${active ? "true" : "false"}"
+                          >
+                            <span>${escapeHtml(location.label)}</span>
+                            <small>${location.count}</small>
+                          </button>
+                        </li>`;
+                    }).join("")}
+                  </ul>` : `
+                  <p class="poke5e-encounter-planner__library-empty">Aún no hay encuentros guardados. Al crear uno, aparece aquí bajo su lugar.</p>`}
 
 
                 <label>
@@ -3801,7 +3827,7 @@ export function renderPlannerContent(
 
 
                 <div class="poke5e-encounter-planner__composition-tools">
-                  ${state.combatPhase === "after" ? "" : `
+                  ${state.combatPhase === "after" || !context.rows.length ? "" : `
                     <button
                       type="button"
                       class="poke5e-encounter-planner__random-button"
@@ -3809,7 +3835,7 @@ export function renderPlannerContent(
                       title="Sortea de nuevo con los filtros de la pestaña Sortear; los Pokémon bloqueados se quedan. Se puede deshacer."
                     >
                       <i class="fa-solid fa-dice" aria-hidden="true"></i>
-                      ${context.rows.length ? "Sortear otra vez" : "Sortear"}
+                      Sortear otra vez
                     </button>`}
                   <div
                     class="poke5e-encounter-planner__composition-view-switch"
@@ -3945,6 +3971,15 @@ export function renderPlannerContent(
               ${encounterCompositionMarkup}
             </section>
 
+          </section>
+
+          <section
+            class="poke5e-encounter-planner__studio-panel"
+            data-studio-tab="group"
+            role="tabpanel"
+            ${activeStudioTab === "group" ? "" : "hidden"}
+          >
+            ${view.party ? renderPartyPanel(view.party, state.type === "trainer") : ""}
           </section>
 
           <section

@@ -6496,3 +6496,162 @@ input[type="number"] {
   color: #f6e7b4;
   font-weight: 700;
 }
+
+/* The library by place: each place with how many encounters it holds; its own scroll, so Cargar stays in the menu. */
+.poke5e-encounter-planner__places-label {
+  display: block;
+  margin-top: 4px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__places {
+  display: grid;
+  gap: 2px;
+  max-height: 7rem;
+  margin: 2px 0 6px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+button.poke5e-encounter-planner__place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--encounter-text);
+  font-size: var(--poke5e-ui-text-sm);
+  text-align: left;
+}
+
+button.poke5e-encounter-planner__place span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.poke5e-encounter-planner__place small {
+  flex: none;
+  color: var(--encounter-muted);
+}
+
+button.poke5e-encounter-planner__place:hover {
+  border-color: var(--encounter-border);
+}
+
+button.poke5e-encounter-planner__place.is-active {
+  border-color: color-mix(in srgb, var(--poke5e-ui-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--poke5e-ui-gold) 14%, transparent);
+  color: var(--encounter-gold);
+}
+
+.poke5e-encounter-planner__library-empty,
+.poke5e-encounter-planner__party-empty {
+  margin: 4px 0 8px;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+  line-height: 1.4;
+}
+
+/* Grupo in the menu, with how many players. */
+.poke5e-encounter-planner__tab-count {
+  margin-left: auto;
+  color: var(--encounter-muted);
+}
+
+/* Grupo: the numbers the planner measures against, then who was read from the players' trainers. */
+.poke5e-encounter-planner__party {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.poke5e-encounter-planner__party h2,
+.poke5e-encounter-planner__party h3 {
+  margin: 0;
+  border: none;
+}
+
+.poke5e-encounter-planner__party h3 {
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__party-intro {
+  margin: 0;
+  color: var(--encounter-muted);
+}
+
+.poke5e-encounter-planner__party-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.poke5e-encounter-planner__party-fields label {
+  display: grid;
+  gap: 3px;
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__party-fields input {
+  width: 7ch;
+}
+
+.poke5e-encounter-planner__roster {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poke5e-encounter-planner__roster li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--encounter-border-soft);
+  border-radius: 6px;
+  background: var(--encounter-panel-alt);
+}
+
+.poke5e-encounter-planner__roster span {
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+/* Sortear names the party it draws for; the numbers live in Grupo. */
+.poke5e-encounter-planner__party-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--encounter-muted);
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+.poke5e-encounter-planner__party-line button {
+  width: auto;
+  min-height: 24px;
+  padding: 1px 8px;
+  font-size: var(--poke5e-ui-text-sm);
+}
+
+/* The empty encounter offers the draw; after the combat there is nothing to draw. */
+.poke5e-encounter-planner__composition-empty .poke5e-encounter-planner__random-button {
+  width: auto;
+  margin-top: 6px;
+}
+
+.poke5e-encounter-planner__content[data-phase="after"] .poke5e-encounter-planner__composition-empty [data-action="redraw"] {
+  display: none;
+}
