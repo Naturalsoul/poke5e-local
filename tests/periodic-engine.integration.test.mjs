@@ -9,7 +9,7 @@ import {
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
-const hooks = createHooks();
+createHooks();
 
 class PeriodicRoll {
   static nextTotal = 8;
@@ -84,8 +84,7 @@ const uuidDocuments = new Map();
 globalThis.fromUuidSync = uuid => uuidDocuments.get(uuid) ?? null;
 
 const {
-  processPokemonPeriodicEndTurn,
-  registerPokemonPeriodicEngine
+  processPokemonPeriodicEndTurn
 } = await import("../scripts/periodic-engine.mjs");
 
 function periodicEffect({

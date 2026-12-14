@@ -38,6 +38,7 @@ export default [
       "dist/**",
       "build/**",
       "coverage/**",
+      ".claude/**",
     ],
   },
 
