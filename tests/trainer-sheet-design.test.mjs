@@ -6,16 +6,16 @@ const withSetting = value => {
   globalThis.game = { settings: { get: () => value } };
 };
 
-test("each design opens its sheet, and both pixel designs share one", () => {
-  assert.equal(trainerSheetClassId("classic"), "poke5e-local.TrainerActorSheet");
+test("both designs open the pixel sheet", () => {
   assert.equal(trainerSheetClassId("pc"), "poke5e-local.TrainerPixelSheet");
   assert.equal(trainerSheetClassId("rocket"), "poke5e-local.TrainerPixelSheet");
 });
 
-test("an unknown design falls back to the classic sheet, so no trainer ends up without one", () => {
-  withSetting("removed-design");
-  assert.equal(currentTrainerSheetDesign(), "classic");
-  assert.equal(trainerSheetClassId(), "poke5e-local.TrainerActorSheet");
+test("a world that still stores the retired classic design gets the pixel sheet", () => {
+  withSetting("classic");
+  assert.equal(currentTrainerSheetDesign(), "pc");
+  assert.equal(trainerSheetClassId(), "poke5e-local.TrainerPixelSheet");
+  assert.equal(trainerSheetClassId("classic"), "poke5e-local.TrainerPixelSheet");
 });
 
 test("the setting decides the sheet when none is asked for", () => {

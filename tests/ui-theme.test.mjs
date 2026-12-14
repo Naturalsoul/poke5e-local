@@ -14,7 +14,7 @@ const tokens = selector => {
 const root = tokens(":root {");
 const palettes = {
   "rocket (slate windows)": root,
-  "rocket (trainer windows)": { ...root, ...tokens(".poke5e-trainer-sheet,\n.poke5e-trainer-party-dialog {") },
+  "rocket (trainer windows)": { ...root, ...tokens(".poke5e-trainer-party-dialog {") },
   "dnd5e light": tokens("body.poke5e-design-dnd5e,"),
   "dnd5e dark": tokens("body.poke5e-design-dnd5e.theme-dark,")
 };
@@ -52,19 +52,6 @@ test("text on red buttons stays readable in every design", () => {
     const ratio = contrast(set["on-accent"], set["accent-dark"]);
     assert.ok(ratio >= 4.5, `${id}: on-accent on accent-dark is ${ratio.toFixed(2)}:1`);
   }
-});
-
-test("the trainer sheet's Rocket skin of dnd5e's own parts is off in the dnd5e design", () => {
-  const trainer = read("trainer.css");
-  const skin = [...trainer.matchAll(/([^{}]*)\{[^{}]*\}/g)].map(([, selector]) => selector.trim())
-    .filter(selector => selector && !selector.startsWith("@"))
-    .flatMap(selector => selector.split(/,(?![^()]*\))/).map(part => part.trim()))
-    .filter(part => /poke5e-trainer-sheet/.test(part) && !/\.poke5e-/.test(part.replace(/^[\s\S]*?poke5e-trainer-sheet/, "")));
-  const ungated = skin.filter(part => !part.startsWith(":where(body:not(.poke5e-design-dnd5e))"));
-  // Only the rule that keeps the --poke5e-* variables the module's panels read.
-  assert.deepEqual(ungated, [".dnd5e2.sheet.actor.character.poke5e-trainer-sheet"]);
-  const shared = trainer.slice(trainer.indexOf(`${ungated[0]} {`));
-  assert.doesNotMatch(shared.slice(0, shared.indexOf("}")), /(^|[;{]\s*)(?!--poke5e-)[a-z-]+\s*:/);
 });
 
 test("the setting puts exactly one design class on <body>, Team Rocket for an unknown one", () => {

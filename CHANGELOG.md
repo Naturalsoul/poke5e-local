@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.0] — 2026-12-14
+
+- **Se retira la hoja clásica de entrenador:** todos los entrenadores usan la hoja Pixel (Pixel Base o Pixel Team Rocket). El ajuste «Hoja de entrenador» ya no ofrece «Clásica» y por defecto es Pixel Base. En los mundos que la tenían elegida, al cargar, el GM pasa a ver Pixel Base y los entrenadores existentes se cambian solos a la hoja Pixel. Hasta que el GM entre al mundo por primera vez tras actualizar, un jugador que abra su entrenador ve la hoja normal de dnd5e.
+- **Menos CSS:** `trainer.css` baja de unas 10.200 a 4.550 líneas al quitar los estilos que solo usaba la hoja clásica. El resto de reglas no cambia.
+
 ## [0.159.2] — 2026-12-14
 
 - **Limpieza interna, sin cambios en la partida:** ESLint deja de revisar las copias de trabajo de `.claude/`, se quitan dos variables sin usar en una prueba y la dependencia npm `ffmpeg`, que no se usaba (el script de sprites animados llama al programa `ffmpeg` directamente).
