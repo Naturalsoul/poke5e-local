@@ -14,8 +14,7 @@ import { currentTrainerSheetDesign } from "./trainer-sheet-design.mjs";
  * come from its templates instead of being patched after dnd5e
  * draws them, and items live in the Bag (trainer-bag.mjs).
  *
- * The Pokémon tab is mounted by trainer-sheet-ui.mjs, like on the
- * classic sheet, so both share the command center.
+ * The Pokémon tab's command center is mounted by trainer-sheet-ui.mjs.
  * ============================================================ */
 
 const MODULE_ID = "poke5e-local";
@@ -79,7 +78,7 @@ export class TrainerPixelSheet extends CharacterActorSheet {
 
   tabGroups = { primary: "pokemon" };
 
-  // dnd5e keeps one saved size for all character sheets; this one must not overwrite what the classic sheet uses.
+  // dnd5e keeps one saved size for all character sheets; this one must not overwrite what other character sheets use.
   _saveSheetPosition = () => {};
 
   // dnd5e reserves the width of nav.tabs as an overhang beside the window; here the tabs are a row inside it.

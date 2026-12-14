@@ -1,15 +1,6 @@
 import {
-  getTrainerLevel,
   isTrainerActor
 } from "./trainer-service.mjs";
-
-import {
-  getTrainerProgressionState
-} from "./trainer-progression-service.mjs";
-
-import {
-  getTrainerProgressionLimits
-} from "./trainer-rules.mjs";
 
 import {
   getPokemonTrainerUuid,
@@ -24,10 +15,6 @@ import {
   activateTrainerCommandCenter,
   getTrainerCommandUiState
 } from "./trainer-command-actions.mjs";
-
-import {
-  TrainerActorSheet
-} from "./trainer-actor-sheet.mjs";
 
 import { TrainerPixelSheet } from "./trainer-pixel-sheet.mjs";
 
@@ -51,7 +38,7 @@ const MODULE_ID =
   "poke5e-local";
 
 const isTrainerSheet = application =>
-  application instanceof TrainerActorSheet || application instanceof TrainerPixelSheet;
+  application instanceof TrainerPixelSheet;
 
 
 const SHEET_LABELS = {
@@ -65,36 +52,6 @@ const SHEET_LABELS = {
 
     trainerSheetUnavailable:
       "No se pudo resolver la ventana del Trainer.",
-
-    maxLevel:
-      "NV. MÁX.",
-
-    maxLevelTitle:
-      "Nivel máximo de los Pokémon que puede controlar. Sus Pokémon suben de nivel hasta el nivel del Entrenador.",
-
-    speed:
-      "SPD",
-
-    speedTitle:
-      "Velocidad",
-
-    proficiency:
-      "PB",
-
-    proficiencyTitle:
-      "Bono de competencia",
-
-    hp:
-      "HP",
-
-    hpTitle:
-      "Puntos de golpe",
-
-    armorClass:
-      "AC",
-
-    armorClassTitle:
-      "Clase de Armadura",
 
     pokemonCenter:
       "Centro Pokémon",
@@ -139,36 +96,6 @@ const SHEET_LABELS = {
 
     trainerSheetUnavailable:
       "The Trainer window could not be resolved.",
-
-    maxLevel:
-      "MAX LV",
-
-    maxLevelTitle:
-      "Highest level of Pokémon they can control. Their Pokémon level up to the trainer's level.",
-
-    speed:
-      "SPD",
-
-    speedTitle:
-      "Speed",
-
-    proficiency:
-      "PB",
-
-    proficiencyTitle:
-      "Proficiency Bonus",
-
-    hp:
-      "HP",
-
-    hpTitle:
-      "Hit Points",
-
-    armorClass:
-      "AC",
-
-    armorClassTitle:
-      "Armor Class",
 
     pokemonCenter:
       "Pokémon Center",
@@ -312,38 +239,6 @@ function getSheetLabels() {
   return SHEET_LABELS[
     language
   ];
-}
-
-function getTrainerControlLevel(
-  trainer
-) {
-
-  const level =
-    getTrainerLevel(
-      trainer
-    ) ??
-    1;
-
-
-  const progression =
-    getTrainerProgressionState(
-      trainer
-    );
-
-
-  const limits =
-    getTrainerProgressionLimits({
-      level,
-
-      pathId:
-        progression
-          ?.path
-          ?.id ??
-        null
-    });
-
-
-  return level + limits.controlLevelBonus;
 }
 
 function pokemonFromId(
@@ -973,255 +868,6 @@ function refreshPokemonOwner(
   );
 }
 
-/* ============================================================
- * TRAINER SIDEBAR
- * ============================================================ */
-
-function updateTrainerSidebar(
-  element,
-  trainer
-) {
-
-  const stats =
-    element.querySelector(
-      ".sidebar .card > .stats"
-    );
-
-
-  if (!stats) {
-
-    return;
-  }
-
-
-  const labels =
-    getSheetLabels();
-
-  const armorClassBadge =
-    element.querySelector(
-      ".sidebar .card > .ac-badge.badge"
-    );
-
-
-  if (armorClassBadge) {
-
-    armorClassBadge.dataset
-      .poke5eTrainerMetric =
-      "ac";
-
-
-    armorClassBadge.setAttribute(
-      "aria-label",
-      labels.armorClassTitle
-    );
-  }
-
-  const lozenges =
-    [
-      ...stats.querySelectorAll(
-        ".lozenges .lozenge"
-      )
-    ];
-
-
-  const [
-    maxLevelLozenge,
-    speedLozenge,
-    proficiencyLozenge
-  ] =
-    lozenges;
-
-
-  configureTrainerSidebarMetric(
-    maxLevelLozenge,
-    {
-      metric:
-        "max-level",
-
-      label:
-        labels.maxLevel,
-
-      title:
-        labels.maxLevelTitle,
-
-      value:
-        getTrainerControlLevel(
-          trainer
-        )
-    }
-  );
-
-
-  configureTrainerSidebarMetric(
-    speedLozenge,
-    {
-      metric:
-        "speed",
-
-      label:
-        labels.speed,
-
-      title:
-        labels.speedTitle
-    }
-  );
-
-
-  configureTrainerSidebarMetric(
-    proficiencyLozenge,
-    {
-      metric:
-        "proficiency",
-
-      label:
-        labels.proficiency,
-
-      title:
-        labels.proficiencyTitle
-    }
-  );
-
-
-  const meterGroups =
-    [
-      ...stats.querySelectorAll(
-        ".meter-group"
-      )
-    ];
-
-
-  const [
-    hpMeter,
-    hitDice
-  ] =
-    meterGroups;
-
-
-  if (hpMeter) {
-
-    hpMeter.dataset
-      .poke5eTrainerMeter =
-      "hp";
-
-
-    hpMeter.title =
-      labels.hpTitle;
-
-
-    const hpLabel =
-      hpMeter.querySelector(
-        ":scope > .label"
-      );
-
-
-    if (hpLabel) {
-
-      hpLabel.textContent =
-        labels.hp;
-    }
-  }
-
-
-  if (hitDice) {
-
-    hitDice.classList.add(
-      "poke5e-trainer-hit-dice"
-    );
-  }
-}
-
-function configureTrainerSidebarMetric(
-  lozenge,
-  {
-    metric,
-    label,
-    title,
-    value = null
-  }
-) {
-
-  if (!lozenge) {
-
-    return;
-  }
-
-
-  const valueElement =
-    lozenge.querySelector(
-      ".value"
-    );
-
-
-  const labelElement =
-    lozenge.querySelector(
-      ".label"
-    );
-
-
-  if (
-    value !== null &&
-    valueElement
-  ) {
-
-    valueElement.textContent =
-      String(
-        value
-      );
-  }
-
-
-  if (labelElement) {
-
-    labelElement.textContent =
-      label;
-  }
-
-
-  lozenge.dataset
-    .poke5eTrainerMetric =
-    metric;
-
-
-  lozenge.title =
-    title;
-}
-
-function refreshRenderedTrainerSidebars(
-  trainer
-) {
-
-  for (
-    const application
-    of foundry.applications
-      .instances
-      .values()
-  ) {
-
-    if (
-      !(
-        application instanceof
-          TrainerActorSheet
-      ) ||
-      application.document
-        ?.id !==
-        trainer.id ||
-      !(
-        application.element instanceof
-          HTMLElement
-      )
-    ) {
-
-      continue;
-    }
-
-
-    updateTrainerSidebar(
-      application.element,
-      trainer
-    );
-  }
-}
-
 function refreshRenderedTrainerHeaderControls(
   trainer
 ) {
@@ -1282,23 +928,13 @@ function onRenderApplicationV2(
     return;
   }
 
-  const isPixel =
-    application instanceof TrainerPixelSheet;
-
-  // The pixel sheet draws its own sidebar; the rank only belongs to the Team Rocket look.
-  if (!isPixel) {
-    updateTrainerSidebar(
-      element,
-      trainer
-    );
-  }
-
   updateTrainerPokemonCenterHeader(
     element,
     trainer
   );
 
-  if (!isPixel || currentTrainerSheetDesign() === "rocket") {
+  // The rank only belongs to the Team Rocket look.
+  if (currentTrainerSheetDesign() === "rocket") {
     renderRocketRank(
       element,
       trainer
@@ -1337,11 +973,6 @@ function onUpdateActor(
       actor
     )
   ) {
-
-    refreshRenderedTrainerSidebars(
-      actor
-    );
-
 
     refreshRenderedTrainerHeaderControls(
       actor
