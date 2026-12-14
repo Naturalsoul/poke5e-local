@@ -2996,135 +2996,15 @@ export function describeParty(party, encounterType) {
   };
 }
 
-export function renderPlannerContent(
-  state,
-  context,
-  view
-) {
-    const trainerEncounter =
-      state.type === "trainer";
+/* ============================================================
+ * PLANNER CONTENT SECTIONS
+ *
+ * Each returns its block of the planner body verbatim; renderPlannerContent
+ * stitches them in place, so the markup is unchanged.
+ * ============================================================ */
 
-    // Rows whose trainer is gone: creating the encounter would leave them without a team.
-    const trainerIds =
-      new Set((state.trainers ?? []).map(trainer => String(trainer.id)));
-
-    const unassignedCount =
-      trainerEncounter
-        ? context.rows.filter(row => !trainerIds.has(String(row.trainerId ?? ""))).length
-        : 0;
-
-    const { itemPolicy } = view;
-
-    // Why «Crear encuentro» / «Guardar cambios» (or, after the combat, «Publicar recompensa») is off, in words.
-    const generateBlocked =
-      !context.rows.length
-        ? "Añade Pokémon para crear el encuentro."
-        : unassignedCount
-          ? `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`
-          : state.encounterKey && !view.dirty
-            ? "Sin cambios que guardar."
-            : "";
-    // After the combat the hint is kept, hidden, so marking a result by hand (no render) can switch it off and on.
-    const publishHint = state.combatPhase === "after" && context.rows.length > 0;
-    const actionHint = publishHint && !hasCombatResults(context.rows) ? "" : generateBlocked;
-
-    const activeStudioTab =
-      state.activeTab;
-
-    const compositionView =
-      state.compositionView;
-
-    const searchResultsMarkup =
-      renderSearchResultsMarkup({
-        search:
-          state.search,
-
-        searchResults:
-          context.searchResults,
-
-        language:
-          context.language
-      });
-
-    const existingOptions =
-      renderSavedEncounterOptions(
-        context.savedEncountersForLocation,
-        state
-          .selectedEncounterKey
-      );
-
-    const editingLabel =
-      state.encounterKey
-
-        ? (
-            `Abierto: ` +
-            `${state.location} — ` +
-            `${state.name}`
-          )
-
-        : "Abierto: un encuentro nuevo";
-
-    const compositionSummary =
-      buildCompositionSummary({
-        encounterType:
-          state.type,
-
-        rowCount:
-          context.rows.length,
-
-        trainerCount:
-          state
-            .trainers
-            .length,
-
-        tokens:
-          context.totals.tokens
-      });
-
-    const encounterCompositionMarkup =
-      renderEncounterComposition({
-        rows:
-          context.rows.map(row => ({
-            ...row,
-            change: view.changes?.rows[row.id],
-            inspected: row.id === view.inspectedRow?.id
-          })),
-
-        encounterType:
-          state.type,
-
-        trainers:
-          state.trainers.map(trainer => ({ ...trainer, change: view.changes?.trainers[trainer.id] })),
-
-        changedBoosts:
-          view.changes?.boosts ?? [],
-
-        compositionView,
-
-        collapsedTrainerIds:
-          state
-            .collapsedTrainerIds,
-
-        boosts:
-          view.boosts
-      });
-
-    return `
-      <section
-        class="poke5e-encounter-planner__content"
-        data-encounter-type="${escapeHtml(
-          state.type
-        )}"
-        data-phase="${state.combatPhase === "after" ? "after" : "prepare"}"
-      >
-
-        <aside class="poke5e-encounter-planner__sidebar">
-          <div class="poke5e-encounter-planner__brand">
-            <span class="poke5e-encounter-planner__leds" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span>Planificador</span>
-          </div>
-
-          <span class="poke5e-encounter-planner__menu-label">Encuentro</span>
+function renderPlannerStudioTabs({ view, activeStudioTab }) {
+  return `<span class="poke5e-encounter-planner__menu-label">Encuentro</span>
             <nav
               class="poke5e-encounter-planner__studio-tabs"
               role="tablist"
@@ -3225,9 +3105,11 @@ export function renderPlannerContent(
                 Opciones
               </button>
 
-            </nav>
+            </nav>`;
+}
 
-          <span class="poke5e-encounter-planner__menu-label">Biblioteca</span>
+function renderPlannerLibrary({ state, context, view, existingOptions, editingLabel }) {
+  return `<span class="poke5e-encounter-planner__menu-label">Biblioteca</span>
           <section class="poke5e-encounter-planner__library">
             <label class="poke5e-encounter-planner__library-search">
               <span class="visually-hidden">Buscar encuentro guardado</span>
@@ -3354,11 +3236,11 @@ export function renderPlannerContent(
             <div data-role="route-summary">
               ${view.routeSummary}
             </div>
-          </section>
-        </aside>
+          </section>`;
+}
 
-        <main class="poke5e-encounter-planner__workspace">
-          <header class="poke5e-encounter-planner__console-head">
+function renderPlannerConsoleHead({ state, context, view, trainerEncounter, generateBlocked, publishHint, actionHint }) {
+  return `<header class="poke5e-encounter-planner__console-head">
             <div class="poke5e-encounter-planner__crumbs">
               <span>Biblioteca</span>
               <span aria-hidden="true">/</span>
@@ -3513,9 +3395,11 @@ export function renderPlannerContent(
               ${publishHint ? `<small class="poke5e-encounter-planner__action-hint" data-role="publish-hint"${hasCombatResults(context.rows) ? " hidden" : ""}>Marca derrotados o capturados para publicar la recompensa.</small>` : ""}
               ${actionHint ? `<small class="poke5e-encounter-planner__action-hint">${escapeHtml(actionHint)}</small>` : ""}
             </div>
-          </header>
+          </header>`;
+}
 
-          <div class="poke5e-encounter-planner__cards">
+function renderPlannerCards({ state, context, view, compositionSummary }) {
+  return `<div class="poke5e-encounter-planner__cards">
             <div class="poke5e-encounter-planner__card">
               <span class="poke5e-encounter-planner__card-label">Grupo</span>
               <strong data-role="party-summary">${escapeHtml(describeParty(view.party, state.type).summary)}</strong>
@@ -3675,9 +3559,11 @@ export function renderPlannerContent(
                     ${escapeHtml(compositionSummary)}
                   </span>
             </div>
-          </div>
+          </div>`;
+}
 
-          <section
+function renderGeneratorPanel({ state, context, view, trainerEncounter, activeStudioTab }) {
+  return `<section
             class="poke5e-encounter-planner__studio-panel"
             data-studio-tab="generator"
             role="tabpanel"
@@ -3823,9 +3709,11 @@ export function renderPlannerContent(
                 trainerEncounter
             })}
 
-          </section>
+          </section>`;
+}
 
-          <section
+function renderCompositionPanel({ state, context, trainerEncounter, activeStudioTab, compositionView, searchResultsMarkup, encounterCompositionMarkup }) {
+  return `<section
             class="
               poke5e-encounter-planner__studio-panel
               poke5e-encounter-planner__composition
@@ -3989,18 +3877,11 @@ export function renderPlannerContent(
               ${encounterCompositionMarkup}
             </section>
 
-          </section>
+          </section>`;
+}
 
-          <section
-            class="poke5e-encounter-planner__studio-panel"
-            data-studio-tab="group"
-            role="tabpanel"
-            ${activeStudioTab === "group" ? "" : "hidden"}
-          >
-            ${view.party ? renderPartyPanel(view.party, state.type === "trainer") : ""}
-          </section>
-
-          <section
+function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
+  return `<section
             class="poke5e-encounter-planner__studio-panel"
             data-studio-tab="options"
             role="tabpanel"
@@ -4341,7 +4222,161 @@ export function renderPlannerContent(
               </div>
 
             </section>
+          </section>`;
+}
+
+export function renderPlannerContent(
+  state,
+  context,
+  view
+) {
+    const trainerEncounter =
+      state.type === "trainer";
+
+    // Rows whose trainer is gone: creating the encounter would leave them without a team.
+    const trainerIds =
+      new Set((state.trainers ?? []).map(trainer => String(trainer.id)));
+
+    const unassignedCount =
+      trainerEncounter
+        ? context.rows.filter(row => !trainerIds.has(String(row.trainerId ?? ""))).length
+        : 0;
+
+    const { itemPolicy } = view;
+
+    // Why «Crear encuentro» / «Guardar cambios» (or, after the combat, «Publicar recompensa») is off, in words.
+    const generateBlocked =
+      !context.rows.length
+        ? "Añade Pokémon para crear el encuentro."
+        : unassignedCount
+          ? `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`
+          : state.encounterKey && !view.dirty
+            ? "Sin cambios que guardar."
+            : "";
+    // After the combat the hint is kept, hidden, so marking a result by hand (no render) can switch it off and on.
+    const publishHint = state.combatPhase === "after" && context.rows.length > 0;
+    const actionHint = publishHint && !hasCombatResults(context.rows) ? "" : generateBlocked;
+
+    const activeStudioTab =
+      state.activeTab;
+
+    const compositionView =
+      state.compositionView;
+
+    const searchResultsMarkup =
+      renderSearchResultsMarkup({
+        search:
+          state.search,
+
+        searchResults:
+          context.searchResults,
+
+        language:
+          context.language
+      });
+
+    const existingOptions =
+      renderSavedEncounterOptions(
+        context.savedEncountersForLocation,
+        state
+          .selectedEncounterKey
+      );
+
+    const editingLabel =
+      state.encounterKey
+
+        ? (
+            `Abierto: ` +
+            `${state.location} — ` +
+            `${state.name}`
+          )
+
+        : "Abierto: un encuentro nuevo";
+
+    const compositionSummary =
+      buildCompositionSummary({
+        encounterType:
+          state.type,
+
+        rowCount:
+          context.rows.length,
+
+        trainerCount:
+          state
+            .trainers
+            .length,
+
+        tokens:
+          context.totals.tokens
+      });
+
+    const encounterCompositionMarkup =
+      renderEncounterComposition({
+        rows:
+          context.rows.map(row => ({
+            ...row,
+            change: view.changes?.rows[row.id],
+            inspected: row.id === view.inspectedRow?.id
+          })),
+
+        encounterType:
+          state.type,
+
+        trainers:
+          state.trainers.map(trainer => ({ ...trainer, change: view.changes?.trainers[trainer.id] })),
+
+        changedBoosts:
+          view.changes?.boosts ?? [],
+
+        compositionView,
+
+        collapsedTrainerIds:
+          state
+            .collapsedTrainerIds,
+
+        boosts:
+          view.boosts
+      });
+
+    return `
+      <section
+        class="poke5e-encounter-planner__content"
+        data-encounter-type="${escapeHtml(
+          state.type
+        )}"
+        data-phase="${state.combatPhase === "after" ? "after" : "prepare"}"
+      >
+
+        <aside class="poke5e-encounter-planner__sidebar">
+          <div class="poke5e-encounter-planner__brand">
+            <span class="poke5e-encounter-planner__leds" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Planificador</span>
+          </div>
+
+          ${renderPlannerStudioTabs({ view, activeStudioTab })}
+
+          ${renderPlannerLibrary({ state, context, view, existingOptions, editingLabel })}
+        </aside>
+
+        <main class="poke5e-encounter-planner__workspace">
+          ${renderPlannerConsoleHead({ state, context, view, trainerEncounter, generateBlocked, publishHint, actionHint })}
+
+          ${renderPlannerCards({ state, context, view, compositionSummary })}
+
+          ${renderGeneratorPanel({ state, context, view, trainerEncounter, activeStudioTab })}
+
+          ${renderCompositionPanel({ state, context, trainerEncounter, activeStudioTab, compositionView, searchResultsMarkup, encounterCompositionMarkup })}
+
+          <section
+            class="poke5e-encounter-planner__studio-panel"
+            data-studio-tab="group"
+            role="tabpanel"
+            ${activeStudioTab === "group" ? "" : "hidden"}
+          >
+            ${view.party ? renderPartyPanel(view.party, state.type === "trainer") : ""}
           </section>
+
+          ${renderOptionsPanel({ state, itemPolicy, activeStudioTab })}
 
         </main>
 
