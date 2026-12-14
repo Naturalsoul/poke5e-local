@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.159.2] — 2026-12-14
+
+- **Limpieza interna, sin cambios en la partida:** ESLint deja de revisar las copias de trabajo de `.claude/`, se quitan dos variables sin usar en una prueba y la dependencia npm `ffmpeg`, que no se usaba (el script de sprites animados llama al programa `ffmpeg` directamente).
+
 ## [0.159.1] — 2026-12-10
 
 - **Ring Target respeta las habilidades:** si una habilidad como Levitate o una absorción anulaba el daño de un tipo al que el portador también es inmune por tipo, Ring Target lo devolvía entero. Ahora guarda el daño después de que actúen las habilidades y Guard.
