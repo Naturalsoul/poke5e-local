@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.4] — 2026-12-14
+
+- **Servicios de entrenador sin imports circulares, sin cambios en la partida:** `isPokemonActor` pasa a su propio módulo, `pokemon-actor.mjs`, y `trainer-party-service` la sigue exportando, así que nadie más cambia. Con eso se rompen dos ciclos: el de carpetas, equipo y entrenador, y el de equipo y permisos.
+
 ## [0.160.3] — 2026-12-14
 
 - **Planificador de encuentros reordenado por dentro, sin cambios en la partida:** la función de 1.350 líneas que dibuja su cuerpo se divide en siete bloques con nombre: pestañas, biblioteca, cabecera, tarjetas y los paneles Generador, Composición y Opciones. El HTML que produce es idéntico byte a byte: se comparó la versión vieja y la nueva en 512 combinaciones de tipo, pestaña, vista, fase de combate y datos.

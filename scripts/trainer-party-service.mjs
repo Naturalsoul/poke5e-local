@@ -8,6 +8,8 @@ import {
   movePokemonToPcFolder
 } from "./trainer-folder-service.mjs";
 
+import { isPokemonActor } from "./pokemon-actor.mjs";
+
 import {
   normalizeTrainerPartyState
 } from "./trainer-party-state.mjs";
@@ -24,20 +26,7 @@ const MODULE_ID =
  * ACTOR IDENTIFICATION
  * ============================================================ */
 
-export function isPokemonActor(
-  actor
-) {
-
-  return (
-    actor?.documentName ===
-      "Actor"
-    &&
-    actor.getFlag(
-      MODULE_ID,
-      "kind"
-    ) === "pokemon"
-  );
-}
+export { isPokemonActor };
 
 
 /* ============================================================

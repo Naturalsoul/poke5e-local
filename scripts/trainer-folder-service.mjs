@@ -1,6 +1,4 @@
-import {
-  isPokemonActor
-} from "./trainer-party-service.mjs";
+import { isPokemonActor } from "./pokemon-actor.mjs";
 
 const MODULE_ID =
   "poke5e-local";
