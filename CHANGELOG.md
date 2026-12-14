@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.2] — 2026-12-14
+
+- **Hoja del Pokémon reordenada por dentro, sin cambios en la partida:** la función de 1.189 líneas que atendía todos los botones y campos de la hoja pasa a ser una tabla de acciones con una función corta por botón (15) y por campo (10). El código de cada acción se movió tal cual; las pruebas de la hoja pasan sin cambios.
+
 ## [0.160.1] — 2026-12-14
 
 - **Pruebas de la hoja del Pokémon, sin cambios en la partida:** 13 pruebas fijan cómo responden hoy sus botones y campos: el permiso del dueño, el HP (botones y campo con +N / -N), las tiradas de característica, el panel técnico, la espera mientras la hoja está ocupada, la vuelta al valor guardado cuando algo falla y las teclas Enter y Escape. La cobertura de `pokemon-sheet-actions.mjs` sube del 16 % al 47 %. Sirven de red para dividir ese archivo sin cambiar su comportamiento.
