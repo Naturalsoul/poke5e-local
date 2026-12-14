@@ -1917,1679 +1917,1435 @@ async function evolvePokemonFromSheet({
  * ACTIVATE
  * ============================================================ */
 
+/* ============================================================
+ * SHEET EVENT HANDLERS
+ * ============================================================ */
+
+async function onMoveEffectClick({ root, pokemon, refresh, button, action }) {
+  if (root.classList.contains("is-busy")) {return;}
+  setBusy(root, true);
+  try {
+    await managePokemonMoveEffect(pokemon, button.dataset.effectId, action.slice("move-effect-".length),
+      game.settings.get(MODULE_ID, "language"));
+    if (typeof refresh === "function") {await refresh();}
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error administrando efecto de movimiento`, error);
+    ui.notifications.error(error.message);
+  } finally {
+    setBusy(root, false);
+  }
+}
+
+async function onEvolutionOnDemandClick({ root, pokemon, refresh, labels }) {
+  if (root.classList.contains("is-busy")) {
+    return;
+  }
+
+  setBusy(root, true);
+
+  try {
+    await evolvePokemonFromSheet({ pokemon, labels });
+    await refresh();
+  } catch (error) {
+    console.error(
+      `[${MODULE_ID}] Error ejecutando Evolution on-demand`,
+      error
+    );
+    ui.notifications.error(error?.message ?? labels.evolutionFailed);
+  } finally {
+    setBusy(root, false);
+  }
+}
+
+async function onTrainerOpenClick({ pokemon, trainer, labels }) {
+  try {
+
+    await openPokemonTrainer({
+      trainer,
+      pokemon,
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error abriendo Trainer desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.error
+    );
+  }
+}
+
+async function onTechnicalToggleClick({ root, labels, button }) {
+  try {
+
+    toggleTechnicalDetails({
+      root,
+      button,
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error mostrando detalles técnicos del Pokémon`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.error
+    );
+  }
+}
+
+async function onAbilityRollClick({ pokemon, trainer, labels, button }) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+
+    await executeAbilityRoll({
+      pokemon,
+
+      abilityId:
+        button.dataset
+          .abilityId,
+
+      rollType:
+        button.dataset
+          .rollType,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error realizando Ability Roll desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.invalidAbilityRoll
+    );
+  }
+}
+
+async function onSkillRollClick({ pokemon, trainer, labels, button }) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+
+    await executeSkillRoll({
+      pokemon,
+
+      skillId:
+        button.dataset
+          .skillId,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error realizando Skill Check desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.invalidSkillRoll
+    );
+  }
+}
+
+async function onInitiativeRollClick({ root, pokemon, trainer, labels }) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+  } catch (error) {
+
+    ui.notifications.error(
+      error?.message ??
+      labels.invalidInitiativeRoll
+    );
+
+    return;
+  }
+
+
+  setBusy(
+    root,
+    true
+  );
+
+
+  try {
+
+    await executeInitiativeRoll({
+      pokemon,
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error realizando Initiative desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.invalidInitiativeRoll
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onHpAdjustClick({ pokemon, trainer, labels, button }) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+
+    await adjustPokemonHp({
+      pokemon,
+
+      delta:
+        button.dataset
+          .hpDelta,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error modificando HP desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.error
+    );
+  }
+}
+
+async function onConcentrationEndClick({ root, pokemon, refresh, labels, button }) {
+  setBusy(
+    root,
+    true
+  );
+
+
+  try {
+
+    await endConcentration({
+      pokemon,
+
+      effectId:
+        button.dataset
+          .effectId,
+
+      labels
+    });
+
+
+    if (
+      typeof refresh ===
+      "function"
+    ) {
+
+      refresh();
+    }
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error finalizando Concentración desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.concentrationEndFailed
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onStatusRemoveClick({ root, pokemon, refresh, labels, button }) {
+  setBusy(
+    root,
+    true
+  );
+
+
+  try {
+
+    await removePokemonStatus(
+      pokemon,
+      button.dataset
+        .effectId
+    );
+
+
+    if (
+      typeof refresh ===
+      "function"
+    ) {
+
+      refresh();
+    }
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error quitando estado desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.statusRemoveFailed
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onItemOpenClick({ pokemon, labels, button }) {
+  try {
+
+    await openInspectableItem({
+      pokemon,
+
+      itemId:
+        button.dataset
+          .itemId,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error abriendo Item desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.error
+    );
+  }
+}
+
+async function onHeldItemUseClick({ root, pokemon, trainer, refresh, labels, button }) {
+  if (button.disabled || root.classList.contains("is-busy")) {
+    return;
+  }
+  setBusy(root, true);
+  try {
+    await usePokemonHeldItem({
+      pokemon, trainer, itemId: button.dataset.itemId, activityId: button.dataset.activityId,
+      language: game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es"
+    });
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error usando objeto desde Pokémon Sheet`, error);
+    ui.notifications.error(error.message ?? labels.error);
+  } finally {
+    setBusy(root, false);
+    await refresh?.();
+  }
+}
+
+async function onHeldItemTransferClick({ root, pokemon, trainer, labels, button }) {
+  try {
+
+    setBusy(
+      root,
+      true
+    );
+
+
+    await transferPokemonHeldItem({
+      trainer,
+      pokemon,
+
+      itemId:
+        button.dataset
+          .itemId,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error transfiriendo Held Item al Trainer desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.transferHeldItemFailed
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onHeldItemRemoveClick({ root, pokemon, trainer, labels, button }) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+
+    setBusy(
+      root,
+      true
+    );
+
+
+    await removePokemonHeldItem({
+      pokemon,
+
+      itemId:
+        button.dataset
+          .itemId,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error quitando Held Item desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.removeHeldItemFailed
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onItemDeleteClick({ root, pokemon, labels, button }) {
+  setBusy(
+    root,
+    true
+  );
+
+
+  try {
+
+    await deletePokemonItem({
+      pokemon,
+
+      itemId:
+        button.dataset
+          .itemId,
+
+      labels
+    });
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error eliminando Item desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.deleteFailed
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onMoveUseClick({ root, pokemon, trainer, refresh, labels, button }) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+  } catch (error) {
+
+    ui.notifications.error(
+      error?.message ??
+      labels.error
+    );
+
+    return;
+  }
+
+
+  setBusy(
+    root,
+    true
+  );
+
+
+  try {
+
+    await executeMoveActivity({
+      pokemon,
+
+      moveId:
+        button.dataset
+          .moveId,
+
+      activityId:
+        button.dataset
+          .activityId,
+
+      labels
+    });
+
+
+    if (
+      typeof refresh ===
+      "function"
+    ) {
+
+      refresh();
+    }
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error usando Move desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.error
+    );
+
+  } finally {
+
+    setBusy(
+      root,
+      false
+    );
+  }
+}
+
+async function onNicknameChange({ pokemon, labels }, nicknameInput) {
+  const previousValue =
+    nicknameInput.dataset
+      .nicknameCurrent ??
+    pokemon.name;
+
+
+  try {
+
+    nicknameInput.disabled =
+      true;
+
+
+    const result =
+      await renamePokemon(
+        pokemon,
+        nicknameInput.value
+      );
+
+
+    if (
+      nicknameInput.isConnected
+    ) {
+
+      nicknameInput.value =
+        result.name;
+
+
+      nicknameInput.dataset
+        .nicknameCurrent =
+        result.name;
+    }
+
+  } catch (error) {
+
+    if (
+      nicknameInput.isConnected
+    ) {
+
+      nicknameInput.value =
+        previousValue;
+    }
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando nombre desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.nicknameUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      nicknameInput.isConnected
+    ) {
+
+      nicknameInput.disabled =
+        false;
+    }
+  }
+}
+
+async function onTypeChange({ root, pokemon, refresh, labels }, _typeSelect) {
+  try {
+
+    await updatePokemonTypes({
+      root,
+      pokemon,
+      labels
+    });
+
+
+    if (
+      typeof refresh ===
+      "function"
+    ) {
+
+      refresh();
+    }
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando tipos desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.typeUpdateFailed
+    );
+  }
+}
+
+async function onGenderChange({ pokemon, labels }, genderSelect) {
+  const previousGenderId =
+    genderSelect.dataset
+      .genderCurrent ??
+    "";
+
+
+  try {
+
+    genderSelect.disabled =
+      true;
+
+
+    const gender =
+      await updatePokemonGender({
+        pokemon,
+
+        genderId:
+          genderSelect.value,
+
+        labels
+      });
+
+
+    if (
+      genderSelect.isConnected
+    ) {
+
+      genderSelect.value =
+        gender.id;
+
+
+      genderSelect.dataset
+        .genderCurrent =
+        gender.id;
+    }
+
+  } catch (error) {
+
+    if (
+      genderSelect.isConnected
+    ) {
+
+      genderSelect.value =
+        previousGenderId;
+    }
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando género desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.genderUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      genderSelect.isConnected
+    ) {
+
+      genderSelect.disabled =
+        false;
+    }
+  }
+}
+
+async function onStatusAddChange({ pokemon, refresh, labels }, statusSelect) {
+  const statusId =
+    statusSelect.value;
+
+
+  if (!statusId) {
+
+    return;
+  }
+
+
+  try {
+
+    statusSelect.disabled =
+      true;
+
+
+    await applyPokemonStatus(
+      pokemon,
+      statusId,
+      {
+        language:
+          game.settings.get(
+            MODULE_ID,
+            "language"
+          )
+      }
+    );
+
+
+    if (
+      typeof refresh ===
+      "function"
+    ) {
+
+      refresh();
+    }
+
+  } catch (error) {
+
+    console.error(
+      `[${MODULE_ID}] Error aplicando estado desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.statusApplyFailed
+    );
+
+  } finally {
+
+    if (
+      statusSelect.isConnected
+    ) {
+
+      statusSelect.value =
+        "";
+
+
+      statusSelect.disabled =
+        false;
+    }
+  }
+}
+
+async function onHpChange({ pokemon, trainer, labels }, hpInput) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+    hpInput.disabled =
+      true;
+
+    const next =
+      await setPokemonHp({
+        pokemon,
+        value:
+          hpInput.value,
+        labels
+      });
+
+    if (hpInput.isConnected) {
+      hpInput.value =
+        String(next);
+      hpInput.dataset.hpCurrent =
+        String(next);
+    }
+
+  } catch (error) {
+
+    hpInput.value =
+      hpInput.dataset.hpCurrent ??
+      hpInput.value;
+
+    console.error(
+      `[${MODULE_ID}] Error modificando HP desde Pokémon Sheet`,
+      error
+    );
+
+    ui.notifications.error(
+      error?.message ??
+      labels.invalidHp
+    );
+
+  } finally {
+
+    if (hpInput.isConnected) {
+      hpInput.disabled =
+        false;
+    }
+  }
+}
+
+async function onExperienceChange({ pokemon, trainer, labels }, experienceInput) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+
+    experienceInput.disabled =
+      true;
+
+
+    const experience =
+      await updatePokemonExperience({
+        pokemon,
+
+        value:
+          experienceInput.value,
+
+        labels
+      });
+
+
+    if (
+      experienceInput.isConnected
+    ) {
+
+      experienceInput.value =
+        String(
+          experience.total
+        );
+
+
+      experienceInput.dataset
+        .experienceCurrent =
+        String(
+          experience.total
+        );
+    }
+
+  } catch (error) {
+
+    experienceInput.value =
+      experienceInput.dataset
+        .experienceCurrent ??
+      experienceInput.value;
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando Experience desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.experienceUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      experienceInput.isConnected
+    ) {
+
+      experienceInput.disabled =
+        false;
+    }
+  }
+}
+
+async function onAbilityScoreChange({ pokemon, labels }, abilityScoreInput) {
+  const previousValue =
+    abilityScoreInput.dataset
+      .abilityScoreCurrent ??
+    abilityScoreInput.value;
+
+
+  try {
+
+    abilityScoreInput.disabled =
+      true;
+
+
+    const result =
+      await setPokemonAbilityScore(
+        pokemon,
+        abilityScoreInput.dataset
+          .abilityId,
+        abilityScoreInput.value
+      );
+
+
+    if (
+      abilityScoreInput.isConnected
+    ) {
+
+      abilityScoreInput.value =
+        String(
+          result.score
+        );
+
+
+      abilityScoreInput.dataset
+        .abilityScoreCurrent =
+        String(
+          result.score
+        );
+    }
+
+  } catch (error) {
+
+    if (
+      abilityScoreInput.isConnected
+    ) {
+
+      abilityScoreInput.value =
+        previousValue;
+    }
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando Ability Score desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.abilityScoreUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      abilityScoreInput.isConnected
+    ) {
+
+      abilityScoreInput.disabled =
+        false;
+    }
+  }
+}
+
+async function onNatureChange({ pokemon, labels }, natureSelect) {
+  const previousNatureId =
+    natureSelect.dataset
+      .natureCurrent ??
+    "";
+
+
+  try {
+
+    natureSelect.disabled =
+      true;
+
+
+    const nature =
+      await updatePokemonNature({
+        pokemon,
+
+        natureId:
+          natureSelect.value,
+
+        labels
+      });
+
+
+    if (
+      natureSelect.isConnected
+    ) {
+
+      natureSelect.value =
+        nature.id;
+
+
+      natureSelect.dataset
+        .natureCurrent =
+        nature.id;
+    }
+
+  } catch (error) {
+
+    if (
+      natureSelect.isConnected
+    ) {
+
+      natureSelect.value =
+        previousNatureId;
+    }
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando Nature desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.natureUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      natureSelect.isConnected
+    ) {
+
+      natureSelect.disabled =
+        false;
+    }
+  }
+}
+
+async function onShinyChange({ pokemon, labels }, shinySelect) {
+  const previousValue =
+    shinySelect.dataset
+      .shinyCurrent ??
+    "";
+
+
+  try {
+
+    shinySelect.disabled =
+      true;
+
+
+    const shinyState =
+      await updatePokemonShinyState({
+        pokemon,
+
+        value:
+          shinySelect.value,
+
+        labels
+      });
+
+
+    if (
+      shinySelect.isConnected
+    ) {
+
+      const nextValue =
+        String(
+          shinyState.isShiny
+        );
+
+
+      shinySelect.value =
+        nextValue;
+
+
+      shinySelect.dataset
+        .shinyCurrent =
+        nextValue;
+    }
+
+  } catch (error) {
+
+    if (
+      shinySelect.isConnected
+    ) {
+
+      shinySelect.value =
+        previousValue;
+    }
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando Shiny desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.shinyUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      shinySelect.isConnected
+    ) {
+
+      shinySelect.disabled =
+        false;
+    }
+  }
+}
+
+async function onMovePpChange({ pokemon, trainer, labels }, ppInput) {
+  try {
+
+    assertPokemonOperationPermission({
+      trainer,
+      pokemon,
+      labels
+    });
+
+
+    ppInput.disabled =
+      true;
+
+
+    const pp =
+      await updateMovePp({
+        pokemon,
+
+        moveId:
+          ppInput.dataset
+            .moveId,
+
+        value:
+          ppInput.value,
+
+        labels
+      });
+
+
+    if (
+      ppInput.isConnected
+    ) {
+
+      ppInput.value =
+        String(
+          pp.current
+        );
+
+
+      ppInput.dataset
+        .movePpCurrent =
+        String(
+          pp.current
+        );
+    }
+
+  } catch (error) {
+
+    ppInput.value =
+      ppInput.dataset
+        .movePpCurrent ??
+      ppInput.value;
+
+
+    console.error(
+      `[${MODULE_ID}] Error actualizando PP desde Pokémon Sheet`,
+      error
+    );
+
+
+    ui.notifications.error(
+      error?.message ??
+      labels.movePpUpdateFailed
+    );
+
+  } finally {
+
+    if (
+      ppInput.isConnected
+    ) {
+
+      ppInput.disabled =
+        false;
+    }
+  }
+}
+
+function onEditableFieldKeydown(root, event) {
+  const input =
+    event.target
+      ?.closest?.(
+        [
+          'input[data-pokemon-sheet-field="nickname"]',
+          'input[data-pokemon-sheet-field="experience"]',
+          'input[data-pokemon-sheet-field="hp"]',
+          'input[data-pokemon-sheet-field="ability-score"]',
+          'input[data-pokemon-sheet-field="move-pp"]'
+        ].join(",")
+      );
+
+
+  if (
+    !input ||
+    !root.contains(
+      input
+    )
+  ) {
+
+    return;
+  }
+
+
+  if (
+    event.key ===
+    "Enter"
+  ) {
+
+    event.preventDefault();
+
+    input.blur();
+
+    return;
+  }
+
+
+  if (
+    event.key !==
+    "Escape"
+  ) { 
+
+    return;
+  }
+
+
+  event.preventDefault();
+
+
+  const field =
+    input.dataset
+      .pokemonSheetField;
+
+  if (
+    field ===
+    "nickname"
+  ) {
+
+    input.value =
+      input.dataset
+        .nicknameCurrent ??
+      input.value;
+
+  } else if (
+    field ===
+    "experience"
+  ) {
+    input.value =
+      input.dataset
+        .experienceCurrent ??
+      input.value;
+
+  } else if (
+    field ===
+    "hp"
+  ) {
+    input.value =
+      input.dataset
+        .hpCurrent ??
+      input.value;
+
+  } else if (
+    field ===
+      "ability-score"
+  ) {
+    input.value =
+      input.dataset
+        .abilityScoreCurrent ??
+      input.value;
+  } else if (
+    field ===
+    "move-pp"
+  ) {
+
+    input.value =
+      input.dataset
+        .movePpCurrent ??
+      input.value;
+  }
+
+
+  input.blur();
+}
+
+const SHEET_CLICK_ACTIONS = Object.freeze({
+  "move-effect-edit": onMoveEffectClick,
+  "move-effect-toggle": onMoveEffectClick,
+  "move-effect-remove": onMoveEffectClick,
+  "evolution-on-demand": onEvolutionOnDemandClick,
+  "trainer-open": onTrainerOpenClick,
+  "technical-toggle": onTechnicalToggleClick,
+  "ability-roll": onAbilityRollClick,
+  "skill-roll": onSkillRollClick,
+  "initiative-roll": onInitiativeRollClick,
+  "hp-adjust": onHpAdjustClick,
+  "concentration-end": onConcentrationEndClick,
+  "status-remove": onStatusRemoveClick,
+  "item-open": onItemOpenClick,
+  "held-item-use": onHeldItemUseClick,
+  "held-item-transfer": onHeldItemTransferClick,
+  "held-item-remove": onHeldItemRemoveClick,
+  "item-delete": onItemDeleteClick,
+  "move-use": onMoveUseClick
+});
+
+// Checked in order; the first field that is inside the sheet handles the change.
+const SHEET_CHANGE_FIELDS = [
+  ['input[data-pokemon-sheet-field="nickname"]', onNicknameChange],
+  ['select[data-pokemon-sheet-field="type-primary"], select[data-pokemon-sheet-field="type-secondary"]', onTypeChange],
+  ['select[data-pokemon-sheet-field="gender"]', onGenderChange],
+  ['select[data-pokemon-sheet-field="status-add"]', onStatusAddChange],
+  ['input[data-pokemon-sheet-field="hp"]', onHpChange],
+  ['input[data-pokemon-sheet-field="experience"]', onExperienceChange],
+  ['input[data-pokemon-sheet-field="ability-score"]', onAbilityScoreChange],
+  ['select[data-pokemon-sheet-field="nature"]', onNatureChange],
+  ['select[data-pokemon-sheet-field="shiny"]', onShinyChange],
+  ['input[data-pokemon-sheet-field="move-pp"]', onMovePpChange]
+];
+
 export function activatePokemonSheetActions({
   root,
   pokemon,
   trainer,
   refresh
 }) {
+  const labels = getLabels();
 
-  const labels =
-    getLabels();
+  root.addEventListener("click", async event => {
+    const button = event.target.closest("button[data-pokemon-sheet-action]");
+    if (!button || !root.contains(button)) {
+      return;
+    }
+    const action = String(button.dataset.pokemonSheetAction ?? "");
+    if (!Object.hasOwn(SHEET_CLICK_ACTIONS, action)) {
+      return;
+    }
+    await SHEET_CLICK_ACTIONS[action]({ root, pokemon, trainer, refresh, labels, button, action });
+  });
 
-
-  root.addEventListener(
-    "click",
-    async event => {
-
-      const button =
-        event.target.closest(
-          "button[data-pokemon-sheet-action]"
-        );
-
-
-      if (
-        !button ||
-        !root.contains(
-          button
-        )
-      ) {
-
+  root.addEventListener("change", async event => {
+    for (const [selector, handler] of SHEET_CHANGE_FIELDS) {
+      const element = event.target?.closest?.(selector);
+      if (element && root.contains(element)) {
+        await handler({ root, pokemon, trainer, refresh, labels, event }, element);
         return;
-      }
-
-
-      const action =
-        String(
-          button.dataset
-            .pokemonSheetAction ??
-          ""
-        );
-
-      if (["move-effect-edit", "move-effect-toggle", "move-effect-remove"].includes(action)) {
-        if (root.classList.contains("is-busy")) {return;}
-        setBusy(root, true);
-        try {
-          await managePokemonMoveEffect(pokemon, button.dataset.effectId, action.slice("move-effect-".length),
-            game.settings.get(MODULE_ID, "language"));
-          if (typeof refresh === "function") {await refresh();}
-        } catch (error) {
-          console.error(`[${MODULE_ID}] Error administrando efecto de movimiento`, error);
-          ui.notifications.error(error.message);
-        } finally {
-          setBusy(root, false);
-        }
-        return;
-      }
-
-      if (
-        action ===
-        "evolution-on-demand"
-      ) {
-        if (root.classList.contains("is-busy")) {
-          return;
-        }
-
-        setBusy(root, true);
-
-        try {
-          await evolvePokemonFromSheet({ pokemon, labels });
-          await refresh();
-        } catch (error) {
-          console.error(
-            `[${MODULE_ID}] Error ejecutando Evolution on-demand`,
-            error
-          );
-          ui.notifications.error(error?.message ?? labels.evolutionFailed);
-        } finally {
-          setBusy(root, false);
-        }
-
-        return;
-      }
-
-      if (
-        action ===
-        "trainer-open"
-      ) {
-
-        try {
-
-          await openPokemonTrainer({
-            trainer,
-            pokemon,
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error abriendo Trainer desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.error
-          );
-        }
-
-
-        return;
-      }
-
-
-      if (
-        action ===
-        "technical-toggle"
-      ) {
-
-        try {
-
-          toggleTechnicalDetails({
-            root,
-            button,
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error mostrando detalles técnicos del Pokémon`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.error
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "ability-roll"
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-
-          await executeAbilityRoll({
-            pokemon,
-
-            abilityId:
-              button.dataset
-                .abilityId,
-
-            rollType:
-              button.dataset
-                .rollType,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error realizando Ability Roll desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.invalidAbilityRoll
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "skill-roll"
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-
-          await executeSkillRoll({
-            pokemon,
-
-            skillId:
-              button.dataset
-                .skillId,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error realizando Skill Check desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.invalidSkillRoll
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "initiative-roll"
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-        } catch (error) {
-
-          ui.notifications.error(
-            error?.message ??
-            labels.invalidInitiativeRoll
-          );
-
-          return;
-        }
-
-
-        setBusy(
-          root,
-          true
-        );
-
-
-        try {
-
-          await executeInitiativeRoll({
-            pokemon,
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error realizando Initiative desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.invalidInitiativeRoll
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "hp-adjust"
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-
-          await adjustPokemonHp({
-            pokemon,
-
-            delta:
-              button.dataset
-                .hpDelta,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error modificando HP desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.error
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "concentration-end"
-      ) {
-
-        setBusy(
-          root,
-          true
-        );
-
-
-        try {
-
-          await endConcentration({
-            pokemon,
-
-            effectId:
-              button.dataset
-                .effectId,
-
-            labels
-          });
-
-
-          if (
-            typeof refresh ===
-            "function"
-          ) {
-
-            refresh();
-          }
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error finalizando Concentración desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.concentrationEndFailed
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "status-remove"
-      ) {
-
-        setBusy(
-          root,
-          true
-        );
-
-
-        try {
-
-          await removePokemonStatus(
-            pokemon,
-            button.dataset
-              .effectId
-          );
-
-
-          if (
-            typeof refresh ===
-            "function"
-          ) {
-
-            refresh();
-          }
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error quitando estado desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.statusRemoveFailed
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "item-open"
-      ) {
-
-        try {
-
-          await openInspectableItem({
-            pokemon,
-
-            itemId:
-              button.dataset
-                .itemId,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error abriendo Item desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.error
-          );
-        }
-
-
-        return;
-      }
-
-      if (action === "held-item-use") {
-        if (button.disabled || root.classList.contains("is-busy")) {
-          return;
-        }
-        setBusy(root, true);
-        try {
-          await usePokemonHeldItem({
-            pokemon, trainer, itemId: button.dataset.itemId, activityId: button.dataset.activityId,
-            language: game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es"
-          });
-        } catch (error) {
-          console.error(`[${MODULE_ID}] Error usando objeto desde Pokémon Sheet`, error);
-          ui.notifications.error(error.message ?? labels.error);
-        } finally {
-          setBusy(root, false);
-          await refresh?.();
-        }
-        return;
-      }
-
-      if (
-        action ===
-        "held-item-transfer"
-      ) {
-
-        try {
-
-          setBusy(
-            root,
-            true
-          );
-
-
-          await transferPokemonHeldItem({
-            trainer,
-            pokemon,
-
-            itemId:
-              button.dataset
-                .itemId,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error transfiriendo Held Item al Trainer desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.transferHeldItemFailed
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "held-item-remove"
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-
-          setBusy(
-            root,
-            true
-          );
-
-
-          await removePokemonHeldItem({
-            pokemon,
-
-            itemId:
-              button.dataset
-                .itemId,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error quitando Held Item desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.removeHeldItemFailed
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      if (
-        action ===
-        "item-delete"
-      ) {
-
-        setBusy(
-          root,
-          true
-        );
-
-
-        try {
-
-          await deletePokemonItem({
-            pokemon,
-
-            itemId:
-              button.dataset
-                .itemId,
-
-            labels
-          });
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error eliminando Item desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.deleteFailed
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-
-      if (
-        action !==
-        "move-use"
-      ) {
-
-        return;
-      }
-
-
-      try {
-
-        assertPokemonOperationPermission({
-          trainer,
-          pokemon,
-          labels
-        });
-
-      } catch (error) {
-
-        ui.notifications.error(
-          error?.message ??
-          labels.error
-        );
-
-        return;
-      }
-
-
-      setBusy(
-        root,
-        true
-      );
-
-
-      try {
-
-        await executeMoveActivity({
-          pokemon,
-
-          moveId:
-            button.dataset
-              .moveId,
-
-          activityId:
-            button.dataset
-              .activityId,
-
-          labels
-        });
-
-
-        if (
-          typeof refresh ===
-          "function"
-        ) {
-
-          refresh();
-        }
-
-      } catch (error) {
-
-        console.error(
-          `[${MODULE_ID}] Error usando Move desde Pokémon Sheet`,
-          error
-        );
-
-
-        ui.notifications.error(
-          error?.message ??
-          labels.error
-        );
-
-      } finally {
-
-        setBusy(
-          root,
-          false
-        );
       }
     }
-  );
+  });
 
-  root.addEventListener(
-    "change",
-    async event => {
-
-      const nicknameInput =
-        event.target
-          ?.closest?.(
-            'input[data-pokemon-sheet-field="nickname"]'
-          );
-
-
-      if (
-        nicknameInput &&
-        root.contains(
-          nicknameInput
-        )
-      ) {
-
-        const previousValue =
-          nicknameInput.dataset
-            .nicknameCurrent ??
-          pokemon.name;
-
-
-        try {
-
-          nicknameInput.disabled =
-            true;
-
-
-          const result =
-            await renamePokemon(
-              pokemon,
-              nicknameInput.value
-            );
-
-
-          if (
-            nicknameInput.isConnected
-          ) {
-
-            nicknameInput.value =
-              result.name;
-
-
-            nicknameInput.dataset
-              .nicknameCurrent =
-              result.name;
-          }
-
-        } catch (error) {
-
-          if (
-            nicknameInput.isConnected
-          ) {
-
-            nicknameInput.value =
-              previousValue;
-          }
-
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando nombre desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.nicknameUpdateFailed
-          );
-
-        } finally {
-
-          if (
-            nicknameInput.isConnected
-          ) {
-
-            nicknameInput.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const typeSelect =
-        event.target
-          ?.closest?.(
-            [
-              'select[data-pokemon-sheet-field="type-primary"]',
-              'select[data-pokemon-sheet-field="type-secondary"]'
-            ].join(",")
-          );
-
-
-      if (
-        typeSelect &&
-        root.contains(
-          typeSelect
-        )
-      ) {
-
-        try {
-
-          await updatePokemonTypes({
-            root,
-            pokemon,
-            labels
-          });
-
-
-          if (
-            typeof refresh ===
-            "function"
-          ) {
-
-            refresh();
-          }
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando tipos desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.typeUpdateFailed
-          );
-        }
-
-
-        return;
-      }
-
-      const genderSelect =
-        event.target
-          ?.closest?.(
-            'select[data-pokemon-sheet-field="gender"]'
-          );
-
-
-      if (
-        genderSelect &&
-        root.contains(
-          genderSelect
-        )
-      ) {
-
-        const previousGenderId =
-          genderSelect.dataset
-            .genderCurrent ??
-          "";
-
-
-        try {
-
-          genderSelect.disabled =
-            true;
-
-
-          const gender =
-            await updatePokemonGender({
-              pokemon,
-
-              genderId:
-                genderSelect.value,
-
-              labels
-            });
-
-
-          if (
-            genderSelect.isConnected
-          ) {
-
-            genderSelect.value =
-              gender.id;
-
-
-            genderSelect.dataset
-              .genderCurrent =
-              gender.id;
-          }
-
-        } catch (error) {
-
-          if (
-            genderSelect.isConnected
-          ) {
-
-            genderSelect.value =
-              previousGenderId;
-          }
-
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando género desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.genderUpdateFailed
-          );
-
-        } finally {
-
-          if (
-            genderSelect.isConnected
-          ) {
-
-            genderSelect.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const statusSelect =
-        event.target
-          ?.closest?.(
-            'select[data-pokemon-sheet-field="status-add"]'
-          );
-
-
-      if (
-        statusSelect &&
-        root.contains(
-          statusSelect
-        )
-      ) {
-
-        const statusId =
-          statusSelect.value;
-
-
-        if (!statusId) {
-
-          return;
-        }
-
-
-        try {
-
-          statusSelect.disabled =
-            true;
-
-
-          await applyPokemonStatus(
-            pokemon,
-            statusId,
-            {
-              language:
-                game.settings.get(
-                  MODULE_ID,
-                  "language"
-                )
-            }
-          );
-
-
-          if (
-            typeof refresh ===
-            "function"
-          ) {
-
-            refresh();
-          }
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error aplicando estado desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.statusApplyFailed
-          );
-
-        } finally {
-
-          if (
-            statusSelect.isConnected
-          ) {
-
-            statusSelect.value =
-              "";
-
-
-            statusSelect.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const hpInput =
-        event.target
-          ?.closest?.(
-            'input[data-pokemon-sheet-field="hp"]'
-          );
-
-
-      if (
-        hpInput &&
-        root.contains(
-          hpInput
-        )
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-          hpInput.disabled =
-            true;
-
-          const next =
-            await setPokemonHp({
-              pokemon,
-              value:
-                hpInput.value,
-              labels
-            });
-
-          if (hpInput.isConnected) {
-            hpInput.value =
-              String(next);
-            hpInput.dataset.hpCurrent =
-              String(next);
-          }
-
-        } catch (error) {
-
-          hpInput.value =
-            hpInput.dataset.hpCurrent ??
-            hpInput.value;
-
-          console.error(
-            `[${MODULE_ID}] Error modificando HP desde Pokémon Sheet`,
-            error
-          );
-
-          ui.notifications.error(
-            error?.message ??
-            labels.invalidHp
-          );
-
-        } finally {
-
-          if (hpInput.isConnected) {
-            hpInput.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const experienceInput =
-        event.target
-          ?.closest?.(
-            'input[data-pokemon-sheet-field="experience"]'
-          );
-
-
-      if (
-        experienceInput &&
-        root.contains(
-          experienceInput
-        )
-      ) {
-
-        try {
-
-          assertPokemonOperationPermission({
-            trainer,
-            pokemon,
-            labels
-          });
-
-
-          experienceInput.disabled =
-            true;
-
-
-          const experience =
-            await updatePokemonExperience({
-              pokemon,
-
-              value:
-                experienceInput.value,
-
-              labels
-            });
-
-
-          if (
-            experienceInput.isConnected
-          ) {
-
-            experienceInput.value =
-              String(
-                experience.total
-              );
-
-
-            experienceInput.dataset
-              .experienceCurrent =
-              String(
-                experience.total
-              );
-          }
-
-        } catch (error) {
-
-          experienceInput.value =
-            experienceInput.dataset
-              .experienceCurrent ??
-            experienceInput.value;
-
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando Experience desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.experienceUpdateFailed
-          );
-
-        } finally {
-
-          if (
-            experienceInput.isConnected
-          ) {
-
-            experienceInput.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const abilityScoreInput =
-        event.target
-          ?.closest?.(
-            'input[data-pokemon-sheet-field="ability-score"]'
-          );
-
-
-      if (
-        abilityScoreInput &&
-        root.contains(
-          abilityScoreInput
-        )
-      ) {
-
-        const previousValue =
-          abilityScoreInput.dataset
-            .abilityScoreCurrent ??
-          abilityScoreInput.value;
-
-
-        try {
-
-          abilityScoreInput.disabled =
-            true;
-
-
-          const result =
-            await setPokemonAbilityScore(
-              pokemon,
-              abilityScoreInput.dataset
-                .abilityId,
-              abilityScoreInput.value
-            );
-
-
-          if (
-            abilityScoreInput.isConnected
-          ) {
-
-            abilityScoreInput.value =
-              String(
-                result.score
-              );
-
-
-            abilityScoreInput.dataset
-              .abilityScoreCurrent =
-              String(
-                result.score
-              );
-          }
-
-        } catch (error) {
-
-          if (
-            abilityScoreInput.isConnected
-          ) {
-
-            abilityScoreInput.value =
-              previousValue;
-          }
-
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando Ability Score desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.abilityScoreUpdateFailed
-          );
-
-        } finally {
-
-          if (
-            abilityScoreInput.isConnected
-          ) {
-
-            abilityScoreInput.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const natureSelect =
-        event.target
-          ?.closest?.(
-            'select[data-pokemon-sheet-field="nature"]'
-          );
-
-
-      if (
-        natureSelect &&
-        root.contains(
-          natureSelect
-        )
-      ) {
-
-        const previousNatureId =
-          natureSelect.dataset
-            .natureCurrent ??
-          "";
-
-
-        try {
-
-          natureSelect.disabled =
-            true;
-
-
-          const nature =
-            await updatePokemonNature({
-              pokemon,
-
-              natureId:
-                natureSelect.value,
-
-              labels
-            });
-
-
-          if (
-            natureSelect.isConnected
-          ) {
-
-            natureSelect.value =
-              nature.id;
-
-
-            natureSelect.dataset
-              .natureCurrent =
-              nature.id;
-          }
-
-        } catch (error) {
-
-          if (
-            natureSelect.isConnected
-          ) {
-
-            natureSelect.value =
-              previousNatureId;
-          }
-
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando Nature desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.natureUpdateFailed
-          );
-
-        } finally {
-
-          if (
-            natureSelect.isConnected
-          ) {
-
-            natureSelect.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const shinySelect =
-        event.target
-          ?.closest?.(
-            'select[data-pokemon-sheet-field="shiny"]'
-          );
-
-
-      if (
-        shinySelect &&
-        root.contains(
-          shinySelect
-        )
-      ) {
-
-        const previousValue =
-          shinySelect.dataset
-            .shinyCurrent ??
-          "";
-
-
-        try {
-
-          shinySelect.disabled =
-            true;
-
-
-          const shinyState =
-            await updatePokemonShinyState({
-              pokemon,
-
-              value:
-                shinySelect.value,
-
-              labels
-            });
-
-
-          if (
-            shinySelect.isConnected
-          ) {
-
-            const nextValue =
-              String(
-                shinyState.isShiny
-              );
-
-
-            shinySelect.value =
-              nextValue;
-
-
-            shinySelect.dataset
-              .shinyCurrent =
-              nextValue;
-          }
-
-        } catch (error) {
-
-          if (
-            shinySelect.isConnected
-          ) {
-
-            shinySelect.value =
-              previousValue;
-          }
-
-
-          console.error(
-            `[${MODULE_ID}] Error actualizando Shiny desde Pokémon Sheet`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.shinyUpdateFailed
-          );
-
-        } finally {
-
-          if (
-            shinySelect.isConnected
-          ) {
-
-            shinySelect.disabled =
-              false;
-          }
-        }
-
-
-        return;
-      }
-
-      const ppInput =
-        event.target
-          ?.closest?.(
-            'input[data-pokemon-sheet-field="move-pp"]'
-          );
-
-
-      if (
-        !ppInput ||
-        !root.contains(
-          ppInput
-        )
-      ) {
-
-        return;
-      }
-
-
-      try {
-
-        assertPokemonOperationPermission({
-          trainer,
-          pokemon,
-          labels
-        });
-
-
-        ppInput.disabled =
-          true;
-
-
-        const pp =
-          await updateMovePp({
-            pokemon,
-
-            moveId:
-              ppInput.dataset
-                .moveId,
-
-            value:
-              ppInput.value,
-
-            labels
-          });
-
-
-        if (
-          ppInput.isConnected
-        ) {
-
-          ppInput.value =
-            String(
-              pp.current
-            );
-
-
-          ppInput.dataset
-            .movePpCurrent =
-            String(
-              pp.current
-            );
-        }
-
-      } catch (error) {
-
-        ppInput.value =
-          ppInput.dataset
-            .movePpCurrent ??
-          ppInput.value;
-
-
-        console.error(
-          `[${MODULE_ID}] Error actualizando PP desde Pokémon Sheet`,
-          error
-        );
-
-
-        ui.notifications.error(
-          error?.message ??
-          labels.movePpUpdateFailed
-        );
-
-      } finally {
-
-        if (
-          ppInput.isConnected
-        ) {
-
-          ppInput.disabled =
-            false;
-        }
-      }
-    }
-  );
-
-
-  root.addEventListener(
-    "keydown",
-    event => {
-
-      const input =
-        event.target
-          ?.closest?.(
-            [
-              'input[data-pokemon-sheet-field="nickname"]',
-              'input[data-pokemon-sheet-field="experience"]',
-              'input[data-pokemon-sheet-field="hp"]',
-              'input[data-pokemon-sheet-field="ability-score"]',
-              'input[data-pokemon-sheet-field="move-pp"]'
-            ].join(",")
-          );
-
-
-      if (
-        !input ||
-        !root.contains(
-          input
-        )
-      ) {
-
-        return;
-      }
-
-
-      if (
-        event.key ===
-        "Enter"
-      ) {
-
-        event.preventDefault();
-
-        input.blur();
-
-        return;
-      }
-
-
-      if (
-        event.key !==
-        "Escape"
-      ) { 
-
-        return;
-      }
-
-
-      event.preventDefault();
-
-
-      const field =
-        input.dataset
-          .pokemonSheetField;
-
-      if (
-        field ===
-        "nickname"
-      ) {
-
-        input.value =
-          input.dataset
-            .nicknameCurrent ??
-          input.value;
-
-      } else if (
-        field ===
-        "experience"
-      ) {
-        input.value =
-          input.dataset
-            .experienceCurrent ??
-          input.value;
-
-      } else if (
-        field ===
-        "hp"
-      ) {
-        input.value =
-          input.dataset
-            .hpCurrent ??
-          input.value;
-
-      } else if (
-        field ===
-          "ability-score"
-      ) {
-        input.value =
-          input.dataset
-            .abilityScoreCurrent ??
-          input.value;
-      } else if (
-        field ===
-        "move-pp"
-      ) {
-
-        input.value =
-          input.dataset
-            .movePpCurrent ??
-          input.value;
-      }
-
-
-      input.blur();
-    }
-  );
+  root.addEventListener("keydown", event => onEditableFieldKeydown(root, event));
 }
