@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.3] — 2026-12-14
+
+- **Planificador de encuentros reordenado por dentro, sin cambios en la partida:** la función de 1.350 líneas que dibuja su cuerpo se divide en siete bloques con nombre: pestañas, biblioteca, cabecera, tarjetas y los paneles Generador, Composición y Opciones. El HTML que produce es idéntico byte a byte: se comparó la versión vieja y la nueva en 512 combinaciones de tipo, pestaña, vista, fase de combate y datos.
+
 ## [0.160.2] — 2026-12-14
 
 - **Hoja del Pokémon reordenada por dentro, sin cambios en la partida:** la función de 1.189 líneas que atendía todos los botones y campos de la hoja pasa a ser una tabla de acciones con una función corta por botón (15) y por campo (10). El código de cada acción se movió tal cual; las pruebas de la hoja pasan sin cambios.
