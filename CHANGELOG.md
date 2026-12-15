@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.18] — 2026-12-15
+
+- **Nada cambia para quien juega:** se ordenó por dentro la prueba de salvaciones del autodiagnóstico del módulo,
+  que ahora separa la salvación, su resultado y el daño.
+
 ## [1.1.17] — 2026-12-15
 
 - **Los detalles técnicos de la ficha de Pokémon ya no se cierran solos:** si el GM los deja abiertos y cambian los PS
