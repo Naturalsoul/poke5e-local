@@ -29,7 +29,7 @@ Módulo de Foundry VTT para jugar **Pokémon 5e** ([poke5e.app](https://poke5e.a
 Importa Pokémon, Moves, Abilities y objetos, da hojas propias a Pokémon y entrenadores, y automatiza la mayor
 parte de las reglas de combate: tipos, STAB, estados, Abilities, rasgos de entrenador, capturas y más.
 
-- **Versión:** 0.44.0
+- **Versión:** 1.0.0
 - **Requisitos:** Foundry VTT 13 (13.351 o superior) o 14 (probado en 14.365), y D&D5e 5.3.3 o superior.
 - **Idiomas:** español e inglés (ajuste del módulo `language`).
 
@@ -68,8 +68,8 @@ el ratón o el teclado.
 
 1. Copia la carpeta `poke5e-local` en `Data/modules/` de Foundry.
 2. Activa el módulo en un mundo de D&D5e.
-3. Recarga el mundo. Al cargar, el módulo migra los Pokémon existentes (velocidad de vuelo estacionario,
-   género) y añade a sus Moves las automatizaciones nuevas.
+3. Recarga el mundo. Al cargar, el módulo pone al día los Pokémon existentes (velocidad de vuelo estacionario y
+   tamaño de la especie) y sincroniza el compendio de objetos.
 
 ### Módulos opcionales
 
@@ -84,9 +84,9 @@ Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
 ## Qué incluye
 
 ### Base de datos e importación
-- **1151 Pokémon, 830 Moves, 330 Abilities y 366 objetos** normalizados en `data/normalized/`.
-- **Importador Pokémon** (botón de Poké Ball en los controles de token, solo DM): crea Pokémon con su nivel,
-  Moves, Ability, naturaleza, género, shiny, sprites animados y grito.
+- **1151 Pokémon, 830 Moves, 330 Abilities y 458 objetos** normalizados en `data/normalized/`.
+- **Importador Pokémon** (botón de Poké Ball en los controles de token, solo DM): crea Pokémon con su nivel, sus
+  stats y Forcejeo. Los Moves y la Ability se agregan después.
 - Catálogo de objetos sincronizado con un compendio y descripciones adaptadas.
 
 ### Pokémon
@@ -98,7 +98,8 @@ Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
 
 ### Entrenadores
 - Hoja de entrenador, equipo y PC, despliegue, retirada y cambio de Pokémon, y centro de mando.
-- **Mochila** con el aspecto del PC, y hoja de entrenador Pixel a elección del DM (opción «Poke5e - Hoja de entrenador»).
+- **Mochila** con el aspecto del PC. La hoja de entrenador tiene dos diseños, Pixel Base y Pixel Team Rocket, que el DM
+  elige en la opción «Poke5e - Hoja de entrenador».
 - **Todos los caminos de entrenador están automatizados** salvo Pokémon Breeder, que está aparcado (ver
   `tasks/backlog.md`). Incluye las reacciones de combate (Battle Die, Sabotage, Raise Your Defenses…).
 - Suplemento de Bonds (básico) y el camino Commander.
@@ -113,14 +114,14 @@ Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
 - **Estados:** Poisoned, Badly Poisoned, Burned, Frozen, Paralysis, Asleep, Confused y Flinched, con sus tiradas,
   inmunidades por tipo, el límite de un estado no volátil, el periodo de gracia y el fin de los volátiles al
   cambiar de Pokémon o terminar el combate.
-- **Moves:** 303 de 830 están automatizados (`scripts/moves/move-coverage.mjs` lleva la cuenta de todos). Entre ellos:
+- **Moves:** 425 de 830 están automatizados (`scripts/moves/move-coverage.mjs` lleva la cuenta de todos). Entre ellos:
   - modificadores de stats, de CA, de salvaciones, de velocidad y de modos de tirada;
   - estados al acertar, con natural N+ o por salvación fallida (o fallida por 5), y tablas d6 de estado;
   - daño que depende de un estado (Facade, Venoshock…) y Moves que cambian el estado de su usuario (Rest, Thrash…);
   - áreas que duran (Poison Gas, Smog, Sludge Bomb), Uproar, Safeguard, Sing, Yawn y Sleep Talk;
   - la familia Protect como reacción al recibir un golpe.
-- **Abilities:** las 311 del registro `scripts/abilities/ability-coverage.mjs` están automatizadas (255) o marcadas como
-  manuales con su motivo (56). Incluye auras, cambios de forma, bayas, clima, terreno y entorno.
+- **Abilities:** las 311 del registro `scripts/abilities/ability-coverage.mjs` están automatizadas (256) o marcadas como
+  manuales con su motivo (55). Incluye auras, cambios de forma, bayas, clima, terreno y entorno.
 - **Animaciones de Moves:** cada Move tiene una animación de JB2A según su tipo y su forma (proyectil, golpe,
   explosión alrededor, cono o línea, mejora o perjuicio). Los ataques la reproducen al verse la tirada y, si fallan,
   la desvían. Se apaga por jugador con el ajuste "Animaciones de Moves".
@@ -178,6 +179,7 @@ Desde la consola, en `game.modules.get("poke5e-local").api`:
 | `migratePokemonHoverMovement()` | Repite la migración del vuelo estacionario. |
 | `openFakemonStudio()` | Abre Fakemon Studio. |
 | `playBattleTransition()` | Reproduce la transición de batalla. |
+| `changeScene(scene)` | Cambia de escena con la transición. |
 
 ### Pruebas dentro de Foundry
 
@@ -196,14 +198,15 @@ await Poke5eRegression.cleanupFixtures();                // si Foundry se cerró
 
 ```bash
 npm install
-node --test tests/        # en Windows; `npm test` usa un glob que allí no funciona
-npx eslint scripts/x.mjs
+npm test                  # pruebas con node --test
+npm run lint              # ESLint
+npm run format            # Prettier sobre scripts/ y tests/
 ```
 
 - `scripts/main.mjs` registra todo; cada motor (`*-engine.mjs`, `*-moves.mjs`) se registra con sus hooks.
 - Las reglas viven en tablas (`MOVE_STATUS_EFFECTS` en `status-effects.mjs`, `ACTIVE_ABILITIES`…) y los motores
   las aplican.
-- Los tests (`tests/`, 430 en este momento) usan los mocks de Foundry de `tests/helpers/foundry-mocks.mjs`.
+- Los tests (`tests/`, 725 en este momento) usan los mocks de Foundry de `tests/helpers/foundry-mocks.mjs`.
 - Los registros de cobertura (`move-coverage.mjs`, `ability-coverage.mjs`) tienen sus tests: un Move que un
   motor automatiza tiene que estar marcado como automatizado.
 - Documentos de diseño: `SPEC-move-coverage.md`, `SPEC-stat-modifiers.md`, `CAPABILITY-MAP-moves.md`,
@@ -214,8 +217,8 @@ npx eslint scripts/x.mjs
 
 ## Límites conocidos
 
-- 440 Moves siguen pendientes (421) o manuales (19); otros 87 son solo daño. Los grupos pendientes más grandes son
-  mecánicas especiales, efectos de campo y efectos de ataque.
+- 208 Moves siguen pendientes: 140 de mecánicas especiales (Trick, Switcheroo…) y 68 de efectos de campo (Trick
+  Room, Tailwind, Gravity, trampas y pantallas). Otros 91 quedan manuales a propósito y 106 son solo daño.
 - El camino Pokémon Breeder y el suplemento de crianza no están (faltan grupos huevo y proporción de géneros).
 - Varias reacciones se resuelven en el cliente de quien ataca, que necesita permisos sobre el defensor.
 - Las automatizaciones están probadas con mocks; conviene probar en una partida antes de confiar en una nueva.

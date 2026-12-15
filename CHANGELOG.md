@@ -1,8 +1,27 @@
 # Changelog
 
 Los cambios del módulo por versión, de la más reciente a la más antigua. La versión es la de `module.json`:
-se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
-solo se corrige algo.
+se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
+corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
+
+## [1.0.0] — 2026-12-14
+
+Primera versión estable: el módulo alcanza para jugar una campaña completa de Pokémon 5e en Foundry. No trae
+cambios de juego respecto de la 0.161.7; resume lo que hay.
+
+- **Pokémon:** importador con los 1151 Pokémon, hoja propia con tipos, PP, objeto, Ability y estados, y subida de
+  nivel, evolución y aprendizaje de Moves.
+- **Entrenadores:** hoja Pixel en dos diseños, PC, Mochila, despliegue y cambio de Pokémon, capturas y todos los
+  caminos de entrenador menos Pokémon Breeder.
+- **Combate:** tipos, STAB, críticos, estados, clima y terreno automáticos. 425 de los 830 Moves están automatizados
+  y 91 quedan manuales a propósito. De las 311 Abilities, 256 están automatizadas y 55 son manuales con su motivo.
+  Cada Move tiene animación y sonido.
+- **Herramientas del DM:** planificador de encuentros con dificultad, rivales por rango y recompensa de XP en el chat,
+  Fakemon Studio y Pokédex.
+- **Pendiente:** 208 Moves (140 de mecánicas especiales y 68 de efectos de campo) y el camino Pokémon Breeder. Su
+  tarjeta avisa cuando el DM tiene que resolver el efecto.
+- **Desde esta versión,** un cambio que altere cómo se guardan los datos de Pokémon o entrenadores trae su migración,
+  para que los mundos existentes sigan funcionando al actualizar.
 
 ## [0.161.7] — 2026-12-14
 
