@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.4] — 2026-12-14
+
+- **Fakemon Studio en cuatro archivos, sin cambios visibles:** `fakemon-studio.mjs` (7194 líneas) queda con la clase de la ventana (4149). Salen `fakemon-studio-drafts.mjs` (borradores y validación de referencias), `fakemon-studio-markup.mjs` (lista, pestañas, plantillas y respaldos) y `fakemon-studio-editor-markup.mjs` (el editor y sus campos). Las 46 declaraciones se movieron tal cual.
+
 ## [0.161.3] — 2026-12-14
 
 - **Hoja Pokémon dividida en cinco archivos, sin cambios visibles:** `pokemon-sheet-ui.mjs` (6284 líneas) queda con el armado de la hoja, el refresco y el scroll (1438). Salen `pokemon-sheet-data.mjs` (textos y lectura de datos del Actor), `pokemon-sheet-identity-markup.mjs` (objeto, naturaleza, shiny, nombre, género, tipos), `pokemon-sheet-stats-markup.mjs` (estadísticas, habilidades de tirada, concentración, estados, debilidades) y `pokemon-sheet-moves-markup.mjs`. Las 82 declaraciones se movieron tal cual y el HTML de 12 hojas sale idéntico al de antes.
