@@ -4,15 +4,15 @@ import test from "node:test";
 import { createHooks, installFoundryUtils, MockRoll, renderMockRollMessage } from "./helpers/foundry-mocks.mjs";
 import {
   HELD_ITEM_DAMAGE_TYPES, heldItemCriticalRange, heldItemDamageBonus, metronomeBonus, nextMetronomeRecord, PUNCHING_MOVE_IDS, ringTargetMultipliers
-} from "../scripts/held-item-rules.mjs";
+} from "../scripts/items/held-item-rules.mjs";
 import {
   applyHeldItemRollBonuses, captureHeldItemAppliedDamage, processHeldItemAppliedDamage,
   processHeldItemEndTurn, synchronizeHeldItemPassives, registerHeldItemEngine,
   applyExpertBeltDamage, heldItemPreventsContactReactions, applyHeldItemDefenses,
   validateHeldItemMove, validateHeldItemHealing, processHeldItemHealing, repairHeldAirBalloon,
   setHeldItemEvolutionLookup, announceChoiceLock, applyEvioliteReduction, captureRingTargetDamage, applyRingTargetDamage
-} from "../scripts/held-item-engine.mjs";
-import { heldItemConfiguration } from "../scripts/held-item-config.mjs";
+} from "../scripts/items/held-item-engine.mjs";
+import { heldItemConfiguration } from "../scripts/items/held-item-config.mjs";
 
 installFoundryUtils();
 createHooks();

@@ -6,7 +6,7 @@ import {
   armFollowingTurnMoveModifier,
   consumeActiveMoveModifier,
   expireActiveMoveModifiers
-} from "../scripts/move-modifier-runtime.mjs";
+} from "../scripts/moves/move-modifier-runtime.mjs";
 import {
   createFlagDocument,
   installFoundryUtils

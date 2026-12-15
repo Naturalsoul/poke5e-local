@@ -5,8 +5,8 @@ import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks
 installFoundryUtils();
 globalThis.game = { settings: { get: () => "es" } };
 
-const { claimReward } = await import("../scripts/encounter-xp-reward.mjs");
-const { getPokemonExperienceThreshold } = await import("../scripts/pokemon-experience-service.mjs");
+const { claimReward } = await import("../scripts/encounter/encounter-xp-reward.mjs");
+const { getPokemonExperienceThreshold } = await import("../scripts/pokemon/pokemon-experience-service.mjs");
 
 const M = "poke5e-local";
 const world = new Map();
@@ -43,13 +43,13 @@ test("a Pokémon that isn't on the card, or no longer exists, gets nothing", asy
 });
 
 test("names without their level suffix, where the level is shown apart", async () => {
-  const { withoutLevel } = await import("../scripts/xp-gain-animation.mjs");
+  const { withoutLevel } = await import("../scripts/encounter/xp-gain-animation.mjs");
   assert.deepEqual(["Toxel (Lv. 5)", "Xiaomi (Nv. 10)", "Cutie", "Mr. Mime (Lv 3)"].map(withoutLevel),
     ["Toxel", "Xiaomi", "Cutie", "Mr. Mime"]);
 });
 
 test("a claim refreshes only the cards loaded in the log: updateMessage would post the others again", async () => {
-  const { registerEncounterReward } = await import("../scripts/encounter-xp-reward.mjs");
+  const { registerEncounterReward } = await import("../scripts/encounter/encounter-xp-reward.mjs");
   const hooks = {};
   globalThis.Hooks = { on: (name, listener) => { hooks[name] = listener; } };
   registerEncounterReward();
@@ -74,7 +74,7 @@ test("a claim refreshes only the cards loaded in the log: updateMessage would po
 });
 
 test("one claimer per share: the owner, or the GM only while no owning player is online", async () => {
-  const { canClaimReward } = await import("../scripts/encounter-xp-reward.mjs");
+  const { canClaimReward } = await import("../scripts/encounter/encounter-xp-reward.mjs");
   const player = { id: "p", isGM: false, active: true };
   const gm = { id: "g", isGM: true, active: true };
   const stranger = { id: "s", isGM: false, active: true };

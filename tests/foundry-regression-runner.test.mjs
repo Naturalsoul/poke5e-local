@@ -9,7 +9,7 @@ import {
 
 import {
   POKEMON_TYPE_IDS
-} from "../scripts/types.mjs";
+} from "../scripts/pokemon/types.mjs";
 
 const MODULE_ID =
   "poke5e-local";
@@ -217,7 +217,7 @@ function createPokemonActor({
 
 async function importRunner() {
   return import(
-    `../scripts/foundry-regression-runner.mjs?test=${Date.now()}-${Math.random()}`
+    `../scripts/regression/foundry-regression-runner.mjs?test=${Date.now()}-${Math.random()}`
   );
 }
 

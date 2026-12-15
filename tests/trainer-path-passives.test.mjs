@@ -8,8 +8,8 @@ const MODULE_ID = "poke5e-local";
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, UPGRADE: 4 } };
 globalThis.game = { actors: [], user: { isGM: true, targets: new Set() }, users: { activeGM: null }, settings: { get: () => "es" } };
 globalThis.canvas = { tokens: { placeables: [] } };
-const { getGeneralistSkillBonus, getPokemonDrawingPowerBonus, registerTrainerFeatureEngine } = await import("../scripts/trainer-feature-engine.mjs");
-const { trainerPathEffectChanges } = await import("../scripts/trainer-path-effects.mjs");
+const { getGeneralistSkillBonus, getPokemonDrawingPowerBonus, registerTrainerFeatureEngine } = await import("../scripts/trainer/trainer-feature-engine.mjs");
+const { trainerPathEffectChanges } = await import("../scripts/trainer/trainer-path-effects.mjs");
 registerTrainerFeatureEngine();
 
 function trainer(pathId, level, specializationIds = []) {
@@ -75,7 +75,7 @@ test("Tactical Mastery raises the chosen ability; Storing Power steps the chosen
 });
 
 test("the managed effect is created, updated and removed with the trainer's choices", async () => {
-  const { synchronizeTrainerPathEffects } = await import("../scripts/trainer-path-effects.mjs");
+  const { synchronizeTrainerPathEffects } = await import("../scripts/trainer/trainer-path-effects.mjs");
   const ace = trainer("ace-trainer", 9);
   await ace.setFlag(MODULE_ID, "trainerProgression", { path: { id: "ace-trainer", choices: { tacticalMasteryAbilityId: "str" } } });
   globalThis.fromUuidSync = uuid => game.actors.find(actor => actor.uuid === uuid);
@@ -98,7 +98,7 @@ test("the managed effect is created, updated and removed with the trainer's choi
 });
 
 test("Storing Power shows in the type matchups marked with *", async () => {
-  const { applyStoringPowerMatchups } = await import("../scripts/trainer-path-effects.mjs");
+  const { applyStoringPowerMatchups } = await import("../scripts/trainer/trainer-path-effects.mjs");
   const withEffect = changes => ({ effects: new Map([["P5eTrainerPath00", { disabled: false, changes }]]) });
   const spectreon = { resistances: [{ type: "poison", multiplier: "½" }], weaknesses: [{ type: "ghost", multiplier: "2" }, { type: "dark", multiplier: "2" }] };
   applyStoringPowerMatchups(withEffect([{ key: "system.traits.dv.value", value: "-ghost" }]), spectreon);
@@ -112,7 +112,7 @@ test("Storing Power shows in the type matchups marked with *", async () => {
 });
 
 test("path feature resources: Skill Dice from WIS, Cheerleader once per short rest", async () => {
-  const { ensureTrainerPathFeatureResources, resetTrainerShortRestResources } = await import("../scripts/trainer-progression-service.mjs");
+  const { ensureTrainerPathFeatureResources, resetTrainerShortRestResources } = await import("../scripts/trainer/trainer-progression-service.mjs");
   const flinker = trainer("hobbyist", 5);
   flinker.system.abilities = { wis: { value: 14 } };
   await ensureTrainerPathFeatureResources(flinker);
@@ -154,7 +154,7 @@ test("Partners adds the trainer's WIS mod to the partner's skills, and to its at
 });
 
 test("Versatile picks the latest skill or save of the trainer's Pokémon and adds the die to it", async () => {
-  const { latestVersatileMessage, withVersatileDie } = await import("../scripts/trainer-path-actions.mjs");
+  const { latestVersatileMessage, withVersatileDie } = await import("../scripts/trainer/trainer-path-actions.mjs");
   class FakeRoll {
     constructor(data) { Object.assign(this, data); }
     static fromData(data) { return new FakeRoll(data); }
@@ -179,7 +179,7 @@ test("Versatile picks the latest skill or save of the trainer's Pokémon and add
 });
 
 test("Directed Strike rerolls the latest damage of the trainer's Pokémon once and keeps the higher", async () => {
-  const { availableTrainerPathActions, runTrainerPathAction } = await import("../scripts/trainer-path-actions.mjs");
+  const { availableTrainerPathActions, runTrainerPathAction } = await import("../scripts/trainer/trainer-path-actions.mjs");
   const tess = trainer("tactician", 5);
   await tess.setFlag(MODULE_ID, "trainerProgression", { ...tess.getFlag(MODULE_ID, "trainerProgression"), resources: { tacticalPoints: { value: 5, max: 5 } } });
   assert.deepEqual(availableTrainerPathActions(tess), ["trainer-directed-strike"]);
@@ -202,7 +202,7 @@ test("Directed Strike rerolls the latest damage of the trainer's Pokémon once a
 });
 
 test("Dark Advantage spends 3 Shadow Points and gives advantage to the chosen actor's next roll only", async () => {
-  const { registerTrainerPathActions, runTrainerPathAction } = await import("../scripts/trainer-path-actions.mjs");
+  const { registerTrainerPathActions, runTrainerPathAction } = await import("../scripts/trainer/trainer-path-actions.mjs");
   registerTrainerPathActions();
   const grunt = trainer("grunt", 5);
   const zubat = pokemon(grunt, ["poison"]);
@@ -228,7 +228,7 @@ test("Dark Advantage spends 3 Shadow Points and gives advantage to the chosen ac
 });
 
 test("Cheerleader bonus targets attacks, damage or AC", async () => {
-  const { cheerleaderChanges } = await import("../scripts/trainer-path-actions.mjs");
+  const { cheerleaderChanges } = await import("../scripts/trainer/trainer-path-actions.mjs");
   assert.deepEqual(cheerleaderChanges("ac", 2), [{ key: "system.attributes.ac.bonus", mode: 2, value: "2", priority: 20 }]);
   assert.deepEqual(cheerleaderChanges("damage", 1).map(change => change.key),
     ["mwak", "rwak", "msak", "rsak"].map(key => `system.bonuses.${key}.damage`));
@@ -236,7 +236,7 @@ test("Cheerleader bonus targets attacks, damage or AC", async () => {
 });
 
 test("Cheerleader ends on the next turn of the trainer's Pokémon, since trainers are not in initiative", async () => {
-  const { cheerleaderExpiresOnTurn } = await import("../scripts/trainer-path-actions.mjs");
+  const { cheerleaderExpiresOnTurn } = await import("../scripts/trainer/trainer-path-actions.mjs");
   const inCombat = ["Actor.a", "Actor.b"];
   assert.equal(cheerleaderExpiresOnTurn("Actor.a", "Actor.b", inCombat), false, "used on A's turn: B's turn keeps it");
   assert.equal(cheerleaderExpiresOnTurn("Actor.a", "Actor.a", inCombat), true, "A's next turn ends it");
@@ -245,7 +245,7 @@ test("Cheerleader ends on the next turn of the trainer's Pokémon, since trainer
 });
 
 test("catalog item healing adds Nurse's WIS and offers Tactician's d4s", async () => {
-  const { getNurseItemHealingBonus, refundItemHealingBonuses, resolveItemHealingBonuses } = await import("../scripts/trainer-feature-engine.mjs");
+  const { getNurseItemHealingBonus, refundItemHealingBonuses, resolveItemHealingBonuses } = await import("../scripts/trainer/trainer-feature-engine.mjs");
   const nurse = trainer("nurse", 2);
   nurse.system.abilities = { wis: { value: 16 } };
   const patient = pokemon(nurse, ["normal"]);
@@ -278,7 +278,7 @@ function move(actor, flags) {
 }
 
 test("Releasing Power gives specialized-type Pokémon their STAB on damaging Moves without it, from level 15", async () => {
-  const { getPokemonReleasingPowerBonus } = await import("../scripts/trainer-feature-engine.mjs");
+  const { getPokemonReleasingPowerBonus } = await import("../scripts/trainer/trainer-feature-engine.mjs");
   const syla = trainer("type-master", 15, ["punk", "mystic"]);
   const gengar = pokemon(syla, ["ghost", "poison"]);
   gengar.system.attributes = { prof: 4 };
@@ -296,7 +296,7 @@ test("Releasing Power gives specialized-type Pokémon their STAB on damaging Mov
 });
 
 test("Poké Assist gives advantage to Moves of the Partner's types from level 15", async () => {
-  const { hasPokeAssistAdvantage } = await import("../scripts/trainer-feature-engine.mjs");
+  const { hasPokeAssistAdvantage } = await import("../scripts/trainer/trainer-feature-engine.mjs");
   const ranger = trainer("ranger", 15);
   const partner = pokemon(ranger, ["grass", "poison"]);
   const ally = pokemon(ranger, ["water"]);
@@ -335,10 +335,10 @@ test("Partners adds WIS to attacks against wild Pokémon only, not a rival train
 });
 
 test("Skill Dice grow to d8 with Generalist and d10 with Multitalented; the GM types them back", async () => {
-  const { skillDieFaces } = await import("../scripts/trainer-path-actions.mjs");
+  const { skillDieFaces } = await import("../scripts/trainer/trainer-path-actions.mjs");
   assert.deepEqual([5, 9, 15].map(level => skillDieFaces(trainer("hobbyist", level))), [6, 8, 10]);
 
-  const { setTrainerResourceFromEntry } = await import("../scripts/trainer-progression-service.mjs");
+  const { setTrainerResourceFromEntry } = await import("../scripts/trainer/trainer-progression-service.mjs");
   const flinker = trainer("hobbyist", 5);
   await flinker.setFlag(MODULE_ID, "trainerProgression", { ...flinker.getFlag(MODULE_ID, "trainerProgression"),
     resources: { skillDice: { value: 0, max: 3, recovery: "long-rest" } } });
@@ -353,7 +353,7 @@ test("Skill Dice grow to d8 with Generalist and d10 with Multitalented; the GM t
 });
 
 test("Cheerleader's damage bonus also reaches Moves with a save, and the GM can type its use back", async () => {
-  const { applyTeamDamageBonus } = await import("../scripts/trainer-path-actions.mjs");
+  const { applyTeamDamageBonus } = await import("../scripts/trainer/trainer-path-actions.mjs");
   const cheer = (choice, disabled = false) => ({ disabled, getFlag: (scope, key) => ({ kind: "trainer-cheerleader", choice, bonus: 3 })[key] });
   const actor = { effects: [cheer("damage"), cheer("ac"), cheer("damage", true)] };
   const roll = (type, isHealing = false) => {
@@ -365,7 +365,7 @@ test("Cheerleader's damage bonus also reaches Moves with a save, and the GM can 
   assert.deepEqual(roll("attack"), ["2d6"], "dnd5e already adds it to attacks");
   assert.deepEqual(roll("heal", true), ["2d6"], "not to healing");
 
-  const { setTrainerResourceFromEntry } = await import("../scripts/trainer-progression-service.mjs");
+  const { setTrainerResourceFromEntry } = await import("../scripts/trainer/trainer-progression-service.mjs");
   const seraphina = trainer("poke-mentor", 9);
   await seraphina.setFlag(MODULE_ID, "trainerProgression", { ...seraphina.getFlag(MODULE_ID, "trainerProgression"),
     resources: { cheerleaderUses: { value: 0, max: 1, recovery: "short-rest" } } });

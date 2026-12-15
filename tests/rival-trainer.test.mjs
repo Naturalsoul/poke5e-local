@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { encounterPlaces, pickableEncounters, placeOf, rivalEncounters, rivalTrainerKey, rivalTrainerOf, speciesName } from "../scripts/rival-trainer.mjs";
+import { encounterPlaces, pickableEncounters, placeOf, rivalEncounters, rivalTrainerKey, rivalTrainerOf, speciesName } from "../scripts/encounter/rival-trainer.mjs";
 
 const actor = flags => ({ getFlag: (scope, key) => flags[key] });
 const rival = (trainer, extra = {}) => actor({ encounter: { type: "trainer", key: "ruta 6::rangers #1", name: "Rangers #1", trainer }, ...extra });

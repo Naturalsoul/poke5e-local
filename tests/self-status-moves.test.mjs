@@ -11,7 +11,7 @@ const documents = new Map();
 const chat = [];
 globalThis.ChatMessage = { getSpeaker: () => ({}), create: async data => { chat.push(data.content); } };
 globalThis.fromUuidSync = uuid => documents.get(uuid) ?? null;
-const moves = await import("../scripts/self-status-moves.mjs");
+const moves = await import("../scripts/moves/self-status-moves.mjs");
 moves.registerSelfStatusMoves();
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -70,7 +70,7 @@ test("Raging Fury's concentration ending in combat confuses its user", async () 
   game.combat = { started: true, round: 1 };
   assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), actor);
   assert.equal(moves.ragingFuryEnded(concentration(move("agility"))), null);
-  const { withPokemonRecoveryContext } = await import("../scripts/pokemon-recovery-context.mjs");
+  const { withPokemonRecoveryContext } = await import("../scripts/pokemon/pokemon-recovery-context.mjs");
   await withPokemonRecoveryContext(actor, async () => {
     assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), null, "fainting or a switch ended it");
   });

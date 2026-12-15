@@ -58,10 +58,10 @@ globalThis.Roll = TriggerRoll;
 
 const {
   registerAttackOutcomeEngine
-} = await import("../scripts/attack-outcome-engine.mjs");
+} = await import("../scripts/combat/attack-outcome-engine.mjs");
 const {
   registerPokemonReactiveHitAbilityEngine
-} = await import("../scripts/reactive-hit-ability-engine.mjs");
+} = await import("../scripts/abilities/reactive-hit-ability-engine.mjs");
 
 registerAttackOutcomeEngine();
 registerPokemonReactiveHitAbilityEngine();

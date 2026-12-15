@@ -8,10 +8,10 @@ const MODULE_ID = "poke5e-local";
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, UPGRADE: 4, OVERRIDE: 5 } };
 globalThis.game = { actors: [], user: { isGM: true, targets: new Set() }, users: { activeGM: null }, settings: { get: () => "es" }, combat: null };
 globalThis.fromUuidSync = uuid => game.actors.find(actor => actor.uuid === uuid) ?? game.items?.find(item => item.uuid === uuid) ?? null;
-const { trainerPathEffectChanges } = await import("../scripts/trainer-path-effects.mjs");
-const { hasPokemonAbility } = await import("../scripts/status-runtime.mjs");
-const { ensureTrainerPathFeatureResources } = await import("../scripts/trainer-progression-service.mjs");
-const actions = await import("../scripts/trainer-path-actions.mjs");
+const { trainerPathEffectChanges } = await import("../scripts/trainer/trainer-path-effects.mjs");
+const { hasPokemonAbility } = await import("../scripts/combat/status-runtime.mjs");
+const { ensureTrainerPathFeatureResources } = await import("../scripts/trainer/trainer-progression-service.mjs");
+const actions = await import("../scripts/trainer/trainer-path-actions.mjs");
 
 function trainer(pathId, level, abilities = {}) {
   const actor = createFlagDocument({ uuid: `Actor.trainer-${game.actors.length}`, documentName: "Actor", flags: { [MODULE_ID]: {

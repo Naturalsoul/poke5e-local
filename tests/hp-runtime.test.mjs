@@ -6,7 +6,7 @@ import {
   isAtOrBelowHpRatio,
   isBelowHpRatio,
   projectedPokemonHpState
-} from "../scripts/hp-runtime.mjs";
+} from "../scripts/combat/hp-runtime.mjs";
 
 function actor(value, max) {
   return {

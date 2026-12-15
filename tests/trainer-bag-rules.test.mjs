@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BAG_CREATABLE_TYPES, BAG_CREATE_POCKET, BAG_MIN_SLOTS, bagContents, bagPocketOf, bagSlotCount, canUseBagItem, isEquippable } from "../scripts/trainer-bag-rules.mjs";
+import { BAG_CREATABLE_TYPES, BAG_CREATE_POCKET, BAG_MIN_SLOTS, bagContents, bagPocketOf, bagSlotCount, canUseBagItem, isEquippable } from "../scripts/trainer/trainer-bag-rules.mjs";
 
 const item = (name, itemType, system = { quantity: 1 }, type = "consumable") => ({
   name, type, system, getFlag: () => itemType
@@ -64,7 +64,7 @@ test("everything a player can create lands in the pocket offered, and has a stac
 });
 
 test("the keyboard walks a sleeve's rows and steps over empty sleeves to the nearest row", async () => {
-  const { moveInSleeves } = await import("../scripts/trainer-bag-rules.mjs");
+  const { moveInSleeves } = await import("../scripts/trainer/trainer-bag-rules.mjs");
   const counts = [6, 10, 0, 6, 14];
   assert.deepEqual(moveInSleeves({ sleeve: 0, row: 2 }, "ArrowDown", counts), { sleeve: 0, row: 3 });
   assert.deepEqual(moveInSleeves({ sleeve: 0, row: 0 }, "ArrowUp", counts), { sleeve: 0, row: 0 });

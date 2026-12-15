@@ -8,7 +8,7 @@ globalThis.foundry.applications = { api: { ApplicationV2: class {}, HandlebarsAp
 globalThis.game = { settings: { get: () => "es" } };
 const chat = [];
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
-const { HIT_RIDERS, eternabeamEffect } = await import("../scripts/move-riders.mjs");
+const { HIT_RIDERS, eternabeamEffect } = await import("../scripts/moves/move-riders.mjs");
 const M = "poke5e-local";
 
 test("Clear Smog resets the target's stat changes and leaves the rest", async () => {
@@ -47,7 +47,7 @@ test("Eternabeam incapacitates its user until the end of its next turn", () => {
 });
 
 test("wider critical ranges are set on the attack roll, keeping a wider one already there", async () => {
-  const { onPreRollAttackCritical } = await import("../scripts/move-riders.mjs");
+  const { onPreRollAttackCritical } = await import("../scripts/moves/move-riders.mjs");
   const item = id => createFlagDocument({ flags: { [M]: { kind: "move", sourceId: id } } });
   const config = (id, criticalSuccess) => ({ subject: { item: item(id) }, rolls: [{ options: criticalSuccess ? { criticalSuccess } : {} }] });
   const slash = config("slash");
@@ -69,7 +69,7 @@ test("wider critical ranges are set on the attack roll, keeping a wider one alre
 });
 
 test("HP-based damage: low HP multiplies Flail, a hurt target doubles Brine, bonuses join the roll", async () => {
-  const { onPreRollDamageRiders } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders } = await import("../scripts/moves/move-riders.mjs");
   const actor = (value, max = 100, extra = {}) => ({ system: { attributes: { hp: { value, max }, prof: 3 }, abilities: { str: { mod: 4 } } },
     effects: [], getFlag: (_m, key) => (key === "types" ? ["fire"] : undefined), ...extra });
   const roll = (id, user, target = null, type = "normal") => {
@@ -97,7 +97,7 @@ test("HP-based damage: low HP multiplies Flail, a hurt target doubles Brine, bon
 });
 
 test("Jump Kick and Supercell Slam hurt their user on a miss", async () => {
-  const { MISS_RIDERS } = await import("../scripts/move-riders.mjs");
+  const { MISS_RIDERS } = await import("../scripts/moves/move-riders.mjs");
   const user = { system: { attributes: { prof: 3 } } };
   assert.equal(MISS_RIDERS["jump-kick"](user), 1);
   assert.equal(MISS_RIDERS["high-jump-kick"](user), 1);
@@ -105,7 +105,7 @@ test("Jump Kick and Supercell Slam hurt their user on a miss", async () => {
 });
 
 test("battle-state damage: boosts add dice, a missed last attack powers up, consecutive hits double", async () => {
-  const { onPreRollDamageRiders, recordAttack, clearAttackHistory } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders, recordAttack, clearAttackHistory } = await import("../scripts/moves/move-riders.mjs");
   const boost = value => ({ disabled: false, changes: [{ value }], getFlag: (_m, key) => (key === "kind" ? "pokemon-modifier" : undefined) });
   const user = { uuid: "Actor.u", effects: [boost("2"), boost("5"), boost("-5")], system: { attributes: { hp: { value: 10, max: 10 } } } };
   const roll = (id, target = null, parts = ["2d6 + 4"]) => {
@@ -145,7 +145,7 @@ test("battle-state damage: boosts add dice, a missed last attack powers up, cons
 });
 
 test("size, DEX and frustration change the damage; Hold Back leaves 1 HP", async () => {
-  const { onPreRollDamageRiders, onPreRollAttackCritical, onPreApplyDamage, recordAttack, clearAttackHistory } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders, onPreRollAttackCritical, onPreApplyDamage, recordAttack, clearAttackHistory } = await import("../scripts/moves/move-riders.mjs");
   const actor = (size, dex = 10, effects = []) => ({ uuid: `Actor.${size}`, effects, system: { traits: { size }, abilities: { str: { mod: 4 }, dex: { value: dex } },
     attributes: { hp: { value: 20, max: 20 } } } });
   const item = id => createFlagDocument({ flags: { [M]: { kind: "move", sourceId: id } } });
@@ -178,7 +178,7 @@ test("size, DEX and frustration change the damage; Hold Back leaves 1 HP", async
 });
 
 test("the damage type is picked for the player: primary type, held Drive, weather", async () => {
-  const { onPreRollDamageRiders } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders } = await import("../scripts/moves/move-riders.mjs");
   const user = (types, held = null) => {
     const actor = createFlagDocument({ name: "Genesect", flags: { [M]: { kind: "pokemon", types, ...(held ? { heldItemId: held.id } : {}) } } });
     if (held) {actor.items.push(held); actor.items.get = id => (id === held.id ? held : null); held.parent = actor;}
@@ -205,7 +205,7 @@ test("the damage type is picked for the player: primary type, held Drive, weathe
 });
 
 test("AC boosts ignored, Focus Energy widens the critical range, Tail Glow adds STAB again", async () => {
-  const { onPreRollAttackCritical, onPreRollDamageRiders } = await import("../scripts/move-riders.mjs");
+  const { onPreRollAttackCritical, onPreRollDamageRiders } = await import("../scripts/moves/move-riders.mjs");
   const marker = sourceMove => ({ disabled: false, changes: [], getFlag: (_m, key) => ({ kind: "pokemon-modifier", sourceMove })[key] });
   const user = (effects = []) => ({ effects, items: [], system: { attributes: { prof: 3 } }, getFlag: (_m, key) => (key === "types" ? ["fire"] : undefined) });
   const item = (id, type = "normal") => createFlagDocument({ flags: { [M]: { kind: "move", sourceId: id, moveDefinition: { type } } } });
@@ -228,7 +228,7 @@ test("AC boosts ignored, Focus Energy widens the critical range, Tail Glow adds 
 });
 
 test("vulnerability, PP spent and downed allies add damage", async () => {
-  const { onPreRollDamageRiders } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders } = await import("../scripts/moves/move-riders.mjs");
   const actor = (extra = {}) => ({ effects: [], system: { abilities: { str: { mod: 4 } }, attributes: { hp: { value: 10, max: 10 } }, traits: { dv: { value: new Set() } } },
     getActiveTokens: () => [{ document: { disposition: 1 } }], getFlag: () => undefined, ...extra });
   const roll = (id, user, target = null, spent = 0) => {
@@ -252,7 +252,7 @@ test("vulnerability, PP spent and downed allies add damage", async () => {
 });
 
 test("Payback and Bolt Beak read the attacks in chat since the user's last one; Electro Ball takes the next tier", async () => {
-  const { onPreRollDamageRiders } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders } = await import("../scripts/moves/move-riders.mjs");
   const user = { uuid: "Actor.u", effects: [], system: { abilities: { str: { mod: 4 } }, attributes: { movement: { walk: 40 } } },
     getFlag: (_m, key) => (key === "level" ? 6 : undefined) };
   const foe = { uuid: "Actor.f", effects: [], system: { attributes: { movement: { walk: 30, fly: 20 } } } };
@@ -280,7 +280,7 @@ test("Payback and Bolt Beak read the attacks in chat since the user's last one; 
 });
 
 test("cures clear the statuses of allies in range; Purify heals its user; Psychic Noise blocks healing", async () => {
-  const { runCures, onPreApplyDamage } = await import("../scripts/move-riders.mjs");
+  const { runCures, onPreApplyDamage } = await import("../scripts/moves/move-riders.mjs");
   const status = id => ({ id, name: id, getFlag: (_m, key) => (key === "kind" ? "pokemon-status" : undefined) });
   const pokemon = (name, disposition, x, effects = []) => {
     const token = { center: { x, y: 0 }, document: { disposition } };
@@ -311,7 +311,7 @@ test("cures clear the statuses of allies in range; Purify heals its user; Psychi
 });
 
 test("weather and terrain: MOVE again in sun, Terrain Pulse's type, Misty Explosion halved, advantage on terrain", async () => {
-  const { onPreRollDamageRiders, onPreRollAttackCritical } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders, onPreRollAttackCritical } = await import("../scripts/moves/move-riders.mjs");
   const user = (hp = 100) => createFlagDocument({ name: "Lilligant", system: { attributes: { hp: { value: hp, max: 100 }, movement: {} },
     abilities: { str: { mod: 4 } } }, flags: { [M]: { kind: "pokemon", types: ["grass"] } } });
   const item = id => createFlagDocument({ flags: { [M]: { kind: "move", sourceId: id,
@@ -349,7 +349,7 @@ test("weather and terrain: MOVE again in sun, Terrain Pulse's type, Misty Explos
 });
 
 test("weather healing: Synthesis doubles its dice in sun, Shore Up and Floral Healing add MOVE again", async () => {
-  const { onPreRollDamageRiders } = await import("../scripts/move-riders.mjs");
+  const { onPreRollDamageRiders } = await import("../scripts/moves/move-riders.mjs");
   const user = createFlagDocument({ name: "Hippowdon", system: { attributes: { hp: { value: 10, max: 100 }, prof: 3 }, abilities: { con: { mod: 3 } } },
     flags: { [M]: { kind: "pokemon", types: ["grass"] } } });
   const heal = id => {

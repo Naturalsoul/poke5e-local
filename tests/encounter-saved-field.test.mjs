@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeEncounterDefinition } from "../scripts/encounter-model.mjs";
-import { ENCOUNTER_STRATEGY_FLAG, EncounterQueryService } from "../scripts/encounter-query-service.mjs";
+import { normalizeEncounterDefinition } from "../scripts/encounter/encounter-model.mjs";
+import { ENCOUNTER_STRATEGY_FLAG, EncounterQueryService } from "../scripts/encounter/encounter-query-service.mjs";
 
 test("a trainer's Pokémon on the field, its actions and the tactics plan come back with the saved encounter", () => {
   const definition = normalizeEncounterDefinition({ name: "Boss", location: "Cueva", type: "trainer",

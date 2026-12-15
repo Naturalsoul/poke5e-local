@@ -12,7 +12,7 @@ const positions = new Map();
 globalThis.canvas = { grid: { measurePath: ([from, to]) => ({ distance: Math.abs(from.x - to.x) }) } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, settings: { get: () => "es" },
   combat: { round: 1, combatants: [], getFlag: () => undefined } };
-const fields = await import("../scripts/status-field-moves.mjs");
+const fields = await import("../scripts/moves/status-field-moves.mjs");
 fields.registerStatusFieldMoves();
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 

@@ -6,9 +6,9 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { user: { targets: new Set(), id: "u1" }, settings: { get: () => "es" }, combat: null, actors: [] };
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async () => ({}) } };
-const passive = await import("../scripts/passive-ability-engine.mjs");
-const rider = await import("../scripts/rider-ability-engine.mjs");
-const events = await import("../scripts/event-ability-engine.mjs");
+const passive = await import("../scripts/abilities/passive-ability-engine.mjs");
+const rider = await import("../scripts/abilities/rider-ability-engine.mjs");
+const events = await import("../scripts/abilities/event-ability-engine.mjs");
 
 function pokemon(abilityId, { statuses = [], effects = [], side = 1, hp = 20, abilities = {}, resists = [] } = {}) {
   const actor = createFlagDocument({ uuid: `Actor.${abilityId}-${Math.random()}`, name: abilityId, items: [createAbilityItem(abilityId)],
@@ -154,7 +154,7 @@ test("Gorilla Tactics: MOVE twice on its Move (the first one, if none yet), none
 });
 
 test("Receiver and Power of Alchemy copy the fainted ally's non-hidden Ability", async () => {
-  const { hasPokemonAbility } = await import("../scripts/status-runtime.mjs");
+  const { hasPokemonAbility } = await import("../scripts/combat/status-runtime.mjs");
   assert.equal(events.copiableAbility(pokemon("intimidate")), "intimidate");
   assert.equal(events.copiableAbility(pokemon("receiver")), null);
   const hidden = pokemon("drought");

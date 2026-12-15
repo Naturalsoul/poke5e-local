@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { captureBlock, captureDc, captureSucceeds, manualDiscount, parseSr } from "../scripts/capture-rules.mjs";
+import { captureBlock, captureDc, captureSucceeds, manualDiscount, parseSr } from "../scripts/items/capture-rules.mjs";
 
 const pokemon = overrides => ({ wild: true, level: 2, sr: 0.125, hp: { value: 10, max: 10 }, statuses: [], types: [], size: "sm",
   sourceId: "caterpie", ...overrides });

@@ -6,7 +6,7 @@ Module of [CAPABILITY-MAP-moves.md](CAPABILITY-MAP-moves.md). Depends on move-co
 
 Moves that change AC, attack rolls, saving throws, speed or damage bonuses should apply and remove those
 changes on their own, the way Growl, Leer, Screech, Tail Whip and Mud-Slap already do. Today 210 moves are
-`pending: stat-modifiers` in `scripts/move-coverage.mjs`; 8 of them already have definitions in
+`pending: stat-modifiers` in `scripts/moves/move-coverage.mjs`; 8 of them already have definitions in
 `modifier-effects.mjs` but only get a GM chat button, because the triggers they need don't exist.
 
 User: the GM (no button clicks for routine buffs/debuffs) and players (their sheet shows the real numbers).
@@ -40,16 +40,16 @@ Foundry VTT 13.351+, dnd5e 5.3.3+, plain ES modules, Node 20 `node:test`. No new
 ```
 Test (Windows: run from bash, npm's glob doesn't expand): node --test tests/*.test.mjs
 Single: node --test tests/modifier-automation.test.mjs tests/move-coverage.test.mjs
-Lint: npx eslint scripts/modifier-automation.mjs scripts/modifier-effects.mjs scripts/move-coverage.mjs
+Lint: npx eslint scripts/combat/modifier-automation.mjs scripts/combat/modifier-effects.mjs scripts/moves/move-coverage.mjs
 ```
 
 ## Project Structure
 
 ```
-scripts/modifier-effects.mjs     → definitions (definitionFor) + AUTOMATED_MODIFIER_MOVES — extended
-scripts/modifier-automation.mjs  → trigger handling — new triggers
-scripts/modifier-engine.mjs      → applyPokemonMoveModifier, stacking, chat button — reused, minimal changes
-scripts/move-coverage.mjs        → registry — entries move to automated / other modules
+scripts/combat/modifier-effects.mjs     → definitions (definitionFor) + AUTOMATED_MODIFIER_MOVES — extended
+scripts/combat/modifier-automation.mjs  → trigger handling — new triggers
+scripts/combat/modifier-engine.mjs      → applyPokemonMoveModifier, stacking, chat button — reused, minimal changes
+scripts/moves/move-coverage.mjs        → registry — entries move to automated / other modules
 tests/modifier-automation.test.mjs → one test per trigger + per newly enabled move
 ```
 
@@ -101,7 +101,7 @@ case "sharpen":
 
 - The 3 new triggers and concentration linking each have passing tests.
 - The 8 existing definitions are automated, or listed with a reason.
-- `scripts/move-coverage.mjs` has zero unread `stat-modifiers` entries: each is `automated`, moved out with a
+- `scripts/moves/move-coverage.mjs` has zero unread `stat-modifiers` entries: each is `automated`, moved out with a
   reason, or carries a `note` saying what is left.
 - `node --test tests/*.test.mjs` fails only the 29 tests that already failed before this module.
 

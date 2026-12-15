@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getDefaultEncounterItemPolicy } from "../scripts/encounter-item-policy.mjs";
-import { listTrainerArchetypeGroups, getTrainerArchetype } from "../scripts/encounter-trainer-archetypes.mjs";
-import { calculateEncounterTotals, getDefaultMixedTrainerArchetypeIds } from "../scripts/encounter-planner-data.mjs";
-import { plannerBoosts } from "../scripts/encounter-planner-generation.mjs";
-import { deleteLabel, describeParty, renderEncounterComposition, renderPlannerContent, renderStepPanel } from "../scripts/encounter-planner-markup.mjs";
+import { getDefaultEncounterItemPolicy } from "../scripts/encounter/encounter-item-policy.mjs";
+import { listTrainerArchetypeGroups, getTrainerArchetype } from "../scripts/encounter/encounter-trainer-archetypes.mjs";
+import { calculateEncounterTotals, getDefaultMixedTrainerArchetypeIds } from "../scripts/encounter/encounter-planner-data.mjs";
+import { plannerBoosts } from "../scripts/encounter/encounter-planner-generation.mjs";
+import { deleteLabel, describeParty, renderEncounterComposition, renderPlannerContent, renderStepPanel } from "../scripts/encounter/encounter-planner-markup.mjs";
 
 globalThis.game = { settings: { get: () => "es" }, user: { isGM: true } };
 
@@ -108,7 +108,7 @@ test("Compacta names the columns once per list; Detallada keeps its labels", () 
 });
 
 test("the last draw or step marks new and changed rows, trainers and boosts, not the GM's own marks", async () => {
-  const { diffEncounterChanges } = await import("../scripts/encounter-planner-data.mjs");
+  const { diffEncounterChanges } = await import("../scripts/encounter/encounter-planner-data.mjs");
   const before = {
     rows: [{ id: "a", level: 9, locked: false }, { id: "b", level: 9, defeated: 0 }],
     trainers: [{ id: "t", onField: 1 }],
@@ -127,7 +127,7 @@ test("the last draw or step marks new and changed rows, trainers and boosts, not
 });
 
 test("the inspector is read-only and only shows in Compacta on the Composición tab", async () => {
-  const { renderRowInspector } = await import("../scripts/encounter-planner-markup.mjs");
+  const { renderRowInspector } = await import("../scripts/encounter/encounter-planner-markup.mjs");
   const row = { id: "r1", localizedName: "Gyarados", level: 10, moveNames: [], pokemon: { id: "gyarados", sr: 10, types: ["water"], dexNumber: 130, combat: { ac: 16, hp: 80, attributes: { str: 18 }, speed: [{ type: "swimming", value: 40 }] }, media: { portrait: "assets/pokemon/gyarados/main.png" } } };
   const html = renderRowInspector(row);
   assert.match(html, /Nº 130/);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { barPercent, hpTone, partyHudActions } from "../scripts/party-hud-entries.mjs";
+import { barPercent, hpTone, partyHudActions } from "../scripts/trainer/party-hud-entries.mjs";
 
 test("hp tones follow the PC and mark 0 PS as fainted", () => {
   assert.equal(hpTone(25, 25), "high");

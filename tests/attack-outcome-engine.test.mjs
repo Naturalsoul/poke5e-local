@@ -7,7 +7,7 @@ import {
   isAttackMiss,
   isMeleeAttack,
   isNaturalAttackAtLeast
-} from "../scripts/attack-outcome-engine.mjs";
+} from "../scripts/combat/attack-outcome-engine.mjs";
 
 function item() {
   return {

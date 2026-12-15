@@ -13,7 +13,7 @@ globalThis.foundry.applications = { api: { DialogV2: { wait: async options => {
   dialogs.push(options);
   return options.answer ?? dialogs.answer;
 } } } };
-const reactions = await import("../scripts/trainer-reaction-service.mjs");
+const reactions = await import("../scripts/trainer/trainer-reaction-service.mjs");
 reactions.registerTrainerReactionService();
 hooks.handler("ready")();
 

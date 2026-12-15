@@ -37,7 +37,7 @@ globalThis.Sequence = class {
   }
   async play() { played.push(this.steps ?? []); }
 };
-const animations = await import("../scripts/move-animations.mjs");
+const animations = await import("../scripts/moves/move-animations.mjs");
 animations.registerMoveAnimations();
 Hooks.callAll("ready");
 await animations.loadMoveSounds();

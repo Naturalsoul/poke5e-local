@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentTrainerSheetDesign, trainerSheetClassId } from "../scripts/trainer-sheet-design.mjs";
+import { currentTrainerSheetDesign, trainerSheetClassId } from "../scripts/trainer/trainer-sheet-design.mjs";
 
 const withSetting = value => {
   globalThis.game = { settings: { get: () => value } };

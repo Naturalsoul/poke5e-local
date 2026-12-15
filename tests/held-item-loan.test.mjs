@@ -4,8 +4,8 @@ import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/
 import {
   consumePokemonHeldItem, getPokemonHeldItem, reconcilePokemonHeldItemLoan, transferTrainerHeldItemToPokemon,
   transferPokemonHeldItemToTrainer, registerPokemonHeldItemService
-} from "../scripts/pokemon-held-item-service.mjs";
-import { HELD_ITEM_LOAN, LOAN_SYNC_OPTION, registerHeldItemLoanSync } from "../scripts/held-item-loan-sync.mjs";
+} from "../scripts/items/pokemon-held-item-service.mjs";
+import { HELD_ITEM_LOAN, LOAN_SYNC_OPTION, registerHeldItemLoanSync } from "../scripts/items/held-item-loan-sync.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();

@@ -10,7 +10,7 @@ globalThis.game = { user: { targets: new Set() }, settings: { get: () => "es" } 
 globalThis.CONFIG = { DND5E: { healingTypes: { healing: {}, temphp: {} } } };
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
 globalThis.requestAnimationFrame = callback => queueMicrotask(callback);
-const engine = await import("../scripts/reroll-ability-engine.mjs");
+const engine = await import("../scripts/abilities/reroll-ability-engine.mjs");
 engine.registerRerollAbilityEngine();
 
 function pokemon(abilityId, { types = [], weak = [], hp = 20, damage = 0 } = {}) {

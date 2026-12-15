@@ -9,8 +9,8 @@ globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, actors: [], scenes: [], settings: { get: () => "es" } };
 globalThis.canvas = { tokens: { controlled: [], placeables: [] } };
 globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-const { clearPokemonAfterCombat, clearPokemonOnFaint, clearPokemonOnSwitch, endsOnFaint, isCombatEffect, recoverPokemonAtCenter, registerCombatEndRecovery } = await import("../scripts/pokemon-recovery-service.mjs");
-const { isPokemonRecoveryInProgress } = await import("../scripts/pokemon-recovery-context.mjs");
+const { clearPokemonAfterCombat, clearPokemonOnFaint, clearPokemonOnSwitch, endsOnFaint, isCombatEffect, recoverPokemonAtCenter, registerCombatEndRecovery } = await import("../scripts/pokemon/pokemon-recovery-service.mjs");
+const { isPokemonRecoveryInProgress } = await import("../scripts/pokemon/pokemon-recovery-context.mjs");
 
 let sequence = 0;
 const effect = (flags = {}, statuses = []) => ({ id: `e${++sequence}`, flags: { [MODULE_ID]: flags }, statuses: new Set(statuses),

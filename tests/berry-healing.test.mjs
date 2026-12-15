@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
-import { prepareBerryHealing, publishBerryHealing, registerBerryHealingChat } from "../scripts/berry-healing.mjs";
-import { usePokemonHeldItem } from "../scripts/pokemon-held-item-actions.mjs";
+import { prepareBerryHealing, publishBerryHealing, registerBerryHealingChat } from "../scripts/items/berry-healing.mjs";
+import { usePokemonHeldItem } from "../scripts/items/pokemon-held-item-actions.mjs";
 
 installFoundryUtils();
 const MODULE_ID = "poke5e-local";

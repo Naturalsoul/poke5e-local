@@ -591,7 +591,7 @@ function installGlobals({
 async function importFixtures() {
 
   return import(
-    `../scripts/foundry-regression-fixtures.mjs?test=${Date.now()}-${Math.random()}`
+    `../scripts/regression/foundry-regression-fixtures.mjs?test=${Date.now()}-${Math.random()}`
   );
 }
 

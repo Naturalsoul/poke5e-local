@@ -85,7 +85,7 @@ globalThis.fromUuidSync = uuid => uuidDocuments.get(uuid) ?? null;
 
 const {
   processPokemonPeriodicEndTurn
-} = await import("../scripts/periodic-engine.mjs");
+} = await import("../scripts/combat/periodic-engine.mjs");
 
 function periodicEffect({
   sourceActorUuid,

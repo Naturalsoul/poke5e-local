@@ -13,7 +13,7 @@ globalThis.fromUuidSync = uuid => game.actors.find(actor => actor.uuid === uuid)
 const chat = [];
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
 globalThis.ui = { notifications: { warn: text => chat.push(text) } };
-const bonds = await import("../scripts/pokemon-bond-service.mjs");
+const bonds = await import("../scripts/pokemon/pokemon-bond-service.mjs");
 bonds.registerPokemonBondService();
 
 function trainer(pathId, level) {

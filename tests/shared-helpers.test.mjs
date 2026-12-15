@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actorFromUuid, isAuthority } from "../scripts/foundry-runtime.mjs";
-import { getLanguage } from "../scripts/i18n.mjs";
-import { clampInteger, fractionalAmount, resolveNumberEntry } from "../scripts/numbers.mjs";
+import { actorFromUuid, isAuthority } from "../scripts/core/foundry-runtime.mjs";
+import { getLanguage } from "../scripts/core/i18n.mjs";
+import { clampInteger, fractionalAmount, resolveNumberEntry } from "../scripts/core/numbers.mjs";
 
 test("only the active GM is the automation authority", () => {
   globalThis.game = { user: { id: "gm2", isGM: true }, users: { activeGM: { id: "gm1" } } };

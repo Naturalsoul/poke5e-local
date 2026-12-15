@@ -43,7 +43,7 @@ Lint: npm run lint
 ## Project Structure
 
 ```
-scripts/move-coverage.mjs      → the registry (frozen object keyed by move id) — new
+scripts/moves/move-coverage.mjs      → the registry (frozen object keyed by move id) — new
 tests/move-coverage.test.mjs   → completeness + cross-check test — new
 CAPABILITY-MAP-moves.md        → module map
 SPEC-move-coverage.md          → this file

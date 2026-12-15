@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { installFoundryUtils, MockRoll } from "./helpers/foundry-mocks.mjs";
-import { buildMoveCatalogItem, buildMoveItem } from "../scripts/builder.mjs";
+import { buildMoveCatalogItem, buildMoveItem } from "../scripts/import/builder.mjs";
 
 installFoundryUtils();
 Math.clamp = (value, min, max) => Math.min(max, Math.max(min, value));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TRAINER_RANKS, getTrainerRank, rankLevels } from "../scripts/encounter-difficulty.mjs";
+import { TRAINER_RANKS, getTrainerRank, rankLevels } from "../scripts/encounter/encounter-difficulty.mjs";
 import {
   buildGenerationOptions,
   buildTrainerRoster,
@@ -9,7 +9,7 @@ import {
   rollTrainerEncounter,
   rollWildEncounterRows,
   trainerTeamLevels
-} from "../scripts/encounter-planner-generation.mjs";
+} from "../scripts/encounter/encounter-planner-generation.mjs";
 
 const candidates = ["rattata", "pidgey", "caterpie", "weedle", "spearow", "zubat"]
   .map(id => ({ id, name: id, types: ["normal"], minLevel: 1, sr: 1 }));
@@ -109,7 +109,7 @@ test("a Gym Leader on auto sends out no more than the party plus its field cap, 
 });
 
 test("a boss is one trainer with 6 to 12 Pokémon, up to 6 out, 1 to 3 actions each, weighed by both", async () => {
-  const { encounterDifficulty, fieldedActions } = await import("../scripts/encounter-difficulty.mjs");
+  const { encounterDifficulty, fieldedActions } = await import("../scripts/encounter/encounter-difficulty.mjs");
   const rank = getTrainerRank("boss");
   const party = { size: 4, level: 8, team: 4, pokemon: [], strongest: null, participants: 4 };
   const levels = rankLevels(party.level, rank);
@@ -126,7 +126,7 @@ test("a boss is one trainer with 6 to 12 Pokémon, up to 6 out, 1 to 3 actions e
 });
 
 test("a rival aims at its chance to win: higher ratio and a lower level gap win more, and a boss lands in its band or says what it reached", async () => {
-  const { encounterDifficulty, fieldedActions, rivalWinChance, winRange } = await import("../scripts/encounter-difficulty.mjs");
+  const { encounterDifficulty, fieldedActions, rivalWinChance, winRange } = await import("../scripts/encounter/encounter-difficulty.mjs");
   assert.ok(Math.abs(winRange(70).winFrom - 0.65) < 1e-9 && Math.abs(winRange(70).winTo - 0.75) < 1e-9);
   assert.ok(rivalWinChance(1) < 0.01 && rivalWinChance(6) > 0.99);
   assert.ok(rivalWinChance(3.2, 0) > rivalWinChance(3, 0) && rivalWinChance(3, -1) > rivalWinChance(3, 0) && rivalWinChance(3, 1) < rivalWinChance(3, 0));
@@ -150,7 +150,7 @@ test("a rival aims at its chance to win: higher ratio and a lower level gap win 
 });
 
 test("a boss keeps a team over 6: asked for 12 it gets 12, and a reroll on auto keeps its size", async () => {
-  const { generateRandomTrainerEncounter, rerollRandomTrainerTeam } = await import("../scripts/encounter-trainer-randomizer.mjs");
+  const { generateRandomTrainerEncounter, rerollRandomTrainerTeam } = await import("../scripts/encounter/encounter-trainer-randomizer.mjs");
   const many = Array.from({ length: 14 }, (_, index) => ({ id: `species-${index}`, name: `species-${index}`, types: ["normal"], minLevel: 1, sr: 1 }));
   const [boss] = generateRandomTrainerEncounter({ candidates: many, trainerCount: 1, pokemonPerTrainer: "12", minLevel: 8, maxLevel: 9,
     archetypeId: "generic" });

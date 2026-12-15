@@ -4,8 +4,8 @@ import test from "node:test";
 import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
-const { saveDamageUpdates } = await import("../scripts/move-description-repair-service.mjs");
-const { resolveOnSaveMode } = await import("../scripts/builder.mjs");
+const { saveDamageUpdates } = await import("../scripts/moves/move-description-repair-service.mjs");
+const { resolveOnSaveMode } = await import("../scripts/import/builder.mjs");
 
 const moves = JSON.parse(readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"));
 const list = Array.isArray(moves) ? moves : Object.values(moves.moves ?? moves);

@@ -5,9 +5,9 @@ import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks
 
 installFoundryUtils();
 globalThis.foundry.utils.escapeHTML ??= value => String(value);
-const { buildConditionEffects, processConditionRidersEndTurn, CONDITION_KIND } = await import("../scripts/condition-riders.mjs");
-const { buildMoveStatusEffects } = await import("../scripts/status-effects.mjs");
-const { bindingDefinition } = await import("../scripts/binding-rules.mjs");
+const { buildConditionEffects, processConditionRidersEndTurn, CONDITION_KIND } = await import("../scripts/combat/condition-riders.mjs");
+const { buildMoveStatusEffects } = await import("../scripts/combat/status-effects.mjs");
+const { bindingDefinition } = await import("../scripts/moves/binding-rules.mjs");
 
 const M = "poke5e-local";
 const { moves } = JSON.parse(readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"));
@@ -63,7 +63,7 @@ test("a successful save at the end of its turn ends the fear; a failed one keeps
   assert.equal(failed.deleted, false);
 });
 
-const { assertCanLeaveField, processConditionRidersStartTurn } = await import("../scripts/condition-riders.mjs");
+const { assertCanLeaveField, processConditionRidersStartTurn } = await import("../scripts/combat/condition-riders.mjs");
 const marked = (condition, hp = 20, types = []) => {
   const [template] = buildConditionEffects(move(condition === "trapped" ? "mean-look" : "salt-cure"));
   const effect = Object.assign(createFlagDocument({ uuid: "Actor.p.ActiveEffect.e", name: template.name, flags: template.flags }), { disabled: false });

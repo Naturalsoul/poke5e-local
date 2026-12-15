@@ -9,7 +9,7 @@ import {
 
 import {
   STRUGGLE_ACTIVITY_IDS
-} from "../scripts/struggle-rules.mjs";
+} from "../scripts/moves/struggle-rules.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();
@@ -61,7 +61,7 @@ globalThis.fromUuidSync = () => null;
 const {
   registerPokemonStruggleEngine,
   resolveConfusionStruggle
-} = await import("../scripts/struggle-engine.mjs");
+} = await import("../scripts/moves/struggle-engine.mjs");
 
 registerPokemonStruggleEngine();
 

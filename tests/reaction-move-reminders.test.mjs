@@ -14,7 +14,7 @@ globalThis.game = { settings: { get: () => "es" }, user: { id: "player", isGM: f
 globalThis.requestAnimationFrame = callback => callback();
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => created.push(data) } };
 const { REACTION_MOVES, onAttackOutcome, onReminderRequest, reactionMovesFor, reminderContent } =
-  await import("../scripts/reaction-move-reminders.mjs");
+  await import("../scripts/moves/reaction-move-reminders.mjs");
 
 const move = (id, spent = 0, max = 10) => createFlagDocument({ name: id,
   flags: { [MODULE_ID]: { kind: "move", sourceId: id } }, system: { uses: { spent, max: String(max) } } });

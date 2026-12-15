@@ -88,7 +88,7 @@ const {
   processConfusionEndTurn,
   processConfusionStartTurn,
   registerPokemonConfusionEngine
-} = await import("../scripts/confusion-engine.mjs");
+} = await import("../scripts/combat/confusion-engine.mjs");
 
 registerPokemonConfusionEngine();
 

@@ -23,7 +23,7 @@ const message = { id: "m1", speaker: {}, isAuthor: false,
 globalThis.game = { user: { isGM: true, targets: new Set() }, actors: Object.assign([], { get: () => null }),
   messages: new Map([["m1", message]]), settings: { get: () => "en", register() {} } };
 
-const { registerPoke5eItemConsumptionService } = await import("../scripts/item-consumption-service.mjs");
+const { registerPoke5eItemConsumptionService } = await import("../scripts/items/item-consumption-service.mjs");
 registerPoke5eItemConsumptionService();
 
 test("a card without the buttons in its content gets them inside the chat card", () => {

@@ -113,13 +113,13 @@ Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
 - **Estados:** Poisoned, Badly Poisoned, Burned, Frozen, Paralysis, Asleep, Confused y Flinched, con sus tiradas,
   inmunidades por tipo, el límite de un estado no volátil, el periodo de gracia y el fin de los volátiles al
   cambiar de Pokémon o terminar el combate.
-- **Moves:** 303 de 830 están automatizados (`scripts/move-coverage.mjs` lleva la cuenta de todos). Entre ellos:
+- **Moves:** 303 de 830 están automatizados (`scripts/moves/move-coverage.mjs` lleva la cuenta de todos). Entre ellos:
   - modificadores de stats, de CA, de salvaciones, de velocidad y de modos de tirada;
   - estados al acertar, con natural N+ o por salvación fallida (o fallida por 5), y tablas d6 de estado;
   - daño que depende de un estado (Facade, Venoshock…) y Moves que cambian el estado de su usuario (Rest, Thrash…);
   - áreas que duran (Poison Gas, Smog, Sludge Bomb), Uproar, Safeguard, Sing, Yawn y Sleep Talk;
   - la familia Protect como reacción al recibir un golpe.
-- **Abilities:** las 311 del registro `scripts/ability-coverage.mjs` están automatizadas (255) o marcadas como
+- **Abilities:** las 311 del registro `scripts/abilities/ability-coverage.mjs` están automatizadas (255) o marcadas como
   manuales con su motivo (56). Incluye auras, cambios de forma, bayas, clima, terreno y entorno.
 - **Animaciones de Moves:** cada Move tiene una animación de JB2A según su tipo y su forma (proyectil, golpe,
   explosión alrededor, cono o línea, mejora o perjuicio). Los ataques la reproducen al verse la tirada y, si fallan,
@@ -132,7 +132,7 @@ Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
 - **Clima y terreno** por combate, con su panel en el registro de combate.
 - **Objetos equipados** y bayas.
 
-Lo que un Move automatizado aún deja al DM está en la nota de su entrada en `scripts/move-coverage.mjs`. Al usar
+Lo que un Move automatizado aún deja al DM está en la nota de su entrada en `scripts/moves/move-coverage.mjs`. Al usar
 un Move pendiente o manual, su tarjeta avisa de que su efecto especial lo resuelve el DM; si está automatizado en
 parte, lo dice también, y el DM ve además la nota (en inglés).
 

@@ -5,8 +5,8 @@ import { createAbilityItem, createFlagDocument, installFoundryUtils } from "./he
 installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { user: { targets: new Set() }, settings: { get: () => "es" }, combat: null };
-const { berryHealingFormula } = await import("../scripts/berry-healing.mjs");
-const engine = await import("../scripts/berry-ability-engine.mjs");
+const { berryHealingFormula } = await import("../scripts/items/berry-healing.mjs");
+const engine = await import("../scripts/abilities/berry-ability-engine.mjs");
 
 function pokemon(abilityId, { side = 1, hpMax = 35 } = {}) {
   const actor = createFlagDocument({ uuid: `Actor.${abilityId}-${Math.random()}`, name: abilityId, items: [createAbilityItem(abilityId)],

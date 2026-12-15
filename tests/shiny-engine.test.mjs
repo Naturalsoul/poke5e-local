@@ -39,7 +39,7 @@ test("a Pokémon actor created mid-session gets its animated token without a rel
       animated: "assets/pokemon/bagon/sprite-animated.webm" } } } })
   });
 
-  const { registerPokemonShinyEngine } = await import("../scripts/shiny-engine.mjs");
+  const { registerPokemonShinyEngine } = await import("../scripts/pokemon/shiny-engine.mjs");
   registerPokemonShinyEngine();
 
   const bagon = pokemonActor({ kind: "pokemon", sourceId: "bagon", media: { token: STATIC } });

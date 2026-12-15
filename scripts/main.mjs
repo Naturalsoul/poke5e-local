@@ -1,37 +1,37 @@
-import { registerPokemonBondService } from "./pokemon-bond-service.mjs";
-import { registerPokemonPc, togglePokemonPc } from "./pokemon-pc.mjs";
-import { registerPokedex, togglePokedex } from "./pokedex.mjs";
-import { registerMoveAnimations } from "./move-animations.mjs";
-import { registerEncounterXpSettings } from "./encounter-xp-service.mjs";
-import { registerSheetDesign } from "./ui-theme.mjs";
-import { registerPokemonSheetDesign } from "./pokemon-sheet-pc.mjs";
-import { registerTrainerSheetDesign } from "./trainer-sheet-design.mjs";
-import { registerTrainerBag, toggleTrainerBag } from "./trainer-bag.mjs";
-import { registerBattleHotbar, useBattleHotbarMacro } from "./battle-hotbar.mjs";
-import { registerPassiveAbilityEngine } from "./passive-ability-engine.mjs";
-import { registerActiveAbilityService } from "./active-ability-service.mjs";
-import { registerIllusionAbilityService } from "./illusion-ability-service.mjs";
-import { registerDeployInitiativePrompt } from "./deploy-initiative-prompt.mjs";
-import { registerRerollAbilityEngine } from "./reroll-ability-engine.mjs";
-import { registerBerryAbilityEngine } from "./berry-ability-engine.mjs";
-import { registerRiderAbilityEngine } from "./rider-ability-engine.mjs";
-import { registerEventAbilityEngine } from "./event-ability-engine.mjs";
-import { registerSelfStatusMoves } from "./self-status-moves.mjs";
-import { registerConditionRiders } from "./condition-riders.mjs";
-import { registerMoveRiders } from "./move-riders.mjs";
-import { registerLingeringAreaMoves } from "./lingering-area-moves.mjs";
-import { registerStatusFieldMoves } from "./status-field-moves.mjs";
-import { registerSleepMoves } from "./sleep-moves.mjs";
-import { registerReactionMoveReminders } from "./reaction-move-reminders.mjs";
-import { registerBattlefieldService } from "./battlefield-service.mjs";
-import { registerRivalTrainerPanel } from "./rival-trainer-panel.mjs";
-import { registerBattlefieldEffects } from "./battlefield-effects.mjs";
-import { registerAuraAbilityEngine } from "./aura-ability-engine.mjs";
-import { registerFormAbilityEngine } from "./form-ability-engine.mjs";
-import { registerPokemonAbilityIcons } from "./pokemon-ability-icons.mjs";
-import { registerTrainerCombatReactions } from "./trainer-combat-reactions.mjs";
-import { registerTrainerReactionService } from "./trainer-reaction-service.mjs";
-import { registerTrainerPathActions } from "./trainer-path-actions.mjs";
+import { registerPokemonBondService } from "./pokemon/pokemon-bond-service.mjs";
+import { registerPokemonPc, togglePokemonPc } from "./pokemon/pokemon-pc.mjs";
+import { registerPokedex, togglePokedex } from "./pokemon/pokedex.mjs";
+import { registerMoveAnimations } from "./moves/move-animations.mjs";
+import { registerEncounterXpSettings } from "./encounter/encounter-xp-service.mjs";
+import { registerSheetDesign } from "./ui/ui-theme.mjs";
+import { registerPokemonSheetDesign } from "./pokemon/pokemon-sheet-pc.mjs";
+import { registerTrainerSheetDesign } from "./trainer/trainer-sheet-design.mjs";
+import { registerTrainerBag, toggleTrainerBag } from "./trainer/trainer-bag.mjs";
+import { registerBattleHotbar, useBattleHotbarMacro } from "./ui/battle-hotbar.mjs";
+import { registerPassiveAbilityEngine } from "./abilities/passive-ability-engine.mjs";
+import { registerActiveAbilityService } from "./abilities/active-ability-service.mjs";
+import { registerIllusionAbilityService } from "./abilities/illusion-ability-service.mjs";
+import { registerDeployInitiativePrompt } from "./pokemon/deploy-initiative-prompt.mjs";
+import { registerRerollAbilityEngine } from "./abilities/reroll-ability-engine.mjs";
+import { registerBerryAbilityEngine } from "./abilities/berry-ability-engine.mjs";
+import { registerRiderAbilityEngine } from "./abilities/rider-ability-engine.mjs";
+import { registerEventAbilityEngine } from "./abilities/event-ability-engine.mjs";
+import { registerSelfStatusMoves } from "./moves/self-status-moves.mjs";
+import { registerConditionRiders } from "./combat/condition-riders.mjs";
+import { registerMoveRiders } from "./moves/move-riders.mjs";
+import { registerLingeringAreaMoves } from "./moves/lingering-area-moves.mjs";
+import { registerStatusFieldMoves } from "./moves/status-field-moves.mjs";
+import { registerSleepMoves } from "./moves/sleep-moves.mjs";
+import { registerReactionMoveReminders } from "./moves/reaction-move-reminders.mjs";
+import { registerBattlefieldService } from "./combat/battlefield-service.mjs";
+import { registerRivalTrainerPanel } from "./encounter/rival-trainer-panel.mjs";
+import { registerBattlefieldEffects } from "./combat/battlefield-effects.mjs";
+import { registerAuraAbilityEngine } from "./abilities/aura-ability-engine.mjs";
+import { registerFormAbilityEngine } from "./abilities/form-ability-engine.mjs";
+import { registerPokemonAbilityIcons } from "./abilities/pokemon-ability-icons.mjs";
+import { registerTrainerCombatReactions } from "./trainer/trainer-combat-reactions.mjs";
+import { registerTrainerReactionService } from "./trainer/trainer-reaction-service.mjs";
+import { registerTrainerPathActions } from "./trainer/trainer-path-actions.mjs";
 import {
   Poke5eImporter,
   loadDatabase,
@@ -39,209 +39,209 @@ import {
   migratePokemonHoverMovement,
   migratePokemonSpeciesSizes,
   SPECIES_SIZES_SETTING
-} from "./importer.mjs";
+} from "./import/importer.mjs";
 
 import {
   PokemonEncounterPlanner
-} from "./encounter-planner.mjs";
+} from "./encounter/encounter-planner.mjs";
 
 import {
   registerPokemonDamageTypes
-} from "./types.mjs";
+} from "./pokemon/types.mjs";
 
 import {
   registerPokemonStatuses
-} from "./status-effects.mjs";
+} from "./combat/status-effects.mjs";
 
 import {
   registerPokemonTurnEngine
-} from "./turn-engine.mjs";
+} from "./combat/turn-engine.mjs";
 
 import {
   registerMoveRequirementEngine
-} from "./move-requirement-engine.mjs";
+} from "./moves/move-requirement-engine.mjs";
 
 import {
   registerDynamicDamageEngine
-} from "./dynamic-damage-engine.mjs";
+} from "./combat/dynamic-damage-engine.mjs";
 
 import {
   registerPokemonDamageEngine
-} from "./damage-engine.mjs";
+} from "./combat/damage-engine.mjs";
 
-import { registerHeldItemEngine } from "./held-item-engine.mjs";
+import { registerHeldItemEngine } from "./items/held-item-engine.mjs";
 
 import {
   registerPokemonNatureEngine
-} from "./nature-engine.mjs";
+} from "./pokemon/nature-engine.mjs";
 
 import {
   registerPokemonGenderEngine
-} from "./gender-engine.mjs";
+} from "./pokemon/gender-engine.mjs";
 
 import {
   registerPokemonShinyEngine
-} from "./shiny-engine.mjs";
+} from "./pokemon/shiny-engine.mjs";
 
 import {
   registerPokemonHpThresholdAbilityEngine
-} from "./hp-threshold-ability-engine.mjs";
+} from "./abilities/hp-threshold-ability-engine.mjs";
 
 import {
   registerPokemonSelfDamageEngine
-} from "./self-damage-engine.mjs";
+} from "./combat/self-damage-engine.mjs";
 
 import {
   registerPokemonForcedRecoilEngine
-} from "./forced-recoil-engine.mjs";
+} from "./moves/forced-recoil-engine.mjs";
 
 import {
   registerAttackOutcomeEngine
-} from "./attack-outcome-engine.mjs";
+} from "./combat/attack-outcome-engine.mjs";
 
 import {
   registerPokemonAttackStatusEngine
-} from "./attack-status-engine.mjs";
+} from "./combat/attack-status-engine.mjs";
 
 import {
   registerPokemonAttackAbilityEngine
-} from "./attack-ability-engine.mjs";
+} from "./abilities/attack-ability-engine.mjs";
 
 import {
   registerPokemonFlinchEngine
-} from "./flinch-engine.mjs";
+} from "./combat/flinch-engine.mjs";
 
 import {
   registerPokemonReactiveHitAbilityEngine
-} from "./reactive-hit-ability-engine.mjs";
+} from "./abilities/reactive-hit-ability-engine.mjs";
 
 import {
   registerPokemonOffensiveHitAbilityEngine
-} from "./offensive-hit-ability-engine.mjs";
+} from "./abilities/offensive-hit-ability-engine.mjs";
 
 import {
   registerPokemonModifierEngine
-} from "./modifier-engine.mjs";
-import { registerMoveModifierAutomation } from "./modifier-automation.mjs";
-import { registerCombatEndRecovery } from "./pokemon-recovery-service.mjs";
-import { registerMoveCoverageNotice } from "./move-coverage-notice.mjs";
-import { registerEncounterReward } from "./encounter-xp-reward.mjs";
-import { registerChatHtmlGuard } from "./html.mjs";
-import { registerCaptureService } from "./capture-service.mjs";
-import { registerDeployAnimation } from "./deploy-animation.mjs";
-import { registerPartyHud } from "./party-hud.mjs";
+} from "./combat/modifier-engine.mjs";
+import { registerMoveModifierAutomation } from "./combat/modifier-automation.mjs";
+import { registerCombatEndRecovery } from "./pokemon/pokemon-recovery-service.mjs";
+import { registerMoveCoverageNotice } from "./moves/move-coverage-notice.mjs";
+import { registerEncounterReward } from "./encounter/encounter-xp-reward.mjs";
+import { registerChatHtmlGuard } from "./core/html.mjs";
+import { registerCaptureService } from "./items/capture-service.mjs";
+import { registerDeployAnimation } from "./pokemon/deploy-animation.mjs";
+import { registerPartyHud } from "./trainer/party-hud.mjs";
 
 import {
   registerPokemonTargetedModifierEngine
-} from "./targeted-modifier-engine.mjs";
+} from "./combat/targeted-modifier-engine.mjs";
 
 import {
   registerPokemonPeriodicEngine
-} from "./periodic-engine.mjs";
+} from "./combat/periodic-engine.mjs";
 
 import {
   registerMultiTargetEngine
-} from "./multi-target-engine.mjs";
+} from "./moves/multi-target-engine.mjs";
 
 import {
   registerSaveOutcomeEngine
-} from "./save-outcome-engine.mjs";
+} from "./combat/save-outcome-engine.mjs";
 
 import {
   registerSaveResultEngine
-} from "./save-result-engine.mjs";
+} from "./combat/save-result-engine.mjs";
 
 import {
   registerPokemonConfusionEngine
-} from "./confusion-engine.mjs";
+} from "./combat/confusion-engine.mjs";
 
 import {
   registerFoundryRegressionRunner
-} from "./foundry-regression-runner.mjs";
+} from "./regression/foundry-regression-runner.mjs";
 
 import {
   registerPokemonCrySettings
-} from "./pokemon-cry-service.mjs";
+} from "./pokemon/pokemon-cry-service.mjs";
 
 import {
   registerTrainerFeatureEngine
-} from "./trainer-feature-engine.mjs";
+} from "./trainer/trainer-feature-engine.mjs";
 
 import {
   registerTrainerPathEffects
-} from "./trainer-path-effects.mjs";
+} from "./trainer/trainer-path-effects.mjs";
 
 import {
   registerTrainerBattleFeedback
-} from "./trainer-battle-feedback.mjs";
+} from "./trainer/trainer-battle-feedback.mjs";
 
 import {
   registerPokemonActorSheet
-} from "./pokemon-actor-sheet.mjs";
+} from "./pokemon/pokemon-actor-sheet.mjs";
 
 import {
   registerPokemonSheetUi
-} from "./pokemon-sheet-ui.mjs";
+} from "./pokemon/pokemon-sheet-ui.mjs";
 
 import {
   registerPokemonHeldItemTokenUi
-} from "./pokemon-held-item-token-ui.mjs";
+} from "./items/pokemon-held-item-token-ui.mjs";
 
 import {
   registerTrainerActorSheet
-} from "./trainer-actor-sheet.mjs";
+} from "./trainer/trainer-actor-sheet.mjs";
 
 import {
   registerTrainerDirectoryUi
-} from "./trainer-directory-ui.mjs";
+} from "./trainer/trainer-directory-ui.mjs";
 
 import {
   registerTrainerSheetUi
-} from "./trainer-sheet-ui.mjs";
+} from "./trainer/trainer-sheet-ui.mjs";
 
 import {
   registerPoke5eItemCatalogSettings,
   syncPoke5eItemCompendium
-} from "./item-catalog-service.mjs";
+} from "./items/item-catalog-service.mjs";
 
 import {
   registerPoke5eItemConsumptionService
-} from "./item-consumption-service.mjs";
+} from "./items/item-consumption-service.mjs";
 
 import {
   registerTrainerOwnershipService
-} from "./trainer-ownership-service.mjs";
+} from "./trainer/trainer-ownership-service.mjs";
 
 import {
   registerTrainerSwitchAuthorityService
-} from "./trainer-switch-authority-service.mjs";
+} from "./trainer/trainer-switch-authority-service.mjs";
 
 import {
   playBattleTransition,
   registerBattleTransitionService
-} from "./battle-transition-service.mjs";
+} from "./ui/battle-transition-service.mjs";
 
 import {
   changeSceneWithTransition,
   registerSceneTransitionService
-} from "./scene-transition-service.mjs";
+} from "./ui/scene-transition-service.mjs";
 
 import {
   fakemonRepository,
   registerFakemonRepositorySettings
-} from "./fakemon-repository.mjs";
+} from "./fakemon/fakemon-repository.mjs";
 
 import {
   openFakemonStudio
-} from "./fakemon-studio.mjs";
+} from "./fakemon/fakemon-studio.mjs";
 
 import {
   ANIMATED_TOKEN_SETTING
-} from "./pokemon-token-media-service.mjs";
+} from "./pokemon/pokemon-token-media-service.mjs";
 
 import {
   synchronizeAllPokemonShinyArtwork
-} from "./shiny-runtime.mjs";
+} from "./pokemon/shiny-runtime.mjs";
 
 const MODULE_ID =
   "poke5e-local";
