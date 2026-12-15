@@ -1,12 +1,4 @@
-import { escapeHtml } from "../core/html.mjs";
-import { bondMarkup } from "./pokemon-bond-service.mjs";
-import { activeAbilityButton } from "../abilities/active-ability-service.mjs";
-import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
-import {
-  getPokemonMoveLimit,
-  getPokemonKnownMoves,
-  getPokemonStruggleMove,
-} from "../moves/pokemon-move-service.mjs";
+import { getPokemonMoveLimit, getPokemonKnownMoves } from "../moves/pokemon-move-service.mjs";
 import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { PokemonActorSheet } from "./pokemon-actor-sheet.mjs";
 import { activatePokemonSheetActions } from "./pokemon-sheet-actions.mjs";
@@ -15,59 +7,39 @@ import {
   getPokemonHeldItem,
 } from "../items/pokemon-held-item-service.mjs";
 import { canUsePokemonHeldItem } from "../items/pokemon-held-item-actions.mjs";
-import { getPokemonNature } from "./nature-runtime.mjs";
 import { getPokemonShinyState } from "./shiny-runtime.mjs";
 import {
   canCurrentUserModifyPokemonStatuses,
   getPokemonAppliedStatuses,
   getPokemonStatusOptions,
 } from "./pokemon-status-service.mjs";
-import { getPokemonGender } from "./gender-runtime.mjs";
 import { getPokemonConcentrations } from "./pokemon-concentration-service.mjs";
 import { pokemonMoveEffectsMarkup } from "../moves/pokemon-move-effects.mjs";
 import { getLanguage } from "../core/i18n.mjs";
 import { applyPcLayout, currentPokemonSheetDesign } from "./pokemon-sheet-pc.mjs";
 import {
-  DEFAULT_IMAGE,
   LABELS,
   MODULE_ID,
-  SIZE_LABELS,
-  formatDexNumber,
-  formatSr,
-  hpPercent,
-  htmlToText,
-  pokemonActiveAbility,
   pokemonHp,
-  pokemonInitiative,
-  pokemonMovement,
   pokemonPrimaryType,
   pokemonTrainer,
-  pokemonTypes,
-  signedNumber,
 } from "./pokemon-sheet-data.mjs";
+import { heldItemPanelMarkup, shinyStateId } from "./pokemon-sheet-identity-markup.mjs";
 import {
-  heldItemPanelMarkup,
-  natureMarkup,
-  pokemonGenderMarkup,
-  pokemonNameMarkup,
-  pokemonTypesMarkup,
-  shinyMarkup,
-  shinyStateId,
-} from "./pokemon-sheet-identity-markup.mjs";
-import {
-  experienceMarkup,
-  initiativeMarkup,
-  matchupGroupMarkup,
-  movementMarkup,
   pokemonConcentrationMarkup,
-  pokemonMatchups,
   pokemonSkills,
   pokemonStatusesMarkup,
   skillsPanelMarkup,
-  statsMarkup,
   technicalDetailsMarkup,
 } from "./pokemon-sheet-stats-markup.mjs";
-import { moveCardMarkup, struggleMarkup } from "./pokemon-sheet-moves-markup.mjs";
+import {
+  heroMarkup,
+  statsPanelMarkup,
+  battlePanelMarkup,
+  abilityPanelMarkup,
+  matchupsPanelMarkup,
+  movesPanelMarkup,
+} from "./pokemon-sheet-summary-markup.mjs";
 
 const SUMMARY_CLASS = "poke5e-pokemon-summary";
 
@@ -90,19 +62,9 @@ function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
 
   const flags = pokemon.flags?.[MODULE_ID] ?? {};
 
-  const types = pokemonTypes(pokemon);
-
   const primaryType = pokemonPrimaryType(pokemon);
 
-  const hp = pokemonHp(pokemon);
-
-  const experience = getPokemonExperienceState(pokemon);
-
   const trainer = pokemonTrainer(pokemon);
-
-  const ability = pokemonActiveAbility(pokemon);
-
-  const nature = getPokemonNature(pokemon);
 
   const shinyState = getPokemonShinyState(pokemon);
 
@@ -111,44 +73,6 @@ function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
   const canTransferHeldItem = Boolean(
     heldItem && trainer && canCurrentUserTransferPokemonHeldItem(pokemon, trainer),
   );
-
-  const gender = getPokemonGender(pokemon);
-
-  const statuses = getPokemonAppliedStatuses(pokemon, language);
-
-  const statusOptions = getPokemonStatusOptions(language);
-
-  const canModifyStatuses = canCurrentUserModifyPokemonStatuses(pokemon);
-
-  const concentrations = getPokemonConcentrations(pokemon);
-
-  const movement = pokemonMovement(pokemon, labels);
-
-  const initiative = pokemonInitiative(pokemon);
-
-  const matchups = pokemonMatchups(pokemon);
-
-  const skills = pokemonSkills(pokemon, language);
-
-  const knownMoves = getPokemonKnownMoves(pokemon);
-
-  const struggle = getPokemonStruggleMove(pokemon);
-
-  const moveLimit = getPokemonMoveLimit(pokemon);
-
-  const level = Number(flags.level ?? 1);
-
-  const ac = Number(
-    pokemon.system?.attributes?.ac?.value ?? pokemon.system?.attributes?.ac?.flat ?? 0,
-  );
-
-  const pb = Number(flags.proficiencyBonus ?? flags.proficiency ?? 0);
-
-  const size = String(pokemon.system?.traits?.size ?? "");
-
-  const sizeLabel = (SIZE_LABELS[language]?.[size] ?? size) || "—";
-
-  const abilityDescription = ability ? htmlToText(ability.system?.description?.value) : "";
 
   const root = document.createElement("section");
 
@@ -162,324 +86,47 @@ function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
 
   root.dataset.shinyState = shinyStateId(shinyState, shinyState?.isShiny);
 
-  root.dataset.fainted = hp.value <= 0 ? "true" : "false";
+  root.dataset.fainted = pokemonHp(pokemon).value <= 0 ? "true" : "false";
 
   root.dataset.technicalOpen = technicalOpen ? "true" : "false";
 
   root.innerHTML = `
-    <header class="poke5e-pokemon-summary__hero">
-
-      <div class="poke5e-pokemon-summary__dex">
-        ${escapeHtml(formatDexNumber(flags.dexNumber))}
-      </div>
-
-      <div class="poke5e-pokemon-summary__toolbar">
-
-        ${
-          trainer
-            ? `
-              <button
-                type="button"
-                data-pokemon-sheet-action="trainer-open"
-                title="${escapeHtml(labels.openTrainer)}"
-                aria-label="${escapeHtml(labels.openTrainer)}"
-              >
-
-                <i
-                  class="fa-solid fa-user"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  ${escapeHtml(labels.trainer)}
-                </span>
-
-              </button>
-            `
-            : ""
-        }
-
-
-        ${
-          game.user.isGM && trainer
-            ? `
-              <button
-                type="button"
-                data-pokemon-sheet-action="evolution-on-demand"
-                title="${escapeHtml(labels.evolvePokemon)}"
-                aria-label="${escapeHtml(labels.evolvePokemon)}"
-              >
-                <i
-                  class="fa-solid fa-dna"
-                  aria-hidden="true"
-                ></i>
-                <span>${escapeHtml(labels.evolvePokemon)}</span>
-              </button>
-            `
-            : ""
-        }
-
-
-        ${
-          game.user.isGM
-            ? `
-              <button
-                type="button"
-                data-pokemon-sheet-action="technical-toggle"
-                title="${escapeHtml(labels.technicalDetails)}"
-                aria-label="${escapeHtml(labels.technicalDetails)}"
-                aria-expanded="${technicalOpen ? "true" : "false"}"
-                class="${technicalOpen ? "is-active" : ""}"
-              >
-
-                <i
-                  class="fa-solid fa-sliders"
-                  aria-hidden="true"
-                ></i>
-
-                <span>
-                  ${escapeHtml(labels.technicalDetails)}
-                </span>
-
-              </button>
-            `
-            : ""
-        }
-
-      </div>
-
-      <div class="poke5e-pokemon-summary__portrait">
-
-        <img
-          src="${escapeHtml(pokemon.img || DEFAULT_IMAGE)}"
-          alt="${escapeHtml(pokemon.name)}"
-        >
-
-      </div>
-
-
-      <div class="poke5e-pokemon-summary__identity">
-
-        <small>
-          ${escapeHtml(labels.data)}
-        </small>
-
-        ${pokemonNameMarkup(pokemon, labels)}
-
-        <div class="poke5e-pokemon-summary__identity-meta">
-
-          <strong class="poke5e-pokemon-meta-chip">
-            ${escapeHtml(labels.level)}
-            ${level}
-          </strong>
-
-          <span class="poke5e-pokemon-meta-chip">
-            ${escapeHtml(sizeLabel)}
-          </span>
-
-          ${pokemonGenderMarkup(pokemon, gender, labels, language)}
-
-          ${shinyMarkup(shinyState, labels)}
-
-        </div>
-
-
-        <div class="poke5e-pokemon-summary__types">
-
-          ${pokemonTypesMarkup(types, language, labels)}
-
-        </div>
-
-        ${natureMarkup(nature, labels, language)}
-
-        ${bondMarkup(pokemon)}
-
-      </div>
-
-
-      <div class="poke5e-pokemon-summary__hp">
-
-        <div>
-
-          <strong>
-            ${escapeHtml(labels.hp)}
-          </strong>
-
-          <div class="poke5e-pokemon-summary__hp-controls">
-
-            <button
-              type="button"
-              data-pokemon-sheet-action="hp-adjust"
-              data-hp-delta="-1"
-              title="${escapeHtml(labels.hpDecrease)}"
-              aria-label="${escapeHtml(labels.hpDecrease)}"
-            >
-
-              <i
-                class="fa-solid fa-minus"
-                aria-hidden="true"
-              ></i>
-
-            </button>
-
-
-            <span>
-              <input
-                type="text"
-                inputmode="numeric"
-                autocomplete="off"
-                value="${escapeHtml(hp.value)}"
-                data-pokemon-sheet-field="hp"
-                data-hp-current="${escapeHtml(hp.value)}"
-                title="${escapeHtml(labels.editHp)}"
-                aria-label="${escapeHtml(labels.editHp)}"
-              >/${hp.max}
-            </span>
-
-
-            <button
-              type="button"
-              data-pokemon-sheet-action="hp-adjust"
-              data-hp-delta="1"
-              title="${escapeHtml(labels.hpIncrease)}"
-              aria-label="${escapeHtml(labels.hpIncrease)}"
-            >
-
-              <i
-                class="fa-solid fa-plus"
-                aria-hidden="true"
-              ></i>
-
-            </button>
-
-          </div>
-
-        </div>
-
-        <div class="poke5e-pokemon-summary__hp-track">
-
-          <span
-            style="width: ${hpPercent(hp)}%"
-          ></span>
-
-        </div>
-
-        ${experienceMarkup(experience, labels)}
-
-      </div>
-
-    </header>
+    ${heroMarkup(pokemon, { trainer, technicalOpen, labels, language })}
 
     ${technicalDetailsMarkup({
       pokemon,
       trainer,
       flags,
       primaryType,
-      knownMoves,
-      moveLimit,
+      knownMoves: getPokemonKnownMoves(pokemon),
+      moveLimit: getPokemonMoveLimit(pokemon),
       labels,
       open: technicalOpen,
     })}
 
     <div class="poke5e-pokemon-summary__dashboard">
 
-      ${pokemonConcentrationMarkup(concentrations, labels)}
+      ${pokemonConcentrationMarkup(getPokemonConcentrations(pokemon), labels)}
 
       ${pokemonMoveEffectsMarkup(pokemon, language)}
 
       ${pokemonStatusesMarkup({
-        statuses,
+        statuses: getPokemonAppliedStatuses(pokemon, language),
 
-        options: statusOptions,
+        options: getPokemonStatusOptions(language),
 
         labels,
 
-        canModify: canModifyStatuses,
+        canModify: canCurrentUserModifyPokemonStatuses(pokemon),
       })}
 
-      <section class="poke5e-pokemon-panel">
+      ${statsPanelMarkup(pokemon, labels)}
 
-        <header>
-          <i
-            class="fa-solid fa-chart-simple"
-            aria-hidden="true"
-          ></i>
-
-          <h3>
-            ${escapeHtml(labels.stats)}
-          </h3>
-        </header>
-
-        <div class="poke5e-pokemon-stats">
-          ${statsMarkup(pokemon, labels)}
-        </div>
-
-      </section>
-
-
-      <section class="poke5e-pokemon-panel">
-
-        <header>
-          <i
-            class="fa-solid fa-shield"
-            aria-hidden="true"
-          ></i>
-
-          <h3>
-            ${escapeHtml(labels.battle)}
-          </h3>
-        </header>
-
-        <div class="poke5e-pokemon-battle-grid">
-
-          <div>
-            <span>AC</span>
-            <strong>${ac}</strong>
-          </div>
-
-          <div>
-            <span>PB</span>
-            <strong>${signedNumber(pb)}</strong>
-          </div>
-
-          <div>
-            <span>SR</span>
-            <strong>
-              ${escapeHtml(formatSr(flags.sr))}
-            </strong>
-          </div>
-
-          <div>
-            <span>${escapeHtml(labels.size)}</span>
-            <strong>${escapeHtml(sizeLabel)}</strong>
-          </div>
-
-          <div>
-            <span>${escapeHtml(labels.trainer)}</span>
-            <strong>
-              ${escapeHtml(trainer?.name ?? labels.noTrainer)}
-            </strong>
-          </div>
-
-          <div class="poke5e-pokemon-battle-grid__movement">
-
-            <span>
-              ${escapeHtml(labels.movement)}
-            </span>
-
-            ${movementMarkup(movement, labels)}
-
-          </div>
-
-          ${initiativeMarkup(initiative, labels)}
-
-        </div>
-
-      </section>
+      ${battlePanelMarkup(pokemon, trainer, labels, language)}
 
       <div class="poke5e-pokemon-utility-row">
 
-        ${skillsPanelMarkup(skills, labels)}
+        ${skillsPanelMarkup(pokemonSkills(pokemon, language), labels)}
 
         ${heldItemPanelMarkup(heldItem, labels, {
           canTransfer: canTransferHeldItem,
@@ -489,178 +136,11 @@ function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
 
       </div>
 
-      <section
-        class="
-          poke5e-pokemon-panel
-          poke5e-pokemon-panel--ability
-        "
-      >
+      ${abilityPanelMarkup(pokemon, labels)}
 
-        <header>
-          <i
-            class="fa-solid fa-star"
-            aria-hidden="true"
-          ></i>
+      ${matchupsPanelMarkup(pokemon, labels, language)}
 
-          <h3>
-            ${escapeHtml(labels.ability)}
-          </h3>
-        </header>
-
-        ${
-          ability
-            ? `
-              <div class="poke5e-pokemon-ability">
-
-                <img
-                  src="${escapeHtml(ability.img || DEFAULT_IMAGE)}"
-                  alt=""
-                >
-
-
-                <div>
-
-                  <div class="poke5e-pokemon-ability__heading">
-
-                    <button
-                      type="button"
-                      class="poke5e-pokemon-ability__details"
-                      data-pokemon-sheet-action="item-open"
-                      data-item-id="${escapeHtml(ability.id)}"
-                      title="${escapeHtml(`${labels.details}: ${ability.name}`)}"
-                    >
-
-                      <span>
-                        ${escapeHtml(ability.name)}
-                      </span>
-
-                      <i
-                        class="fa-solid fa-circle-info"
-                        aria-hidden="true"
-                      ></i>
-
-                    </button>
-
-                    ${activeAbilityButton(pokemon)}
-
-                    ${
-                      game.user.isGM
-                        ? `
-                          <button
-                            type="button"
-                            class="poke5e-pokemon-item-delete"
-                            data-pokemon-sheet-action="item-delete"
-                            data-item-id="${escapeHtml(ability.id)}"
-                            title="${escapeHtml(labels.deleteAbility)}"
-                            aria-label="${escapeHtml(labels.deleteAbility)}"
-                          >
-
-                            <i
-                              class="fa-solid fa-trash"
-                              aria-hidden="true"
-                            ></i>
-
-                          </button>
-                        `
-                        : ""
-                    }
-
-                  </div>
-
-
-                  <p>
-                    ${escapeHtml(abilityDescription)}
-                  </p>
-
-                </div>
-
-              </div>
-            `
-            : `
-              <div class="poke5e-pokemon-empty">
-                ${escapeHtml(labels.noAbility)}
-              </div>
-            `
-        }
-
-      </section>
-
-      <section
-        class="
-          poke5e-pokemon-panel
-          poke5e-pokemon-panel--matchups
-        "
-      >
-
-        <header>
-          <i
-            class="fa-solid fa-circle-half-stroke"
-            aria-hidden="true"
-          ></i>
-
-          <h3>
-            ${escapeHtml(labels.matchups)}
-          </h3>
-        </header>
-
-        <div class="poke5e-pokemon-matchups">
-
-          ${matchupGroupMarkup(labels.resistances, matchups.resistances, language)}
-
-          ${matchupGroupMarkup(labels.weaknesses, matchups.weaknesses, language)}
-
-          ${
-            matchups.immunities.length
-              ? matchupGroupMarkup(labels.immunities, matchups.immunities, language)
-              : ""
-          }
-          ${
-            [...matchups.resistances, ...matchups.weaknesses].some(entry => entry.storingPower)
-              ? `<small class="poke5e-pokemon-matchup-note">* ${escapeHtml(labels.storingPower)}</small>`
-              : ""
-          }
-        </div>
-
-      </section>
-
-
-      <section
-        class="
-          poke5e-pokemon-panel
-          poke5e-pokemon-panel--moves
-        "
-      >
-
-        <header>
-
-          <div>
-            <i
-              class="fa-solid fa-bolt"
-              aria-hidden="true"
-            ></i>
-
-            <h3>
-              ${escapeHtml(labels.moves)}
-            </h3>
-          </div>
-
-          <strong>
-            ${knownMoves.length}/${moveLimit}
-          </strong>
-
-        </header>
-
-
-        <div class="poke5e-pokemon-moves">
-
-          ${knownMoves.map(move => moveCardMarkup(move, labels, language)).join("")}
-
-        </div>
-
-
-        ${struggle ? struggleMarkup(struggle, labels) : ""}
-
-      </section>
+      ${movesPanelMarkup(pokemon, labels, language)}
 
     </div>
   `;
