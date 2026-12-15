@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.6] — 2026-12-14
+
+- **Fakemon Studio: cinco métodos salen de la clase, sin cambios visibles:** la lectura del formulario de especie, los diálogos de backup y de plantilla oficial, la comprobación de ID al guardar y la búsqueda de Moves en el catálogo pasan a `fakemon-studio-form.mjs` como funciones que reciben lo que antes leían de la ventana. `fakemon-studio.mjs` baja de 4149 a 3433 líneas. Los cuerpos quedan iguales token por token, y en Foundry validar, agregar un Move y abrir ambos diálogos dan el mismo resultado que antes en las 4 especies del mundo.
+
 ## [0.161.5] — 2026-12-14
 
 - **Fuera el registro del importador que nunca se usaba:** `registerPokemonImporter` y sus alias no se llamaban desde ninguna parte desde la primera versión, así que su botón, su API y la migración de Prototype Tokens nunca corrían. Se borran junto con `openPokemonImporter` y `migratePokemonPrototypeTokens`; los 811 Pokémon del mundo ya tienen el token bien configurado. El botón «Importador Pokémon» de los controles de escena lo pone `main.mjs` y sigue igual.

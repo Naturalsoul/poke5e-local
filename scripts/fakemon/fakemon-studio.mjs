@@ -21,10 +21,7 @@ import {
 } from "./fakemon-inline-validation-ui.mjs";
 import { bindFakemonAbilityDrop } from "./fakemon-moves-abilities-ui.mjs";
 import { bindFakemonMoveDrops } from "./fakemon-move-editor-ui.mjs";
-import {
-  createFakemonDraftFromOfficial,
-  getOfficialTemplateSpecies
-} from "./fakemon-template-service.mjs";
+import { createFakemonDraftFromOfficial } from "./fakemon-template-service.mjs";
 import {
   runFakemonDesignWizard
 } from "./fakemon-wizard.mjs";
@@ -40,9 +37,10 @@ import {
   validateFakemonEvolutionDefinition
 } from "./fakemon-evolution-service.mjs";
 import { getLanguage as currentLanguage } from "../core/i18n.mjs";
-import { ABILITY_IDS, STUDIO_TABS, catalogNameMap, localizedCatalogName, renderBackupFilePicker, renderBackupRestoreConfirmation, renderEmptyEditor, renderOfficialTemplatePicker, renderSpeciesList } from "./fakemon-studio-markup.mjs";
-import { collectionForAction, collectionForRemoveAction, compareSpecies, createDefaultDraft, createEditableDraft, emptyToNull, groupLevelMoves, nextCopyId, normalizeSearch, readCheckedValues, readRows, splitCsv, uniqueStrings, validateSpeciesReferences } from "./fakemon-studio-drafts.mjs";
+import { STUDIO_TABS, catalogNameMap, localizedCatalogName, renderBackupRestoreConfirmation, renderEmptyEditor, renderSpeciesList } from "./fakemon-studio-markup.mjs";
+import { collectionForAction, collectionForRemoveAction, compareSpecies, createDefaultDraft, createEditableDraft, nextCopyId, normalizeSearch, validateSpeciesReferences } from "./fakemon-studio-drafts.mjs";
 import { renderEditor } from "./fakemon-studio-editor-markup.mjs";
+import { assertSaveIdentity, catalogMove, promptBackupFile, promptOfficialTemplate, readStudioDraftForm } from "./fakemon-studio-form.mjs";
 
 const MODULE_ID =
   "poke5e-local";
@@ -1284,7 +1282,7 @@ class FakemonStudio
 
 
     const file =
-      await this.#promptBackupFile();
+      await promptBackupFile();
 
 
     if (!file) {
@@ -1508,56 +1506,6 @@ class FakemonStudio
     }
   }
 
-  async #promptBackupFile() {
-    return DialogV2.prompt({
-      classes: [
-        "poke5e-fakemon-backup-dialog"
-      ],
-
-      window: {
-        title:
-          "Seleccionar backup Fakemon"
-      },
-
-      position: {
-        width:
-          560
-      },
-
-      content:
-        renderBackupFilePicker(),
-
-      ok: {
-        label:
-          "Analizar backup",
-
-        callback:
-          (...callbackArgs) => {
-
-            const button =
-              callbackArgs[1];
-
-            const input =
-              button.form
-                ?.elements
-                ?.backupFile;
-
-
-            return (
-              input?.files?.[0] ??
-              null
-            );
-          }
-      },
-
-      rejectClose:
-        false,
-
-      modal:
-        true
-    });
-  }
-
   /* ============================================================
    * SPECIES CRUD
    * ============================================================ */
@@ -1756,7 +1704,7 @@ class FakemonStudio
 
   async #newSpeciesFromOfficial() {
     const sourceSpecies =
-      await this.#promptOfficialTemplate();
+      await promptOfficialTemplate(this.database);
 
 
     if (!sourceSpecies) {
@@ -1890,102 +1838,6 @@ class FakemonStudio
       force:
         true
     });
-  }
-
-  async #promptOfficialTemplate() {
-    const species =
-      getOfficialTemplateSpecies(
-        this.database
-      );
-
-
-    if (!species.length) {
-
-      ui.notifications.warn(
-        "No hay Pokémon Poke5e disponibles para usar como base."
-      );
-
-      return null;
-    }
-
-
-    const speciesId =
-      await DialogV2.prompt({
-        classes: [
-          "poke5e-fakemon-template-dialog"
-        ],
-
-        window: {
-          title:
-            "Crear Fakemon desde Pokémon"
-        },
-
-        position: {
-          width:
-            560
-        },
-
-        content:
-          renderOfficialTemplatePicker(
-            species,
-            currentLanguage()
-          ),
-
-        ok: {
-          label:
-            "Crear borrador",
-
-          callback:
-            (...callbackArgs) => {
-
-              const button =
-                callbackArgs[1];
-
-
-              return String(
-                button.form
-                  ?.elements
-                  ?.sourceId
-                  ?.value ??
-                ""
-              ).trim();
-            }
-        },
-
-        rejectClose:
-          false,
-
-        modal:
-          true
-      });
-
-
-    if (!speciesId) {
-      return null;
-    }
-
-
-    const selected =
-      species.find(
-        entry =>
-          String(
-            entry.id
-          ) ===
-            speciesId
-      );
-
-
-    if (!selected) {
-
-      ui.notifications.warn(
-        "Selecciona un Pokémon Poke5e válido del catálogo."
-      );
-
-      return null;
-    }
-
-
-    return selected;
   }
 
   #newSpecies() {
@@ -2333,7 +2185,7 @@ class FakemonStudio
         this.#normalizedDraft();
 
 
-      this.#assertSaveIdentity(
+      assertSaveIdentity(this.database, this._studioState,
         species.id
       );
 
@@ -2389,7 +2241,7 @@ class FakemonStudio
         this.#normalizedDraft();
 
 
-      this.#assertSaveIdentity(
+      assertSaveIdentity(this.database, this._studioState,
         normalized.species.id
       );
 
@@ -2745,7 +2597,7 @@ class FakemonStudio
   #normalizedDraft() {
 
     const raw =
-      this.#readDraftFromForm();
+      readStudioDraftForm(this.element, this._studioState);
 
 
     /*
@@ -2785,76 +2637,6 @@ class FakemonStudio
           raw.options
         )
     };
-  }
-
-
-  #assertSaveIdentity(
-    speciesId
-  ) {
-
-    const customIds =
-      new Set(
-        fakemonRepository.species.map(
-          entry =>
-            entry.id
-        )
-      );
-
-
-    const officialCollision =
-      (
-        this.database
-          ?.pokemon ??
-        []
-      ).some(
-        entry =>
-          String(
-            entry.id
-          ) ===
-            speciesId &&
-          !customIds.has(
-            speciesId
-          )
-      );
-
-
-    if (
-      officialCollision
-    ) {
-
-      throw new Error(
-        `El ID ${speciesId} pertenece al catálogo Poke5e y no puede sobrescribirse.`
-      );
-    }
-
-
-    if (
-      this._studioState
-        .originalId &&
-      speciesId !==
-        this._studioState
-          .originalId
-    ) {
-
-      throw new Error(
-        "El ID canónico queda bloqueado al editar. Usa Duplicar para crear otro ID."
-      );
-    }
-
-
-    if (
-      customIds.has(
-        speciesId
-      ) &&
-      speciesId !==
-        this._studioState
-          .originalId
-    ) {
-
-      throw new Error(
-        `Ya existe un Fakemon con ID ${speciesId}.`
-      );
-    }
   }
 
 
@@ -3166,7 +2948,7 @@ class FakemonStudio
   ) {
 
     const move =
-      this.#catalogMove(
+      catalogMove(this.database,
         sourceId
       );
 
@@ -3234,7 +3016,7 @@ class FakemonStudio
   ) {
 
     const move =
-      this.#catalogMove(
+      catalogMove(this.database,
         sourceId
       );
 
@@ -3299,7 +3081,7 @@ class FakemonStudio
   ) {
 
     const move =
-      this.#catalogMove(
+      catalogMove(this.database,
         sourceId
       );
 
@@ -3422,53 +3204,6 @@ class FakemonStudio
   }
 
 
-  #catalogMove(
-    sourceId
-  ) {
-
-    const moveId =
-      String(
-        sourceId ??
-        ""
-      )
-        .trim()
-        .toLowerCase();
-
-
-    if (!moveId) {
-      return null;
-    }
-
-
-    const move =
-      (
-        this.database
-          ?.moves ??
-        []
-      ).find(
-        entry =>
-          String(
-            entry?.id ??
-            ""
-          ) ===
-          moveId
-      );
-
-
-    if (!move) {
-
-      ui.notifications.warn(
-        `El Move ${moveId} no existe en el catálogo Poke5e cargado.`
-      );
-
-      return null;
-    }
-
-
-    return move;
-  }
-
-
   #finishMoveDrop(
     root
   ) {
@@ -3499,7 +3234,7 @@ class FakemonStudio
 
 
     const raw =
-      this.#readDraftFromForm();
+      readStudioDraftForm(this.element, this._studioState);
 
 
     this._studioState.draft =
@@ -3516,457 +3251,6 @@ class FakemonStudio
   /* ============================================================
    * FORM SERIALIZATION
    * ============================================================ */
-
-  #readDraftFromForm() {
-
-    const root =
-      this.element;
-
-
-    const value =
-      role =>
-        root
-          .querySelector(
-            `[data-role="${role}"]`
-          )
-          ?.value ??
-        "";
-
-
-    const checked =
-      role =>
-        Boolean(
-          root
-            .querySelector(
-              `[data-role="${role}"]`
-            )
-            ?.checked
-        );
-
-
-    const primaryType =
-      value(
-        "primary-type"
-      );
-
-
-    const secondaryType =
-      value(
-        "secondary-type"
-      );
-
-
-    const types = [
-      primaryType,
-      secondaryType
-    ].filter(
-      (
-        type,
-        index,
-        values
-      ) =>
-        type &&
-        values.indexOf(
-          type
-        ) ===
-          index
-    );
-
-
-    const attributes =
-      Object.fromEntries(
-        ABILITY_IDS.map(
-          abilityId => [
-            abilityId,
-
-            value(
-              `attribute-${abilityId}`
-            )
-          ]
-        )
-      );
-
-
-    const abilities =
-      readRows(
-        root,
-        "ability-row",
-        row => ({
-          id:
-            row
-              .querySelector(
-                '[data-field="id"]'
-              )
-              ?.value ??
-            "",
-
-          hidden:
-            Boolean(
-              row
-                .querySelector(
-                  '[data-field="hidden"]'
-                )
-                ?.checked
-            )
-        })
-      );
-
-
-    const levelMoves =
-      readRows(
-        root,
-        "level-move-row",
-        row => ({
-          level:
-            row
-              .querySelector(
-                '[data-field="level"]'
-              )
-              ?.value ??
-            "",
-
-          moveId:
-            row
-              .querySelector(
-                '[data-field="moveId"]'
-              )
-              ?.value ??
-            ""
-        })
-      );
-
-    const eggMoveIds =
-      readRows(
-        root,
-        "egg-move-row",
-        row =>
-          row
-            .querySelector(
-              '[data-field="moveId"]'
-            )
-            ?.value ??
-          ""
-      );
-
-    const tms =
-      readRows(
-        root,
-        "tm-row",
-        row => ({
-          id:
-            row
-              .querySelector(
-                '[data-field="id"]'
-              )
-              ?.value ??
-            "",
-
-          moveId:
-            row
-              .querySelector(
-                '[data-field="moveId"]'
-              )
-              ?.value ??
-            "",
-
-          cost:
-            row
-              .querySelector(
-                '[data-field="cost"]'
-              )
-              ?.value ??
-            "",
-
-          source:
-            "moves.json"
-        })
-      );
-
-
-    const speeds =
-      readRows(
-        root,
-        "speed-row",
-        row => ({
-          type:
-            row
-              .querySelector(
-                '[data-field="type"]'
-              )
-              ?.value ??
-            "",
-
-          value:
-            row
-              .querySelector(
-                '[data-field="value"]'
-              )
-              ?.value ??
-            "",
-
-          unit:
-            row
-              .querySelector(
-                '[data-field="unit"]'
-              )
-              ?.value ??
-            "ft"
-        })
-      );
-
-
-    const senses =
-      readRows(
-        root,
-        "sense-row",
-        row => ({
-          type:
-            row
-              .querySelector(
-                '[data-field="type"]'
-              )
-              ?.value ??
-            "",
-
-          value:
-            row
-              .querySelector(
-                '[data-field="value"]'
-              )
-              ?.value ??
-            ""
-        })
-      );
-
-
-    return {
-      species: {
-        id:
-          value(
-            "species-id"
-          ),
-
-        name:
-          value(
-            "species-name"
-          ),
-
-        dexNumber:
-          value(
-            "dex-number"
-          ),
-
-        description: {
-          es:
-            value(
-              "description-es"
-            ),
-
-          en:
-            value(
-              "description-en"
-            )
-        },
-
-        types,
-        primaryType,
-
-        size:
-          value(
-            "size"
-          ),
-
-        sr:
-          value(
-            "sr"
-          ),
-
-        minimumLevel:
-          value(
-            "minimum-level"
-          ),
-
-        biology: {
-          eggGroups:
-            splitCsv(
-              value(
-                "egg-groups"
-              )
-            ),
-
-          genderRatio:
-            value(
-              "gender-ratio"
-            )
-        },
-
-        combat: {
-          ac:
-            value(
-              "ac"
-            ),
-
-          hp:
-            value(
-              "hp"
-            ),
-
-          hitDie:
-            value(
-              "hit-die"
-            ),
-
-          attributes,
-
-          speed:
-            speeds,
-
-          skills:
-            uniqueStrings([
-              ...readCheckedValues(
-                root,
-                "skill-choice"
-              ),
-
-              ...splitCsv(
-                value(
-                  "skills-extra"
-                )
-              )
-            ]),
-
-          savingThrows:
-            readCheckedValues(
-              root,
-              "saving-throw-choice"
-            ),
-
-          senses
-        },
-
-        abilities,
-
-        learnset: {
-          level:
-            groupLevelMoves(
-              levelMoves
-            ),
-
-          eggMoveIds,
-
-          tms
-        },
-
-        media: {
-          portrait:
-            emptyToNull(
-              value(
-                "portrait"
-              )
-            ),
-
-          token:
-            emptyToNull(
-              value(
-                "token"
-              )
-            ),
-
-          tokenAnimated:
-            emptyToNull(
-              value(
-                "token-animated"
-              )
-            ),
-
-          portraitShiny:
-            emptyToNull(
-              value(
-                "portrait-shiny"
-              )
-            ),
-
-          tokenShiny:
-            emptyToNull(
-              value(
-                "token-shiny"
-              )
-            ),
-
-          tokenShinyAnimated:
-            emptyToNull(
-              value(
-                "token-shiny-animated"
-              )
-            )
-        },
-
-        habitat: {
-          nativeRegion:
-            value(
-              "native-region"
-            ),
-
-          regions:
-            splitCsv(
-              value(
-                "regions"
-              )
-            ),
-
-          biomes:
-            splitCsv(
-              value(
-                "biomes"
-              )
-            )
-        },
-
-        evolutionRefs: {
-          incoming:
-            [],
-
-          outgoing:
-            []
-        }
-      },
-
-      options: {
-        enabled:
-          checked(
-            "enabled"
-          ),
-
-        encounters: {
-          manual:
-            checked(
-              "encounter-manual"
-            ),
-
-          /*
-          * Los encuentros aleatorios no forman parte
-          * de la UI actual del Fakemon Studio.
-          *
-          * Conservamos su estado persistido para que
-          * un cambio visual no modifique datos.
-          */
-          wildRandom:
-            this._studioState
-              .options
-              ?.encounters
-              ?.wildRandom ===
-                true,
-
-          trainerRandom:
-            this._studioState
-              .options
-              ?.encounters
-              ?.trainerRandom !==
-                false
-        }
-      }
-    };
-  }
 
   #resetWorkspaceScroll() {
     this._resetWorkspaceScrollOnNextRender =
