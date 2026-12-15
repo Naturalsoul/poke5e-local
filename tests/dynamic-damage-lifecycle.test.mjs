@@ -5,7 +5,7 @@ import {
   createFlagDocument,
   createHooks,
   installFoundryUtils,
-  MockRoll
+  MockRoll,
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
@@ -16,8 +16,8 @@ globalThis.CONFIG = {
   Dice: {
     randomUniform() {
       return 0.5;
-    }
-  }
+    },
+  },
 };
 
 globalThis.game = {
@@ -26,30 +26,28 @@ globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
+    },
   },
-  combat: null
+  combat: null,
 };
 
 globalThis.ui = {
   notifications: {
     error(message) {
       throw new Error(`Unexpected notification: ${message}`);
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
   create: async () => null,
-  getSpeaker: () => ({})
+  getSpeaker: () => ({}),
 };
 
 const uuidDocuments = new Map();
 globalThis.fromUuidSync = uuid => uuidDocuments.get(uuid) ?? null;
 
-const {
-  registerDynamicDamageEngine
-} = await import("../scripts/combat/dynamic-damage-engine.mjs");
+const { registerDynamicDamageEngine } = await import("../scripts/combat/dynamic-damage-engine.mjs");
 
 registerDynamicDamageEngine();
 
@@ -59,13 +57,13 @@ function dynamicItem(kind, formula, actor, extra = {}) {
     sourceId: kind,
     stab: extra.stab ?? {
       eligible: false,
-      bonus: 0
+      bonus: 0,
     },
     dynamicDamage: {
       kind,
       implemented: true,
-      rejectedFormulas: [formula]
-    }
+      rejectedFormulas: [formula],
+    },
   };
 
   return {
@@ -74,9 +72,11 @@ function dynamicItem(kind, formula, actor, extra = {}) {
     documentName: "Item",
     actor,
     getFlag(moduleId, key) {
-      if (moduleId !== "poke5e-local") {return undefined;}
+      if (moduleId !== "poke5e-local") {
+        return undefined;
+      }
       return flags[key];
-    }
+    },
   };
 }
 
@@ -95,7 +95,7 @@ function damageMessage(item, resolution = null) {
     },
     getOriginatingMessage() {
       return null;
-    }
+    },
   };
 }
 
@@ -104,19 +104,14 @@ function resolveDynamic(item) {
   const message = damageMessage(item);
   const config = {
     hookNames: new Set(["damage"]),
-    subject: { item }
+    subject: { item },
   };
 
-  hooks.handler("dnd5e.postRollConfiguration")(
-    rolls,
-    config,
-    null,
-    message
-  );
+  hooks.handler("dnd5e.postRollConfiguration")(rolls, config, null, message);
 
   return {
     roll: rolls[0],
-    resolution: message.data.flags["poke5e-local"].dynamicDamage
+    resolution: message.data.flags["poke5e-local"].dynamicDamage,
   };
 }
 
@@ -125,42 +120,38 @@ function applyRolloutDamage({ item, target, resolution, before = 20, after = 15 
     attributes: {
       hp: {
         value: before,
-        temp: 0
-      }
-    }
+        temp: 0,
+      },
+    },
   };
 
   const message = damageMessage(item, resolution);
   const options = {
-    originatingMessage: message
+    originatingMessage: message,
   };
 
   hooks.handler("dnd5e.preApplyDamage")(
     target,
     before - after,
     {
-      "system.attributes.hp.value": after
+      "system.attributes.hp.value": after,
     },
-    options
+    options,
   );
 
-  hooks.handler("dnd5e.applyDamage", 0)(
-    target,
-    before - after,
-    options
-  );
+  hooks.handler("dnd5e.applyDamage", 0)(target, before - after, options);
 
   return new Promise(resolve => setImmediate(resolve));
 }
 
 function rolloutActor({ stage = null } = {}) {
   const flags = {
-    "poke5e-local": {}
+    "poke5e-local": {},
   };
 
   if (stage) {
     flags["poke5e-local"].dynamicDamageState = {
-      rollout: stage
+      rollout: stage,
     };
   }
 
@@ -172,10 +163,10 @@ function rolloutActor({ stage = null } = {}) {
       attributes: {
         movement: {
           walk: 30,
-          bonus: 0
-        }
-      }
-    }
+          bonus: 0,
+        },
+      },
+    },
   });
 
   actor.statuses = new Set();
@@ -186,7 +177,7 @@ function rolloutActor({ stage = null } = {}) {
 function combatFor(actor, round = 1) {
   const combatant = {
     id: `Combatant.${actor.id}`,
-    actor
+    actor,
   };
 
   return {
@@ -194,7 +185,7 @@ function combatFor(actor, round = 1) {
     round,
     turn: 0,
     combatant,
-    combatants: [combatant]
+    combatants: [combatant],
   };
 }
 
@@ -209,17 +200,14 @@ test("Rollout successful damage stores the next stage for the following round", 
 
   await applyRolloutDamage({ source, item, target, resolution });
 
-  assert.deepEqual(
-    source.getFlag("poke5e-local", "dynamicDamageState").rollout,
-    {
-      combatId: "Combat.rollout",
-      lastSuccessRound: 1,
-      nextStage: 2,
-      lastStage: 1,
-      lastDamage: 5,
-      updatedAt: source.getFlag("poke5e-local", "dynamicDamageState").rollout.updatedAt
-    }
-  );
+  assert.deepEqual(source.getFlag("poke5e-local", "dynamicDamageState").rollout, {
+    combatId: "Combat.rollout",
+    lastSuccessRound: 1,
+    nextStage: 2,
+    lastStage: 1,
+    lastDamage: 5,
+    updatedAt: source.getFlag("poke5e-local", "dynamicDamageState").rollout.updatedAt,
+  });
 });
 
 test("Rollout clears its sequence when the target takes no effective damage", async () => {
@@ -227,8 +215,8 @@ test("Rollout clears its sequence when the target takes no effective damage", as
     stage: {
       combatId: "Combat.rollout",
       lastSuccessRound: 1,
-      nextStage: 2
-    }
+      nextStage: 2,
+    },
   });
   game.combat = combatFor(source, 2);
   const item = dynamicItem("rollout", "Rd6 + 2", source);
@@ -243,13 +231,10 @@ test("Rollout clears its sequence when the target takes no effective damage", as
     target,
     resolution,
     before: 20,
-    after: 20
+    after: 20,
   });
 
-  assert.equal(
-    source.getFlag("poke5e-local", "dynamicDamageState"),
-    undefined
-  );
+  assert.equal(source.getFlag("poke5e-local", "dynamicDamageState"), undefined);
 });
 
 test("Rollout stage five loops back to stage one after successful damage", async () => {
@@ -257,8 +242,8 @@ test("Rollout stage five loops back to stage one after successful damage", async
     stage: {
       combatId: "Combat.rollout",
       lastSuccessRound: 4,
-      nextStage: 5
-    }
+      nextStage: 5,
+    },
   });
   game.combat = combatFor(source, 5);
   const item = dynamicItem("rollout", "Rd6 + 2", source);
@@ -270,10 +255,7 @@ test("Rollout stage five loops back to stage one after successful damage", async
 
   await applyRolloutDamage({ source, item, target, resolution });
 
-  const state = source.getFlag(
-    "poke5e-local",
-    "dynamicDamageState"
-  ).rollout;
+  const state = source.getFlag("poke5e-local", "dynamicDamageState").rollout;
 
   assert.equal(state.nextStage, 1);
   assert.equal(state.lastStage, 5);
@@ -284,8 +266,8 @@ test("Rollout stale state is cleared when a full round was skipped", async () =>
     stage: {
       combatId: "Combat.rollout",
       lastSuccessRound: 1,
-      nextStage: 2
-    }
+      nextStage: 2,
+    },
   });
   const combat = combatFor(source, 3);
   game.combat = combat;
@@ -293,13 +275,10 @@ test("Rollout stale state is cleared when a full round was skipped", async () =>
   await hooks.handler("combatTurnChange")(
     combat,
     { round: 2, turn: 0, combatantId: "old" },
-    { round: 3, turn: 0, combatantId: combat.combatant.id }
+    { round: 3, turn: 0, combatantId: combat.combatant.id },
   );
 
-  assert.equal(
-    source.getFlag("poke5e-local", "dynamicDamageState"),
-    undefined
-  );
+  assert.equal(source.getFlag("poke5e-local", "dynamicDamageState"), undefined);
 });
 
 test("Deleting combat clears Rollout state belonging to that combat", async () => {
@@ -307,18 +286,15 @@ test("Deleting combat clears Rollout state belonging to that combat", async () =
     stage: {
       combatId: "Combat.rollout",
       lastSuccessRound: 2,
-      nextStage: 3
-    }
+      nextStage: 3,
+    },
   });
   const combat = combatFor(source, 2);
   game.combat = combat;
 
   await hooks.handler("deleteCombat")(combat);
 
-  assert.equal(
-    source.getFlag("poke5e-local", "dynamicDamageState"),
-    undefined
-  );
+  assert.equal(source.getFlag("poke5e-local", "dynamicDamageState"), undefined);
 });
 
 function outrageEffect(actor) {
@@ -330,7 +306,9 @@ function outrageEffect(actor) {
     disabled: false,
     deleted: false,
     getFlag(moduleId, key) {
-      if (moduleId !== "poke5e-local") {return undefined;}
+      if (moduleId !== "poke5e-local") {
+        return undefined;
+      }
       return flags[key];
     },
     async setFlag(moduleId, key, value) {
@@ -342,7 +320,7 @@ function outrageEffect(actor) {
       this.deleted = true;
       return this;
     },
-    _flags: flags
+    _flags: flags,
   };
 }
 
@@ -352,31 +330,26 @@ function outrageContext() {
     name: "Outragemon",
     flags: {
       "poke5e-local": {
-        activeAbilityId: "none"
-      }
+        activeAbilityId: "none",
+      },
     },
     system: {
       attributes: {
         hp: {
           value: 20,
-          max: 20
-        }
-      }
-    }
+          max: 20,
+        },
+      },
+    },
   });
   actor.statuses = new Set();
 
-  const item = dynamicItem(
-    "outrage",
-    "Rd6 + 2 + 2",
-    actor,
-    {
-      stab: {
-        eligible: true,
-        bonus: 2
-      }
-    }
-  );
+  const item = dynamicItem("outrage", "Rd6 + 2 + 2", actor, {
+    stab: {
+      eligible: true,
+      bonus: 2,
+    },
+  });
 
   const effect = outrageEffect(actor);
   actor.effects = [effect];
@@ -384,7 +357,7 @@ function outrageContext() {
 
   const combatant = {
     id: "Combatant.outrage",
-    actor
+    actor,
   };
 
   const combat = {
@@ -392,7 +365,7 @@ function outrageContext() {
     round: 1,
     turn: 0,
     combatant,
-    combatants: [combatant]
+    combatants: [combatant],
   };
 
   game.combat = combat;
@@ -404,11 +377,7 @@ test("Outrage concentration start snapshots combat and source metadata", () => {
   const { actor, item, combat } = outrageContext();
   const effectData = {};
 
-  hooks.handler("dnd5e.preBeginConcentrating")(
-    actor,
-    item,
-    effectData
-  );
+  hooks.handler("dnd5e.preBeginConcentrating")(actor, item, effectData);
 
   const state = effectData.flags["poke5e-local"].outrage;
 
@@ -423,11 +392,7 @@ test("Outrage scales 1x, 2x, 4x across its three combat rounds", async () => {
   const { actor, item, effect, combat } = outrageContext();
   const effectData = {};
   hooks.handler("dnd5e.preBeginConcentrating")(actor, item, effectData);
-  await effect.setFlag(
-    "poke5e-local",
-    "outrage",
-    effectData.flags["poke5e-local"].outrage
-  );
+  await effect.setFlag("poke5e-local", "outrage", effectData.flags["poke5e-local"].outrage);
 
   const expected = ["1d6 + 2", "2d6 + 2", "4d6 + 2"];
 
@@ -438,7 +403,7 @@ test("Outrage scales 1x, 2x, 4x across its three combat rounds", async () => {
     assert.equal(result.resolution.stage, round);
 
     const target = createFlagDocument({
-      uuid: `Actor.outrage-target-${round}`
+      uuid: `Actor.outrage-target-${round}`,
     });
 
     const message = damageMessage(item, result.resolution);
@@ -448,21 +413,14 @@ test("Outrage scales 1x, 2x, 4x across its three combat rounds", async () => {
   }
 
   assert.equal(effect.deleted, true);
-  assert.equal(
-    effect.getFlag("poke5e-local", "outrage").endReason,
-    "completed"
-  );
+  assert.equal(effect.getFlag("poke5e-local", "outrage").endReason, "completed");
 });
 
 test("Outrage STAB is applied only once to the same target during one activation", async () => {
   const { actor, item, effect, combat } = outrageContext();
   const effectData = {};
   hooks.handler("dnd5e.preBeginConcentrating")(actor, item, effectData);
-  await effect.setFlag(
-    "poke5e-local",
-    "outrage",
-    effectData.flags["poke5e-local"].outrage
-  );
+  await effect.setFlag("poke5e-local", "outrage", effectData.flags["poke5e-local"].outrage);
 
   const target = createFlagDocument({ uuid: "Actor.same-outrage-target" });
 
@@ -471,11 +429,7 @@ test("Outrage STAB is applied only once to the same target during one activation
   const optionsOne = { originatingMessage: messageOne };
   const damagesOne = [{ value: 10, type: "dragon" }];
 
-  hooks.handler("dnd5e.preCalculateDamage")(
-    target,
-    damagesOne,
-    optionsOne
-  );
+  hooks.handler("dnd5e.preCalculateDamage")(target, damagesOne, optionsOne);
   assert.equal(damagesOne[0].value, 12);
 
   hooks.handler("dnd5e.applyDamage", 1)(target, 12, optionsOne);
@@ -487,11 +441,7 @@ test("Outrage STAB is applied only once to the same target during one activation
   const optionsTwo = { originatingMessage: messageTwo };
   const damagesTwo = [{ value: 10, type: "dragon" }];
 
-  hooks.handler("dnd5e.preCalculateDamage")(
-    target,
-    damagesTwo,
-    optionsTwo
-  );
+  hooks.handler("dnd5e.preCalculateDamage")(target, damagesTwo, optionsTwo);
 
   assert.equal(damagesTwo[0].value, 10);
 });

@@ -1,70 +1,38 @@
-export const POKEMON_GENDER_IDS =
-  Object.freeze([
-    "male",
-    "female",
-    "genderless"
-  ]);
+export const POKEMON_GENDER_IDS = Object.freeze(["male", "female", "genderless"]);
 
-const GENDER_LABELS =
-  Object.freeze({
-    male: {
-      es: "Macho",
-      en: "Male"
-    },
+const GENDER_LABELS = Object.freeze({
+  male: {
+    es: "Macho",
+    en: "Male",
+  },
 
-    female: {
-      es: "Hembra",
-      en: "Female"
-    },
+  female: {
+    es: "Hembra",
+    en: "Female",
+  },
 
-    genderless: {
-      es: "Sin género",
-      en: "Genderless"
-    }
-  });
+  genderless: {
+    es: "Sin género",
+    en: "Genderless",
+  },
+});
 
+export function normalizePokemonGenderId(value) {
+  const id = String(value ?? "")
+    .trim()
+    .toLowerCase();
 
-export function normalizePokemonGenderId(
-  value
-) {
-
-  const id =
-    String(
-      value ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return POKEMON_GENDER_IDS.includes(
-    id
-  )
-    ? id
-    : null;
+  return POKEMON_GENDER_IDS.includes(id) ? id : null;
 }
 
-
-export function parsePokemonGenderRatio(
-  value
-) {
-
-  const match =
-    String(
-      value ??
-      ""
-    )
-      .trim()
-      .match(
-        /^(\d+)\s*:\s*(\d+)$/
-      );
-
+export function parsePokemonGenderRatio(value) {
+  const match = String(value ?? "")
+    .trim()
+    .match(/^(\d+)\s*:\s*(\d+)$/);
 
   if (!match) {
-
     return null;
   }
-
 
   /*
    * Poke5e utiliza:
@@ -77,203 +45,94 @@ export function parsePokemonGenderRatio(
    * 1:7 = 12.5% hembra / 87.5% macho
    */
 
-  const femaleWeight =
-    Number(
-      match[1]
-    );
+  const femaleWeight = Number(match[1]);
 
-  const maleWeight =
-    Number(
-      match[2]
-    );
-
+  const maleWeight = Number(match[2]);
 
   if (
-    !Number.isSafeInteger(
-      femaleWeight
-    ) ||
-    !Number.isSafeInteger(
-      maleWeight
-    ) ||
+    !Number.isSafeInteger(femaleWeight) ||
+    !Number.isSafeInteger(maleWeight) ||
     femaleWeight < 0 ||
     maleWeight < 0
   ) {
-
     return null;
   }
 
-
-  const totalWeight =
-    femaleWeight +
-    maleWeight;
-
+  const totalWeight = femaleWeight + maleWeight;
 
   return Object.freeze({
-    id:
-      `${femaleWeight}:${maleWeight}`,
+    id: `${femaleWeight}:${maleWeight}`,
 
     femaleWeight,
     maleWeight,
     totalWeight,
 
-    genderless:
-      totalWeight === 0
+    genderless: totalWeight === 0,
   });
 }
 
-
-export function deterministicPokemonGender(
-  ratioValue
-) {
-
-  const ratio =
-    parsePokemonGenderRatio(
-      ratioValue
-    );
-
+export function deterministicPokemonGender(ratioValue) {
+  const ratio = parsePokemonGenderRatio(ratioValue);
 
   if (!ratio) {
-
     return null;
   }
 
-
-  if (
-    ratio.genderless
-  ) {
-
+  if (ratio.genderless) {
     return "genderless";
   }
 
-
-  if (
-    ratio.femaleWeight === 0
-  ) {
-
+  if (ratio.femaleWeight === 0) {
     return "male";
   }
 
-
-  if (
-    ratio.maleWeight === 0
-  ) {
-
+  if (ratio.maleWeight === 0) {
     return "female";
   }
-
 
   return null;
 }
 
-
-export function pokemonGenderFromRoll(
-  ratioValue,
-  roll
-) {
-
-  const ratio =
-    parsePokemonGenderRatio(
-      ratioValue
-    );
-
+export function pokemonGenderFromRoll(ratioValue, roll) {
+  const ratio = parsePokemonGenderRatio(ratioValue);
 
   if (!ratio) {
-
-    throw new RangeError(
-      `Ratio de género inválido: ${String(ratioValue)}.`
-    );
+    throw new RangeError(`Ratio de género inválido: ${String(ratioValue)}.`);
   }
 
-
-  const deterministic =
-    deterministicPokemonGender(
-      ratio.id
-    );
-
+  const deterministic = deterministicPokemonGender(ratio.id);
 
   if (deterministic) {
-
     return deterministic;
   }
 
+  const numericRoll = Number(roll);
 
-  const numericRoll =
-    Number(
-      roll
-    );
-
-
-  if (
-    !Number.isInteger(
-      numericRoll
-    ) ||
-    numericRoll < 1 ||
-    numericRoll >
-      ratio.totalWeight
-  ) {
-
-    throw new RangeError(
-      `Tirada de género fuera de rango: ${String(roll)}.`
-    );
+  if (!Number.isInteger(numericRoll) || numericRoll < 1 || numericRoll > ratio.totalWeight) {
+    throw new RangeError(`Tirada de género fuera de rango: ${String(roll)}.`);
   }
 
-
-  return numericRoll <=
-    ratio.femaleWeight
-    ? "female"
-    : "male";
+  return numericRoll <= ratio.femaleWeight ? "female" : "male";
 }
 
+export function pokemonGenderRollFormula(ratioValue) {
+  const ratio = parsePokemonGenderRatio(ratioValue);
 
-export function pokemonGenderRollFormula(
-  ratioValue
-) {
-
-  const ratio =
-    parsePokemonGenderRatio(
-      ratioValue
-    );
-
-
-  if (
-    !ratio ||
-    ratio.genderless ||
-    ratio.femaleWeight === 0 ||
-    ratio.maleWeight === 0
-  ) {
-
+  if (!ratio || ratio.genderless || ratio.femaleWeight === 0 || ratio.maleWeight === 0) {
     return null;
   }
-
 
   return `1d${ratio.totalWeight}`;
 }
 
-
-export function localizedPokemonGenderName(
-  genderId,
-  language = "es"
-) {
-
-  const id =
-    normalizePokemonGenderId(
-      genderId
-    );
-
+export function localizedPokemonGenderName(genderId, language = "es") {
+  const id = normalizePokemonGenderId(genderId);
 
   if (!id) {
-
     return "";
   }
 
+  const lang = language === "en" ? "en" : "es";
 
-  const lang =
-    language === "en"
-      ? "en"
-      : "es";
-
-
-  return GENDER_LABELS[
-    id
-  ][lang];
+  return GENDER_LABELS[id][lang];
 }

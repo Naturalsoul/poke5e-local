@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createHooks,
-  installFoundryUtils
-} from "./helpers/foundry-mocks.mjs";
+import { createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();
@@ -12,21 +9,21 @@ function token(actor, disposition) {
   return {
     actor,
     document: {
-      disposition
-    }
+      disposition,
+    },
   };
 }
 
 const sourceActor = {
   uuid: "Actor.source",
   id: "source",
-  name: "Source"
+  name: "Source",
 };
 
 const attacker = {
   uuid: "Actor.ally",
   id: "ally",
-  name: "Ally"
+  name: "Ally",
 };
 
 function targetedEffect({
@@ -35,7 +32,7 @@ function targetedEffect({
   sourceDisposition = 1,
   alliesOnly = true,
   excludeSource = true,
-  bonusPerStack = 1
+  bonusPerStack = 1,
 } = {}) {
   const flags = {
     kind: "pokemon-modifier",
@@ -45,8 +42,8 @@ function targetedEffect({
     targetedAttack: {
       alliesOnly,
       excludeSource,
-      bonusPerStack
-    }
+      bonusPerStack,
+    },
   };
 
   return {
@@ -58,7 +55,7 @@ function targetedEffect({
       }
 
       return flags[key];
-    }
+    },
   };
 }
 
@@ -66,7 +63,7 @@ const target = {
   uuid: "Actor.target",
   id: "target",
   name: "Target",
-  effects: [targetedEffect()]
+  effects: [targetedEffect()],
 };
 
 const allyToken = token(attacker, 1);
@@ -77,24 +74,19 @@ const targets = new Set([targetToken]);
 
 globalThis.game = {
   user: {
-    targets
-  }
+    targets,
+  },
 };
 
 globalThis.canvas = {
   tokens: {
     controlled: [],
-    placeables: [
-      allyToken,
-      sourceToken,
-      targetToken
-    ]
-  }
+    placeables: [allyToken, sourceToken, targetToken],
+  },
 };
 
-const {
-  registerPokemonTargetedModifierEngine
-} = await import("../scripts/combat/targeted-modifier-engine.mjs");
+const { registerPokemonTargetedModifierEngine } =
+  await import("../scripts/combat/targeted-modifier-engine.mjs");
 
 registerPokemonTargetedModifierEngine();
 
@@ -102,68 +94,46 @@ function runPreRollAttack(actor = attacker) {
   const rollConfig = {
     parts: ["@mod"],
     data: {},
-    options: {}
+    options: {},
   };
 
   const config = {
     subject: {
-      actor
+      actor,
     },
-    rolls: [rollConfig]
+    rolls: [rollConfig],
   };
 
   const message = {
-    data: {}
+    data: {},
   };
 
-  hooks.handler("dnd5e.preRollAttack")(
-    config,
-    {},
-    message
-  );
+  hooks.handler("dnd5e.preRollAttack")(config, {}, message);
 
   return {
     rollConfig,
-    message
+    message,
   };
 }
 
 test("targeted modifier adds stack-scaled bonus for an allied attacker", () => {
   const result = runPreRollAttack();
 
-  assert.equal(
-    result.rollConfig.data.poke5eTargeted,
-    2
-  );
+  assert.equal(result.rollConfig.data.poke5eTargeted, 2);
 
-  assert.deepEqual(
-    result.rollConfig.parts,
-    ["@mod", "@poke5eTargeted"]
-  );
+  assert.deepEqual(result.rollConfig.parts, ["@mod", "@poke5eTargeted"]);
 
-  assert.equal(
-    result.rollConfig.options["poke5e-local"].targetedAttackBonus,
-    2
-  );
+  assert.equal(result.rollConfig.options["poke5e-local"].targetedAttackBonus, 2);
 
-  assert.equal(
-    result.message.data.flags["poke5e-local"].targetedAttack.bonus,
-    2
-  );
+  assert.equal(result.message.data.flags["poke5e-local"].targetedAttack.bonus, 2);
 });
 
 test("targeted modifier does not benefit the original source when excluded", () => {
   const result = runPreRollAttack(sourceActor);
 
-  assert.equal(
-    result.rollConfig.data.poke5eTargeted,
-    undefined
-  );
+  assert.equal(result.rollConfig.data.poke5eTargeted, undefined);
 
-  assert.deepEqual(
-    result.rollConfig.parts,
-    ["@mod"]
-  );
+  assert.deepEqual(result.rollConfig.parts, ["@mod"]);
 });
 
 test("targeted modifier does not benefit an attacker on a different side", () => {
@@ -171,10 +141,7 @@ test("targeted modifier does not benefit an attacker on a different side", () =>
 
   const result = runPreRollAttack();
 
-  assert.equal(
-    result.rollConfig.data.poke5eTargeted,
-    undefined
-  );
+  assert.equal(result.rollConfig.data.poke5eTargeted, undefined);
 
   allyToken.document.disposition = 1;
 });
@@ -184,10 +151,7 @@ test("targeted modifier requires exactly one current target", () => {
 
   const result = runPreRollAttack();
 
-  assert.equal(
-    result.rollConfig.data.poke5eTargeted,
-    undefined
-  );
+  assert.equal(result.rollConfig.data.poke5eTargeted, undefined);
 
   targets.add(targetToken);
 });
@@ -197,16 +161,25 @@ function rollModeEffect(rule, sourceActorUuid = sourceActor.uuid) {
   const effect = {
     uuid: `ActiveEffect.${Math.random()}`,
     disabled: false,
-    getFlag: (moduleId, key) => moduleId === "poke5e-local" ? flags[key] : undefined,
-    async setFlag(_moduleId, key, value) { flags.rollModes.nextAttack = key === "rollModes.nextAttack" ? value : flags.rollModes.nextAttack; },
-    async delete() { effect.deleted = true; }
+    getFlag: (moduleId, key) => (moduleId === "poke5e-local" ? flags[key] : undefined),
+    async setFlag(_moduleId, key, value) {
+      flags.rollModes.nextAttack =
+        key === "rollModes.nextAttack" ? value : flags.rollModes.nextAttack;
+    },
+    async delete() {
+      effect.deleted = true;
+    },
   };
   return effect;
 }
 
 function rollModes(actor) {
   const rollConfig = { parts: [], data: {}, options: {} };
-  hooks.handler("dnd5e.preRollAttack", 1)({ subject: { actor }, rolls: [rollConfig] }, {}, { data: {} });
+  hooks.handler("dnd5e.preRollAttack", 1)(
+    { subject: { actor }, rolls: [rollConfig] },
+    {},
+    { data: {} },
+  );
   return rollConfig.options;
 }
 
@@ -249,8 +222,14 @@ test("next-attack roll modes are spent by the GM when the attack message is crea
 });
 
 test("Charm: the charmed attacker takes -2 only on attacks against whoever charmed it", () => {
-  const charm = sourceActorUuid => ({ name: "Charm", disabled: false,
-    getFlag: (moduleId, key) => (moduleId === "poke5e-local" ? { kind: "pokemon-modifier", attackVsSource: -2, sourceActorUuid }[key] : undefined) });
+  const charm = sourceActorUuid => ({
+    name: "Charm",
+    disabled: false,
+    getFlag: (moduleId, key) =>
+      moduleId === "poke5e-local"
+        ? { kind: "pokemon-modifier", attackVsSource: -2, sourceActorUuid }[key]
+        : undefined,
+  });
   const saved = target.effects;
   target.effects = [];
   attacker.effects = [charm(target.uuid)];

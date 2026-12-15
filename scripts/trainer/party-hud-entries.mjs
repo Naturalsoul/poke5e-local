@@ -4,16 +4,24 @@
 
 /** "fainted" at 0 PS, otherwise the PC's tones: "low" up to a fifth, "mid" up to half, "high" above. */
 export function hpTone(value, max) {
-  if (!(max > 0)) {return "high";}
-  if (value <= 0) {return "fainted";}
+  if (!(max > 0)) {
+    return "high";
+  }
+  if (value <= 0) {
+    return "fainted";
+  }
   const ratio = value / max;
-  if (ratio <= 0.2) {return "low";}
+  if (ratio <= 0.2) {
+    return "low";
+  }
   return ratio <= 0.5 ? "mid" : "high";
 }
 
 /** Bar width in percent, whole and between 0 and 100. */
 export function barPercent(value, max) {
-  if (!(max > 0)) {return 0;}
+  if (!(max > 0)) {
+    return 0;
+  }
   return Math.round(Math.min(100, Math.max(0, (value / max) * 100)));
 }
 
@@ -25,9 +33,14 @@ export function barPercent(value, max) {
 export function partyHudActions({ uuid, active, party, maxActive, fainted }) {
   if (active.includes(uuid)) {
     const bench = party.filter(each => !active.includes(each) && !fainted(each));
-    return [{ action: "recall" }, ...bench.map(incoming => ({ action: "switch", outgoing: uuid, incoming }))];
+    return [
+      { action: "recall" },
+      ...bench.map(incoming => ({ action: "switch", outgoing: uuid, incoming })),
+    ];
   }
-  if (!party.includes(uuid) || fainted(uuid)) {return [];}
+  if (!party.includes(uuid) || fainted(uuid)) {
+    return [];
+  }
   const deploy = active.length < maxActive ? [{ action: "deploy" }] : [];
   return [...deploy, ...active.map(outgoing => ({ action: "switch", outgoing, incoming: uuid }))];
 }

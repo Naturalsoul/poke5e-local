@@ -1,171 +1,74 @@
-import {
-  getPokemonHeldItem
-} from "./pokemon-held-item-service.mjs";
+import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 
+const INDICATOR_MIN_SIZE = 24;
 
-const INDICATOR_MIN_SIZE =
-  24;
+const INDICATOR_MAX_SIZE = 48;
 
-const INDICATOR_MAX_SIZE =
-  48;
+const INDICATOR_SIZE_RATIO = 0.34;
 
-const INDICATOR_SIZE_RATIO =
-  0.34;
+const INDICATOR_RIGHT_PROTRUSION_RATIO = 0.05;
 
-const INDICATOR_RIGHT_PROTRUSION_RATIO =
-  0.05;
+const INDICATOR_TOP_OFFSET_RATIO = 0.3;
 
-const INDICATOR_TOP_OFFSET_RATIO =
-  0.30;
+const TOKEN_INDICATORS = new WeakMap();
 
-const TOKEN_INDICATORS =
-  new WeakMap();
-
-
-let registered =
-  false;
-
+let registered = false;
 
 /* ============================================================
  * VISIBILITY
  * ============================================================ */
 
-function pokemonActorFromToken(
-  token
-) {
+function pokemonActorFromToken(token) {
+  const actor = token?.actor;
 
-  const actor =
-    token?.actor;
-
-
-  return isPokemonActor(
-    actor
-  )
-    ? actor
-    : null;
+  return isPokemonActor(actor) ? actor : null;
 }
 
-
-function canCurrentUserSeeHeldItem(
-  actor
-) {
-
-  return (
-    game.user.isGM ||
-    actor.isOwner
-  );
+function canCurrentUserSeeHeldItem(actor) {
+  return game.user.isGM || actor.isOwner;
 }
-
 
 /* ============================================================
  * SIZE / POSITION
  * ============================================================ */
 
-function heldItemIndicatorSize(
-  token
-) {
+function heldItemIndicatorSize(token) {
+  const width = Number(token?.w ?? 0);
 
-  const width =
-    Number(
-      token?.w ??
-      0
-    );
+  const height = Number(token?.h ?? 0);
 
+  const tokenSize = Math.min(width, height);
 
-  const height =
-    Number(
-      token?.h ??
-      0
-    );
-
-
-  const tokenSize =
-    Math.min(
-      width,
-      height
-    );
-
-
-  if (
-    !Number.isFinite(
-      tokenSize
-    ) ||
-    tokenSize <= 0
-  ) {
-
+  if (!Number.isFinite(tokenSize) || tokenSize <= 0) {
     return INDICATOR_MIN_SIZE;
   }
 
-
   return Math.max(
     INDICATOR_MIN_SIZE,
-    Math.min(
-      INDICATOR_MAX_SIZE,
-      tokenSize *
-        INDICATOR_SIZE_RATIO
-    )
+    Math.min(INDICATOR_MAX_SIZE, tokenSize * INDICATOR_SIZE_RATIO),
   );
 }
 
-
-function heldItemIndicatorParent(
-  token
-) {
-
-  return (
-    token?.mesh
-      ?.parent ??
-    null
-  );
+function heldItemIndicatorParent(token) {
+  return token?.mesh?.parent ?? null;
 }
 
-function positionHeldItemIndicator(
-  token,
-  sprite
-) {
-
-  if (
-    !token ||
-    !sprite
-  ) {
-
+function positionHeldItemIndicator(token, sprite) {
+  if (!token || !sprite) {
     return;
   }
 
+  const bounds = token.bounds;
 
-  const bounds =
-    token.bounds;
+  const width = Number(bounds?.width ?? 0);
 
+  const height = Number(bounds?.height ?? 0);
 
-  const width =
-    Number(
-      bounds?.width ??
-      0
-    );
+  const x = Number(bounds?.x);
 
-
-  const height =
-    Number(
-      bounds?.height ??
-      0
-    );
-
-
-  const x =
-    Number(
-      bounds?.x
-    );
-
-
-  const y =
-    Number(
-      bounds?.y
-    );
-
+  const y = Number(bounds?.y);
 
   if (
     !Number.isFinite(width) ||
@@ -175,23 +78,14 @@ function positionHeldItemIndicator(
     !Number.isFinite(x) ||
     !Number.isFinite(y)
   ) {
-
     return;
   }
 
+  const size = heldItemIndicatorSize(token);
 
-  const size =
-    heldItemIndicatorSize(
-      token
-    );
+  sprite.width = size;
 
-
-  sprite.width =
-    size;
-
-  sprite.height =
-    size;
-
+  sprite.height = size;
 
   /*
    * El Held Item continúa viviendo en el mismo
@@ -219,51 +113,23 @@ function positionHeldItemIndicator(
    * particular de cada PNG/WebM.
    */
 
-  const rightProtrusion =
-    size *
-    INDICATOR_RIGHT_PROTRUSION_RATIO;
+  const rightProtrusion = size * INDICATOR_RIGHT_PROTRUSION_RATIO;
 
+  const topOffset = size * INDICATOR_TOP_OFFSET_RATIO;
 
-  const topOffset =
-    size *
-    INDICATOR_TOP_OFFSET_RATIO;
+  sprite.x = x + width + rightProtrusion;
 
-
-  sprite.x =
-    x +
-    width +
-    rightProtrusion;
-
-
-  sprite.y =
-    y +
-    topOffset;
+  sprite.y = y + topOffset;
 }
 
-function placeHeldItemIndicatorBehindToken(
-  token,
-  sprite
-) {
+function placeHeldItemIndicatorBehindToken(token, sprite) {
+  const parent = heldItemIndicatorParent(token);
 
-  const parent =
-    heldItemIndicatorParent(
-      token
-    );
+  const mesh = token?.mesh;
 
-
-  const mesh =
-    token?.mesh;
-
-
-  if (
-    !parent ||
-    !mesh ||
-    !sprite
-  ) {
-
+  if (!parent || !mesh || !sprite) {
     return false;
   }
-
 
   /*
    * Primera inserción.
@@ -271,39 +137,17 @@ function placeHeldItemIndicatorBehindToken(
    * Insertamos el Held Item justo antes del
    * PrimarySpriteMesh del Pokémon.
    */
-  if (
-    sprite.parent !==
-      parent
-  ) {
-
-    if (
-      sprite.parent
-    ) {
-
-      sprite.parent.removeChild(
-        sprite
-      );
+  if (sprite.parent !== parent) {
+    if (sprite.parent) {
+      sprite.parent.removeChild(sprite);
     }
 
+    const meshIndex = parent.getChildIndex(mesh);
 
-    const meshIndex =
-      parent.getChildIndex(
-        mesh
-      );
-
-
-    parent.addChildAt(
-      sprite,
-      Math.max(
-        0,
-        meshIndex
-      )
-    );
-
+    parent.addChildAt(sprite, Math.max(0, meshIndex));
 
     return true;
   }
-
 
   /*
    * Foundry puede reorganizar elementos del
@@ -312,119 +156,53 @@ function placeHeldItemIndicatorBehindToken(
    * Volvemos a garantizar que el Item esté
    * inmediatamente antes del Pokémon.
    */
-  const meshIndex =
-    parent.getChildIndex(
-      mesh
-    );
+  const meshIndex = parent.getChildIndex(mesh);
 
+  const spriteIndex = parent.getChildIndex(sprite);
 
-  const spriteIndex =
-    parent.getChildIndex(
-      sprite
-    );
+  const targetIndex = Math.max(0, meshIndex - 1);
 
-
-  const targetIndex =
-    Math.max(
-      0,
-      meshIndex -
-        1
-    );
-
-
-  if (
-    spriteIndex !==
-      targetIndex
-  ) {
-
-    parent.setChildIndex(
-      sprite,
-      targetIndex
-    );
+  if (spriteIndex !== targetIndex) {
+    parent.setChildIndex(sprite, targetIndex);
   }
-
 
   return true;
 }
-
 
 /* ============================================================
  * INDICATOR
  * ============================================================ */
 
-function removeHeldItemIndicator(
-  token
-) {
-
-  const state =
-    TOKEN_INDICATORS.get(
-      token
-    );
-
+function removeHeldItemIndicator(token) {
+  const state = TOKEN_INDICATORS.get(token);
 
   if (!state) {
-
     return;
   }
 
+  const sprite = state.sprite;
 
-  const sprite =
-    state.sprite;
-
-
-  if (
-    sprite?.parent
-  ) {
-
-    sprite.parent.removeChild(
-      sprite
-    );
+  if (sprite?.parent) {
+    sprite.parent.removeChild(sprite);
   }
-
 
   sprite?.destroy();
 
-
-  TOKEN_INDICATORS.delete(
-    token
-  );
+  TOKEN_INDICATORS.delete(token);
 }
 
-
-function createHeldItemIndicator(
-  item
-) {
-
-  const source =
-    String(
-      item?.img ??
-      ""
-    ).trim();
-
+function createHeldItemIndicator(item) {
+  const source = String(item?.img ?? "").trim();
 
   if (!source) {
-
     return null;
   }
 
+  const sprite = foundry.canvas.containers.SpriteMesh.from(source);
 
-  const sprite =
-    foundry.canvas
-      .containers
-      .SpriteMesh
-      .from(
-        source
-      );
+  sprite.anchor.set(0.5);
 
-
-  sprite.anchor.set(
-    0.5
-  );
-
-
-  sprite.alpha =
-    1;
-
+  sprite.alpha = 1;
 
   /*
    * Es una ayuda visual.
@@ -432,81 +210,39 @@ function createHeldItemIndicator(
    * No debe interceptar selección,
    * targeting ni movimiento del Token.
    */
-  sprite.eventMode =
-    "none";
+  sprite.eventMode = "none";
 
-
-  sprite.roundPixels =
-    true;
-
+  sprite.roundPixels = true;
 
   return sprite;
 }
 
+function syncHeldItemIndicator(token) {
+  const actor = pokemonActorFromToken(token);
 
-function syncHeldItemIndicator(
-  token
-) {
-
-  const actor =
-    pokemonActorFromToken(
-      token
-    );
-
-
-  if (
-    !actor ||
-    !canCurrentUserSeeHeldItem(
-      actor
-    )
-  ) {
-
-    removeHeldItemIndicator(
-      token
-    );
+  if (!actor || !canCurrentUserSeeHeldItem(actor)) {
+    removeHeldItemIndicator(token);
 
     return;
   }
 
-
-  const heldItem =
-    getPokemonHeldItem(
-      actor
-    );
-
+  const heldItem = getPokemonHeldItem(actor);
 
   if (!heldItem) {
-
-    removeHeldItemIndicator(
-      token
-    );
+    removeHeldItemIndicator(token);
 
     return;
   }
 
-
-  const source =
-    String(
-      heldItem.img ??
-      ""
-    ).trim();
-
+  const source = String(heldItem.img ?? "").trim();
 
   if (!source) {
-
-    removeHeldItemIndicator(
-      token
-    );
+    removeHeldItemIndicator(token);
 
     return;
   }
 
-
-  const current =
-    TOKEN_INDICATORS.get(
-      token
-    );
-
+  const current = TOKEN_INDICATORS.get(token);
 
   /*
    * El mismo Held Item ya está dibujado.
@@ -516,215 +252,105 @@ function syncHeldItemIndicator(
    * quede detrás del mesh del Pokémon.
    */
   if (
-    current?.itemId ===
-      heldItem.id &&
-    current?.source ===
-      source &&
-    current.sprite?.parent ===
-      heldItemIndicatorParent(
-        token
-      )
+    current?.itemId === heldItem.id &&
+    current?.source === source &&
+    current.sprite?.parent === heldItemIndicatorParent(token)
   ) {
+    placeHeldItemIndicatorBehindToken(token, current.sprite);
 
-    placeHeldItemIndicatorBehindToken(
-      token,
-      current.sprite
-    );
-
-
-    positionHeldItemIndicator(
-      token,
-      current.sprite
-    );
+    positionHeldItemIndicator(token, current.sprite);
 
     return;
   }
 
+  removeHeldItemIndicator(token);
 
-  removeHeldItemIndicator(
-    token
-  );
-
-
-  const sprite =
-    createHeldItemIndicator(
-      heldItem
-    );
-
+  const sprite = createHeldItemIndicator(heldItem);
 
   if (!sprite) {
-
     return;
   }
 
-
-  if (
-    !placeHeldItemIndicatorBehindToken(
-      token,
-      sprite
-    )
-  ) {
-
+  if (!placeHeldItemIndicatorBehindToken(token, sprite)) {
     sprite.destroy();
 
     return;
   }
 
+  TOKEN_INDICATORS.set(token, {
+    itemId: heldItem.id,
 
-  TOKEN_INDICATORS.set(
-    token,
-    {
-      itemId:
-        heldItem.id,
+    source,
 
-      source,
+    sprite,
+  });
 
-      sprite
-    }
-  );
-
-
-  positionHeldItemIndicator(
-    token,
-    sprite
-  );
+  positionHeldItemIndicator(token, sprite);
 }
-
 
 /* ============================================================
  * ACTOR → TOKENS
  * ============================================================ */
 
-function tokenMatchesActor(
-  token,
-  actor
-) {
-
-  if (
-    !token ||
-    !actor
-  ) {
-
+function tokenMatchesActor(token, actor) {
+  if (!token || !actor) {
     return false;
   }
 
-
   return (
-    token.actor ===
-      actor ||
-
-    token.actor
-      ?.uuid ===
-      actor.uuid ||
-
-    token.document
-      ?.actorId ===
-      actor.id
+    token.actor === actor ||
+    token.actor?.uuid === actor.uuid ||
+    token.document?.actorId === actor.id
   );
 }
 
-
-function syncActorHeldItemIndicators(
-  actor
-) {
-
-  if (
-    !canvas.ready ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+function syncActorHeldItemIndicators(actor) {
+  if (!canvas.ready || !isPokemonActor(actor)) {
     return;
   }
 
+  const tokens = canvas.tokens?.placeables ?? [];
 
-  const tokens =
-    canvas.tokens
-      ?.placeables ??
-    [];
-
-
-  for (
-    const token
-    of tokens
-  ) {
-
-    if (
-      !tokenMatchesActor(
-        token,
-        actor
-      )
-    ) {
-
+  for (const token of tokens) {
+    if (!tokenMatchesActor(token, actor)) {
       continue;
     }
 
-
-    syncHeldItemIndicator(
-      token
-    );
+    syncHeldItemIndicator(token);
   }
 }
-
 
 /* ============================================================
  * DOCUMENT HOOKS
  * ============================================================ */
 
-function onHeldItemDocumentChange(
-  item
-) {
+function onHeldItemDocumentChange(item) {
+  const actor = item?.parent;
 
-  const actor =
-    item?.parent;
-
-
-  if (
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+  if (!isPokemonActor(actor)) {
     return;
   }
 
-
-  syncActorHeldItemIndicators(
-    actor
-  );
+  syncActorHeldItemIndicators(actor);
 }
-
 
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
 export function registerPokemonHeldItemTokenUi() {
-
   if (registered) {
-
     return;
   }
 
-
-  registered =
-    true;
-
+  registered = true;
 
   /*
    * Initial canvas draw.
    */
-  Hooks.on(
-    "drawToken",
-    token => {
-
-      syncHeldItemIndicator(
-        token
-      );
-    }
-  );
-
+  Hooks.on("drawToken", token => {
+    syncHeldItemIndicator(token);
+  });
 
   /*
    * Size / refresh changes.
@@ -732,27 +358,13 @@ export function registerPokemonHeldItemTokenUi() {
    * Si el objeto no cambió, sync no reconstruye
    * el sprite: únicamente reajusta tamaño/posición.
    */
-  Hooks.on(
-    "refreshToken",
-    token => {
+  Hooks.on("refreshToken", token => {
+    syncHeldItemIndicator(token);
+  });
 
-      syncHeldItemIndicator(
-        token
-      );
-    }
-  );
-
-
-  Hooks.on(
-    "destroyToken",
-    token => {
-
-      removeHeldItemIndicator(
-        token
-      );
-    }
-  );
-
+  Hooks.on("destroyToken", token => {
+    removeHeldItemIndicator(token);
+  });
 
   /*
    * El Held Item es un Embedded Item.
@@ -761,23 +373,11 @@ export function registerPokemonHeldItemTokenUi() {
    * indicador aparezca/desaparezca sin recargar
    * la Scene.
    */
-  Hooks.on(
-    "createItem",
-    onHeldItemDocumentChange
-  );
+  Hooks.on("createItem", onHeldItemDocumentChange);
 
+  Hooks.on("updateItem", onHeldItemDocumentChange);
 
-  Hooks.on(
-    "updateItem",
-    onHeldItemDocumentChange
-  );
-
-
-  Hooks.on(
-    "deleteItem",
-    onHeldItemDocumentChange
-  );
-
+  Hooks.on("deleteItem", onHeldItemDocumentChange);
 
   /*
    * heldItemId vive como flag del Actor.
@@ -785,13 +385,7 @@ export function registerPokemonHeldItemTokenUi() {
    * También cubre cambios de ownership y
    * Actors sintéticos de Tokens.
    */
-  Hooks.on(
-    "updateActor",
-    actor => {
-
-      syncActorHeldItemIndicators(
-        actor
-      );
-    }
-  );
+  Hooks.on("updateActor", actor => {
+    syncActorHeldItemIndicators(actor);
+  });
 }

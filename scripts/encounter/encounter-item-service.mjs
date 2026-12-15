@@ -1,66 +1,25 @@
-import {
-  buildPoke5eCatalogItem
-} from "../items/item-catalog-service.mjs";
+import { buildPoke5eCatalogItem } from "../items/item-catalog-service.mjs";
 
 import {
   clearPokemonHeldItem,
   getPokemonHeldItem,
-  setPokemonHeldItem
+  setPokemonHeldItem,
 } from "../items/pokemon-held-item-service.mjs";
 
-import {
-  getDefaultEncounterItemPolicy
-} from "./encounter-item-policy.mjs";
+import { getDefaultEncounterItemPolicy } from "./encounter-item-policy.mjs";
 
-import {
-  selectEncounterItem
-} from "./encounter-item-selector.mjs";
+import { selectEncounterItem } from "./encounter-item-selector.mjs";
 
-
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 export class EncounterItemService {
+  constructor(items, language = "es") {
+    this.items = Array.isArray(items) ? items.filter(item => item?.id) : [];
 
-  constructor(
-    items,
-    language = "es"
-  ) {
+    this.itemsById = new Map(this.items.map(item => [normalizeItemId(item.id), item]));
 
-    this.items =
-      Array.isArray(
-        items
-      )
-
-        ? items.filter(
-            item =>
-              item?.id
-          )
-
-        : [];
-
-
-    this.itemsById =
-      new Map(
-        this.items.map(
-          item => [
-            normalizeItemId(
-              item.id
-            ),
-            item
-          ]
-        )
-      );
-
-
-    this.language =
-      language ===
-        "en"
-        ? "en"
-        : "es";
+    this.language = language === "en" ? "en" : "es";
   }
-
 
   async prepare({
     actor,
@@ -74,79 +33,49 @@ export class EncounterItemService {
     // Every Pokémon carries something: a held item or a berry, rolled when it has none.
     guaranteed = false,
     pokemonTypes = [],
-    random = Math.random
+    random = Math.random,
   }) {
-
     /*
      * El Item que realmente lleva el Actor
      * es la fuente de verdad.
      */
-    const current =
-      getPokemonHeldItem(
-        actor
-      );
+    const current = getPokemonHeldItem(actor);
 
+    const currentItemId = getCatalogItemSourceId(current);
 
-    const currentItemId =
-      getCatalogItemSourceId(
-        current
-      );
-
-
-    const stored =
-      actor.getFlag(
-        MODULE_ID,
-        "encounter"
-      );
-
+    const stored = actor.getFlag(MODULE_ID, "encounter");
 
     // An item the planner already chose (the ace's berry, the items step) is kept, not rolled again.
     const forced =
-      guaranteed &&
-      !currentItemId &&
-      !(requestedItemResolved === true && requestedItemId);
+      guaranteed && !currentItemId && !(requestedItemResolved === true && requestedItemId);
 
-    const reroll =
-      requestedReroll ||
-      forced;
+    const reroll = requestedReroll || forced;
 
-    const policy =
-      forced
-        ? {
-        enabled:
-          true,
-        chancePercent:
-          100,
-        categoryWeights: {
-          berry:
-            1,
-          medicine:
-            0,
-          pokeball:
-            0,
-          "held-item":
-            1
+    const policy = forced
+      ? {
+          enabled: true,
+          chancePercent: 100,
+          categoryWeights: {
+            berry: 1,
+            medicine: 0,
+            pokeball: 0,
+            "held-item": 1,
+          },
         }
-      }
-        : requestedPolicy;
+      : requestedPolicy;
 
     if (!reroll) {
-
       /*
        * Si alguien cambió manualmente el objeto,
        * adoptamos el estado real del Actor.
        */
       if (currentItemId) {
-
         return {
-          itemId:
-            currentItemId,
+          itemId: currentItemId,
 
-          itemResolved:
-            true
+          itemResolved: true,
         };
       }
-
 
       /*
        * Ya se sorteó previamente y actualmente
@@ -154,469 +83,208 @@ export class EncounterItemService {
        *
        * No debemos volver a generar loot.
        */
-      if (
-        stored?.itemResolved ===
-          true
-      ) {
-
+      if (stored?.itemResolved === true) {
         return {
-          itemId:
-            null,
+          itemId: null,
 
-          itemResolved:
-            true
+          itemResolved: true,
         };
       }
-
 
       /*
        * Estado proveniente de la definición
        * del Planner antes de materializar.
        */
-      if (
-        requestedItemResolved ===
-          true
-      ) {
-
-        const requestedId =
-          normalizeItemId(
-            requestedItemId
-          );
-
+      if (requestedItemResolved === true) {
+        const requestedId = normalizeItemId(requestedItemId);
 
         if (!requestedId) {
-
           return {
-            itemId:
-              null,
+            itemId: null,
 
-            itemResolved:
-              true
+            itemResolved: true,
           };
         }
 
-
-        const requestedItem =
-          this.itemsById.get(
-            requestedId
-          );
-
+        const requestedItem = this.itemsById.get(requestedId);
 
         if (!requestedItem) {
-
-          throw new Error(
-            `Item de encuentro no encontrado: ${requestedId}`
-          );
+          throw new Error(`Item de encuentro no encontrado: ${requestedId}`);
         }
-
 
         await this.#replaceCarriedItem({
           actor,
           current,
 
-          selectedItem:
-            requestedItem,
+          selectedItem: requestedItem,
 
           encounterKey,
-          entryKey
+          entryKey,
         });
 
-
         return {
-          itemId:
-            requestedId,
+          itemId: requestedId,
 
-          itemResolved:
-            true
+          itemResolved: true,
         };
       }
     }
 
+    const resolvedPolicy = normalizePolicy(policy, encounterType);
 
-    const resolvedPolicy =
-      normalizePolicy(
-        policy,
-        encounterType
-      );
-
-
-    if (
-      resolvedPolicy.enabled &&
-      resolvedPolicy.chancePercent >
-        0 &&
-      !this.items.length
-    ) {
-
+    if (resolvedPolicy.enabled && resolvedPolicy.chancePercent > 0 && !this.items.length) {
       throw new Error(
-        "No se cargó el catálogo normalizado de Items para el planificador de encuentros."
+        "No se cargó el catálogo normalizado de Items para el planificador de encuentros.",
       );
     }
 
+    const selectedItem = selectEncounterItem({
+      items: this.items,
 
-    const selectedItem =
-      selectEncounterItem({
+      enabled: resolvedPolicy.enabled,
 
-        items:
-          this.items,
+      chancePercent: resolvedPolicy.chancePercent,
 
-        enabled:
-          resolvedPolicy.enabled,
+      categoryWeights: resolvedPolicy.categoryWeights,
 
-        chancePercent:
-          resolvedPolicy.chancePercent,
+      currentItemId,
 
-        categoryWeights:
-          resolvedPolicy
-            .categoryWeights,
+      pokemonTypes,
 
-        currentItemId,
-
-        pokemonTypes,
-
-        random
-      });
-
+      random,
+    });
 
     await this.#replaceCarriedItem({
       actor,
       current,
       selectedItem,
       encounterKey,
-      entryKey
+      entryKey,
     });
 
-
     return {
-      itemId:
-        selectedItem
+      itemId: selectedItem ? normalizeItemId(selectedItem.id) : null,
 
-          ? normalizeItemId(
-              selectedItem.id
-            )
-
-          : null,
-
-      itemResolved:
-        true
+      itemResolved: true,
     };
   }
 
+  async #replaceCarriedItem({ actor, current, selectedItem, encounterKey, entryKey }) {
+    const selectedItemId = normalizeItemId(selectedItem?.id);
 
-  async #replaceCarriedItem({
-    actor,
-    current,
-    selectedItem,
-    encounterKey,
-    entryKey
-  }) {
+    const currentItemId = getCatalogItemSourceId(current);
 
-    const selectedItemId =
-      normalizeItemId(
-        selectedItem?.id
-      );
-
-
-    const currentItemId =
-      getCatalogItemSourceId(
-        current
-      );
-
-
-    if (
-      current &&
-      selectedItemId &&
-      currentItemId ===
-        selectedItemId
-    ) {
-
-      await setPokemonHeldItem(
-        actor,
-        current
-      );
-
+    if (current && selectedItemId && currentItemId === selectedItemId) {
+      await setPokemonHeldItem(actor, current);
 
       return current;
     }
 
-
     if (current) {
-
-      await clearPokemonHeldItem(
-        actor,
-        {
-          deleteItem:
-            true
-        }
-      );
+      await clearPokemonHeldItem(actor, {
+        deleteItem: true,
+      });
     }
 
-
     if (!selectedItem) {
-
       return null;
     }
 
+    const source = buildPoke5eCatalogItem(selectedItem, this.language);
 
-    const source =
-      buildPoke5eCatalogItem(
-        selectedItem,
-        this.language
-      );
-
-
-    source.flags[
-      MODULE_ID
-    ] ??= {};
-
+    source.flags[MODULE_ID] ??= {};
 
     /*
      * No pertenece al importer general ni al
      * sistema de Moves del encuentro.
      */
-    source.flags[
-      MODULE_ID
-    ].importManaged =
-      false;
+    source.flags[MODULE_ID].importManaged = false;
 
+    source.flags[MODULE_ID].encounterItemManaged = true;
 
-    source.flags[
-      MODULE_ID
-    ].encounterItemManaged =
-      true;
+    source.flags[MODULE_ID].encounterKey = encounterKey;
 
+    source.flags[MODULE_ID].encounterEntryKey = entryKey;
 
-    source.flags[
-      MODULE_ID
-    ].encounterKey =
-      encounterKey;
+    const created = await actor.createEmbeddedDocuments("Item", [source]);
 
-
-    source.flags[
-      MODULE_ID
-    ].encounterEntryKey =
-      entryKey;
-
-
-    const created =
-      await actor
-        .createEmbeddedDocuments(
-          "Item",
-          [
-            source
-          ]
-        );
-
-
-    const item =
-      created[0] ??
-      null;
-
+    const item = created[0] ?? null;
 
     if (!item) {
-
-      throw new Error(
-        `No se pudo asignar ${selectedItem.id} a ${actor.name}.`
-      );
+      throw new Error(`No se pudo asignar ${selectedItem.id} a ${actor.name}.`);
     }
 
-
-    await setPokemonHeldItem(
-      actor,
-      item
-    );
-
+    await setPokemonHeldItem(actor, item);
 
     return item;
   }
 }
 
+function normalizePolicy(policy, encounterType) {
+  const defaults = getDefaultEncounterItemPolicy(encounterType);
 
-function normalizePolicy(
-  policy,
-  encounterType
-) {
-
-  const defaults =
-    getDefaultEncounterItemPolicy(
-      encounterType
-    );
-
-
-  const source =
-    policy &&
-    typeof policy ===
-      "object"
-
-      ? policy
-
-      : {};
-
+  const source = policy && typeof policy === "object" ? policy : {};
 
   const categoryWeights =
-    source.categoryWeights &&
-    typeof source.categoryWeights ===
-      "object"
-
+    source.categoryWeights && typeof source.categoryWeights === "object"
       ? source.categoryWeights
-
       : {};
 
-
   return {
+    enabled: source.enabled == null ? defaults.enabled : Boolean(source.enabled),
 
-    enabled:
-      source.enabled == null
-
-        ? defaults.enabled
-
-        : Boolean(
-            source.enabled
-          ),
-
-
-    chancePercent:
-      clampPercentage(
-        source.chancePercent ??
-        defaults.chancePercent
-      ),
-
+    chancePercent: clampPercentage(source.chancePercent ?? defaults.chancePercent),
 
     categoryWeights: {
+      berry: normalizeWeight(categoryWeights.berry ?? defaults.categoryWeights.berry),
 
-      berry:
-        normalizeWeight(
-          categoryWeights.berry ??
-          defaults
-            .categoryWeights
-            .berry
-        ),
+      medicine: normalizeWeight(categoryWeights.medicine ?? defaults.categoryWeights.medicine),
 
+      pokeball: normalizeWeight(categoryWeights.pokeball ?? defaults.categoryWeights.pokeball),
 
-      medicine:
-        normalizeWeight(
-          categoryWeights.medicine ??
-          defaults
-            .categoryWeights
-            .medicine
-        ),
-
-
-      pokeball:
-        normalizeWeight(
-          categoryWeights.pokeball ??
-          defaults
-            .categoryWeights
-            .pokeball
-        ),
-
-
-      "held-item":
-        normalizeWeight(
-          categoryWeights[
-            "held-item"
-          ] ??
-          defaults
-            .categoryWeights[
-              "held-item"
-            ]
-        )
-    }
+      "held-item": normalizeWeight(
+        categoryWeights["held-item"] ?? defaults.categoryWeights["held-item"],
+      ),
+    },
   };
 }
 
-
-function getCatalogItemSourceId(
-  item
-) {
-
+function getCatalogItemSourceId(item) {
   if (!item) {
-
     return null;
   }
 
-
-  return normalizeItemId(
-    item.getFlag(
-      MODULE_ID,
-      "sourceId"
-    )
-  );
+  return normalizeItemId(item.getFlag(MODULE_ID, "sourceId"));
 }
 
+function normalizeItemId(value) {
+  const id = String(value ?? "")
+    .trim()
+    .toLowerCase();
 
-function normalizeItemId(
-  value
-) {
-
-  const id =
-    String(
-      value ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return (
-    id ||
-    null
-  );
+  return id || null;
 }
 
+function clampPercentage(value) {
+  const numeric = Number(value);
 
-function clampPercentage(
-  value
-) {
-
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return 0;
   }
-
 
   return Math.min(
     100,
 
-    Math.max(
-      0,
-      numeric
-    )
+    Math.max(0, numeric),
   );
 }
 
+function normalizeWeight(value) {
+  const numeric = Number(value);
 
-function normalizeWeight(
-  value
-) {
-
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return 0;
   }
 
-
-  return Math.max(
-    0,
-    numeric
-  );
+  return Math.max(0, numeric);
 }

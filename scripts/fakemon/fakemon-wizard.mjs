@@ -1,795 +1,450 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  buildFakemonBalanceRecommendation
-} from "./fakemon-balance-profiler.mjs";
+import { buildFakemonBalanceRecommendation } from "./fakemon-balance-profiler.mjs";
 
 import {
   FAKEMON_EVOLUTION_ORIGIN_IDS,
   FAKEMON_MUTATION_DEGREE_IDS,
   buildFakemonEvolutionBalanceRecommendation,
   listFakemonEvolutionSourceSpecies,
-  resolveFakemonEvolutionSourceSpecies
+  resolveFakemonEvolutionSourceSpecies,
 } from "./fakemon-evolution-design-service.mjs";
 
-import {
-  buildFakemonCatalogRecommendations
-} from "./fakemon-recommendation-engine.mjs";
+import { buildFakemonCatalogRecommendations } from "./fakemon-recommendation-engine.mjs";
 
-import {
-  promptFakemonCatalogRecommendations
-} from "./fakemon-wizard-catalog-ui.mjs";
+import { promptFakemonCatalogRecommendations } from "./fakemon-wizard-catalog-ui.mjs";
 
-import {
-  buildFakemonWizardReview
-} from "./fakemon-wizard-review-service.mjs";
+import { buildFakemonWizardReview } from "./fakemon-wizard-review-service.mjs";
 
-import {
-  promptFakemonWizardReview
-} from "./fakemon-wizard-review-ui.mjs";
+import { promptFakemonWizardReview } from "./fakemon-wizard-review-ui.mjs";
 
-import {
-  listFakemonArchetypes
-} from "./fakemon-design-profile.mjs";
+import { listFakemonArchetypes } from "./fakemon-design-profile.mjs";
 
-import {
-  promptFakemonWizardEvolutionRuleStep
-} from "./fakemon-wizard-evolution-rule-ui.mjs";
+import { promptFakemonWizardEvolutionRuleStep } from "./fakemon-wizard-evolution-rule-ui.mjs";
 
-import {
-  POKEMON_TYPES,
-  POKEMON_TYPE_IDS
-} from "../pokemon/types.mjs";
+import { POKEMON_TYPES, POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
 
-const {
-  DialogV2
-} =
-  foundry.applications.api;
+const { DialogV2 } = foundry.applications.api;
 
-
-export async function runFakemonDesignWizard({
-  database,
-  customSpecies = [],
-  language = "es"
-}) {
-
-  const mode =
-    await promptWizardMode(
-      language
-    );
-
+export async function runFakemonDesignWizard({ database, customSpecies = [], language = "es" }) {
+  const mode = await promptWizardMode(language);
 
   if (!mode) {
     return null;
   }
 
-
   const evolutionSources =
-    mode ===
-      "evolution"
+    mode === "evolution"
       ? listFakemonEvolutionSourceSpecies({
           database,
-          customSpecies
+          customSpecies,
         })
       : [];
-
 
   const state = {
     mode,
 
-    customSpecies: [
-      ...customSpecies
-    ],
+    customSpecies: [...customSpecies],
 
-    evolutionSetup:
-      null,
+    evolutionSetup: null,
 
-    evolutionSource:
-      null,
+    evolutionSource: null,
 
-    step:
-      1,
+    step: 1,
 
-    concept:
-      null,
+    concept: null,
 
-    roles:
-      null,
+    roles: null,
 
-    priorities:
-      null,
+    priorities: null,
 
-    recommendation:
-      null,
+    recommendation: null,
 
-    catalogRecommendations:
-      null,
+    catalogRecommendations: null,
 
-    selections:
-      null,
+    selections: null,
 
-    evolutionRule:
-      null,
+    evolutionRule: null,
 
-    recommendationSignature:
-      null
+    recommendationSignature: null,
   };
 
+  if (mode === "evolution") {
+    const configured = await configureEvolutionSetup({
+      species: evolutionSources,
 
-  if (
-    mode ===
-    "evolution"
-  ) {
-
-    const configured =
-      await configureEvolutionSetup({
-        species:
-          evolutionSources,
-
-        language
-      });
-
+      language,
+    });
 
     if (!configured) {
       return null;
     }
 
+    state.evolutionSetup = configured.value;
 
-    state.evolutionSetup =
-      configured.value;
+    state.evolutionSource = configured.species;
 
-    state.evolutionSource =
-      configured.species;
-
-    state.concept =
-      seedEvolutionConcept(
-        configured.species
-      );
+    state.concept = seedEvolutionConcept(configured.species);
   }
 
-
   while (true) {
-
-    if (
-      state.step ===
-      1
-    ) {
-
-      const result =
-        await promptConceptStep(
-          language,
-          state.concept,
-          {
-            allowBack:
-              state.mode ===
-              "evolution"
-          }
-        );
-
+    if (state.step === 1) {
+      const result = await promptConceptStep(language, state.concept, {
+        allowBack: state.mode === "evolution",
+      });
 
       if (!result) {
         return null;
       }
 
-
-      if (
-        result.value
-      ) {
-
-        state.concept =
-          result.value;
+      if (result.value) {
+        state.concept = result.value;
       }
 
+      if (result.action === "back") {
+        const previousSourceId = String(state.evolutionSource?.id ?? "");
+        const previousSetupSignature = evolutionSetupSignature(state.evolutionSetup);
+        const configured = await configureEvolutionSetup({
+          species: evolutionSources,
 
-      if (
-        result.action ===
-        "back"
-      ) {
+          initialValue: state.evolutionSetup,
 
-        const previousSourceId =
-          String(
-            state.evolutionSource
-              ?.id ??
-            ""
-          );
-        const previousSetupSignature =
-          evolutionSetupSignature(
-            state.evolutionSetup
-          );
-        const configured =
-          await configureEvolutionSetup({
-            species:
-              evolutionSources,
-
-            initialValue:
-              state.evolutionSetup,
-
-            language
-          });
-
+          language,
+        });
 
         if (!configured) {
           return null;
         }
 
+        state.evolutionSetup = configured.value;
 
-        state.evolutionSetup =
-          configured.value;
-
-        if (
-          previousSetupSignature !==
-            evolutionSetupSignature(
-              configured.value
-            )
-        ) {
-          state.evolutionRule =
-            null;
+        if (previousSetupSignature !== evolutionSetupSignature(configured.value)) {
+          state.evolutionRule = null;
         }
 
-        state.evolutionSource =
-          configured.species;
+        state.evolutionSource = configured.species;
 
-
-        if (
-          String(
-            configured.species
-              ?.id ??
-            ""
-          ) !==
-          previousSourceId
-        ) {
-
+        if (String(configured.species?.id ?? "") !== previousSourceId) {
           /*
            * Nuevo origen:
            * los tipos vuelven a partir del source.
            */
-          state.concept =
-            seedEvolutionConcept(
-              configured.species
-            );
+          state.concept = seedEvolutionConcept(configured.species);
         }
-
 
         continue;
       }
 
-
-      if (
-        !Array.isArray(
-          state.concept?.types
-        ) ||
-        !state.concept.types.length
-      ) {
-
+      if (!Array.isArray(state.concept?.types) || !state.concept.types.length) {
         ui.notifications.warn(
           language === "en"
             ? "Choose at least one Pokémon type."
-            : "Selecciona al menos un tipo Pokémon."
+            : "Selecciona al menos un tipo Pokémon.",
         );
 
         continue;
       }
 
-
-      state.step =
-        2;
+      state.step = 2;
 
       continue;
     }
 
-
-    if (
-      state.step ===
-      2
-    ) {
-
-      const result =
-        await promptRoleStep(
-          language,
-          state.roles
-        );
-
+    if (state.step === 2) {
+      const result = await promptRoleStep(language, state.roles);
 
       if (!result) {
         return null;
       }
 
-
-      if (
-        result.value
-      ) {
-
-        state.roles =
-          result.value;
+      if (result.value) {
+        state.roles = result.value;
       }
 
-
-      if (
-        result.action ===
-        "back"
-      ) {
-
-        state.step =
-          1;
+      if (result.action === "back") {
+        state.step = 1;
 
         continue;
       }
 
-
-      state.step =
-        3;
+      state.step = 3;
 
       continue;
     }
 
-
-    if (
-      state.step ===
-      3
-    ) {
-
-      const result =
-        await promptPriorityStep(
-          language,
-          state.priorities
-        );
-
+    if (state.step === 3) {
+      const result = await promptPriorityStep(language, state.priorities);
 
       if (!result) {
         return null;
       }
 
-
-      if (
-        result.value
-      ) {
-
-        state.priorities =
-          result.value;
+      if (result.value) {
+        state.priorities = result.value;
       }
 
-
-      if (
-        result.action ===
-        "back"
-      ) {
-
-        state.step =
-          2;
+      if (result.action === "back") {
+        state.step = 2;
 
         continue;
       }
 
-
-      state.step =
-        4;
+      state.step = 4;
 
       continue;
     }
 
-
-    if (
-      state.step ===
-      4
-    ) {
-
+    if (state.step === 4) {
       if (
         !ensureWizardRecommendations({
           state,
           database,
-          language
+          language,
         })
       ) {
         return null;
       }
 
+      const result = await promptRecommendationStep({
+        concept: state.concept,
 
-      const result =
-        await promptRecommendationStep({
-          concept:
-            state.concept,
+        recommendation: state.recommendation,
 
-          recommendation:
-            state.recommendation,
-
-          language
-        });
-
+        language,
+      });
 
       if (!result) {
         return null;
       }
 
-
-      state.step =
-        result.action ===
-          "back"
-          ? 3
-          : 5;
+      state.step = result.action === "back" ? 3 : 5;
 
       continue;
     }
 
+    if (state.step === 5) {
+      const result = await promptFakemonCatalogRecommendations({
+        database,
 
-    if (
-      state.step ===
-      5
-    ) {
+        recommendations: state.catalogRecommendations,
 
-      const result =
-        await promptFakemonCatalogRecommendations({
-          database,
+        initialSelections: state.selections,
 
-          recommendations:
-            state.catalogRecommendations,
-
-          initialSelections:
-            state.selections,
-
-          language
-        });
-
+        language,
+      });
 
       if (!result) {
         return null;
       }
 
-
-      if (
-        result.selections
-      ) {
-
-        state.selections =
-          result.selections;
+      if (result.selections) {
+        state.selections = result.selections;
       }
 
-
-      if (
-        result.action ===
-        "back"
-      ) {
-
-        state.step =
-          4;
+      if (result.action === "back") {
+        state.step = 4;
 
         continue;
       }
 
-
-      state.step =
-        6;
+      state.step = 6;
 
       continue;
     }
 
-
-    if (
-  state.step ===
-    6 &&
-  state.mode ===
-    "evolution"
-) {
-
-  state.evolutionRule ??=
-    buildEvolutionRulePreset({
-      database,
-      state
-    });
-
-
-  const result =
-    await promptFakemonWizardEvolutionRuleStep({
-      database,
-
-      initialValue:
-        state.evolutionRule,
-
-      language
-    });
-
-
-  if (!result) {
-    return null;
-  }
-
-
-  if (
-    result.value
-  ) {
-
-    state.evolutionRule =
-      result.value;
-  }
-
-
-  if (
-    result.action ===
-      "back"
-  ) {
-
-    state.step =
-      5;
-
-    continue;
-  }
-
-
-  state.step =
-    7;
-
-  continue;
-}
-
-
-  if (
-    (
-      state.step ===
-        6 &&
-      state.mode !==
-        "evolution"
-    ) ||
-    (
-      state.step ===
-        7 &&
-      state.mode ===
-        "evolution"
-    )
-  ) {
-
-    const evolutionDesign =
-      buildWizardEvolutionDesign(
-        state
-      );
-
-
-    const review =
-      buildFakemonWizardReview({
+    if (state.step === 6 && state.mode === "evolution") {
+      state.evolutionRule ??= buildEvolutionRulePreset({
         database,
-
-        concept:
-          state.concept,
-
-        recommendation:
-          state.recommendation,
-
-        catalogRecommendations:
-          state.catalogRecommendations,
-
-        selections:
-          state.selections,
-
-        evolutionDesign
+        state,
       });
 
+      const result = await promptFakemonWizardEvolutionRuleStep({
+        database,
 
-    const result =
-      await promptFakemonWizardReview({
+        initialValue: state.evolutionRule,
+
+        language,
+      });
+
+      if (!result) {
+        return null;
+      }
+
+      if (result.value) {
+        state.evolutionRule = result.value;
+      }
+
+      if (result.action === "back") {
+        state.step = 5;
+
+        continue;
+      }
+
+      state.step = 7;
+
+      continue;
+    }
+
+    if (
+      (state.step === 6 && state.mode !== "evolution") ||
+      (state.step === 7 && state.mode === "evolution")
+    ) {
+      const evolutionDesign = buildWizardEvolutionDesign(state);
+
+      const review = buildFakemonWizardReview({
+        database,
+
+        concept: state.concept,
+
+        recommendation: state.recommendation,
+
+        catalogRecommendations: state.catalogRecommendations,
+
+        selections: state.selections,
+
+        evolutionDesign,
+      });
+
+      const result = await promptFakemonWizardReview({
         database,
         review,
 
-        catalogRecommendations:
-          state.catalogRecommendations,
+        catalogRecommendations: state.catalogRecommendations,
 
-        selections:
-          state.selections,
+        selections: state.selections,
 
-        language
+        language,
       });
 
+      if (!result) {
+        return null;
+      }
 
-    if (!result) {
-      return null;
+      if (result.action === "back") {
+        state.step = state.mode === "evolution" ? 6 : 5;
+
+        continue;
+      }
+
+      return {
+        mode: state.mode,
+
+        concept: state.concept,
+
+        intent: state.recommendation.intent,
+
+        recommendation: state.recommendation,
+
+        catalogRecommendations: state.catalogRecommendations,
+
+        selections: state.selections,
+
+        evolutionDesign,
+
+        pendingEvolution: evolutionDesign?.pendingEvolution ?? null,
+
+        review,
+      };
     }
-
-
-    if (
-      result.action ===
-        "back"
-    ) {
-
-      state.step =
-        state.mode ===
-          "evolution"
-          ? 6
-          : 5;
-
-      continue;
-    }
-
-
-    return {
-      mode:
-        state.mode,
-
-      concept:
-        state.concept,
-
-      intent:
-        state.recommendation.intent,
-
-      recommendation:
-        state.recommendation,
-
-      catalogRecommendations:
-        state.catalogRecommendations,
-
-      selections:
-        state.selections,
-
-      evolutionDesign,
-
-      pendingEvolution:
-        evolutionDesign
-          ?.pendingEvolution ??
-        null,
-
-      review
-    };
-  }
   }
 }
 
-function ensureWizardRecommendations({
-  state,
-  database,
-  language
-}) {
-
-  const signature =
-    wizardInputSignature(
-      state
-    );
-
+function ensureWizardRecommendations({ state, database, language }) {
+  const signature = wizardInputSignature(state);
 
   if (
     state.recommendation &&
     state.catalogRecommendations &&
-    state.recommendationSignature ===
-      signature
+    state.recommendationSignature === signature
   ) {
     return true;
   }
 
-
   try {
-
     const intent = {
-      primaryArchetype:
-        state.roles.primaryArchetype,
+      primaryArchetype: state.roles.primaryArchetype,
 
-      secondaryArchetype:
-        state.roles.secondaryArchetype,
+      secondaryArchetype: state.roles.secondaryArchetype,
 
-      offenseMode:
-        state.priorities.offenseMode,
+      offenseMode: state.priorities.offenseMode,
 
-      stage:
-        state.concept.stage,
+      stage: state.concept.stage,
 
-      types:
-        state.concept.types,
+      types: state.concept.types,
 
-      dimensions:
-        state.priorities.dimensions
+      dimensions: state.priorities.dimensions,
     };
 
-
     state.recommendation =
-      state.mode ===
-        "evolution"
-
+      state.mode === "evolution"
         ? buildFakemonEvolutionBalanceRecommendation({
             database,
 
-            sourceSpecies:
-              state.evolutionSource,
+            sourceSpecies: state.evolutionSource,
 
-            customSpecies:
-              state.customSpecies,
+            customSpecies: state.customSpecies,
 
-            mutationDegree:
-              state.evolutionSetup
-                .mutationDegree,
+            mutationDegree: state.evolutionSetup.mutationDegree,
 
-            narrativeOrigin:
-              state.evolutionSetup
-                .narrativeOrigin,
+            narrativeOrigin: state.evolutionSetup.narrativeOrigin,
 
-            intent
+            intent,
           })
-
         : buildFakemonBalanceRecommendation({
             database,
-            intent
+            intent,
           });
 
+    state.catalogRecommendations = buildFakemonCatalogRecommendations({
+      database,
 
-    state.catalogRecommendations =
-      buildFakemonCatalogRecommendations({
-        database,
+      balanceRecommendation: state.recommendation,
 
-        balanceRecommendation:
-          state.recommendation,
+      evolutionContext:
+        state.mode === "evolution"
+          ? {
+              sourceSpecies: state.evolutionSource,
 
-        evolutionContext:
-          state.mode ===
-            "evolution"
-            ? {
-                sourceSpecies:
-                  state.evolutionSource,
+              mutationDegree: state.evolutionSetup?.mutationDegree,
 
-                mutationDegree:
-                  state.evolutionSetup
-                    ?.mutationDegree,
+              continuityProfile: state.recommendation?.evolutionProfile?.catalogContinuity ?? null,
+            }
+          : null,
+    });
 
-                continuityProfile:
-                  state.recommendation
-                    ?.evolutionProfile
-                    ?.catalogContinuity ??
-                  null
-              }
-            : null
-      });
-
-
-    state.recommendationSignature =
-      signature;
-
+    state.recommendationSignature = signature;
 
     /*
      * Cambió algún parámetro que altera el modelo.
      */
-    state.selections =
-      null;
+    state.selections = null;
 
     return true;
-
-  } catch (
-    error
-  ) {
-
-    console.error(
-      "[poke5e-local] Error generando recomendación del Fakemon Wizard",
-      error
-    );
-
+  } catch (error) {
+    console.error("[poke5e-local] Error generando recomendación del Fakemon Wizard", error);
 
     ui.notifications.error(
       error.message ??
-      (
-        language === "en"
+        (language === "en"
           ? "Could not generate the Fakemon recommendation."
-          : "No se pudo generar la recomendación del Fakemon."
-      )
+          : "No se pudo generar la recomendación del Fakemon."),
     );
 
     return false;
   }
 }
 
-
-function wizardInputSignature(
-  state
-) {
-
+function wizardInputSignature(state) {
   return JSON.stringify({
-    mode:
-      state.mode,
+    mode: state.mode,
 
     evolution:
-      state.mode ===
-        "evolution"
+      state.mode === "evolution"
         ? {
-            sourceSpeciesId:
-              state.evolutionSource
-                ?.id,
+            sourceSpeciesId: state.evolutionSource?.id,
 
-            mutationDegree:
-              state.evolutionSetup
-                ?.mutationDegree,
+            mutationDegree: state.evolutionSetup?.mutationDegree,
 
-            narrativeOrigin:
-              state.evolutionSetup
-                ?.narrativeOrigin
+            narrativeOrigin: state.evolutionSetup?.narrativeOrigin,
           }
         : null,
 
@@ -797,28 +452,20 @@ function wizardInputSignature(
      * El nombre sigue sin participar.
      */
     concept: {
-      stage:
-        state.concept?.stage,
+      stage: state.concept?.stage,
 
-      types:
-        state.concept?.types
+      types: state.concept?.types,
     },
 
-    roles:
-      state.roles,
+    roles: state.roles,
 
-    priorities:
-      state.priorities
+    priorities: state.priorities,
   });
 }
 
-function buildWizardEvolutionDesign(
-  state
-) {
-
+function buildWizardEvolutionDesign(state) {
   if (
-    state.mode !==
-      "evolution" ||
+    state.mode !== "evolution" ||
     !state.evolutionSource ||
     !state.evolutionSetup ||
     !state.evolutionRule
@@ -826,795 +473,393 @@ function buildWizardEvolutionDesign(
     return null;
   }
 
-
   const pendingEvolution = {
-    id:
-      null,
+    id: null,
 
-    from:
-      String(
-        state.evolutionSource.id
-      ),
+    from: String(state.evolutionSource.id),
 
-    to:
-      null,
+    to: null,
 
-    abilityScoreMode:
-      state.evolutionRule
-        .abilityScoreMode,
+    abilityScoreMode: state.evolutionRule.abilityScoreMode,
 
-    conditions:
-      state.evolutionRule
-        .conditions
-        .map(
-          condition => ({
-            ...condition
-          })
-        ),
+    conditions: state.evolutionRule.conditions.map(condition => ({
+      ...condition,
+    })),
 
     effects: [
       {
-        type:
-          "asi",
+        type: "asi",
 
-        value:
-          state.evolutionRule
-            .evolutionPoints
-      }
-    ]
+        value: state.evolutionRule.evolutionPoints,
+      },
+    ],
   };
 
-
   return {
-    sourceSpeciesId:
-      String(
-        state.evolutionSource.id
-      ),
+    sourceSpeciesId: String(state.evolutionSource.id),
 
-    narrativeOrigin:
-      state.evolutionSetup
-        .narrativeOrigin,
+    narrativeOrigin: state.evolutionSetup.narrativeOrigin,
 
-    mutationDegree:
-      state.evolutionSetup
-        .mutationDegree,
+    mutationDegree: state.evolutionSetup.mutationDegree,
 
     rule: {
-      evolutionPoints:
-        state.evolutionRule
-          .evolutionPoints,
+      evolutionPoints: state.evolutionRule.evolutionPoints,
 
-      abilityScoreMode:
-        state.evolutionRule
-          .abilityScoreMode,
+      abilityScoreMode: state.evolutionRule.abilityScoreMode,
 
-      conditions:
-        state.evolutionRule
-          .conditions
-          .map(
-            condition => ({
-              ...condition
-            })
-          )
+      conditions: state.evolutionRule.conditions.map(condition => ({
+        ...condition,
+      })),
     },
 
     pendingEvolution,
 
-    profile:
-      state.recommendation
-        ?.evolutionProfile ??
-      null
+    profile: state.recommendation?.evolutionProfile ?? null,
   };
 }
 
-function buildEvolutionRulePreset({
-  database,
-  state
-}) {
+function buildEvolutionRulePreset({ database, state }) {
+  const narrativeOrigin = String(state.evolutionSetup?.narrativeOrigin ?? "natural");
 
-  const narrativeOrigin =
-    String(
-      state.evolutionSetup
-        ?.narrativeOrigin ??
-      "natural"
-    );
+  const minimumLevel = Math.max(
+    1,
 
+    Math.min(
+      20,
 
-  const minimumLevel =
-    Math.max(
-      1,
-
-      Math.min(
-        20,
-
-        Math.round(
-          Number(
-            state.recommendation
-              ?.recommendation
-              ?.minimumLevel
-              ?.value ??
-            1
-          )
-        )
-      )
-    );
-
+      Math.round(Number(state.recommendation?.recommendation?.minimumLevel?.value ?? 1)),
+    ),
+  );
 
   const conditionsByOrigin = {
     natural: [
       {
-        type:
-          "level",
+        type: "level",
 
-        value:
-          minimumLevel
-      }
+        value: minimumLevel,
+      },
     ],
 
     bond: [
       {
-        type:
-          "loyalty",
+        type: "loyalty",
 
-        value:
-          2
-      }
+        value: 2,
+      },
     ],
 
     "rocket-experiment": [
       {
-        type:
-          "special",
+        type: "special",
 
-        value:
-          "team-rocket-experiment"
-      }
+        value: "team-rocket-experiment",
+      },
     ],
 
     catalyst: [
       {
-        type:
-          "item",
+        type: "item",
 
-        value:
-          ""
-      }
+        value: "",
+      },
     ],
 
     "move-mastery": [
       {
-        type:
-          "move",
+        type: "move",
 
-        value:
-          ""
-      }
+        value: "",
+      },
     ],
 
     "special-event": [
       {
-        type:
-          "special",
+        type: "special",
 
-        value:
-          "special-event"
-      }
-    ]
+        value: "special-event",
+      },
+    ],
   };
 
-
   return {
-    evolutionPoints:
-      recommendedEvolutionPoints({
-        database,
+    evolutionPoints: recommendedEvolutionPoints({
+      database,
 
-        customSpecies:
-          state.customSpecies,
+      customSpecies: state.customSpecies,
 
-        profile:
-          state.recommendation
-            ?.evolutionProfile
+      profile: state.recommendation?.evolutionProfile,
+    }),
+
+    abilityScoreMode: ["bond", "rocket-experiment"].includes(narrativeOrigin)
+      ? "tradeoff"
+      : "standard",
+
+    conditions: (conditionsByOrigin[narrativeOrigin] ?? conditionsByOrigin.natural).map(
+      condition => ({
+        ...condition,
       }),
-
-    abilityScoreMode:
-      [
-        "bond",
-        "rocket-experiment"
-      ].includes(
-        narrativeOrigin
-      )
-        ? "tradeoff"
-        : "standard",
-
-    conditions:
-      (
-        conditionsByOrigin[
-          narrativeOrigin
-        ] ??
-        conditionsByOrigin.natural
-      ).map(
-        condition => ({
-          ...condition
-        })
-      )
+    ),
   };
 }
 
-function recommendedEvolutionPoints({
-  database,
-  customSpecies,
-  profile
-}) {
+function recommendedEvolutionPoints({ database, customSpecies, profile }) {
+  const customSpeciesIds = new Set(
+    (Array.isArray(customSpecies) ? customSpecies : [])
+      .map(species => canonicalId(species?.id))
+      .filter(Boolean),
+  );
 
-  const customSpeciesIds =
-    new Set(
-      (
-        Array.isArray(
-          customSpecies
-        )
-          ? customSpecies
-          : []
-      )
-        .map(
-          species =>
-            canonicalId(
-              species?.id
-            )
-        )
+  const evolutions = (Array.isArray(database?.evolutions) ? database.evolutions : []).filter(
+    evolution =>
+      !customSpeciesIds.has(canonicalId(evolution?.from)) &&
+      !customSpeciesIds.has(canonicalId(evolution?.to)),
+  );
+
+  const references = Array.isArray(profile?.comparables) ? profile.comparables : [];
+
+  const samples = references
+    .map(reference => {
+      const from = canonicalId(reference?.from?.id);
+
+      const to = canonicalId(reference?.to?.id);
+
+      const pairValues = evolutions
         .filter(
-          Boolean
+          evolution => canonicalId(evolution?.from) === from && canonicalId(evolution?.to) === to,
         )
-    );
+        .map(evolution => evolutionPointValue(evolution))
+        .filter(Number.isFinite);
 
+      if (!pairValues.length) {
+        return null;
+      }
 
-  const evolutions =
-    (
-      Array.isArray(
-        database?.evolutions
-      )
-        ? database.evolutions
-        : []
-    ).filter(
-      evolution =>
-        !customSpeciesIds.has(
-          canonicalId(
-            evolution?.from
-          )
-        ) &&
-        !customSpeciesIds.has(
-          canonicalId(
-            evolution?.to
-          )
-        )
-    );
+      return {
+        value: averageNumbers(pairValues),
 
+        weight: Math.max(
+          0.05,
 
-  const references =
-    Array.isArray(
-      profile?.comparables
-    )
-      ? profile.comparables
-      : [];
-
-
-  const samples =
-    references
-      .map(
-        reference => {
-
-          const from =
-            canonicalId(
-              reference?.from?.id
-            );
-
-
-          const to =
-            canonicalId(
-              reference?.to?.id
-            );
-
-
-          const pairValues =
-            evolutions
-              .filter(
-                evolution =>
-                  canonicalId(
-                    evolution?.from
-                  ) ===
-                    from &&
-                  canonicalId(
-                    evolution?.to
-                  ) ===
-                    to
-              )
-              .map(
-                evolution =>
-                  evolutionPointValue(
-                    evolution
-                  )
-              )
-              .filter(
-                Number.isFinite
-              );
-
-
-          if (!pairValues.length) {
-            return null;
-          }
-
-
-          return {
-            value:
-              averageNumbers(
-                pairValues
-              ),
-
-            weight:
-              Math.max(
-                0.05,
-
-                Number(
-                  reference?.similarity ??
-                  0
-                )
-              )
-          };
-        }
-      )
-      .filter(
-        Boolean
-      );
-
+          Number(reference?.similarity ?? 0),
+        ),
+      };
+    })
+    .filter(Boolean);
 
   if (samples.length) {
-
-    const totalWeight =
-      samples.reduce(
-        (
-          total,
-          sample
-        ) =>
-          total +
-          sample.weight,
-        0
-      );
-
+    const totalWeight = samples.reduce((total, sample) => total + sample.weight, 0);
 
     return Math.max(
       0,
 
       Math.round(
-        samples.reduce(
-          (
-            total,
-            sample
-          ) =>
-            total +
-            sample.value *
-              sample.weight,
-          0
-        ) /
-        totalWeight
-      )
+        samples.reduce((total, sample) => total + sample.value * sample.weight, 0) / totalWeight,
+      ),
     );
   }
 
-
-  const globalValues =
-    evolutions
-      .map(
-        evolution =>
-          evolutionPointValue(
-            evolution
-          )
-      )
-      .filter(
-        Number.isFinite
-      )
-      .sort(
-        (
-          left,
-          right
-        ) =>
-          left -
-          right
-      );
-
+  const globalValues = evolutions
+    .map(evolution => evolutionPointValue(evolution))
+    .filter(Number.isFinite)
+    .sort((left, right) => left - right);
 
   if (!globalValues.length) {
     return 0;
   }
 
+  return Math.round(globalValues[Math.floor((globalValues.length - 1) / 2)]);
+}
 
-  return Math.round(
-    globalValues[
-      Math.floor(
-        (
-          globalValues.length -
-          1
-        ) /
-        2
-      )
-    ]
+function evolutionPointValue(evolution) {
+  const effect = (Array.isArray(evolution?.effects) ? evolution.effects : []).find(
+    entry => canonicalId(entry?.type) === "asi",
   );
+
+  const value = Number(effect?.value);
+
+  return Number.isInteger(value) && value >= 0 ? value : Number.NaN;
 }
 
-
-function evolutionPointValue(
-  evolution
-) {
-
-  const effect =
-    (
-      Array.isArray(
-        evolution?.effects
-      )
-        ? evolution.effects
-        : []
-    ).find(
-      entry =>
-        canonicalId(
-          entry?.type
-        ) ===
-          "asi"
-    );
-
-
-  const value =
-    Number(
-      effect?.value
-    );
-
-
-  return Number.isInteger(
-    value
-  ) &&
-  value >=
-    0
-    ? value
-    : Number.NaN;
+function averageNumbers(values) {
+  return values.reduce((total, value) => total + Number(value), 0) / values.length;
 }
 
-
-function averageNumbers(
-  values
-) {
-
-  return values.reduce(
-    (
-      total,
-      value
-    ) =>
-      total +
-      Number(
-        value
-      ),
-    0
-  ) /
-    values.length;
-}
-
-
-function evolutionSetupSignature(
-  value
-) {
-
+function evolutionSetupSignature(value) {
   return JSON.stringify({
-    sourceSpeciesId:
-      value?.sourceSpeciesId ??
-      null,
+    sourceSpeciesId: value?.sourceSpeciesId ?? null,
 
-    narrativeOrigin:
-      value?.narrativeOrigin ??
-      null,
+    narrativeOrigin: value?.narrativeOrigin ?? null,
 
-    mutationDegree:
-      value?.mutationDegree ??
-      null
+    mutationDegree: value?.mutationDegree ?? null,
   });
 }
 
-
-function canonicalId(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
+function canonicalId(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase()
-    .normalize(
-      "NFD"
-    )
-    .replace(
-      /[\u0300-\u036f]/g,
-      ""
-    )
-    .replace(
-      /[’']/g,
-      ""
-    )
-    .replace(
-      /[^a-z0-9]+/g,
-      "-"
-    )
-    .replace(
-      /^-+|-+$/g,
-      ""
-    );
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-function seedEvolutionConcept(
-  species
-) {
-
+function seedEvolutionConcept(species) {
   return {
-    name:
-      "",
+    name: "",
 
-    stage:
-      "final",
+    stage: "final",
 
     types:
-      Array.isArray(
-        species?.types
-      ) &&
-      species.types.length
-        ? [
-            ...species.types
-          ].slice(
-            0,
-            2
-          )
-        : [
-            "normal"
-          ]
+      Array.isArray(species?.types) && species.types.length
+        ? [...species.types].slice(0, 2)
+        : ["normal"],
   };
 }
 
-
-async function promptWizardMode(
-  language
-) {
-
+async function promptWizardMode(language) {
   return DialogV2.wait({
-    classes: [
-      "poke5e-fakemon-wizard-dialog"
-    ],
+    classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title:
-        language === "en"
-          ? "Fakemon Wizard · Design Mode"
-          : "Fakemon Wizard · Modo de diseño"
+      title: language === "en" ? "Fakemon Wizard · Design Mode" : "Fakemon Wizard · Modo de diseño",
     },
 
     position: {
-      width:
-        720
+      width: 720,
     },
 
-    content:
-      renderWizardMode(
-        language
-      ),
+    content: renderWizardMode(language),
 
     buttons: [
       {
-        action:
-          "standalone",
+        action: "standalone",
 
-        label:
-          language === "en"
-            ? "New species"
-            : "Nueva especie",
+        label: language === "en" ? "New species" : "Nueva especie",
 
-        callback:
-          () =>
-            "standalone"
+        callback: () => "standalone",
       },
 
       {
-        action:
-          "evolution",
+        action: "evolution",
 
-        label:
-          language === "en"
-            ? "New Evolution"
-            : "Nueva evolución",
+        label: language === "en" ? "New Evolution" : "Nueva evolución",
 
-        default:
-          true,
+        default: true,
 
-        callback:
-          () =>
-            "evolution"
-      }
+        callback: () => "evolution",
+      },
     ],
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   });
 }
 
-
-async function configureEvolutionSetup({
-  species,
-  initialValue = null,
-  language
-}) {
-
+async function configureEvolutionSetup({ species, initialValue = null, language }) {
   if (!species.length) {
-
     ui.notifications.error(
       language === "en"
         ? "No valid source Pokémon are available for Evolution design."
-        : "No hay Pokémon de origen válidos para diseñar una Evolution."
+        : "No hay Pokémon de origen válidos para diseñar una Evolution.",
     );
 
     return null;
   }
 
-
-  let preserved =
-    initialValue;
-
+  let preserved = initialValue;
 
   while (true) {
+    const result = await promptEvolutionSetup({
+      species,
 
-    const result =
-      await promptEvolutionSetup({
-        species,
+      initialValue: preserved,
 
-        initialValue:
-          preserved,
-
-        language
-      });
-
+      language,
+    });
 
     if (!result) {
       return null;
     }
 
+    preserved = result;
 
-    preserved =
-      result;
+    const sourceSpecies = resolveFakemonEvolutionSourceSpecies({
+      species,
 
-
-    const sourceSpecies =
-      resolveFakemonEvolutionSourceSpecies({
-        species,
-
-        value:
-          result.sourceSpeciesId
-      });
-
+      value: result.sourceSpeciesId,
+    });
 
     if (sourceSpecies) {
-
       return {
         value: {
-          sourceSpeciesId:
-            String(
-              sourceSpecies.id
-            ),
+          sourceSpeciesId: String(sourceSpecies.id),
 
-          narrativeOrigin:
-            result.narrativeOrigin,
+          narrativeOrigin: result.narrativeOrigin,
 
-          mutationDegree:
-            result.mutationDegree
+          mutationDegree: result.mutationDegree,
         },
 
-        species:
-          sourceSpecies
+        species: sourceSpecies,
       };
     }
-
 
     ui.notifications.warn(
       language === "en"
         ? "Choose a valid source Pokémon from the catalog."
-        : "Selecciona un Pokémon de origen válido del catálogo."
+        : "Selecciona un Pokémon de origen válido del catálogo.",
     );
   }
 }
 
-
-async function promptEvolutionSetup({
-  species,
-  initialValue,
-  language
-}) {
-
+async function promptEvolutionSetup({ species, initialValue, language }) {
   return DialogV2.prompt({
-    classes: [
-      "poke5e-fakemon-wizard-dialog"
-    ],
+    classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
       title:
         language === "en"
           ? "Fakemon Wizard · Evolution Setup"
-          : "Fakemon Wizard · Configuración de Evolution"
+          : "Fakemon Wizard · Configuración de Evolution",
     },
 
     position: {
-      width:
-        760
+      width: 760,
     },
 
-    content:
-      renderEvolutionSetup({
-        species,
+    content: renderEvolutionSetup({
+      species,
 
-        values:
-          initialValue,
+      values: initialValue,
 
-        language
-      }),
+      language,
+    }),
 
     ok: {
-      label:
-        language === "en"
-          ? "Design Evolution"
-          : "Diseñar Evolution",
+      label: language === "en" ? "Design Evolution" : "Diseñar Evolution",
 
-      callback:
-        (...callbackArgs) => {
+      callback: (...callbackArgs) => {
+        const form = callbackArgs[1].form;
 
-          const form =
-            callbackArgs[1]
-              .form;
+        return {
+          sourceSpeciesId: String(form?.elements?.sourceSpeciesId?.value ?? "").trim(),
 
+          narrativeOrigin: String(form?.elements?.narrativeOrigin?.value ?? "natural").trim(),
 
-          return {
-            sourceSpeciesId:
-              String(
-                form?.elements
-                  ?.sourceSpeciesId
-                  ?.value ??
-                ""
-              ).trim(),
-
-            narrativeOrigin:
-              String(
-                form?.elements
-                  ?.narrativeOrigin
-                  ?.value ??
-                "natural"
-              ).trim(),
-
-            mutationDegree:
-              String(
-                form?.elements
-                  ?.mutationDegree
-                  ?.value ??
-                "moderate"
-              ).trim()
-          };
-        }
+          mutationDegree: String(form?.elements?.mutationDegree?.value ?? "moderate").trim(),
+        };
+      },
     },
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   });
 }
 
-
-function renderWizardMode(
-  language
-) {
-
+function renderWizardMode(language) {
   return `
     <div class="fakemon-wizard fakemon-wizard--mode">
 
@@ -1624,11 +869,7 @@ function renderWizardMode(
 
         <div>
           <strong>
-            ${
-              language === "en"
-                ? "What do you want to design?"
-                : "¿Qué quieres diseñar?"
-            }
+            ${language === "en" ? "What do you want to design?" : "¿Qué quieres diseñar?"}
           </strong>
 
           <span>
@@ -1651,11 +892,7 @@ function renderWizardMode(
 
           <div>
             <strong>
-              ${
-                language === "en"
-                  ? "New species"
-                  : "Nueva especie"
-              }
+              ${language === "en" ? "New species" : "Nueva especie"}
             </strong>
 
             <span>
@@ -1681,11 +918,7 @@ function renderWizardMode(
 
           <div>
             <strong>
-              ${
-                language === "en"
-                  ? "New Evolution"
-                  : "Nueva evolución"
-              }
+              ${language === "en" ? "New Evolution" : "Nueva evolución"}
             </strong>
 
             <span>
@@ -1705,33 +938,12 @@ function renderWizardMode(
   `;
 }
 
+function renderEvolutionSetup({ species, values, language }) {
+  const sourceId = String(values?.sourceSpeciesId ?? "");
 
-function renderEvolutionSetup({
-  species,
-  values,
-  language
-}) {
+  const narrativeOrigin = String(values?.narrativeOrigin ?? "rocket-experiment");
 
-  const sourceId =
-    String(
-      values?.sourceSpeciesId ??
-      ""
-    );
-
-
-  const narrativeOrigin =
-    String(
-      values?.narrativeOrigin ??
-      "rocket-experiment"
-    );
-
-
-  const mutationDegree =
-    String(
-      values?.mutationDegree ??
-      "moderate"
-    );
-
+  const mutationDegree = String(values?.mutationDegree ?? "moderate");
 
   return `
     <div class="fakemon-wizard fakemon-wizard--evolution-setup">
@@ -1743,11 +955,7 @@ function renderEvolutionSetup({
         <div>
 
           <strong>
-            ${
-              language === "en"
-                ? "Evolution source"
-                : "Origen de la evolución"
-            }
+            ${language === "en" ? "Evolution source" : "Origen de la evolución"}
           </strong>
 
           <span>
@@ -1766,11 +974,7 @@ function renderEvolutionSetup({
       <label class="fakemon-wizard__field fakemon-wizard__field--wide">
 
         <span>
-          ${
-            language === "en"
-              ? "Source Pokémon"
-              : "Pokémon de origen"
-          }
+          ${language === "en" ? "Source Pokémon" : "Pokémon de origen"}
         </span>
 
         <input
@@ -1779,53 +983,25 @@ function renderEvolutionSetup({
           list="fakemon-wizard-evolution-source-list"
           autocomplete="off"
           placeholder="growlithe"
-          value="${escapeHtml(
-            sourceId
-          )}"
+          value="${escapeHtml(sourceId)}"
         >
 
         <datalist id="fakemon-wizard-evolution-source-list">
 
-          ${
-            species
-              .map(
-                entry => `
-                  <option value="${escapeHtml(
-                    entry.id
-                  )}">
-                    ${escapeHtml(
-                      wizardSpeciesName(
-                        entry,
-                        language
-                      )
-                    )}
+          ${species
+            .map(
+              entry => `
+                  <option value="${escapeHtml(entry.id)}">
+                    ${escapeHtml(wizardSpeciesName(entry, language))}
                     ·
                     ${escapeHtml(
-                      (
-                        entry.types ??
-                        []
-                      )
-                        .map(
-                          type =>
-                            pokemonTypeLabel(
-                              type,
-                              language
-                            )
-                        )
-                        .join(
-                          " / "
-                        )
+                      (entry.types ?? []).map(type => pokemonTypeLabel(type, language)).join(" / "),
                     )}
-                    · SR ${escapeHtml(
-                      entry.sr
-                    )}
+                    · SR ${escapeHtml(entry.sr)}
                   </option>
-                `
-              )
-              .join(
-                ""
-              )
-          }
+                `,
+            )
+            .join("")}
 
         </datalist>
 
@@ -1845,18 +1021,11 @@ function renderEvolutionSetup({
         <label class="fakemon-wizard__field">
 
           <span>
-            ${
-              language === "en"
-                ? "Narrative origin"
-                : "Origen narrativo"
-            }
+            ${language === "en" ? "Narrative origin" : "Origen narrativo"}
           </span>
 
           <select name="narrativeOrigin">
-            ${renderEvolutionOriginOptions(
-              narrativeOrigin,
-              language
-            )}
+            ${renderEvolutionOriginOptions(narrativeOrigin, language)}
           </select>
 
           <small>
@@ -1873,18 +1042,11 @@ function renderEvolutionSetup({
         <label class="fakemon-wizard__field">
 
           <span>
-            ${
-              language === "en"
-                ? "Mutation degree"
-                : "Grado de mutación"
-            }
+            ${language === "en" ? "Mutation degree" : "Grado de mutación"}
           </span>
 
           <select name="mutationDegree">
-            ${renderMutationDegreeOptions(
-              mutationDegree,
-              language
-            )}
+            ${renderMutationDegreeOptions(mutationDegree, language)}
           </select>
 
           <small>
@@ -1903,682 +1065,318 @@ function renderEvolutionSetup({
   `;
 }
 
-
-function renderEvolutionOriginOptions(
-  selected,
-  language
-) {
-
+function renderEvolutionOriginOptions(selected, language) {
   const labels = {
-    natural: [
-      "Natural / estándar",
-      "Natural / standard"
-    ],
+    natural: ["Natural / estándar", "Natural / standard"],
 
-    bond: [
-      "Vínculo fuerte",
-      "Strong bond"
-    ],
+    bond: ["Vínculo fuerte", "Strong bond"],
 
-    "rocket-experiment": [
-      "Experimento Team Rocket",
-      "Team Rocket experiment"
-    ],
+    "rocket-experiment": ["Experimento Team Rocket", "Team Rocket experiment"],
 
-    catalyst: [
-      "Catalizador / Item",
-      "Catalyst / Item"
-    ],
+    catalyst: ["Catalizador / Item", "Catalyst / Item"],
 
-    "move-mastery": [
-      "Dominio de un Move",
-      "Move mastery"
-    ],
+    "move-mastery": ["Dominio de un Move", "Move mastery"],
 
-    "special-event": [
-      "Evento especial",
-      "Special event"
-    ]
+    "special-event": ["Evento especial", "Special event"],
   };
 
-
-  return FAKEMON_EVOLUTION_ORIGIN_IDS
-    .map(
-      id => `
+  return FAKEMON_EVOLUTION_ORIGIN_IDS.map(
+    id => `
         <option
-          value="${escapeHtml(
-            id
-          )}"
+          value="${escapeHtml(id)}"
           ${id === selected ? "selected" : ""}
         >
-          ${escapeHtml(
-            labels[
-              id
-            ]?.[
-              language === "en"
-                ? 1
-                : 0
-            ] ??
-            id
-          )}
+          ${escapeHtml(labels[id]?.[language === "en" ? 1 : 0] ?? id)}
         </option>
-      `
-    )
-    .join(
-      ""
-    );
+      `,
+  ).join("");
 }
 
-
-function renderMutationDegreeOptions(
-  selected,
-  language
-) {
-
+function renderMutationDegreeOptions(selected, language) {
   const labels = {
-    continuity: [
-      "Continuidad alta",
-      "High continuity"
-    ],
+    continuity: ["Continuidad alta", "High continuity"],
 
-    moderate: [
-      "Mutación moderada",
-      "Moderate mutation"
-    ],
+    moderate: ["Mutación moderada", "Moderate mutation"],
 
-    radical: [
-      "Mutación radical",
-      "Radical mutation"
-    ]
+    radical: ["Mutación radical", "Radical mutation"],
   };
 
-
-  return FAKEMON_MUTATION_DEGREE_IDS
-    .map(
-      id => `
+  return FAKEMON_MUTATION_DEGREE_IDS.map(
+    id => `
         <option
-          value="${escapeHtml(
-            id
-          )}"
+          value="${escapeHtml(id)}"
           ${id === selected ? "selected" : ""}
         >
-          ${escapeHtml(
-            labels[
-              id
-            ]?.[
-              language === "en"
-                ? 1
-                : 0
-            ] ??
-            id
-          )}
+          ${escapeHtml(labels[id]?.[language === "en" ? 1 : 0] ?? id)}
         </option>
-      `
-    )
-    .join(
-      ""
-    );
+      `,
+  ).join("");
 }
 
+function wizardSpeciesName(species, language) {
+  const name = species?.name;
 
-function wizardSpeciesName(
-  species,
-  language
-) {
-
-  const name =
-    species?.name;
-
-
-  if (
-    name &&
-    typeof name ===
-      "object" &&
-    !Array.isArray(
-      name
-    )
-  ) {
-
-    return String(
-      name[
-        language
-      ] ??
-      name.es ??
-      name.en ??
-      species?.id ??
-      ""
-    );
+  if (name && typeof name === "object" && !Array.isArray(name)) {
+    return String(name[language] ?? name.es ?? name.en ?? species?.id ?? "");
   }
 
-
-  return String(
-    name ??
-    species?.id ??
-    ""
-  );
+  return String(name ?? species?.id ?? "");
 }
 
-async function promptRecommendationStep({
-  concept,
-  recommendation,
-  language
-}) {
-
+async function promptRecommendationStep({ concept, recommendation, language }) {
   return DialogV2.wait({
-    classes: [
-      "poke5e-fakemon-wizard-dialog"
-    ],
+    classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title:
-        wizardTitle(
-          language,
-          4,
-          6
-        )
+      title: wizardTitle(language, 4, 6),
     },
 
     position: {
-      width:
-        760
+      width: 760,
     },
 
-    content:
-      renderRecommendationStep({
-        concept,
-        recommendation,
-        language
-      }),
+    content: renderRecommendationStep({
+      concept,
+      recommendation,
+      language,
+    }),
 
     buttons: [
       {
-        action:
-          "back",
+        action: "back",
 
-        label:
-          language === "en"
-            ? "Back"
-            : "Volver atrás",
+        label: language === "en" ? "Back" : "Volver atrás",
 
-        callback:
-          () => ({
-            action:
-              "back"
-          })
+        callback: () => ({
+          action: "back",
+        }),
       },
 
       {
-        action:
-          "next",
+        action: "next",
 
         label:
-          language === "en"
-            ? "Continue to Moves & Abilities"
-            : "Continuar a Moves & Abilities",
+          language === "en" ? "Continue to Moves & Abilities" : "Continuar a Moves & Abilities",
 
-        default:
-          true,
+        default: true,
 
-        callback:
-          () => ({
-            action:
-              "next"
-          })
-      }
+        callback: () => ({
+          action: "next",
+        }),
+      },
     ],
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   });
 }
 
-async function promptConceptStep(
-  language,
-  initialValue = null,
-  {
-    allowBack = false
-  } = {}
-) {
-
-  const buttons =
-    [];
-
+async function promptConceptStep(language, initialValue = null, { allowBack = false } = {}) {
+  const buttons = [];
 
   if (allowBack) {
-
     buttons.push({
-      action:
-        "back",
+      action: "back",
 
-      label:
-        language === "en"
-          ? "Back to Evolution setup"
-          : "Volver a configuración de Evolution",
+      label: language === "en" ? "Back to Evolution setup" : "Volver a configuración de Evolution",
 
-      callback:
-        (...callbackArgs) => ({
-          action:
-            "back",
+      callback: (...callbackArgs) => ({
+        action: "back",
 
-          value:
-            readConceptForm(
-              callbackArgs[1]
-                .form
-            )
-        })
+        value: readConceptForm(callbackArgs[1].form),
+      }),
     });
   }
 
-
   buttons.push({
-    action:
-      "next",
+    action: "next",
 
-    label:
-      language === "en"
-        ? "Next"
-        : "Siguiente",
+    label: language === "en" ? "Next" : "Siguiente",
 
-    default:
-      true,
+    default: true,
 
-    callback:
-      (...callbackArgs) => ({
-        action:
-          "next",
+    callback: (...callbackArgs) => ({
+      action: "next",
 
-        value:
-          readConceptForm(
-            callbackArgs[1]
-              .form
-          )
-      })
+      value: readConceptForm(callbackArgs[1].form),
+    }),
   });
 
-
   return DialogV2.wait({
-    classes: [
-      "poke5e-fakemon-wizard-dialog"
-    ],
+    classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title:
-        wizardTitle(
-          language,
-          1,
-          6
-        )
+      title: wizardTitle(language, 1, 6),
     },
 
     position: {
-      width:
-        680
+      width: 680,
     },
 
-    content:
-      renderConceptStep(
-        language,
-        initialValue
-      ),
+    content: renderConceptStep(language, initialValue),
 
     buttons,
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   });
 }
 
+function readConceptForm(form) {
+  const primaryType = String(form?.elements?.primaryType?.value ?? "").trim();
 
-function readConceptForm(
-  form
-) {
+  const secondaryType = String(form?.elements?.secondaryType?.value ?? "").trim();
 
-  const primaryType =
-    String(
-      form?.elements
-        ?.primaryType
-        ?.value ??
-      ""
-    ).trim();
-
-
-  const secondaryType =
-    String(
-      form?.elements
-        ?.secondaryType
-        ?.value ??
-      ""
-    ).trim();
-
-
-  const types = [
-    primaryType,
-    secondaryType
-  ].filter(
-    (
-      type,
-      index,
-      values
-    ) =>
-      type &&
-      values.indexOf(
-        type
-      ) ===
-        index
+  const types = [primaryType, secondaryType].filter(
+    (type, index, values) => type && values.indexOf(type) === index,
   );
 
-
   return {
-    name:
-      String(
-        form?.elements
-          ?.name
-          ?.value ??
-        ""
-      ).trim(),
+    name: String(form?.elements?.name?.value ?? "").trim(),
 
-    stage:
-      String(
-        form?.elements
-          ?.stage
-          ?.value ??
-        "any"
-      ).trim(),
+    stage: String(form?.elements?.stage?.value ?? "any").trim(),
 
-    types
+    types,
   };
 }
 
-async function promptRoleStep(
-  language,
-  initialValue = null
-) {
-
+async function promptRoleStep(language, initialValue = null) {
   return DialogV2.wait({
-    classes: [
-      "poke5e-fakemon-wizard-dialog"
-    ],
+    classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title:
-        wizardTitle(
-          language,
-          2,
-          6
-        )
+      title: wizardTitle(language, 2, 6),
     },
 
     position: {
-      width:
-        760
+      width: 760,
     },
 
-    content:
-      renderRoleStep(
-        language,
-        initialValue
-      ),
+    content: renderRoleStep(language, initialValue),
 
     buttons: [
       {
-        action:
-          "back",
+        action: "back",
 
-        label:
-          language === "en"
-            ? "Back"
-            : "Volver atrás",
+        label: language === "en" ? "Back" : "Volver atrás",
 
-        callback:
-          (...callbackArgs) => ({
-            action:
-              "back",
+        callback: (...callbackArgs) => ({
+          action: "back",
 
-            value:
-              readRoleForm(
-                callbackArgs[1]
-                  .form
-              )
-          })
+          value: readRoleForm(callbackArgs[1].form),
+        }),
       },
 
       {
-        action:
-          "next",
+        action: "next",
 
-        label:
-          language === "en"
-            ? "Next"
-            : "Siguiente",
+        label: language === "en" ? "Next" : "Siguiente",
 
-        default:
-          true,
+        default: true,
 
-        callback:
-          (...callbackArgs) => ({
-            action:
-              "next",
+        callback: (...callbackArgs) => ({
+          action: "next",
 
-            value:
-              readRoleForm(
-                callbackArgs[1]
-                  .form
-              )
-          })
-      }
+          value: readRoleForm(callbackArgs[1].form),
+        }),
+      },
     ],
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   });
 }
 
-async function promptPriorityStep(
-  language,
-  initialValue = null
-) {
-
+async function promptPriorityStep(language, initialValue = null) {
   return DialogV2.wait({
-    classes: [
-      "poke5e-fakemon-wizard-dialog"
-    ],
+    classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title:
-        wizardTitle(
-          language,
-          3,
-          6
-        )
+      title: wizardTitle(language, 3, 6),
     },
 
     position: {
-      width:
-        700
+      width: 700,
     },
 
-    content:
-      renderPriorityStep(
-        language,
-        initialValue
-      ),
+    content: renderPriorityStep(language, initialValue),
 
     buttons: [
       {
-        action:
-          "back",
+        action: "back",
 
-        label:
-          language === "en"
-            ? "Back"
-            : "Volver atrás",
+        label: language === "en" ? "Back" : "Volver atrás",
 
-        callback:
-          (...callbackArgs) => ({
-            action:
-              "back",
+        callback: (...callbackArgs) => ({
+          action: "back",
 
-            value:
-              readPriorityForm(
-                callbackArgs[1]
-                  .form
-              )
-          })
+          value: readPriorityForm(callbackArgs[1].form),
+        }),
       },
 
       {
-        action:
-          "next",
+        action: "next",
 
-        label:
-          language === "en"
-            ? "Generate recommendation"
-            : "Generar recomendación",
+        label: language === "en" ? "Generate recommendation" : "Generar recomendación",
 
-        default:
-          true,
+        default: true,
 
-        callback:
-          (...callbackArgs) => ({
-            action:
-              "next",
+        callback: (...callbackArgs) => ({
+          action: "next",
 
-            value:
-              readPriorityForm(
-                callbackArgs[1]
-                  .form
-              )
-          })
-      }
+          value: readPriorityForm(callbackArgs[1].form),
+        }),
+      },
     ],
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   });
 }
 
-function readRoleForm(
-  form
-) {
-
+function readRoleForm(form) {
   return {
-    primaryArchetype:
-      String(
-        form?.elements
-          ?.primaryArchetype
-          ?.value ??
-        ""
-      ).trim(),
+    primaryArchetype: String(form?.elements?.primaryArchetype?.value ?? "").trim(),
 
-    secondaryArchetype:
-      String(
-        form?.elements
-          ?.secondaryArchetype
-          ?.value ??
-        ""
-      ).trim()
+    secondaryArchetype: String(form?.elements?.secondaryArchetype?.value ?? "").trim(),
   };
 }
 
-
-function readPriorityForm(
-  form
-) {
-
+function readPriorityForm(form) {
   return {
-    offenseMode:
-      String(
-        form?.elements
-          ?.offenseMode
-          ?.value ??
-        ""
-      ).trim(),
+    offenseMode: String(form?.elements?.offenseMode?.value ?? "").trim(),
 
     dimensions: {
-      durability:
-        form?.elements
-          ?.durability
-          ?.value ??
-        "",
+      durability: form?.elements?.durability?.value ?? "",
 
-      offense:
-        form?.elements
-          ?.offense
-          ?.value ??
-        "",
+      offense: form?.elements?.offense?.value ?? "",
 
-      speed:
-        form?.elements
-          ?.speed
-          ?.value ??
-        "",
+      speed: form?.elements?.speed?.value ?? "",
 
-      control:
-        form?.elements
-          ?.control
-          ?.value ??
-        ""
-    }
+      control: form?.elements?.control?.value ?? "",
+    },
   };
 }
 
-function renderConceptStep(
-  language,
-  values = null
-) {
+function renderConceptStep(language, values = null) {
+  const selectedTypes = Array.isArray(values?.types) ? values.types : [];
 
-  const selectedTypes =
-    Array.isArray(
-      values?.types
-    )
-      ? values.types
-      : [];
+  const primaryType = selectedTypes[0] ?? "normal";
 
+  const secondaryType = selectedTypes[1] ?? "";
 
-  const primaryType =
-    selectedTypes[0] ??
-    "normal";
+  const stage = String(values?.stage ?? "final");
 
-
-  const secondaryType =
-    selectedTypes[1] ??
-    "";
-
-
-  const stage =
-    String(
-      values?.stage ??
-      "final"
-    );
-
-
-  const name =
-    String(
-      values?.name ??
-      ""
-    );
-
+  const name = String(values?.name ?? "");
 
   return `
     <div class="fakemon-wizard">
 
-      ${renderProgress(
-        1,
-        6,
-        language
-      )}
+      ${renderProgress(1, 6, language)}
 
 
       <div class="fakemon-wizard__intro">
@@ -2614,9 +1412,7 @@ function renderConceptStep(
             name="name"
             placeholder="Drakeon"
             autocomplete="off"
-            value="${escapeHtml(
-              name
-            )}"
+            value="${escapeHtml(name)}"
           >
 
           <small>
@@ -2635,11 +1431,7 @@ function renderConceptStep(
           </span>
 
           <select name="primaryType">
-            ${renderTypeOptions(
-              primaryType,
-              language,
-              false
-            )}
+            ${renderTypeOptions(primaryType, language, false)}
           </select>
         </label>
 
@@ -2650,11 +1442,7 @@ function renderConceptStep(
           </span>
 
           <select name="secondaryType">
-            ${renderTypeOptions(
-              secondaryType,
-              language,
-              true
-            )}
+            ${renderTypeOptions(secondaryType, language, true)}
           </select>
         </label>
 
@@ -2665,10 +1453,7 @@ function renderConceptStep(
           </span>
 
           <select name="stage">
-            ${renderStageOptions(
-              language,
-              stage
-            )}
+            ${renderStageOptions(language, stage)}
           </select>
 
           <small>
@@ -2686,39 +1471,17 @@ function renderConceptStep(
   `;
 }
 
+function renderRoleStep(language, values = null) {
+  const archetypes = listFakemonArchetypes();
 
-function renderRoleStep(
-  language,
-  values = null
-) {
+  const primaryArchetype = String(values?.primaryArchetype ?? archetypes[0]?.id ?? "");
 
-  const archetypes =
-    listFakemonArchetypes();
-
-
-  const primaryArchetype =
-    String(
-      values?.primaryArchetype ??
-      archetypes[0]?.id ??
-      ""
-    );
-
-
-  const secondaryArchetype =
-    String(
-      values?.secondaryArchetype ??
-      ""
-    );
-
+  const secondaryArchetype = String(values?.secondaryArchetype ?? "");
 
   return `
     <div class="fakemon-wizard">
 
-      ${renderProgress(
-        2,
-        6,
-        language
-      )}
+      ${renderProgress(2, 6, language)}
 
 
       <div class="fakemon-wizard__intro">
@@ -2744,44 +1507,36 @@ function renderRoleStep(
 
       <div class="fakemon-wizard__archetype-grid">
 
-        ${
-          archetypes
-            .map(
-              archetype => `
+        ${archetypes
+          .map(
+            archetype => `
                 <label class="fakemon-wizard__archetype-choice">
 
                   <input
                     type="radio"
                     name="primaryArchetype"
-                    value="${escapeHtml(
-                      archetype.id
-                    )}"
+                    value="${escapeHtml(archetype.id)}"
                     ${archetype.id === primaryArchetype ? "checked" : ""}
                   >
 
                   <span>
                     <strong>
                       ${escapeHtml(
-                        archetype.labels?.[language] ??
-                        archetype.labels?.en ??
-                        archetype.id
+                        archetype.labels?.[language] ?? archetype.labels?.en ?? archetype.id,
                       )}
                     </strong>
 
                     <small>
                       ${escapeHtml(
-                        archetype.descriptions?.[language] ??
-                        archetype.descriptions?.es ??
-                        ""
+                        archetype.descriptions?.[language] ?? archetype.descriptions?.es ?? "",
                       )}
                     </small>
                   </span>
 
                 </label>
-              `
-            )
-            .join("")
-        }
+              `,
+          )
+          .join("")}
 
       </div>
 
@@ -2801,26 +1556,20 @@ function renderRoleStep(
             ${language === "en" ? "— None —" : "— Ninguno —"}
           </option>
 
-          ${
-            archetypes
-              .map(
-                archetype => `
+          ${archetypes
+            .map(
+              archetype => `
                   <option
-                    value="${escapeHtml(
-                      archetype.id
-                    )}"
+                    value="${escapeHtml(archetype.id)}"
                     ${archetype.id === secondaryArchetype ? "selected" : ""}
                   >
                     ${escapeHtml(
-                      archetype.labels?.[language] ??
-                      archetype.labels?.en ??
-                      archetype.id
+                      archetype.labels?.[language] ?? archetype.labels?.en ?? archetype.id,
                     )}
                   </option>
-                `
-              )
-              .join("")
-          }
+                `,
+            )
+            .join("")}
 
         </select>
 
@@ -2838,32 +1587,15 @@ function renderRoleStep(
   `;
 }
 
+function renderPriorityStep(language, values = null) {
+  const dimensions = values?.dimensions ?? {};
 
-function renderPriorityStep(
-  language,
-  values = null
-) {
-
-  const dimensions =
-    values?.dimensions ??
-    {};
-
-
-  const offenseMode =
-    String(
-      values?.offenseMode ??
-      ""
-    );
-
+  const offenseMode = String(values?.offenseMode ?? "");
 
   return `
     <div class="fakemon-wizard">
 
-      ${renderProgress(
-        3,
-        6,
-        language
-      )}
+      ${renderProgress(3, 6, language)}
 
 
       <div class="fakemon-wizard__intro">
@@ -2894,7 +1626,7 @@ function renderPriorityStep(
           language === "en" ? "Durability" : "Durabilidad",
           "fa-solid fa-shield-heart",
           language,
-          dimensions.durability
+          dimensions.durability,
         )}
 
         ${renderPriorityField(
@@ -2902,7 +1634,7 @@ function renderPriorityStep(
           language === "en" ? "Offense" : "Ofensiva",
           "fa-solid fa-burst",
           language,
-          dimensions.offense
+          dimensions.offense,
         )}
 
         ${renderPriorityField(
@@ -2910,7 +1642,7 @@ function renderPriorityStep(
           language === "en" ? "Speed" : "Velocidad",
           "fa-solid fa-gauge-high",
           language,
-          dimensions.speed
+          dimensions.speed,
         )}
 
         ${renderPriorityField(
@@ -2918,7 +1650,7 @@ function renderPriorityStep(
           language === "en" ? "Control / Utility" : "Control / Utilidad",
           "fa-solid fa-wand-magic-sparkles",
           language,
-          dimensions.control
+          dimensions.control,
         )}
 
       </div>
@@ -2976,34 +1708,17 @@ function renderPriorityStep(
   `;
 }
 
+function renderRecommendationStep({ concept, recommendation, language }) {
+  const result = recommendation.recommendation;
 
-function renderRecommendationStep({
-  concept,
-  recommendation,
-  language
-}) {
+  const attributes = result.combat.attributes;
 
-  const result =
-    recommendation.recommendation;
-
-  const attributes =
-    result.combat.attributes;
-
-  const comparables =
-    recommendation.comparables.slice(
-      0,
-      6
-    );
-
+  const comparables = recommendation.comparables.slice(0, 6);
 
   return `
     <div class="fakemon-wizard fakemon-wizard--result">
 
-      ${renderProgress(
-        4,
-        6,
-        language
-      )}
+      ${renderProgress(4, 6, language)}
 
 
       <div class="fakemon-wizard__result-header">
@@ -3014,27 +1729,12 @@ function renderRecommendationStep({
           </small>
 
           <h3>
-            ${escapeHtml(
-              concept.name ||
-              (
-                language === "en"
-                  ? "New Fakemon"
-                  : "Nuevo Fakemon"
-              )
-            )}
+            ${escapeHtml(concept.name || (language === "en" ? "New Fakemon" : "Nuevo Fakemon"))}
           </h3>
 
           <span>
             ${escapeHtml(
-              recommendation.intent.types
-                .map(
-                  type =>
-                    pokemonTypeLabel(
-                      type,
-                      language
-                    )
-                )
-                .join(" / ")
+              recommendation.intent.types.map(type => pokemonTypeLabel(type, language)).join(" / "),
             )}
           </span>
         </div>
@@ -3042,16 +1742,9 @@ function renderRecommendationStep({
 
         <span
           class="fakemon-wizard__confidence"
-          data-level="${escapeHtml(
-            recommendation.confidence.level
-          )}"
+          data-level="${escapeHtml(recommendation.confidence.level)}"
         >
-          ${escapeHtml(
-            confidenceLabel(
-              recommendation.confidence.level,
-              language
-            )
-          )}
+          ${escapeHtml(confidenceLabel(recommendation.confidence.level, language))}
         </span>
 
       </div>
@@ -3059,38 +1752,22 @@ function renderRecommendationStep({
 
       <div class="fakemon-wizard__headline-metrics">
 
-        ${renderMetric(
-          "SR",
-          result.sr,
-          "fa-solid fa-star"
-        )}
+        ${renderMetric("SR", result.sr, "fa-solid fa-star")}
 
         ${renderMetric(
-          language === "en"
-            ? "Minimum Level"
-            : "Nivel mínimo",
+          language === "en" ? "Minimum Level" : "Nivel mínimo",
           result.minimumLevel,
-          "fa-solid fa-arrow-up-1-9"
+          "fa-solid fa-arrow-up-1-9",
         )}
 
-        ${renderMetric(
-          "HP",
-          result.combat.hp,
-          "fa-solid fa-heart"
-        )}
+        ${renderMetric("HP", result.combat.hp, "fa-solid fa-heart")}
+
+        ${renderMetric("AC", result.combat.ac, "fa-solid fa-shield-halved")}
 
         ${renderMetric(
-          "AC",
-          result.combat.ac,
-          "fa-solid fa-shield-halved"
-        )}
-
-        ${renderMetric(
-          language === "en"
-            ? "Mobility"
-            : "Movilidad",
+          language === "en" ? "Mobility" : "Movilidad",
           result.combat.speed,
-          "fa-solid fa-person-running"
+          "fa-solid fa-person-running",
         )}
 
 
@@ -3099,9 +1776,7 @@ function renderRecommendationStep({
           <small>Hit Die</small>
 
           <strong>
-            ${escapeHtml(
-              result.combat.hitDie
-            )}
+            ${escapeHtml(result.combat.hitDie)}
           </strong>
 
           <span>—</span>
@@ -3112,26 +1787,9 @@ function renderRecommendationStep({
 
       <div class="fakemon-wizard__attribute-grid">
 
-        ${
-          [
-            "str",
-            "dex",
-            "con",
-            "int",
-            "wis",
-            "cha"
-          ]
-            .map(
-              abilityId =>
-                renderAttributeMetric(
-                  abilityId,
-                  attributes[
-                    abilityId
-                  ]
-                )
-            )
-            .join("")
-        }
+        ${["str", "dex", "con", "int", "wis", "cha"]
+          .map(abilityId => renderAttributeMetric(abilityId, attributes[abilityId]))
+          .join("")}
 
       </div>
 
@@ -3143,82 +1801,54 @@ function renderRecommendationStep({
             <i class="fa-solid fa-scale-balanced"></i>
 
             <strong>
-              ${
-                language === "en"
-                  ? "Closest Poke5e references"
-                  : "Referencias Poke5e más cercanas"
-              }
+              ${language === "en" ? "Closest Poke5e references" : "Referencias Poke5e más cercanas"}
             </strong>
           </div>
 
           <small>
             ${recommendation.population.comparedSpecies}
-            ${
-              language === "en"
-                ? "species analyzed"
-                : "especies analizadas"
-            }
+            ${language === "en" ? "species analyzed" : "especies analizadas"}
           </small>
         </header>
 
 
         <div class="fakemon-wizard__comparable-list">
 
-          ${
-            comparables
-              .map(
-                comparable => `
+          ${comparables
+            .map(
+              comparable => `
                   <div class="fakemon-wizard__comparable">
 
                     <div>
                       <strong>
-                        ${escapeHtml(
-                          comparable.name
-                        )}
+                        ${escapeHtml(comparable.name)}
                       </strong>
 
                       <small>
                         ${escapeHtml(
                           comparable.types
-                            .map(
-                              type =>
-                                pokemonTypeLabel(
-                                  type,
-                                  language
-                                )
-                            )
-                            .join(" / ")
+                            .map(type => pokemonTypeLabel(type, language))
+                            .join(" / "),
                         )}
-                        · SR ${escapeHtml(
-                          comparable.sr
-                        )}
-                        · Nv. ${escapeHtml(
-                          comparable.minimumLevel
-                        )}
+                        · SR ${escapeHtml(comparable.sr)}
+                        · Nv. ${escapeHtml(comparable.minimumLevel)}
                       </small>
                     </div>
 
                     <span>
-                      ${Math.round(
-                        comparable.similarity *
-                        100
-                      )}%
+                      ${Math.round(comparable.similarity * 100)}%
                     </span>
 
                   </div>
-                `
-              )
-              .join("")
-          }
+                `,
+            )
+            .join("")}
 
         </div>
 
       </section>
 
-      ${renderEvolutionBalanceProfile(
-        recommendation.evolutionProfile,
-        language
-      )}
+      ${renderEvolutionBalanceProfile(recommendation.evolutionProfile, language)}
 
       <div class="fakemon-wizard__method-note">
 
@@ -3238,69 +1868,29 @@ function renderRecommendationStep({
   `;
 }
 
-function renderEvolutionBalanceProfile(
-  profile,
-  language
-) {
-
+function renderEvolutionBalanceProfile(profile, language) {
   if (!profile) {
     return "";
   }
 
-
-  const source =
-    profile.source ??
-    {};
-
+  const source = profile.source ?? {};
 
   const metrics = [
-    [
-      "SR",
-      profile.metrics?.sr
-    ],
+    ["SR", profile.metrics?.sr],
 
-    [
-      language === "en"
-        ? "Minimum Level"
-        : "Nivel mínimo",
+    [language === "en" ? "Minimum Level" : "Nivel mínimo", profile.metrics?.minimumLevel],
 
-      profile.metrics
-        ?.minimumLevel
-    ],
+    ["HP", profile.metrics?.hp],
 
-    [
-      "HP",
-      profile.metrics?.hp
-    ],
+    ["AC", profile.metrics?.ac],
 
-    [
-      "AC",
-      profile.metrics?.ac
-    ],
+    [language === "en" ? "Mobility" : "Movilidad", profile.metrics?.speed],
 
-    [
-      language === "en"
-        ? "Mobility"
-        : "Movilidad",
-
-      profile.metrics?.speed
-    ],
-
-    ...Object.entries(
-      profile.metrics
-        ?.attributes ??
-      {}
-    ).map(
-      ([
-        id,
-        metric
-      ]) => [
-        id.toUpperCase(),
-        metric
-      ]
-    )
+    ...Object.entries(profile.metrics?.attributes ?? {}).map(([id, metric]) => [
+      id.toUpperCase(),
+      metric,
+    ]),
   ];
-
 
   return `
     <section class="fakemon-wizard__evolution-profile">
@@ -3314,11 +1904,7 @@ function renderEvolutionBalanceProfile(
 
         <small>
           ${profile.comparableCount}
-          ${
-            language === "en"
-              ? "comparable Evolutions"
-              : "Evolutions comparables"
-          }
+          ${language === "en" ? "comparable Evolutions" : "Evolutions comparables"}
         </small>
 
       </header>
@@ -3332,23 +1918,13 @@ function renderEvolutionBalanceProfile(
           </small>
 
           <strong>
-            ${escapeHtml(
-              source.name ??
-              source.id ??
-              "—"
-            )}
+            ${escapeHtml(source.name ?? source.id ?? "—")}
           </strong>
 
           <em>
-            SR ${escapeHtml(
-              source.sr ??
-              "—"
-            )}
+            SR ${escapeHtml(source.sr ?? "—")}
             ·
-            Nv. ${escapeHtml(
-              source.minimumLevel ??
-              "—"
-            )}
+            Nv. ${escapeHtml(source.minimumLevel ?? "—")}
           </em>
         </span>
 
@@ -3359,22 +1935,11 @@ function renderEvolutionBalanceProfile(
           </small>
 
           <strong>
-            ${escapeHtml(
-              mutationDegreeLabel(
-                profile.mutationDegree,
-                language
-              )
-            )}
+            ${escapeHtml(mutationDegreeLabel(profile.mutationDegree, language))}
           </strong>
 
           <em>
-            ${Math.round(
-              Number(
-                profile.deltaWeight ??
-                0
-              ) *
-              100
-            )}%
+            ${Math.round(Number(profile.deltaWeight ?? 0) * 100)}%
             delta
           </em>
         </span>
@@ -3382,20 +1947,11 @@ function renderEvolutionBalanceProfile(
 
         <span>
           <small>
-            ${
-              language === "en"
-                ? "Narrative origin"
-                : "Origen narrativo"
-            }
+            ${language === "en" ? "Narrative origin" : "Origen narrativo"}
           </small>
 
           <strong>
-            ${escapeHtml(
-              evolutionOriginLabel(
-                profile.narrativeOrigin,
-                language
-              )
-            )}
+            ${escapeHtml(evolutionOriginLabel(profile.narrativeOrigin, language))}
           </strong>
         </span>
 
@@ -3428,30 +1984,12 @@ function renderEvolutionBalanceProfile(
         </div>
 
 
-        ${
-          metrics
-            .map(
-              ([
-                label,
-                metric
-              ]) =>
-                renderEvolutionDeltaRow(
-                  label,
-                  metric
-                )
-            )
-            .join(
-              ""
-            )
-        }
+        ${metrics.map(([label, metric]) => renderEvolutionDeltaRow(label, metric)).join("")}
 
       </div>
 
 
-      ${renderEvolutionPairReferences(
-        profile.comparables,
-        language
-      )}
+      ${renderEvolutionPairReferences(profile.comparables, language)}
 
 
       ${
@@ -3478,27 +2016,12 @@ function renderEvolutionBalanceProfile(
   `;
 }
 
-
-function renderEvolutionPairReferences(
-  comparables,
-  language
-) {
-
-  const entries =
-    Array.isArray(
-      comparables
-    )
-      ? comparables.slice(
-          0,
-          6
-        )
-      : [];
-
+function renderEvolutionPairReferences(comparables, language) {
+  const entries = Array.isArray(comparables) ? comparables.slice(0, 6) : [];
 
   if (!entries.length) {
     return "";
   }
-
 
   return `
     <div class="fakemon-wizard__evolution-pairs">
@@ -3513,43 +2036,25 @@ function renderEvolutionPairReferences(
 
       <div class="fakemon-wizard__evolution-pair-list">
 
-        ${
-          entries
-            .map(
-              entry => `
+        ${entries
+          .map(
+            entry => `
                 <span>
 
                   <strong>
-                    ${escapeHtml(
-                      entry.from?.name ??
-                      entry.from?.id ??
-                      "?"
-                    )}
+                    ${escapeHtml(entry.from?.name ?? entry.from?.id ?? "?")}
                     →
-                    ${escapeHtml(
-                      entry.to?.name ??
-                      entry.to?.id ??
-                      "?"
-                    )}
+                    ${escapeHtml(entry.to?.name ?? entry.to?.id ?? "?")}
                   </strong>
 
                   <em>
-                    ${Math.round(
-                      Number(
-                        entry.similarity ??
-                        0
-                      ) *
-                      100
-                    )}%
+                    ${Math.round(Number(entry.similarity ?? 0) * 100)}%
                   </em>
 
                 </span>
-              `
-            )
-            .join(
-              ""
-            )
-        }
+              `,
+          )
+          .join("")}
 
       </div>
 
@@ -3557,230 +2062,111 @@ function renderEvolutionPairReferences(
   `;
 }
 
-
-function renderEvolutionDeltaRow(
-  label,
-  metric
-) {
-
+function renderEvolutionDeltaRow(label, metric) {
   if (!metric) {
     return "";
   }
-
 
   return `
     <div class="fakemon-wizard__evolution-delta-row">
 
       <strong>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </strong>
 
       <span>
-        ${escapeHtml(
-          metric.source ??
-          "—"
-        )}
+        ${escapeHtml(metric.source ?? "—")}
       </span>
 
       <span>
-        ${escapeHtml(
-          formatSignedDelta(
-            metric.observedDelta
-              ?.value
-          )
-        )}
+        ${escapeHtml(formatSignedDelta(metric.observedDelta?.value))}
       </span>
 
       <span>
-        ${escapeHtml(
-          metric.final?.value ??
-          "—"
-        )}
+        ${escapeHtml(metric.final?.value ?? "—")}
       </span>
 
     </div>
   `;
 }
 
+function formatSignedDelta(value) {
+  const numeric = Number(value);
 
-function formatSignedDelta(
-  value
-) {
-
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
+  if (!Number.isFinite(numeric)) {
     return "—";
   }
 
-
-  return numeric >
-    0
-    ? `+${numeric}`
-    : String(
-        numeric
-      );
+  return numeric > 0 ? `+${numeric}` : String(numeric);
 }
 
-
-function mutationDegreeLabel(
-  value,
-  language
-) {
-
+function mutationDegreeLabel(value, language) {
   const labels = {
-    continuity: [
-      "Continuidad alta",
-      "High continuity"
-    ],
+    continuity: ["Continuidad alta", "High continuity"],
 
-    moderate: [
-      "Mutación moderada",
-      "Moderate mutation"
-    ],
+    moderate: ["Mutación moderada", "Moderate mutation"],
 
-    radical: [
-      "Mutación radical",
-      "Radical mutation"
-    ]
+    radical: ["Mutación radical", "Radical mutation"],
   };
 
-
-  return (
-    labels[
-      value
-    ]?.[
-      language === "en"
-        ? 1
-        : 0
-    ] ??
-    value ??
-    "—"
-  );
+  return labels[value]?.[language === "en" ? 1 : 0] ?? value ?? "—";
 }
 
-
-function evolutionOriginLabel(
-  value,
-  language
-) {
-
+function evolutionOriginLabel(value, language) {
   const labels = {
-    natural: [
-      "Natural / estándar",
-      "Natural / standard"
-    ],
+    natural: ["Natural / estándar", "Natural / standard"],
 
-    bond: [
-      "Vínculo",
-      "Bond"
-    ],
+    bond: ["Vínculo", "Bond"],
 
-    "rocket-experiment": [
-      "Experimento Team Rocket",
-      "Team Rocket experiment"
-    ],
+    "rocket-experiment": ["Experimento Team Rocket", "Team Rocket experiment"],
 
-    catalyst: [
-      "Catalizador / Item",
-      "Catalyst / Item"
-    ],
+    catalyst: ["Catalizador / Item", "Catalyst / Item"],
 
-    "move-mastery": [
-      "Dominio de un Move",
-      "Move mastery"
-    ],
+    "move-mastery": ["Dominio de un Move", "Move mastery"],
 
-    "special-event": [
-      "Evento especial",
-      "Special event"
-    ]
+    "special-event": ["Evento especial", "Special event"],
   };
 
-
-  return (
-    labels[
-      value
-    ]?.[
-      language === "en"
-        ? 1
-        : 0
-    ] ??
-    value ??
-    "—"
-  );
+  return labels[value]?.[language === "en" ? 1 : 0] ?? value ?? "—";
 }
 
-function renderProgress(
-  current,
-  total,
-  language
-) {
-
+function renderProgress(current, total, language) {
   return `
     <div class="fakemon-wizard__progress">
 
       <span>
-        ${
-          language === "en"
-            ? `Step ${current} of ${total}`
-            : `Paso ${current} de ${total}`
-        }
+        ${language === "en" ? `Step ${current} of ${total}` : `Paso ${current} de ${total}`}
       </span>
 
       <div>
-        ${
-          Array.from(
-            {
-              length:
-                total
-            },
-            (_, index) => `
+        ${Array.from(
+          {
+            length: total,
+          },
+          (_, index) => `
               <i
                 class="${index < current ? "is-active" : ""}"
                 aria-hidden="true"
               ></i>
-            `
-          ).join("")
-        }
+            `,
+        ).join("")}
       </div>
 
     </div>
   `;
 }
 
-
-function renderPriorityField(
-  name,
-  label,
-  icon,
-  language,
-  selectedValue = ""
-) {
+function renderPriorityField(name, label, icon, language, selectedValue = "") {
   return `
     <label class="fakemon-wizard__priority-card">
 
       <i class="${icon}"></i>
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
-      <select name="${escapeHtml(
-        name
-      )}">
+      <select name="${escapeHtml(name)}">
 
         <option
           value=""
@@ -3823,252 +2209,129 @@ function renderPriorityField(
   `;
 }
 
-
-function renderMetric(
-  label,
-  recommendation,
-  icon
-) {
-
+function renderMetric(label, recommendation, icon) {
   return `
     <div class="fakemon-wizard__metric">
 
       <i class="${icon}"></i>
 
       <small>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </small>
 
       <strong>
-        ${escapeHtml(
-          recommendation.value
-        )}
+        ${escapeHtml(recommendation.value)}
       </strong>
 
       <span>
-        ${escapeHtml(
-          recommendation.min
-        )}
+        ${escapeHtml(recommendation.min)}
         –
-        ${escapeHtml(
-          recommendation.max
-        )}
+        ${escapeHtml(recommendation.max)}
       </span>
 
     </div>
   `;
 }
 
-
-function renderAttributeMetric(
-  abilityId,
-  recommendation
-) {
-
+function renderAttributeMetric(abilityId, recommendation) {
   return `
     <div class="fakemon-wizard__attribute">
 
       <strong>
-        ${escapeHtml(
-          abilityId.toUpperCase()
-        )}
+        ${escapeHtml(abilityId.toUpperCase())}
       </strong>
 
       <span>
-        ${escapeHtml(
-          recommendation.value
-        )}
+        ${escapeHtml(recommendation.value)}
       </span>
 
       <small>
-        ${escapeHtml(
-          recommendation.min
-        )}
+        ${escapeHtml(recommendation.min)}
         –
-        ${escapeHtml(
-          recommendation.max
-        )}
+        ${escapeHtml(recommendation.max)}
       </small>
 
     </div>
   `;
 }
 
-
-function renderTypeOptions(
-  selected,
-  language,
-  allowEmpty
-) {
-
-  const empty =
-    allowEmpty
-      ? `
+function renderTypeOptions(selected, language, allowEmpty) {
+  const empty = allowEmpty
+    ? `
           <option value="">
             ${language === "en" ? "— None —" : "— Ninguno —"}
           </option>
         `
-      : "";
-
+    : "";
 
   return (
     empty +
-    POKEMON_TYPE_IDS
-      .map(
-        type => `
+    POKEMON_TYPE_IDS.map(
+      type => `
           <option
-            value="${escapeHtml(
-              type
-            )}"
+            value="${escapeHtml(type)}"
             ${type === selected ? "selected" : ""}
           >
-            ${escapeHtml(
-              pokemonTypeLabel(
-                type,
-                language
-              )
-            )}
+            ${escapeHtml(pokemonTypeLabel(type, language))}
           </option>
-        `
-      )
-      .join("")
+        `,
+    ).join("")
   );
 }
 
-
-function renderStageOptions(
-  language,
-  selectedValue = "final"
-) {
-
+function renderStageOptions(language, selectedValue = "final") {
   const options = [
-    [
-      "base",
-      language === "en"
-        ? "Base stage"
-        : "Etapa base"
-    ],
-    [
-      "intermediate",
-      language === "en"
-        ? "Intermediate evolution"
-        : "Evolución intermedia"
-    ],
-    [
-      "final",
-      language === "en"
-        ? "Final evolution"
-        : "Evolución final"
-    ],
-    [
-      "standalone",
-      language === "en"
-        ? "Standalone species"
-        : "Especie sin evolución"
-    ],
-    [
-      "any",
-      language === "en"
-        ? "Do not filter by stage"
-        : "No filtrar por etapa"
-    ]
+    ["base", language === "en" ? "Base stage" : "Etapa base"],
+    ["intermediate", language === "en" ? "Intermediate evolution" : "Evolución intermedia"],
+    ["final", language === "en" ? "Final evolution" : "Evolución final"],
+    ["standalone", language === "en" ? "Standalone species" : "Especie sin evolución"],
+    ["any", language === "en" ? "Do not filter by stage" : "No filtrar por etapa"],
   ];
-
 
   return options
     .map(
-      ([
-        value,
-        label
-      ]) => `
+      ([value, label]) => `
         <option
-          value="${escapeHtml(
-            value
-          )}"
+          value="${escapeHtml(value)}"
           ${value === selectedValue ? "selected" : ""}
         >
-          ${escapeHtml(
-            label
-          )}
+          ${escapeHtml(label)}
         </option>
-      `
+      `,
     )
     .join("");
 }
 
-
-function pokemonTypeLabel(
-  type,
-  language
-) {
-
-  return (
-    POKEMON_TYPES[
-      type
-    ]?.[language] ??
-    POKEMON_TYPES[
-      type
-    ]?.en ??
-    type
-  );
+function pokemonTypeLabel(type, language) {
+  return POKEMON_TYPES[type]?.[language] ?? POKEMON_TYPES[type]?.en ?? type;
 }
 
-
-function confidenceLabel(
-  level,
-  language
-) {
-
+function confidenceLabel(level, language) {
   const labels = {
     high: {
-      es:
-        "Confianza alta",
+      es: "Confianza alta",
 
-      en:
-        "High confidence"
+      en: "High confidence",
     },
 
     medium: {
-      es:
-        "Confianza media",
+      es: "Confianza media",
 
-      en:
-        "Medium confidence"
+      en: "Medium confidence",
     },
 
     low: {
-      es:
-        "Confianza baja",
+      es: "Confianza baja",
 
-      en:
-        "Low confidence"
-    }
+      en: "Low confidence",
+    },
   };
 
-
-  return (
-    labels[
-      level
-    ]?.[language] ??
-    labels[
-      level
-    ]?.en ??
-    level
-  );
+  return labels[level]?.[language] ?? labels[level]?.en ?? level;
 }
 
-
-function wizardTitle(
-  language,
-  step,
-  total
-) {
-
-  return (
-    language === "en"
-      ? `Fakemon Wizard · Step ${step}/${total}`
-      : `Fakemon Wizard · Paso ${step}/${total}`
-  );
+function wizardTitle(language, step, total) {
+  return language === "en"
+    ? `Fakemon Wizard · Step ${step}/${total}`
+    : `Fakemon Wizard · Paso ${step}/${total}`;
 }

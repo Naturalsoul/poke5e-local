@@ -1,17 +1,10 @@
-import {
-  hasPokemonAbility
-} from "../combat/status-runtime.mjs";
+import { hasPokemonAbility } from "../combat/status-runtime.mjs";
 
-import {
-  isBelowHpRatio
-} from "../combat/hp-runtime.mjs";
+import { isBelowHpRatio } from "../combat/hp-runtime.mjs";
 
-export const BERSERK_ABILITY_ID =
-  "berserk";
+export const BERSERK_ABILITY_ID = "berserk";
 
-const BERSERK_HP_RATIO =
-  0.25;
-
+const BERSERK_HP_RATIO = 0.25;
 
 /* ============================================================
  * ACTIVE BERSERK
@@ -23,19 +16,6 @@ const BERSERK_HP_RATIO =
  * exclusivamente la Ability activa.
  * ============================================================ */
 
-export function hasActiveBerserk(
-  actor
-) {
-
-  return (
-    hasPokemonAbility(
-      actor,
-      BERSERK_ABILITY_ID
-    ) &&
-
-    isBelowHpRatio(
-      actor,
-      BERSERK_HP_RATIO
-    )
-  );
+export function hasActiveBerserk(actor) {
+  return hasPokemonAbility(actor, BERSERK_ABILITY_ID) && isBelowHpRatio(actor, BERSERK_HP_RATIO);
 }

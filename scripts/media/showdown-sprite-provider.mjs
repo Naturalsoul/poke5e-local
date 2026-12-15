@@ -2,483 +2,198 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 export const SHOWDOWN_SPRITE_URLS = Object.freeze({
-  normal:
-    "https://play.pokemonshowdown.com/sprites/ani/",
+  normal: "https://play.pokemonshowdown.com/sprites/ani/",
 
-  shiny:
-    "https://play.pokemonshowdown.com/sprites/ani-shiny/"
+  shiny: "https://play.pokemonshowdown.com/sprites/ani-shiny/",
 });
-
 
 const REGION_WORDS = Object.freeze({
-  alolan:
-    "alola",
+  alolan: "alola",
 
-  galarian:
-    "galar",
+  galarian: "galar",
 
-  hisuian:
-    "hisui",
+  hisuian: "hisui",
 
-  paldean:
-    "paldea"
+  paldean: "paldea",
 });
 
-const REGION_SUFFIXES =
-  new Set(
-    Object.values(
-      REGION_WORDS
-    )
-  );
+const REGION_SUFFIXES = new Set(Object.values(REGION_WORDS));
 
+const SHOWDOWN_FILENAME_OVERRIDES = Object.freeze({
+  "nidoran-f": "nidoranf",
 
-const SHOWDOWN_FILENAME_OVERRIDES =
-  Object.freeze({
-    "nidoran-f":
-      "nidoranf",
+  "nidoran-m": "nidoranm",
 
-    "nidoran-m":
-      "nidoranm",
+  "mr-mime": "mrmime",
+});
 
-    "mr-mime":
-      "mrmime"
-  });
+const SHOWDOWN_FORM_ALIASES = Object.freeze({
+  "wormadam-plant-cloak": ["wormadam"],
 
+  "wormadam-sand-cloak": ["wormadam-sandy"],
 
-const SHOWDOWN_FORM_ALIASES =
-  Object.freeze({
-    "wormadam-plant-cloak": [
-      "wormadam"
-    ],
+  "giratina-altered-forme": ["giratina"],
 
-    "wormadam-sand-cloak": [
-      "wormadam-sandy"
-    ],
+  "shaymin-land": ["shaymin"],
 
-    "giratina-altered-forme": [
-      "giratina"
-    ],
+  "meloetta-aria": ["meloetta"],
 
-    "shaymin-land": [
-      "shaymin"
-    ],
+  "meowstic-m": ["meowstic"],
 
-    "meloetta-aria": [
-      "meloetta"
-    ],
+  "zygarde-50-forme": ["zygarde"],
 
-    "meowstic-m": [
-      "meowstic"
-    ],
+  "hoopa-confined": ["hoopa"],
 
-    "zygarde-50-forme": [
-      "zygarde"
-    ],
+  "oricorio-baile-style": ["oricorio"],
 
-    "hoopa-confined": [
-      "hoopa"
-    ],
+  "wishiwashi-solo-form": ["wishiwashi"],
 
-    "oricorio-baile-style": [
-      "oricorio"
-    ],
+  "minior-core-form": ["minior"],
 
-    "wishiwashi-solo-form": [
-      "wishiwashi"
-    ],
+  "indeedee-m": ["indeedee"],
 
-    "minior-core-form": [
-      "minior"
-    ],
+  "basculegion-m": ["basculegion"],
 
-    "indeedee-m": [
-      "indeedee"
-    ],
+  "oinkologne-male": ["oinkologne"],
 
-    "basculegion-m": [
-      "basculegion"
-    ],
+  "black-kyurem": ["kyurem-black"],
 
-    "oinkologne-male": [
-      "oinkologne"
-    ],
+  "white-kyurem": ["kyurem-white"],
 
-    "black-kyurem": [
-      "kyurem-black"
-    ],
+  "dawn-wings-necrozma": ["necrozma-dawnwings"],
 
-    "white-kyurem": [
-      "kyurem-white"
-    ],
+  "dusk-mane-necrozma": ["necrozma-duskmane"],
 
-    "dawn-wings-necrozma": [
-      "necrozma-dawnwings"
-    ],
+  "ultra-necrozma": ["necrozma-ultra"],
+});
 
-    "dusk-mane-necrozma": [
-      "necrozma-duskmane"
-    ],
+const CASTFORM_WEATHERS = new Set(["rainy", "snowy", "sunny"]);
 
-    "ultra-necrozma": [
-      "necrozma-ultra"
-    ]
-  });
+const GENERIC_FORM_WORDS = new Set([
+  "breed",
+  "cloak",
+  "form",
+  "forme",
+  "mask",
+  "mode",
+  "style",
+  "sword",
+  "shield",
+]);
 
-
-const CASTFORM_WEATHERS =
-  new Set([
-    "rainy",
-    "snowy",
-    "sunny"
-  ]);
-
-const GENERIC_FORM_WORDS =
-  new Set([
-    "breed",
-    "cloak",
-    "form",
-    "forme",
-    "mask",
-    "mode",
-    "style",
-    "sword",
-    "shield"
-  ]);
-
-
-const DEFAULT_FORM_WORDS =
-  new Set([
-    "amped",
-    "male",
-    "midday",
-    "normal",
-    "ordinary"
-  ]);
-
+const DEFAULT_FORM_WORDS = new Set(["amped", "male", "midday", "normal", "ordinary"]);
 
 /* ============================================================
  * NORMALIZACIÓN DE NOMBRES
  * ============================================================ */
 
-function stripDiacritics(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
-    .normalize(
-      "NFKD"
-    )
-    .replace(
-      /[\u0300-\u036f]/g,
-      ""
-    );
+function stripDiacritics(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
-
-export function normalizeSpriteName(
-  value
-) {
-
-  return stripDiacritics(
-    value
-  )
-    .replace(
-      /♀/g,
-      " female "
-    )
-    .replace(
-      /♂/g,
-      " male "
-    )
+export function normalizeSpriteName(value) {
+  return stripDiacritics(value)
+    .replace(/♀/g, " female ")
+    .replace(/♂/g, " male ")
     .toLowerCase()
-    .replace(
-      /[’']/g,
-      ""
-    )
-    .replace(
-      /[^a-z0-9]+/g,
-      "-"
-    )
-    .replace(
-      /^-+|-+$/g,
-      ""
-    )
-    .replace(
-      /-+/g,
-      "-"
-    );
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-+/g, "-");
 }
 
-
-export function compactSpriteName(
-  value
-) {
-
-  return normalizeSpriteName(
-    value
-  )
-    .replace(
-      /-/g,
-      ""
-    );
+export function compactSpriteName(value) {
+  return normalizeSpriteName(value).replace(/-/g, "");
 }
-
 
 /* ============================================================
  * CANDIDATOS
  * ============================================================ */
 
-function replaceWords(
-  words
-) {
-
-  return words.map(
-    word => {
-
-      if (
-        word ===
-        "female"
-      ) {
-
-        return "f";
-      }
-
-
-      if (
-        word ===
-        "male"
-      ) {
-
-        return "m";
-      }
-
-
-      return (
-        REGION_WORDS[
-          word
-        ] ??
-        word
-      );
+function replaceWords(words) {
+  return words.map(word => {
+    if (word === "female") {
+      return "f";
     }
-  );
+
+    if (word === "male") {
+      return "m";
+    }
+
+    return REGION_WORDS[word] ?? word;
+  });
 }
 
-
-function withoutWords(
-  words,
-  removable
-) {
-
-  return words.filter(
-    word =>
-      !removable.has(
-        word
-      )
-  );
+function withoutWords(words, removable) {
+  return words.filter(word => !removable.has(word));
 }
 
+function addCandidate(target, words) {
+  const candidate = words.filter(Boolean).join("-");
 
-function addCandidate(
-  target,
-  words
-) {
-
-  const candidate =
-    words
-      .filter(
-        Boolean
-      )
-      .join(
-        "-"
-      );
-
-
-  if (
-    candidate
-  ) {
-
-    target.add(
-      candidate
-    );
+  if (candidate) {
+    target.add(candidate);
   }
 }
 
-function addStringCandidate(
-  target,
-  value
-) {
+function addStringCandidate(target, value) {
+  const candidate = normalizeSpriteName(value);
 
-  const candidate =
-    normalizeSpriteName(
-      value
-    );
-
-
-  if (
-    candidate
-  ) {
-
-    target.add(
-      candidate
-    );
+  if (candidate) {
+    target.add(candidate);
   }
 }
 
-
-function addRegionalSuffixVariant(
-  target,
-  words
-) {
-
-  if (
-    words.length <
-    2
-  ) {
-
+function addRegionalSuffixVariant(target, words) {
+  if (words.length < 2) {
     return;
   }
 
+  const region = REGION_WORDS[words[0]] ?? words[0];
 
-  const region =
-    REGION_WORDS[
-      words[0]
-    ] ??
-    words[0];
-
-
-  if (
-    !REGION_SUFFIXES.has(
-      region
-    )
-  ) {
-
+  if (!REGION_SUFFIXES.has(region)) {
     return;
   }
 
-
-  addCandidate(
-    target,
-    [
-      ...words.slice(
-        1
-      ),
-      region
-    ]
-  );
+  addCandidate(target, [...words.slice(1), region]);
 }
 
-
-function addCastformVariant(
-  target,
-  words
-) {
-
-  if (
-    words.length !==
-      2
-    ||
-    words[1] !==
-      "castform"
-    ||
-    !CASTFORM_WEATHERS.has(
-      words[0]
-    )
-  ) {
-
+function addCastformVariant(target, words) {
+  if (words.length !== 2 || words[1] !== "castform" || !CASTFORM_WEATHERS.has(words[0])) {
     return;
   }
 
-
-  addCandidate(
-    target,
-    [
-      "castform",
-      words[0]
-    ]
-  );
+  addCandidate(target, ["castform", words[0]]);
 }
 
+function addMappedCandidates(target, pokemon) {
+  const normalizedId = normalizeSpriteName(pokemon?.id);
 
-function addMappedCandidates(
-  target,
-  pokemon
-) {
+  const override = SHOWDOWN_FILENAME_OVERRIDES[normalizedId];
 
-  const normalizedId =
-    normalizeSpriteName(
-      pokemon?.id
-    );
-
-
-  const override =
-    SHOWDOWN_FILENAME_OVERRIDES[
-      normalizedId
-    ];
-
-
-  if (
-    override
-  ) {
-
-    addStringCandidate(
-      target,
-      override
-    );
+  if (override) {
+    addStringCandidate(target, override);
   }
 
+  const aliases = SHOWDOWN_FORM_ALIASES[normalizedId] ?? [];
 
-  const aliases =
-    SHOWDOWN_FORM_ALIASES[
-      normalizedId
-    ] ??
-    [];
-
-
-  for (
-    const alias
-    of aliases
-  ) {
-
-    addStringCandidate(
-      target,
-      alias
-    );
+  for (const alias of aliases) {
+    addStringCandidate(target, alias);
   }
 }
 
-function addVariants(
-  target,
-  source
-) {
+function addVariants(target, source) {
+  const normalized = normalizeSpriteName(source);
 
-  const normalized =
-    normalizeSpriteName(
-      source
-    );
-
-
-  if (
-    !normalized
-  ) {
-
+  if (!normalized) {
     return;
   }
 
+  const words = normalized.split("-");
 
-  const words =
-    normalized.split(
-      "-"
-    );
-
-
-  const replaced =
-    replaceWords(
-      words
-    );
-
+  const replaced = replaceWords(words);
 
   /*
    * Poke5e utiliza nombres como:
@@ -492,17 +207,9 @@ function addVariants(
    * rapidash-galar
    */
 
-  addRegionalSuffixVariant(
-    target,
-    words
-  );
+  addRegionalSuffixVariant(target, words);
 
-
-  addRegionalSuffixVariant(
-    target,
-    replaced
-  );
-
+  addRegionalSuffixVariant(target, replaced);
 
   /*
    * Poke5e:
@@ -512,113 +219,48 @@ function addVariants(
    * castform-rainy
    */
 
-  addCastformVariant(
-    target,
-    replaced
-  );
+  addCastformVariant(target, replaced);
 
+  const genericStripped = withoutWords(replaced, GENERIC_FORM_WORDS);
 
-  const genericStripped =
-    withoutWords(
-      replaced,
-      GENERIC_FORM_WORDS
-    );
+  const defaultStripped = withoutWords(genericStripped, DEFAULT_FORM_WORDS);
 
+  addCandidate(target, words);
 
-  const defaultStripped =
-    withoutWords(
-      genericStripped,
-      DEFAULT_FORM_WORDS
-    );
+  addCandidate(target, replaced);
 
+  addCandidate(target, genericStripped);
 
-  addCandidate(
-    target,
-    words
-  );
-
-
-  addCandidate(
-    target,
-    replaced
-  );
-
-
-  addCandidate(
-    target,
-    genericStripped
-  );
-
-
-  addCandidate(
-    target,
-    defaultStripped
-  );
-
+  addCandidate(target, defaultStripped);
 
   /*
    * Urshifu Rapid Strike.
    */
 
-  const rapidStrike =
-    normalized
-      .replace(
-        /-rapid-strike-style$/,
-        "-rapidstrike"
-      )
-      .replace(
-        /-rapid-strike$/,
-        "-rapidstrike"
-      );
+  const rapidStrike = normalized
+    .replace(/-rapid-strike-style$/, "-rapidstrike")
+    .replace(/-rapid-strike$/, "-rapidstrike");
 
-
-  if (
-    rapidStrike !==
-    normalized
-  ) {
-
-    target.add(
-      rapidStrike
-    );
+  if (rapidStrike !== normalized) {
+    target.add(rapidStrike);
   }
-
 
   /*
    * Urshifu Single Strike es la
    * forma base en Showdown.
    */
 
-  const singleStrike =
-    normalized
-      .replace(
-        /-single-strike-style$/,
-        ""
-      )
-      .replace(
-        /-single-strike$/,
-        ""
-      );
+  const singleStrike = normalized
+    .replace(/-single-strike-style$/, "")
+    .replace(/-single-strike$/, "");
 
-
-  if (
-    singleStrike !==
-    normalized
-  ) {
-
-    target.add(
-      singleStrike
-    );
+  if (singleStrike !== normalized) {
+    target.add(singleStrike);
   }
 }
 
-
-export function buildSpriteCandidateNames(
-  pokemon
-) {
-
-  const candidates =
-    new Set();
-
+export function buildSpriteCandidateNames(pokemon) {
+  const candidates = new Set();
 
   /*
    * Los mappings explícitos tienen precedencia.
@@ -627,210 +269,91 @@ export function buildSpriteCandidateNames(
    * ambiguos antes del matching compacto.
    */
 
-  addMappedCandidates(
-    candidates,
-    pokemon
-  );
+  addMappedCandidates(candidates, pokemon);
 
+  addVariants(candidates, pokemon?.id);
 
-  addVariants(
-    candidates,
-    pokemon?.id
-  );
+  addVariants(candidates, pokemon?.name);
 
-
-  addVariants(
-    candidates,
-    pokemon?.name
-  );
-
-
-  return [
-    ...candidates
-  ];
+  return [...candidates];
 }
-
 
 /* ============================================================
  * CATÁLOGO SHOWDOWN
  * ============================================================ */
 
-export function buildSpriteCatalogFromNames(
-  names
-) {
+export function buildSpriteCatalogFromNames(names) {
+  const byName = new Set();
 
-  const byName =
-    new Set();
+  const byCompact = new Map();
 
+  for (const rawName of names) {
+    const filename = path.basename(String(rawName));
 
-  const byCompact =
-    new Map();
-
-
-  for (
-    const rawName
-    of names
-  ) {
-
-    const filename =
-      path.basename(
-        String(
-          rawName
-        )
-      );
-
-
-    if (
-      !filename
-        .toLowerCase()
-        .endsWith(
-          ".gif"
-        )
-    ) {
-
+    if (!filename.toLowerCase().endsWith(".gif")) {
       continue;
     }
 
+    const spriteName = filename.slice(0, -4).toLowerCase();
 
-    const spriteName =
-      filename
-        .slice(
-          0,
-          -4
-        )
-        .toLowerCase();
+    const compact = compactSpriteName(spriteName);
 
+    byName.add(spriteName);
 
-    const compact =
-      compactSpriteName(
-        spriteName
-      );
+    const matches = byCompact.get(compact) ?? [];
 
+    matches.push(filename);
 
-    byName.add(
-      spriteName
-    );
-
-
-    const matches =
-      byCompact.get(
-        compact
-      ) ??
-      [];
-
-
-    matches.push(
-      filename
-    );
-
-
-    byCompact.set(
-      compact,
-      matches
-    );
+    byCompact.set(compact, matches);
   }
-
 
   return {
     byName,
-    byCompact
+    byCompact,
   };
 }
 
-
-export function parseSpriteCatalogHtml(
-  html
-) {
-
+export function parseSpriteCatalogHtml(html) {
   const names = [];
 
+  const pattern = /href=["']([^"']+\.gif)["']/gi;
 
-  const pattern =
-    /href=["']([^"']+\.gif)["']/gi;
+  let match = pattern.exec(String(html));
 
+  while (match) {
+    names.push(decodeURIComponent(match[1]));
 
-  let match =
-    pattern.exec(
-      String(
-        html
-      )
-    );
-
-
-  while (
-    match
-  ) {
-
-    names.push(
-      decodeURIComponent(
-        match[1]
-      )
-    );
-
-
-    match =
-      pattern.exec(
-        String(
-          html
-        )
-      );
+    match = pattern.exec(String(html));
   }
 
-
-  return buildSpriteCatalogFromNames(
-    names
-  );
+  return buildSpriteCatalogFromNames(names);
 }
-
 
 /* ============================================================
  * RESOLUCIÓN
  * ============================================================ */
 
-export function resolveShowdownSprite(
-  pokemon,
-  catalog
-) {
-
-  const candidates =
-    buildSpriteCandidateNames(
-      pokemon
-    );
-
+export function resolveShowdownSprite(pokemon, catalog) {
+  const candidates = buildSpriteCandidateNames(pokemon);
 
   const ambiguous = [];
 
-
-  for (
-    const candidate
-    of candidates
-  ) {
-
+  for (const candidate of candidates) {
     /*
      * Match exacto.
      */
 
-    if (
-      catalog.byName.has(
-        candidate
-      )
-    ) {
-
+    if (catalog.byName.has(candidate)) {
       return {
+        status: "resolved",
 
-        status:
-          "resolved",
+        filename: `${candidate}.gif`,
 
-        filename:
-          `${candidate}.gif`,
+        matchedBy: "name",
 
-        matchedBy:
-          "name",
-
-        candidate
+        candidate,
       };
     }
-
 
     /*
      * Match ignorando guiones.
@@ -841,184 +364,90 @@ export function resolveShowdownSprite(
      * meloetta-pirouette
      */
 
-    const compact =
-      compactSpriteName(
-        candidate
-      );
+    const compact = compactSpriteName(candidate);
 
+    const matches = catalog.byCompact.get(compact) ?? [];
 
-    const matches =
-      catalog.byCompact.get(
-        compact
-      ) ??
-      [];
-
-
-    if (
-      matches.length ===
-      1
-    ) {
-
+    if (matches.length === 1) {
       return {
+        status: "resolved",
 
-        status:
-          "resolved",
+        filename: matches[0],
 
-        filename:
-          matches[0],
+        matchedBy: "compact",
 
-        matchedBy:
-          "compact",
-
-        candidate
+        candidate,
       };
     }
 
-
-    if (
-      matches.length >
-      1
-    ) {
-
+    if (matches.length > 1) {
       ambiguous.push({
-
         candidate,
 
-        matches: [
-          ...matches
-        ]
+        matches: [...matches],
       });
     }
   }
 
-
   return {
-
-    status:
-      ambiguous.length > 0
-        ? "ambiguous"
-        : "unresolved",
+    status: ambiguous.length > 0 ? "ambiguous" : "unresolved",
 
     candidates,
 
-    ambiguous
+    ambiguous,
   };
 }
-
 
 /* ============================================================
  * HTTP
  * ============================================================ */
 
-export async function fetchShowdownCatalog(
-  baseUrl
-) {
+export async function fetchShowdownCatalog(baseUrl) {
+  const response = await fetch(baseUrl, {
+    headers: {
+      "User-Agent": "Pokemon-FoundryVTT-media-downloader/1.0",
+    },
+  });
 
-  const response =
-    await fetch(
-      baseUrl,
-      {
-        headers: {
-          "User-Agent":
-            "Pokemon-FoundryVTT-media-downloader/1.0"
-        }
-      }
-    );
-
-
-  if (
-    !response.ok
-  ) {
-
+  if (!response.ok) {
     throw new Error(
-      `No se pudo leer el índice de Showdown (${response.status} ${response.statusText}).`
+      `No se pudo leer el índice de Showdown (${response.status} ${response.statusText}).`,
     );
   }
 
-
-  return parseSpriteCatalogHtml(
-    await response.text()
-  );
+  return parseSpriteCatalogHtml(await response.text());
 }
 
+export async function downloadShowdownSprite(baseUrl, filename, outputFile) {
+  const sourceUrl = new URL(filename, baseUrl).href;
 
-export async function downloadShowdownSprite(
-  baseUrl,
-  filename,
-  outputFile
-) {
+  const response = await fetch(sourceUrl, {
+    headers: {
+      "User-Agent": "Pokemon-FoundryVTT-media-downloader/1.0",
+    },
+  });
 
-  const sourceUrl =
-    new URL(
-      filename,
-      baseUrl
-    ).href;
-
-
-  const response =
-    await fetch(
-      sourceUrl,
-      {
-        headers: {
-          "User-Agent":
-            "Pokemon-FoundryVTT-media-downloader/1.0"
-        }
-      }
-    );
-
-
-  if (
-    !response.ok
-  ) {
-
+  if (!response.ok) {
     throw new Error(
-      `No se pudo descargar ${sourceUrl} (${response.status} ${response.statusText}).`
+      `No se pudo descargar ${sourceUrl} (${response.status} ${response.statusText}).`,
     );
   }
 
+  const contentType = response.headers.get("content-type") ?? "";
 
-  const contentType =
-    response.headers.get(
-      "content-type"
-    ) ??
-    "";
-
-
-  if (
-    !contentType
-      .toLowerCase()
-      .includes(
-        "image/gif"
-      )
-  ) {
-
+  if (!contentType.toLowerCase().includes("image/gif")) {
     throw new Error(
-      `Showdown devolvió un contenido inesperado para ${sourceUrl}: ${contentType || "sin content-type"}.`
+      `Showdown devolvió un contenido inesperado para ${sourceUrl}: ${contentType || "sin content-type"}.`,
     );
   }
 
+  await fs.mkdir(path.dirname(outputFile), {
+    recursive: true,
+  });
 
-  await fs.mkdir(
-    path.dirname(
-      outputFile
-    ),
-    {
-      recursive: true
-    }
-  );
+  const bytes = new Uint8Array(await response.arrayBuffer());
 
-
-  const bytes =
-    new Uint8Array(
-      await response.arrayBuffer()
-    );
-
-
-  await fs.writeFile(
-    outputFile,
-    bytes
-  );
-
+  await fs.writeFile(outputFile, bytes);
 
   return sourceUrl;
 }

@@ -1,47 +1,26 @@
 import { normalizeId } from "../core/ids.mjs";
 
-const PHYSICAL_POWER_ABILITIES =
-  new Set([
-    "str",
-    "dex"
-  ]);
+const PHYSICAL_POWER_ABILITIES = new Set(["str", "dex"]);
 
-const SPECIAL_POWER_ABILITIES =
-  new Set([
-    "int",
-    "wis",
-    "cha"
-  ]);
+const SPECIAL_POWER_ABILITIES = new Set(["int", "wis", "cha"]);
 
-const MIN_ABILITY_TYPE_AFFINITY =
-  0.20;
+const MIN_ABILITY_TYPE_AFFINITY = 0.2;
 
-const HIGH_DIMENSION =
-  0.65;
+const HIGH_DIMENSION = 0.65;
 
-const UTILITY_ROLES =
-  new Set([
-    "utility",
-    "control",
-    "support",
-    "setup",
-    "defense",
-    "sustain",
-    "mobility"
-  ]);
+const UTILITY_ROLES = new Set([
+  "utility",
+  "control",
+  "support",
+  "setup",
+  "defense",
+  "sustain",
+  "mobility",
+]);
 
-const DURABILITY_ROLES =
-  new Set([
-    "defense",
-    "sustain"
-  ]);
+const DURABILITY_ROLES = new Set(["defense", "sustain"]);
 
-const LOW_RISK_ARCHETYPES =
-  new Set([
-    "tank",
-    "support-controller"
-  ]);
-
+const LOW_RISK_ARCHETYPES = new Set(["tank", "support-controller"]);
 
 export function buildFakemonWizardReview({
   database,
@@ -49,487 +28,248 @@ export function buildFakemonWizardReview({
   recommendation,
   catalogRecommendations,
   selections,
-  evolutionDesign = null
+  evolutionDesign = null,
 }) {
+  const intent = recommendation?.intent;
 
-  const intent =
-    recommendation?.intent;
+  const balance = recommendation?.recommendation;
 
-
-  const balance =
-    recommendation?.recommendation;
-
-
-  if (
-    !intent ||
-    !balance ||
-    !catalogRecommendations ||
-    !selections
-  ) {
-
-    throw new Error(
-      "No hay información suficiente para revisar el Fakemon Wizard."
-    );
+  if (!intent || !balance || !catalogRecommendations || !selections) {
+    throw new Error("No hay información suficiente para revisar el Fakemon Wizard.");
   }
 
+  const moveById = catalogById(database?.moves);
 
-  const moveById =
-    catalogById(
-      database?.moves
-    );
+  const selectedAbilities = filterSelected(
+    catalogRecommendations.abilities,
+    selections.abilityIds,
+    entry => entry.id,
+  );
 
+  const selectedLevelMoves = filterSelected(
+    catalogRecommendations.levelMoves,
+    selections.levelMoveIds,
+    entry => entry.moveId,
+  );
 
-  const selectedAbilities =
-    filterSelected(
-      catalogRecommendations.abilities,
-      selections.abilityIds,
-      entry =>
-        entry.id
-    );
+  const selectedEggMoves = filterSelected(
+    catalogRecommendations.eggMoves,
+    selections.eggMoveIds,
+    entry => entry.moveId,
+  );
 
+  const selectedTms = filterSelected(
+    catalogRecommendations.tms,
+    selections.tmMoveIds,
+    entry => entry.moveId,
+  );
 
-  const selectedLevelMoves =
-    filterSelected(
-      catalogRecommendations.levelMoves,
-      selections.levelMoveIds,
-      entry =>
-        entry.moveId
-    );
+  const levelAnalysis = analyzeLevelMoves({
+    entries: selectedLevelMoves,
 
-
-  const selectedEggMoves =
-    filterSelected(
-      catalogRecommendations.eggMoves,
-      selections.eggMoveIds,
-      entry =>
-        entry.moveId
-    );
-
-
-  const selectedTms =
-    filterSelected(
-      catalogRecommendations.tms,
-      selections.tmMoveIds,
-      entry =>
-        entry.moveId
-    );
-
-
-  const levelAnalysis =
-    analyzeLevelMoves({
-      entries:
-        selectedLevelMoves,
-
-      moveById,
-      intent
-    });
-
+    moveById,
+    intent,
+  });
 
   const summary = {
-    name:
-      String(
-        concept?.name ??
-        ""
-      ).trim(),
+    name: String(concept?.name ?? "").trim(),
 
-    types: [
-      ...(
-        intent.types ??
-        []
-      )
-    ],
+    types: [...(intent.types ?? [])],
 
-    primaryArchetype:
-      intent.primaryArchetype,
+    primaryArchetype: intent.primaryArchetype,
 
-    secondaryArchetype:
-      intent.secondaryArchetype,
+    secondaryArchetype: intent.secondaryArchetype,
 
-    offenseMode:
-      intent.offenseMode,
+    offenseMode: intent.offenseMode,
 
-    confidence:
-      recommendation
-        ?.confidence
-        ?.level ??
-      "low",
+    confidence: recommendation?.confidence?.level ?? "low",
 
-    sr:
-      balance.sr.value,
+    sr: balance.sr.value,
 
-    minimumLevel:
-      balance.minimumLevel.value,
+    minimumLevel: balance.minimumLevel.value,
 
     combat: {
-      hp:
-        balance.combat.hp.value,
+      hp: balance.combat.hp.value,
 
-      ac:
-        balance.combat.ac.value,
+      ac: balance.combat.ac.value,
 
-      hitDie:
-        balance.combat.hitDie,
+      hitDie: balance.combat.hitDie,
 
-      speed:
-        balance.combat.speed.value,
+      speed: balance.combat.speed.value,
 
-      attributes:
-        Object.fromEntries(
-          Object.entries(
-            balance.combat.attributes ??
-            {}
-          ).map(
-            ([
-              id,
-              value
-            ]) => [
-              id,
-              value?.value
-            ]
-          )
-        )
+      attributes: Object.fromEntries(
+        Object.entries(balance.combat.attributes ?? {}).map(([id, value]) => [id, value?.value]),
+      ),
     },
 
     abilities: {
-      selectedCount:
-        selectedAbilities.length,
+      selectedCount: selectedAbilities.length,
 
-      hiddenCount:
-        selectedAbilities.filter(
-          entry =>
-            entry.hidden ===
-            true
-        ).length,
+      hiddenCount: selectedAbilities.filter(entry => entry.hidden === true).length,
 
-      ids:
-        selectedAbilities.map(
-          entry =>
-            entry.id
-        )
+      ids: selectedAbilities.map(entry => entry.id),
     },
 
     levelMoves: {
-      selectedCount:
-        selectedLevelMoves.length,
+      selectedCount: selectedLevelMoves.length,
 
-      targetCount:
-        Number(
-          catalogRecommendations
-            .learnsetProfile
-            ?.targetMoveCount ??
-          0
-        ),
+      targetCount: Number(catalogRecommendations.learnsetProfile?.targetMoveCount ?? 0),
 
-      ...levelAnalysis
+      ...levelAnalysis,
     },
 
     eggMoves: {
-      selectedCount:
-        selectedEggMoves.length
+      selectedCount: selectedEggMoves.length,
     },
 
     tms: {
-      selectedCount:
-        selectedTms.length
+      selectedCount: selectedTms.length,
     },
 
-    evolution:
-      buildEvolutionSummary({
-        evolutionDesign,
-        recommendation,
-        catalogRecommendations,
-        selections
-      })
+    evolution: buildEvolutionSummary({
+      evolutionDesign,
+      recommendation,
+      catalogRecommendations,
+      selections,
+    }),
   };
 
-
   const checks = [
-    buildConfidenceCheck(
-      recommendation
-    ),
+    buildConfidenceCheck(recommendation),
 
     ...buildTypeChecks({
       intent,
       selectedLevelMoves,
 
-      allLevelMoves:
-        catalogRecommendations
-          .levelMoves ??
-        [],
+      allLevelMoves: catalogRecommendations.levelMoves ?? [],
 
-      moveById
+      moveById,
     }),
 
     ...buildAbilityAffinityChecks({
       intent,
       selectedAbilities,
 
-      allAbilities:
-        catalogRecommendations
-          .abilities ??
-        []
+      allAbilities: catalogRecommendations.abilities ?? [],
     }),
 
     buildLearnsetCountCheck({
-      selectedCount:
-        selectedLevelMoves.length,
+      selectedCount: selectedLevelMoves.length,
 
-      targetCount:
-        summary.levelMoves
-          .targetCount
+      targetCount: summary.levelMoves.targetCount,
     }),
 
     buildProgressionCheck({
       selectedLevelMoves,
 
-      profile:
-        catalogRecommendations
-          .learnsetProfile
+      profile: catalogRecommendations.learnsetProfile,
     }),
 
     ...buildRoleChecks({
       intent,
-      levelAnalysis
+      levelAnalysis,
     }),
 
     ...buildEvidenceChecks({
       intent,
 
-      evidence:
-        catalogRecommendations
-          .evidence
+      evidence: catalogRecommendations.evidence,
     }),
 
-    ...buildEvolutionChecks(
-      summary.evolution
-    )
-  ].filter(
-    Boolean
-  );
-
+    ...buildEvolutionChecks(summary.evolution),
+  ].filter(Boolean);
 
   return {
     summary,
     checks,
 
-    warningCount:
-      checks.filter(
-        checkEntry =>
-          checkEntry.status ===
-          "warning"
-      ).length,
+    warningCount: checks.filter(checkEntry => checkEntry.status === "warning").length,
 
-    infoCount:
-      checks.filter(
-        checkEntry =>
-          checkEntry.status ===
-          "info"
-      ).length
+    infoCount: checks.filter(checkEntry => checkEntry.status === "info").length,
   };
 }
 
+function analyzeLevelMoves({ entries, moveById, intent }) {
+  const byLevel = new Map();
 
-function analyzeLevelMoves({
-  entries,
-  moveById,
-  intent
-}) {
+  const byType = new Map();
 
-  const byLevel =
-    new Map();
+  const roleCounts = new Map();
 
-  const byType =
-    new Map();
+  let damageCount = 0;
 
-  const roleCounts =
-    new Map();
+  let coverageCount = 0;
 
+  let utilityCount = 0;
 
-  let damageCount =
-    0;
+  let durabilityCount = 0;
 
-  let coverageCount =
-    0;
+  let riskCount = 0;
 
-  let utilityCount =
-    0;
+  let offenseCompatibleCount = 0;
 
-  let durabilityCount =
-    0;
+  let offenseEvaluableCount = 0;
 
-  let riskCount =
-    0;
+  for (const entry of entries) {
+    const move = moveById.get(normalizeId(entry.moveId));
 
-  let offenseCompatibleCount =
-    0;
+    const level = Number(entry.level);
 
-  let offenseEvaluableCount =
-    0;
+    const type = normalizeId(move?.type);
 
+    const role = normalizeId(entry.learnsetRole ?? entry.mechanicalRole) || "other";
 
-  for (
-    const entry
-    of entries
-  ) {
-
-    const move =
-      moveById.get(
-        normalizeId(
-          entry.moveId
-        )
-      );
-
-
-    const level =
-      Number(
-        entry.level
-      );
-
-
-    const type =
-      normalizeId(
-        move?.type
-      );
-
-
-    const role =
-      normalizeId(
-        entry.learnsetRole ??
-        entry.mechanicalRole
-      ) ||
-      "other";
-
-
-    if (
-      Number.isInteger(
-        level
-      )
-    ) {
-
-      incrementMap(
-        byLevel,
-        level
-      );
+    if (Number.isInteger(level)) {
+      incrementMap(byLevel, level);
     }
-
 
     if (type) {
-
-      incrementMap(
-        byType,
-        type
-      );
+      incrementMap(byType, type);
     }
 
+    incrementMap(roleCounts, role);
 
-    incrementMap(
-      roleCounts,
-      role
-    );
-
-
-    if (
-      UTILITY_ROLES.has(
-        role
-      )
-    ) {
-
-      utilityCount +=
-        1;
+    if (UTILITY_ROLES.has(role)) {
+      utilityCount += 1;
     }
 
-
-    if (
-      DURABILITY_ROLES.has(
-        role
-      )
-    ) {
-
-      durabilityCount +=
-        1;
+    if (DURABILITY_ROLES.has(role)) {
+      durabilityCount += 1;
     }
 
-
-    if (
-      hasMechanicalRole(
-        entry,
-        "risk"
-      )
-    ) {
-
-      riskCount +=
-        1;
+    if (hasMechanicalRole(entry, "risk")) {
+      riskCount += 1;
     }
-
 
     if (!move?.damage) {
       continue;
     }
 
+    damageCount += 1;
 
-    damageCount +=
-      1;
-
-
-    if (
-      type &&
-      !(
-        intent.types ??
-        []
-      ).includes(
-        type
-      )
-    ) {
-
-      coverageCount +=
-        1;
+    if (type && !(intent.types ?? []).includes(type)) {
+      coverageCount += 1;
     }
 
-
-    const powerAbilities =
-      normalizePowerAbilities(
-        move?.powerAbilities
-      );
-
+    const powerAbilities = normalizePowerAbilities(move?.powerAbilities);
 
     if (!powerAbilities.length) {
       continue;
     }
 
+    offenseEvaluableCount += 1;
 
-    offenseEvaluableCount +=
-      1;
-
-
-    if (
-      matchesOffenseMode(
-        powerAbilities,
-        intent.offenseMode
-      )
-    ) {
-
-      offenseCompatibleCount +=
-        1;
+    if (matchesOffenseMode(powerAbilities, intent.offenseMode)) {
+      offenseCompatibleCount += 1;
     }
   }
 
-
   return {
-    byLevel:
-      orderedCountObject(
-        byLevel,
-        true
-      ),
+    byLevel: orderedCountObject(byLevel, true),
 
-    byType:
-      orderedCountObject(
-        byType
-      ),
+    byType: orderedCountObject(byType),
 
-    roleCounts:
-      orderedCountObject(
-        roleCounts
-      ),
+    roleCounts: orderedCountObject(roleCounts),
 
     damageCount,
     coverageCount,
@@ -537,676 +277,308 @@ function analyzeLevelMoves({
     durabilityCount,
     riskCount,
     offenseCompatibleCount,
-    offenseEvaluableCount
+    offenseEvaluableCount,
   };
 }
 
+function buildConfidenceCheck(recommendation) {
+  const level = normalizeId(recommendation?.confidence?.level) || "low";
 
-function buildConfidenceCheck(
-  recommendation
-) {
-
-  const level =
-    normalizeId(
-      recommendation
-        ?.confidence
-        ?.level
-    ) ||
-    "low";
-
-
-  if (
-    level ===
-    "high"
-  ) {
-
-    return check(
-      "reference-confidence-high",
-      "pass",
-      "references",
-      {
-        level
-      }
-    );
+  if (level === "high") {
+    return check("reference-confidence-high", "pass", "references", {
+      level,
+    });
   }
 
-
-  if (
-    level ===
-    "medium"
-  ) {
-
-    return check(
-      "reference-confidence-medium",
-      "info",
-      "references",
-      {
-        level
-      }
-    );
+  if (level === "medium") {
+    return check("reference-confidence-medium", "info", "references", {
+      level,
+    });
   }
 
-
-  return check(
-    "reference-confidence-low",
-    "warning",
-    "references",
-    {
-      level
-    }
-  );
+  return check("reference-confidence-low", "warning", "references", {
+    level,
+  });
 }
 
+function buildTypeChecks({ intent, selectedLevelMoves, allLevelMoves, moveById }) {
+  return (intent.types ?? []).map((type, index) => {
+    const candidateCount = countMovesOfType(allLevelMoves, moveById, type);
 
-function buildTypeChecks({
-  intent,
-  selectedLevelMoves,
-  allLevelMoves,
-  moveById
-}) {
+    const selectedCount = countMovesOfType(selectedLevelMoves, moveById, type);
 
-  return (
-    intent.types ??
-    []
-  ).map(
-    (
-      type,
-      index
-    ) => {
-
-      const candidateCount =
-        countMovesOfType(
-          allLevelMoves,
-          moveById,
-          type
-        );
-
-
-      const selectedCount =
-        countMovesOfType(
-          selectedLevelMoves,
-          moveById,
-          type
-        );
-
-
-      if (
-        selectedCount >
-        0
-      ) {
-
-        return check(
-          index ===
-            0
-            ? "primary-type-represented"
-            : "secondary-type-represented",
-          "pass",
-          "learnset",
-          {
-            type,
-            selectedCount,
-            candidateCount
-          }
-        );
-      }
-
-
-      if (
-        candidateCount >
-        0
-      ) {
-
-        return check(
-          index ===
-            0
-            ? "missing-primary-type-representation"
-            : "missing-secondary-type-representation",
-          "warning",
-          "learnset",
-          {
-            type,
-            candidateCount
-          }
-        );
-      }
-
-
+    if (selectedCount > 0) {
       return check(
-        "type-candidate-unavailable",
-        "info",
+        index === 0 ? "primary-type-represented" : "secondary-type-represented",
+        "pass",
         "learnset",
         {
-          type
-        }
+          type,
+          selectedCount,
+          candidateCount,
+        },
       );
     }
-  );
-}
 
-
-function buildAbilityAffinityChecks({
-  intent,
-  selectedAbilities,
-  allAbilities
-}) {
-
-  return (
-    intent.types ??
-    []
-  ).map(
-    type => {
-
-      const hasCandidate =
-        allAbilities.some(
-          entry =>
-            abilityAffinityForType(
-              entry,
-              type
-            ) >=
-            MIN_ABILITY_TYPE_AFFINITY
-        );
-
-
-      if (!hasCandidate) {
-
-        return check(
-          "ability-affinity-unavailable",
-          "info",
-          "abilities",
-          {
-            type
-          }
-        );
-      }
-
-
-      const hasSelected =
-        selectedAbilities.some(
-          entry =>
-            abilityAffinityForType(
-              entry,
-              type
-            ) >=
-            MIN_ABILITY_TYPE_AFFINITY
-        );
-
-
+    if (candidateCount > 0) {
       return check(
-        hasSelected
-          ? "ability-affinity-represented"
-          : "ability-affinity-not-selected",
-
-        hasSelected
-          ? "pass"
-          : "info",
-
-        "abilities",
-
+        index === 0
+          ? "missing-primary-type-representation"
+          : "missing-secondary-type-representation",
+        "warning",
+        "learnset",
         {
-          type
-        }
+          type,
+          candidateCount,
+        },
       );
     }
-  );
+
+    return check("type-candidate-unavailable", "info", "learnset", {
+      type,
+    });
+  });
 }
 
+function buildAbilityAffinityChecks({ intent, selectedAbilities, allAbilities }) {
+  return (intent.types ?? []).map(type => {
+    const hasCandidate = allAbilities.some(
+      entry => abilityAffinityForType(entry, type) >= MIN_ABILITY_TYPE_AFFINITY,
+    );
 
-function buildLearnsetCountCheck({
-  selectedCount,
-  targetCount
-}) {
+    if (!hasCandidate) {
+      return check("ability-affinity-unavailable", "info", "abilities", {
+        type,
+      });
+    }
 
-  if (
-    !Number.isFinite(
-      targetCount
-    ) ||
-    targetCount <=
-      0
-  ) {
+    const hasSelected = selectedAbilities.some(
+      entry => abilityAffinityForType(entry, type) >= MIN_ABILITY_TYPE_AFFINITY,
+    );
 
     return check(
-      "learnset-target-unavailable",
-      "info",
-      "learnset",
+      hasSelected ? "ability-affinity-represented" : "ability-affinity-not-selected",
+
+      hasSelected ? "pass" : "info",
+
+      "abilities",
+
       {
-        selectedCount
-      }
+        type,
+      },
     );
+  });
+}
+
+function buildLearnsetCountCheck({ selectedCount, targetCount }) {
+  if (!Number.isFinite(targetCount) || targetCount <= 0) {
+    return check("learnset-target-unavailable", "info", "learnset", {
+      selectedCount,
+    });
   }
 
+  const difference = Math.abs(selectedCount - targetCount);
 
-  const difference =
-    Math.abs(
-      selectedCount -
-      targetCount
-    );
+  const threshold = Math.max(
+    2,
 
+    Math.ceil(targetCount * 0.25),
+  );
 
-  const threshold =
-    Math.max(
-      2,
-
-      Math.ceil(
-        targetCount *
-        0.25
-      )
-    );
-
-
-  const deviates =
-    difference >=
-    threshold;
-
+  const deviates = difference >= threshold;
 
   return check(
-    deviates
-      ? "learnset-count-deviation"
-      : "learnset-count-aligned",
+    deviates ? "learnset-count-deviation" : "learnset-count-aligned",
 
-    deviates
-      ? "warning"
-      : "pass",
+    deviates ? "warning" : "pass",
 
     "learnset",
 
     {
       selectedCount,
       targetCount,
-      difference
-    }
+      difference,
+    },
   );
 }
 
-
-function buildProgressionCheck({
-  selectedLevelMoves,
-  profile
-}) {
-
-  const expectedLevels =
-    (
-      profile?.levels ??
-      []
-    ).filter(
-      entry =>
-        Number(
-          entry?.targetCount
-        ) >
-        0
-    );
-
+function buildProgressionCheck({ selectedLevelMoves, profile }) {
+  const expectedLevels = (profile?.levels ?? []).filter(entry => Number(entry?.targetCount) > 0);
 
   if (!expectedLevels.length) {
     return null;
   }
 
+  const selectedLevels = new Set(selectedLevelMoves.map(entry => Number(entry.level)));
 
-  const selectedLevels =
-    new Set(
-      selectedLevelMoves.map(
-        entry =>
-          Number(
-            entry.level
-          )
-      )
-    );
-
-
-  const missingLevels =
-    expectedLevels
-      .map(
-        entry =>
-          Number(
-            entry.level
-          )
-      )
-      .filter(
-        level =>
-          !selectedLevels.has(
-            level
-          )
-      );
-
+  const missingLevels = expectedLevels
+    .map(entry => Number(entry.level))
+    .filter(level => !selectedLevels.has(level));
 
   if (!missingLevels.length) {
-
-    return check(
-      "learnset-progression-covered",
-      "pass",
-      "learnset",
-      {
-        expectedLevels:
-          expectedLevels.length
-      }
-    );
+    return check("learnset-progression-covered", "pass", "learnset", {
+      expectedLevels: expectedLevels.length,
+    });
   }
-
 
   return check(
     "learnset-progression-gaps",
 
-    missingLevels.length >=
-      2
-      ? "warning"
-      : "info",
+    missingLevels.length >= 2 ? "warning" : "info",
 
     "learnset",
 
     {
-      missingLevels
-    }
+      missingLevels,
+    },
   );
 }
 
+function buildRoleChecks({ intent, levelAnalysis }) {
+  const checks = [];
 
-function buildRoleChecks({
-  intent,
-  levelAnalysis
-}) {
+  const offense = dimension(intent, "offense");
 
-  const checks =
-    [];
+  const durability = dimension(intent, "durability");
 
+  const control = dimension(intent, "control");
 
-  const offense =
-    dimension(
-      intent,
-      "offense"
-    );
-
-
-  const durability =
-    dimension(
-      intent,
-      "durability"
-    );
-
-
-  const control =
-    dimension(
-      intent,
-      "control"
-    );
-
-
-  if (
-    offense >=
-    HIGH_DIMENSION
-  ) {
-
+  if (offense >= HIGH_DIMENSION) {
     checks.push(
       check(
-        levelAnalysis.damageCount >
-          0
-          ? "offense-has-damage"
-          : "offense-without-damage",
+        levelAnalysis.damageCount > 0 ? "offense-has-damage" : "offense-without-damage",
 
-        levelAnalysis.damageCount >
-          0
-          ? "pass"
-          : "warning",
+        levelAnalysis.damageCount > 0 ? "pass" : "warning",
 
         "roles",
 
         {
-          damageCount:
-            levelAnalysis.damageCount
-        }
-      )
+          damageCount: levelAnalysis.damageCount,
+        },
+      ),
     );
   }
 
-
   if (
-    [
-      "physical",
-      "special"
-    ].includes(
-      intent.offenseMode
-    ) &&
-    levelAnalysis
-      .offenseEvaluableCount >=
-      2
+    ["physical", "special"].includes(intent.offenseMode) &&
+    levelAnalysis.offenseEvaluableCount >= 2
   ) {
-
-    const ratio =
-      levelAnalysis
-        .offenseCompatibleCount /
-      levelAnalysis
-        .offenseEvaluableCount;
-
+    const ratio = levelAnalysis.offenseCompatibleCount / levelAnalysis.offenseEvaluableCount;
 
     checks.push(
       check(
-        ratio >=
-          0.5
-          ? "offense-mode-compatible"
-          : "offense-mode-mismatch",
+        ratio >= 0.5 ? "offense-mode-compatible" : "offense-mode-mismatch",
 
-        ratio >=
-          0.5
-          ? "pass"
-          : "warning",
+        ratio >= 0.5 ? "pass" : "warning",
 
         "roles",
 
         {
-          mode:
-            intent.offenseMode,
+          mode: intent.offenseMode,
 
-          compatible:
-            levelAnalysis
-              .offenseCompatibleCount,
+          compatible: levelAnalysis.offenseCompatibleCount,
 
-          evaluable:
-            levelAnalysis
-              .offenseEvaluableCount,
+          evaluable: levelAnalysis.offenseEvaluableCount,
 
-          ratio:
-            roundScore(
-              ratio
-            )
-        }
-      )
+          ratio: roundScore(ratio),
+        },
+      ),
     );
   }
 
-
-  if (
-    control >=
-    HIGH_DIMENSION
-  ) {
-
+  if (control >= HIGH_DIMENSION) {
     checks.push(
       check(
-        levelAnalysis.utilityCount >
-          0
-          ? "control-utility-present"
-          : "control-utility-missing",
+        levelAnalysis.utilityCount > 0 ? "control-utility-present" : "control-utility-missing",
 
-        levelAnalysis.utilityCount >
-          0
-          ? "pass"
-          : "warning",
+        levelAnalysis.utilityCount > 0 ? "pass" : "warning",
 
         "roles",
 
         {
-          utilityCount:
-            levelAnalysis.utilityCount
-        }
-      )
+          utilityCount: levelAnalysis.utilityCount,
+        },
+      ),
     );
   }
 
-
-  if (
-    durability >=
-    HIGH_DIMENSION
-  ) {
-
+  if (durability >= HIGH_DIMENSION) {
     checks.push(
       check(
-        levelAnalysis.durabilityCount >
-          0
-          ? "durability-tools-present"
-          : "durability-tools-missing",
+        levelAnalysis.durabilityCount > 0 ? "durability-tools-present" : "durability-tools-missing",
 
-        levelAnalysis.durabilityCount >
-          0
-          ? "pass"
-          : "warning",
+        levelAnalysis.durabilityCount > 0 ? "pass" : "warning",
 
         "roles",
 
         {
-          durabilityCount:
-            levelAnalysis
-              .durabilityCount
-        }
-      )
+          durabilityCount: levelAnalysis.durabilityCount,
+        },
+      ),
     );
   }
 
-
-  if (
-    levelAnalysis.damageCount >=
-      4
-  ) {
-
+  if (levelAnalysis.damageCount >= 4) {
     checks.push(
       check(
-        levelAnalysis.coverageCount >
-          0
-          ? "coverage-present"
-          : "coverage-limited",
+        levelAnalysis.coverageCount > 0 ? "coverage-present" : "coverage-limited",
 
-        levelAnalysis.coverageCount >
-          0
-          ? "pass"
-          : "info",
+        levelAnalysis.coverageCount > 0 ? "pass" : "info",
 
         "roles",
 
         {
-          damageCount:
-            levelAnalysis.damageCount,
+          damageCount: levelAnalysis.damageCount,
 
-          coverageCount:
-            levelAnalysis.coverageCount
-        }
-      )
+          coverageCount: levelAnalysis.coverageCount,
+        },
+      ),
     );
   }
 
-
-  if (
-    LOW_RISK_ARCHETYPES.has(
-      intent.primaryArchetype
-    ) &&
-    levelAnalysis.riskCount >
-      0
-  ) {
-
+  if (LOW_RISK_ARCHETYPES.has(intent.primaryArchetype) && levelAnalysis.riskCount > 0) {
     checks.push(
       check(
         "low-risk-profile-has-risk-moves",
 
-        levelAnalysis.riskCount >=
-          2
-          ? "warning"
-          : "info",
+        levelAnalysis.riskCount >= 2 ? "warning" : "info",
 
         "roles",
 
         {
-          riskCount:
-            levelAnalysis.riskCount,
+          riskCount: levelAnalysis.riskCount,
 
-          archetype:
-            intent.primaryArchetype
-        }
-      )
+          archetype: intent.primaryArchetype,
+        },
+      ),
     );
   }
-
 
   return checks;
 }
 
+function buildEvidenceChecks({ intent, evidence }) {
+  const checks = [];
 
-function buildEvidenceChecks({
-  intent,
-  evidence
-}) {
-
-  const checks =
-    [];
-
-
-  const expandedTypes =
-    (
-      evidence?.typePeers ??
-      []
-    )
-      .filter(
-        entry =>
-          entry?.species >
-            0 &&
-          entry.powerBandApplied !==
-            true
-      )
-      .map(
-        entry =>
-          entry.type
-      );
-
+  const expandedTypes = (evidence?.typePeers ?? [])
+    .filter(entry => entry?.species > 0 && entry.powerBandApplied !== true)
+    .map(entry => entry.type);
 
   if (expandedTypes.length) {
-
     checks.push(
-      check(
-        "expanded-type-reference-pool",
-        "info",
-        "references",
-        {
-          types:
-            expandedTypes
-        }
-      )
+      check("expanded-type-reference-pool", "info", "references", {
+        types: expandedTypes,
+      }),
     );
   }
 
-
-  if (
-    (
-      intent.types ??
-      []
-    ).length >
-      1 &&
-    Number(
-      evidence
-        ?.exactTypePeers
-        ?.species ??
-      0
-    ) ===
-      0
-  ) {
-
+  if ((intent.types ?? []).length > 1 && Number(evidence?.exactTypePeers?.species ?? 0) === 0) {
     checks.push(
-      check(
-        "no-exact-type-references",
-        "info",
-        "references",
-        {
-          types: [
-            ...intent.types
-          ]
-        }
-      )
+      check("no-exact-type-references", "info", "references", {
+        types: [...intent.types],
+      }),
     );
   }
-
 
   return checks;
 }
@@ -1215,329 +587,147 @@ function buildEvolutionSummary({
   evolutionDesign,
   recommendation,
   catalogRecommendations,
-  selections
+  selections,
 }) {
-
   if (!evolutionDesign) {
     return null;
   }
 
-
-  const profile =
-    evolutionDesign.profile ??
-    recommendation
-      ?.evolutionProfile ??
-    null;
-
+  const profile = evolutionDesign.profile ?? recommendation?.evolutionProfile ?? null;
 
   return {
-    sourceSpeciesId:
-      String(
-        evolutionDesign
-          .sourceSpeciesId ??
-        profile?.source?.id ??
-        ""
-      ),
+    sourceSpeciesId: String(evolutionDesign.sourceSpeciesId ?? profile?.source?.id ?? ""),
 
-    sourceName:
-      String(
-        profile?.source?.name ??
-        evolutionDesign
-          .sourceSpeciesId ??
-        ""
-      ),
+    sourceName: String(profile?.source?.name ?? evolutionDesign.sourceSpeciesId ?? ""),
 
-    sourceTypes:
-      Array.isArray(
-        profile?.source?.types
-      )
-        ? [
-            ...profile.source.types
-          ]
-        : [],
+    sourceTypes: Array.isArray(profile?.source?.types) ? [...profile.source.types] : [],
 
-    narrativeOrigin:
-      evolutionDesign
-        .narrativeOrigin ??
-      profile?.narrativeOrigin ??
-      "natural",
+    narrativeOrigin: evolutionDesign.narrativeOrigin ?? profile?.narrativeOrigin ?? "natural",
 
-    mutationDegree:
-      evolutionDesign
-        .mutationDegree ??
-      profile?.mutationDegree ??
-      "moderate",
+    mutationDegree: evolutionDesign.mutationDegree ?? profile?.mutationDegree ?? "moderate",
 
-    deltaWeight:
-      Number(
-        profile?.deltaWeight ??
-        0
-      ),
+    deltaWeight: Number(profile?.deltaWeight ?? 0),
 
-    comparableCount:
-      Number(
-        profile?.comparableCount ??
-        0
-      ),
+    comparableCount: Number(profile?.comparableCount ?? 0),
 
-    continuity:
-      buildEvolutionContinuitySummary({
-        catalogRecommendations,
-        selections
-      }),
+    continuity: buildEvolutionContinuitySummary({
+      catalogRecommendations,
+      selections,
+    }),
 
-    rule:
-      buildEvolutionRuleSummary(
-        evolutionDesign
-      ),
+    rule: buildEvolutionRuleSummary(evolutionDesign),
 
-    fallback:
-      profile?.fallback ===
-      true
+    fallback: profile?.fallback === true,
   };
 }
 
-
-function buildEvolutionChecks(
-  evolution
-) {
-
+function buildEvolutionChecks(evolution) {
   if (!evolution) {
     return [];
   }
 
+  const checks = [];
 
-  const checks =
-    [];
-
-
-  if (
-    evolution.fallback
-  ) {
-
+  if (evolution.fallback) {
     checks.push(
-      check(
-        "evolution-delta-fallback",
-        "warning",
-        "evolution",
-        {
-          sourceSpeciesId:
-            evolution.sourceSpeciesId
-        }
-      )
+      check("evolution-delta-fallback", "warning", "evolution", {
+        sourceSpeciesId: evolution.sourceSpeciesId,
+      }),
     );
-
   } else {
-
     checks.push(
-      check(
-        "evolution-delta-supported",
-        "pass",
-        "evolution",
-        {
-          comparableCount:
-            evolution.comparableCount
-        }
-      )
+      check("evolution-delta-supported", "pass", "evolution", {
+        comparableCount: evolution.comparableCount,
+      }),
     );
   }
 
-
-  if (
-    evolution.mutationDegree ===
-    "radical"
-  ) {
-
+  if (evolution.mutationDegree === "radical") {
     checks.push(
-      check(
-        "evolution-radical-mutation",
-        "info",
-        "evolution",
-        {
-          deltaWeight:
-            evolution.deltaWeight
-        }
-      )
+      check("evolution-radical-mutation", "info", "evolution", {
+        deltaWeight: evolution.deltaWeight,
+      }),
     );
   }
-  checks.push(
-    ...buildEvolutionRuleChecks(
-      evolution.rule
-    )
-  );
-  checks.push(
-    ...buildEvolutionContinuityChecks(
-      evolution
-    )
-  );
+  checks.push(...buildEvolutionRuleChecks(evolution.rule));
+  checks.push(...buildEvolutionContinuityChecks(evolution));
 
   return checks;
 }
 
-function buildEvolutionRuleSummary(
-  evolutionDesign
-) {
-
-  const rule =
-    evolutionDesign?.rule;
-
+function buildEvolutionRuleSummary(evolutionDesign) {
+  const rule = evolutionDesign?.rule;
 
   if (!rule) {
     return null;
   }
 
-
   return {
-    evolutionPoints:
-      Number(
-        rule.evolutionPoints ??
-        0
-      ),
+    evolutionPoints: Number(rule.evolutionPoints ?? 0),
 
-    abilityScoreMode:
-      String(
-        rule.abilityScoreMode ??
-        "standard"
-      ),
+    abilityScoreMode: String(rule.abilityScoreMode ?? "standard"),
 
-    conditions:
-      (
-        Array.isArray(
-          rule.conditions
-        )
-          ? rule.conditions
-          : []
-      ).map(
-        condition => ({
-          type:
-            String(
-              condition?.type ??
-              ""
-            ),
+    conditions: (Array.isArray(rule.conditions) ? rule.conditions : []).map(condition => ({
+      type: String(condition?.type ?? ""),
 
-          value:
-            condition?.value ??
-            ""
-        })
-      )
+      value: condition?.value ?? "",
+    })),
   };
 }
 
-
-function buildEvolutionRuleChecks(
-  rule
-) {
-
+function buildEvolutionRuleChecks(rule) {
   if (!rule) {
     return [];
   }
-
 
   const checks = [
     check(
       "evolution-requirements-defined",
 
-      rule.conditions.length >
-        0
-        ? "pass"
-        : "warning",
+      rule.conditions.length > 0 ? "pass" : "warning",
 
       "evolution",
 
       {
-        conditionCount:
-          rule.conditions.length,
+        conditionCount: rule.conditions.length,
 
-        evolutionPoints:
-          rule.evolutionPoints
-      }
-    )
+        evolutionPoints: rule.evolutionPoints,
+      },
+    ),
   ];
 
-
-  if (
-    rule.abilityScoreMode ===
-      "tradeoff"
-  ) {
-
+  if (rule.abilityScoreMode === "tradeoff") {
     checks.push(
-      check(
-        "evolution-tradeoff-mode",
-        "info",
-        "evolution",
-        {
-          cap:
-            24
-        }
-      )
+      check("evolution-tradeoff-mode", "info", "evolution", {
+        cap: 24,
+      }),
     );
   }
-
 
   return checks;
 }
 
-function buildEvolutionContinuityChecks(
-  evolution
-) {
-
-  const continuity =
-    evolution?.continuity;
-
+function buildEvolutionContinuityChecks(evolution) {
+  const continuity = evolution?.continuity;
 
   if (!continuity) {
     return [];
   }
 
+  const abilities = continuity.channels?.abilities ?? {};
 
-  const abilities =
-    continuity.channels
-      ?.abilities ??
-    {};
+  const levelMoves = continuity.channels?.levelMoves ?? {};
 
-  const levelMoves =
-    continuity.channels
-      ?.levelMoves ??
-    {};
-
-
-  const availableCore =
-    Number(
-      abilities.sourceCount ??
-      0
-    ) +
-    Number(
-      levelMoves.sourceCount ??
-      0
-    );
-
+  const availableCore = Number(abilities.sourceCount ?? 0) + Number(levelMoves.sourceCount ?? 0);
 
   const selectedCoreInherited =
-    Number(
-      abilities.selectedInheritedCount ??
-      0
-    ) +
-    Number(
-      levelMoves.selectedInheritedCount ??
-      0
-    );
+    Number(abilities.selectedInheritedCount ?? 0) + Number(levelMoves.selectedInheritedCount ?? 0);
 
+  const checks = [];
 
-  const checks =
-    [];
-
-
-  if (
-    availableCore >
-    0
-  ) {
-
+  if (availableCore > 0) {
     const missingHighContinuity =
-      evolution.mutationDegree ===
-        "continuity" &&
-      selectedCoreInherited ===
-        0;
-
+      evolution.mutationDegree === "continuity" && selectedCoreInherited === 0;
 
     checks.push(
       check(
@@ -1545,68 +735,36 @@ function buildEvolutionContinuityChecks(
           ? "evolution-source-identity-missing"
           : "evolution-source-identity-present",
 
-        missingHighContinuity
-          ? "warning"
-          : "pass",
+        missingHighContinuity ? "warning" : "pass",
 
         "evolution",
 
         {
-          selectedInherited:
-            selectedCoreInherited,
+          selectedInherited: selectedCoreInherited,
 
-          availableSource:
-            availableCore
-        }
-      )
+          availableSource: availableCore,
+        },
+      ),
     );
   }
 
+  const desiredInheritedCount = Number(levelMoves.desiredInheritedCount ?? 0);
 
-  const desiredInheritedCount =
-    Number(
-      levelMoves.desiredInheritedCount ??
-      0
-    );
+  const selectedInheritedCount = Number(levelMoves.selectedInheritedCount ?? 0);
 
-
-  const selectedInheritedCount =
-    Number(
-      levelMoves.selectedInheritedCount ??
-      0
-    );
-
-
-  if (
-    desiredInheritedCount >
-    0
-  ) {
-
-    const aligned =
-      selectedInheritedCount >=
-      Math.max(
-        1,
-        desiredInheritedCount -
-          1
-      );
-
+  if (desiredInheritedCount > 0) {
+    const aligned = selectedInheritedCount >= Math.max(1, desiredInheritedCount - 1);
 
     const severeGap =
-      evolution.mutationDegree ===
-        "continuity" &&
+      evolution.mutationDegree === "continuity" &&
       selectedInheritedCount <
         Math.max(
           1,
 
-          Math.ceil(
-            desiredInheritedCount *
-            0.5
-          )
+          Math.ceil(desiredInheritedCount * 0.5),
         );
 
-
     const gapSeverity = severeGap ? "warning" : "info";
-
 
     checks.push(
       check(
@@ -1614,525 +772,197 @@ function buildEvolutionContinuityChecks(
           ? "evolution-level-inheritance-aligned"
           : "evolution-level-inheritance-below-target",
 
-        aligned
-          ? "pass"
-          : gapSeverity,
+        aligned ? "pass" : gapSeverity,
 
         "evolution",
 
         {
           selectedInheritedCount,
-          desiredInheritedCount
-        }
-      )
+          desiredInheritedCount,
+        },
+      ),
     );
   }
-
 
   return checks;
 }
 
-function buildEvolutionContinuitySummary({
-  catalogRecommendations,
-  selections
-}) {
-
-  const continuity =
-    catalogRecommendations
-      ?.evolutionContinuity;
-
+function buildEvolutionContinuitySummary({ catalogRecommendations, selections }) {
+  const continuity = catalogRecommendations?.evolutionContinuity;
 
   if (!continuity) {
     return null;
   }
 
-
-  const sourceCounts =
-    continuity.sourceCounts ??
-    {};
-
+  const sourceCounts = continuity.sourceCounts ?? {};
 
   return {
-    sourceInfluence:
-      Number(
-        continuity.sourceInfluence ??
-        0
-      ),
+    sourceInfluence: Number(continuity.sourceInfluence ?? 0),
 
-    observed:
-      continuity.observed ??
-      null,
+    observed: continuity.observed ?? null,
 
     channels: {
-      abilities:
-        inheritedSelectionSummary({
-          entries:
-            catalogRecommendations
-              .abilities,
+      abilities: inheritedSelectionSummary({
+        entries: catalogRecommendations.abilities,
 
-          selectedValues:
-            selections.abilityIds,
+        selectedValues: selections.abilityIds,
 
-          idGetter:
-            entry =>
-              entry.id,
+        idGetter: entry => entry.id,
 
-          sourceCount:
-            sourceCounts.abilities
-        }),
+        sourceCount: sourceCounts.abilities,
+      }),
 
       levelMoves: {
         ...inheritedSelectionSummary({
-          entries:
-            catalogRecommendations
-              .levelMoves,
+          entries: catalogRecommendations.levelMoves,
 
-          selectedValues:
-            selections.levelMoveIds,
+          selectedValues: selections.levelMoveIds,
 
-          idGetter:
-            entry =>
-              entry.moveId,
+          idGetter: entry => entry.moveId,
 
-          sourceCount:
-            sourceCounts.levelMoves
+          sourceCount: sourceCounts.levelMoves,
         }),
 
-        desiredInheritedCount:
-          Number(
-            catalogRecommendations
-              ?.learnsetProfile
-              ?.desiredInheritedCount ??
-            0
-          )
+        desiredInheritedCount: Number(
+          catalogRecommendations?.learnsetProfile?.desiredInheritedCount ?? 0,
+        ),
       },
 
-      eggMoves:
-        inheritedSelectionSummary({
-          entries:
-            catalogRecommendations
-              .eggMoves,
+      eggMoves: inheritedSelectionSummary({
+        entries: catalogRecommendations.eggMoves,
 
-          selectedValues:
-            selections.eggMoveIds,
+        selectedValues: selections.eggMoveIds,
 
-          idGetter:
-            entry =>
-              entry.moveId,
+        idGetter: entry => entry.moveId,
 
-          sourceCount:
-            sourceCounts.eggMoves
-        }),
+        sourceCount: sourceCounts.eggMoves,
+      }),
 
-      tms:
-        inheritedSelectionSummary({
-          entries:
-            catalogRecommendations
-              .tms,
+      tms: inheritedSelectionSummary({
+        entries: catalogRecommendations.tms,
 
-          selectedValues:
-            selections.tmMoveIds,
+        selectedValues: selections.tmMoveIds,
 
-          idGetter:
-            entry =>
-              entry.moveId,
+        idGetter: entry => entry.moveId,
 
-          sourceCount:
-            sourceCounts.tms
-        })
-    }
+        sourceCount: sourceCounts.tms,
+      }),
+    },
   };
 }
 
+function inheritedSelectionSummary({ entries, selectedValues, idGetter, sourceCount }) {
+  const selected = selectedIdSet(selectedValues);
 
-function inheritedSelectionSummary({
-  entries,
-  selectedValues,
-  idGetter,
-  sourceCount
-}) {
+  const candidates = Array.isArray(entries) ? entries : [];
 
-  const selected =
-    selectedIdSet(
-      selectedValues
-    );
-
-
-  const candidates =
-    Array.isArray(
-      entries
-    )
-      ? entries
-      : [];
-
-
-  const selectedEntries =
-    candidates.filter(
-      entry =>
-        selected.has(
-          normalizeId(
-            idGetter(
-              entry
-            )
-          )
-        )
-    );
-
+  const selectedEntries = candidates.filter(entry => selected.has(normalizeId(idGetter(entry))));
 
   return {
-    sourceCount:
-      Number(
-        sourceCount ??
-        0
-      ),
+    sourceCount: Number(sourceCount ?? 0),
 
-    visibleInheritedCount:
-      candidates.filter(
-        entry =>
-          entry.inheritedFromSource
-      ).length,
+    visibleInheritedCount: candidates.filter(entry => entry.inheritedFromSource).length,
 
-    selectedInheritedCount:
-      selectedEntries.filter(
-        entry =>
-          entry.inheritedFromSource
-      ).length,
+    selectedInheritedCount: selectedEntries.filter(entry => entry.inheritedFromSource).length,
 
-    selectedCount:
-      selectedEntries.length
+    selectedCount: selectedEntries.length,
   };
 }
 
-function filterSelected(
-  entries,
-  values,
-  idGetter
-) {
+function filterSelected(entries, values, idGetter) {
+  const selected = selectedIdSet(values);
 
-  const selected =
-    selectedIdSet(
-      values
-    );
-
-
-  return (
-    entries ??
-    []
-  ).filter(
-    entry =>
-      selected.has(
-        normalizeId(
-          idGetter(
-            entry
-          )
-        )
-      )
-  );
+  return (entries ?? []).filter(entry => selected.has(normalizeId(idGetter(entry))));
 }
 
+function countMovesOfType(entries, moveById, type) {
+  const normalizedType = normalizeId(type);
 
-function countMovesOfType(
-  entries,
-  moveById,
-  type
-) {
-
-  const normalizedType =
-    normalizeId(
-      type
-    );
-
-
-  return (
-    entries ??
-    []
-  ).filter(
-    entry =>
-      normalizeId(
-        moveById
-          .get(
-            normalizeId(
-              entry.moveId
-            )
-          )
-          ?.type
-      ) ===
-      normalizedType
+  return (entries ?? []).filter(
+    entry => normalizeId(moveById.get(normalizeId(entry.moveId))?.type) === normalizedType,
   ).length;
 }
 
-
-function abilityAffinityForType(
-  entry,
-  type
-) {
-
-  const normalizedType =
-    normalizeId(
-      type
-    );
-
+function abilityAffinityForType(entry, type) {
+  const normalizedType = normalizeId(type);
 
   return Number(
-    entry
-      ?.typeAffinities
-      ?.find(
-        affinity =>
-          normalizeId(
-            affinity.type
-          ) ===
-          normalizedType
-      )
-      ?.score ??
-    0
+    entry?.typeAffinities?.find(affinity => normalizeId(affinity.type) === normalizedType)?.score ??
+      0,
   );
 }
 
+function hasMechanicalRole(entry, role) {
+  const normalizedRole = normalizeId(role);
 
-function hasMechanicalRole(
-  entry,
-  role
-) {
-
-  const normalizedRole =
-    normalizeId(
-      role
-    );
-
-
-  return (
-    entry
-      ?.mechanicalProfile
-      ?.roles ??
-    []
-  )
-    .map(
-      normalizeId
-    )
-    .includes(
-      normalizedRole
-    );
+  return (entry?.mechanicalProfile?.roles ?? []).map(normalizeId).includes(normalizedRole);
 }
 
-
-function matchesOffenseMode(
-  powerAbilities,
-  offenseMode
-) {
-
-  if (
-    offenseMode ===
-    "physical"
-  ) {
-
-    return powerAbilities.some(
-      id =>
-        PHYSICAL_POWER_ABILITIES.has(
-          id
-        )
-    );
+function matchesOffenseMode(powerAbilities, offenseMode) {
+  if (offenseMode === "physical") {
+    return powerAbilities.some(id => PHYSICAL_POWER_ABILITIES.has(id));
   }
 
-
-  if (
-    offenseMode ===
-    "special"
-  ) {
-
-    return powerAbilities.some(
-      id =>
-        SPECIAL_POWER_ABILITIES.has(
-          id
-        )
-    );
+  if (offenseMode === "special") {
+    return powerAbilities.some(id => SPECIAL_POWER_ABILITIES.has(id));
   }
-
 
   return true;
 }
 
+function normalizePowerAbilities(value) {
+  const values = Array.isArray(value) ? value : [value];
 
-function normalizePowerAbilities(
-  value
-) {
-
-  const values =
-    Array.isArray(
-      value
-    )
-      ? value
-      : [
-          value
-        ];
-
-
-  return values
-    .map(
-      normalizeId
-    )
-    .filter(
-      id =>
-        id &&
-        id !==
-          "none"
-    );
+  return values.map(normalizeId).filter(id => id && id !== "none");
 }
 
-
-function selectedIdSet(
-  values
-) {
-
-  return new Set(
-    (
-      Array.isArray(
-        values
-      )
-        ? values
-        : []
-    )
-      .map(
-        normalizeId
-      )
-      .filter(
-        Boolean
-      )
-  );
+function selectedIdSet(values) {
+  return new Set((Array.isArray(values) ? values : []).map(normalizeId).filter(Boolean));
 }
 
-
-function catalogById(
-  entries
-) {
-
+function catalogById(entries) {
   return new Map(
-    (
-      Array.isArray(
-        entries
-      )
-        ? entries
-        : []
-    )
-      .filter(
-        entry =>
-          entry?.id
-      )
-      .map(
-        entry => [
-          normalizeId(
-            entry.id
-          ),
-          entry
-        ]
-      )
+    (Array.isArray(entries) ? entries : [])
+      .filter(entry => entry?.id)
+      .map(entry => [normalizeId(entry.id), entry]),
   );
 }
 
+function dimension(intent, key) {
+  const value = Number(intent?.dimensions?.[key] ?? 0);
 
-function dimension(
-  intent,
-  key
-) {
-
-  const value =
-    Number(
-      intent
-        ?.dimensions
-        ?.[key] ??
-      0
-    );
-
-
-  return Number.isFinite(
-    value
-  )
+  return Number.isFinite(value)
     ? Math.min(
         1,
 
-        Math.max(
-          0,
-          value
-        )
+        Math.max(0, value),
       )
     : 0;
 }
 
-
-function incrementMap(
-  map,
-  key
-) {
-
-  map.set(
-    key,
-    (
-      map.get(
-        key
-      ) ??
-      0
-    ) +
-      1
-  );
+function incrementMap(map, key) {
+  map.set(key, (map.get(key) ?? 0) + 1);
 }
 
-
-function orderedCountObject(
-  map,
-  numeric = false
-) {
-
+function orderedCountObject(map, numeric = false) {
   return Object.fromEntries(
-    [
-      ...map.entries()
-    ].sort(
-      (
-        left,
-        right
-      ) =>
-        numeric
-          ? Number(
-              left[0]
-            ) -
-            Number(
-              right[0]
-            )
-          : String(
-              left[0]
-            ).localeCompare(
-              String(
-                right[0]
-              )
-            )
-    )
+    [...map.entries()].sort((left, right) =>
+      numeric
+        ? Number(left[0]) - Number(right[0])
+        : String(left[0]).localeCompare(String(right[0])),
+    ),
   );
 }
 
-
-function check(
-  code,
-  status,
-  section,
-  data = {}
-) {
-
+function check(code, status, section, data = {}) {
   return {
     code,
     status,
     section,
-    data
+    data,
   };
 }
 
-
-function roundScore(
-  value
-) {
-
-  return (
-    Math.round(
-      value *
-      100
-    ) /
-    100
-  );
+function roundScore(value) {
+  return Math.round(value * 100) / 100;
 }

@@ -1,283 +1,121 @@
-import {
-  getShinyRule,
-  isShinyRollSuccess
-} from "./shiny-rules.mjs";
+import { getShinyRule, isShinyRollSuccess } from "./shiny-rules.mjs";
 
-import {
-  resolvePokemonTokenSource
-} from "./pokemon-token-media-service.mjs";
+import { resolvePokemonTokenSource } from "./pokemon-token-media-service.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * VALIDATION
  * ============================================================ */
 
-function assertPokemonActor(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor" ||
-
-    actor.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "pokemon"
-  ) {
-
-    throw new TypeError(
-      `${actor?.name ?? "Actor"} no es un Pokémon Poke5e.`
-    );
+function assertPokemonActor(actor) {
+  if (actor?.documentName !== "Actor" || actor.getFlag?.(MODULE_ID, "kind") !== "pokemon") {
+    throw new TypeError(`${actor?.name ?? "Actor"} no es un Pokémon Poke5e.`);
   }
 }
-
 
 /* ============================================================
  * STATE
  * ============================================================ */
 
-function normalizeRoll(
-  value
-) {
-
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-
+function normalizeRoll(value) {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  return Number.isFinite(
-    numeric
-  )
-    ? numeric
-    : null;
+  return Number.isFinite(numeric) ? numeric : null;
 }
 
-
-function normalizeState(
-  value
-) {
-
-  if (
-    !value ||
-    typeof value !==
-      "object" ||
-    typeof value.isShiny !==
-      "boolean"
-  ) {
-
+function normalizeState(value) {
+  if (!value || typeof value !== "object" || typeof value.isShiny !== "boolean") {
     return null;
   }
 
-
-  const rule =
-    getShinyRule(
-      value.ruleId
-    );
-
+  const rule = getShinyRule(value.ruleId);
 
   if (!rule) {
-
     return null;
   }
 
-
   return Object.freeze({
-    isShiny:
-      value.isShiny,
+    isShiny: value.isShiny,
 
-    ruleId:
-      rule.id,
+    ruleId: rule.id,
 
-    roll:
-      normalizeRoll(
-        value.roll
-      ),
+    roll: normalizeRoll(value.roll),
 
-    rule
+    rule,
   });
 }
 
-
-export function getPokemonShinyState(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor"
-  ) {
-
+export function getPokemonShinyState(actor) {
+  if (actor?.documentName !== "Actor") {
     return null;
   }
 
-
-  return normalizeState(
-    actor.getFlag?.(
-      MODULE_ID,
-      "shiny"
-    )
-  );
+  return normalizeState(actor.getFlag?.(MODULE_ID, "shiny"));
 }
-
 
 /* ============================================================
  * MEDIA
  * ============================================================ */
 
-function pokemonMedia(
-  actor
-) {
+function pokemonMedia(actor) {
+  const media = actor?.getFlag?.(MODULE_ID, "media");
 
-  const media =
-    actor?.getFlag?.(
-      MODULE_ID,
-      "media"
-    );
-
-
-  return (
-    media &&
-    typeof media ===
-      "object"
-  )
-    ? media
-    : {};
+  return media && typeof media === "object" ? media : {};
 }
 
+async function desiredArtwork(actor, state) {
+  const media = pokemonMedia(actor);
 
-async function desiredArtwork(
-  actor,
-  state
-) {
+  const normalPortrait = media.portrait ?? actor.img ?? null;
 
-  const media =
-    pokemonMedia(
-      actor
-    );
+  const normalToken = media.token ?? actor.prototypeToken?.texture?.src ?? normalPortrait;
 
-
-  const normalPortrait =
-    media.portrait ??
-    actor.img ??
-    null;
-
-
-  const normalToken =
-    media.token ??
-    actor.prototypeToken
-      ?.texture
-      ?.src ??
-    normalPortrait;
-
-
-  if (
-    !state?.isShiny
-  ) {
-
+  if (!state?.isShiny) {
     return {
-      portrait:
-        normalPortrait,
+      portrait: normalPortrait,
 
-      token:
-        await resolvePokemonTokenSource(
-          actor,
-          normalToken,
-          {
-            variant:
-              "normal",
+      token: await resolvePokemonTokenSource(actor, normalToken, {
+        variant: "normal",
 
-            animatedToken:
-              media.tokenAnimated ??
-              null
-          }
-        )
+        animatedToken: media.tokenAnimated ?? null,
+      }),
     };
   }
 
+  const shinyPortrait = media.portraitShiny ?? normalPortrait;
 
-  const shinyPortrait =
-    media.portraitShiny ??
-    normalPortrait;
-
-
-  const shinyToken =
-    media.tokenShiny ??
-    media.portraitShiny ??
-    normalToken;
-
+  const shinyToken = media.tokenShiny ?? media.portraitShiny ?? normalToken;
 
   return {
-    portrait:
-      shinyPortrait,
+    portrait: shinyPortrait,
 
-    token:
-      await resolvePokemonTokenSource(
-        actor,
-        shinyToken,
-        {
-          variant:
-            "shiny",
+    token: await resolvePokemonTokenSource(actor, shinyToken, {
+      variant: "shiny",
 
-          animatedToken:
-            media.tokenShinyAnimated ??
-            null
-        }
-      )
+      animatedToken: media.tokenShinyAnimated ?? null,
+    }),
   };
 }
 
+function tokenDocumentsForActor(actor, tokenDocument) {
+  const documents = new Map();
 
-function tokenDocumentsForActor(
-  actor,
-  tokenDocument
-) {
+  const addTokenDocument = document => {
+    if (document?.documentName !== "Token") {
+      return;
+    }
 
-  const documents =
-    new Map();
+    const key = document.uuid ?? document.id;
 
-
-  const addTokenDocument =
-    document => {
-
-      if (
-        document?.documentName !==
-          "Token"
-      ) {
-
-        return;
-      }
-
-
-      const key =
-        document.uuid ??
-        document.id;
-
-
-      if (key) {
-
-        documents.set(
-          key,
-          document
-        );
-      }
-    };
-
+    if (key) {
+      documents.set(key, document);
+    }
+  };
 
   /*
    * Token proporcionado explícitamente.
@@ -286,10 +124,7 @@ function tokenDocumentsForActor(
    * con Actor sintético.
    */
 
-  addTokenDocument(
-    tokenDocument
-  );
-
+  addTokenDocument(tokenDocument);
 
   /*
    * Actor sintético:
@@ -297,20 +132,11 @@ function tokenDocumentsForActor(
    * su Token propietario.
    */
 
-  if (
-    actor?.isToken
-  ) {
+  if (actor?.isToken) {
+    addTokenDocument(actor.token);
 
-    addTokenDocument(
-      actor.token
-    );
-
-
-    return [
-      ...documents.values()
-    ];
+    return [...documents.values()];
   }
-
 
   /*
    * Actor world:
@@ -321,84 +147,35 @@ function tokenDocumentsForActor(
    * actualice inmediatamente su Token.
    */
 
-  for (
-    const token
-    of canvas.tokens
-      ?.placeables ??
-      []
-  ) {
-
-    if (
-      token.actor?.uuid !==
-        actor?.uuid
-    ) {
-
+  for (const token of canvas.tokens?.placeables ?? []) {
+    if (token.actor?.uuid !== actor?.uuid) {
       continue;
     }
 
-
-    addTokenDocument(
-      token.document
-    );
+    addTokenDocument(token.document);
   }
 
-
-  return [
-    ...documents.values()
-  ];
+  return [...documents.values()];
 }
-
 
 /* ============================================================
  * ARTWORK SYNC
  * ============================================================ */
 
-export async function synchronizePokemonShinyArtwork(
-  actor,
-  {
-    tokenDocument = null
-  } = {}
-) {
+export async function synchronizePokemonShinyArtwork(actor, { tokenDocument = null } = {}) {
+  assertPokemonActor(actor);
 
-  assertPokemonActor(
-    actor
-  );
+  const state = getPokemonShinyState(actor);
 
+  const artwork = await desiredArtwork(actor, state);
 
-  const state =
-  getPokemonShinyState(
-    actor
-  );
+  const tokenDocuments = tokenDocumentsForActor(actor, tokenDocument);
 
+  const actorUpdate = {};
 
-const artwork =
-  await desiredArtwork(
-    actor,
-    state
-  );
-
-
-  const tokenDocuments =
-    tokenDocumentsForActor(
-      actor,
-      tokenDocument
-    );
-
-
-  const actorUpdate =
-    {};
-
-
-  if (
-    artwork.portrait &&
-    actor.img !==
-      artwork.portrait
-  ) {
-
-    actorUpdate.img =
-      artwork.portrait;
+  if (artwork.portrait && actor.img !== artwork.portrait) {
+    actorUpdate.img = artwork.portrait;
   }
-
 
   /*
    * Pokémon perteneciente a Trainer:
@@ -407,118 +184,60 @@ const artwork =
    * futuros Deploys utilicen el artwork correcto.
    */
 
-  if (
-    !actor.isToken &&
-    artwork.token &&
-    actor.prototypeToken
-      ?.texture
-      ?.src !==
-        artwork.token
-  ) {
-
-    actorUpdate[
-      "prototypeToken.texture.src"
-    ] =
-      artwork.token;
+  if (!actor.isToken && artwork.token && actor.prototypeToken?.texture?.src !== artwork.token) {
+    actorUpdate["prototypeToken.texture.src"] = artwork.token;
   }
 
-
-  if (
-    Object.keys(
-      actorUpdate
-    ).length
-  ) {
-
-    await actor.update(
-      actorUpdate
-    );
+  if (Object.keys(actorUpdate).length) {
+    await actor.update(actorUpdate);
   }
-
 
   /*
    * También actualizamos cualquier Token
    * actualmente desplegado.
    */
 
-  let tokensUpdated =
-    0;
+  let tokensUpdated = 0;
 
-
-  if (
-    artwork.token
-  ) {
-
-    for (
-      const document
-      of tokenDocuments
-    ) {
-
-      if (
-        document.texture
-          ?.src ===
-            artwork.token
-      ) {
-
+  if (artwork.token) {
+    for (const document of tokenDocuments) {
+      if (document.texture?.src === artwork.token) {
         continue;
       }
 
-
       await document.update({
-        "texture.src":
-          artwork.token
+        "texture.src": artwork.token,
       });
 
-
-      tokensUpdated +=
-        1;
+      tokensUpdated += 1;
     }
   }
 
-  const actorUpdated =
-    Object.keys(
-      actorUpdate
-    ).length >
-      0;
-
+  const actorUpdated = Object.keys(actorUpdate).length > 0;
 
   return {
-    updated:
-      Boolean(
-        actorUpdated ||
-        tokensUpdated
-      ),
+    updated: Boolean(actorUpdated || tokensUpdated),
 
     actorUpdated,
     tokensUpdated,
-    state
+    state,
   };
 }
 
-export async function synchronizeAllPokemonShinyArtwork({
-  notify = false
-} = {}) {
-
-  if (
-    !game.user.isGM
-  ) {
-
+export async function synchronizeAllPokemonShinyArtwork({ notify = false } = {}) {
+  if (!game.user.isGM) {
     return {
       actorsUpdated: 0,
       tokensUpdated: 0,
-      failed: 0
+      failed: 0,
     };
   }
 
+  let actorsUpdated = 0;
 
-  let actorsUpdated =
-    0;
+  let tokensUpdated = 0;
 
-  let tokensUpdated =
-    0;
-
-  let failed =
-    0;
-
+  let failed = 0;
 
   /*
    * Primero actualizamos todos los Actors world.
@@ -527,56 +246,25 @@ export async function synchronizeAllPokemonShinyArtwork({
    * preparados correctamente para futuros Deploys.
    */
 
-  const pokemonActors =
-    game.actors.filter(
-      actor =>
-        actor?.getFlag?.(
-          MODULE_ID,
-          "kind"
-        ) ===
-          "pokemon"
-    );
+  const pokemonActors = game.actors.filter(
+    actor => actor?.getFlag?.(MODULE_ID, "kind") === "pokemon",
+  );
 
-
-  for (
-    const actor
-    of pokemonActors
-  ) {
-
+  for (const actor of pokemonActors) {
     try {
+      const result = await synchronizePokemonShinyArtwork(actor);
 
-      const result =
-        await synchronizePokemonShinyArtwork(
-          actor
-        );
-
-
-      if (
-        result.actorUpdated
-      ) {
-
-        actorsUpdated +=
-          1;
+      if (result.actorUpdated) {
+        actorsUpdated += 1;
       }
 
-
-      tokensUpdated +=
-        result.tokensUpdated ??
-        0;
-
+      tokensUpdated += result.tokensUpdated ?? 0;
     } catch (error) {
+      failed += 1;
 
-      failed +=
-        1;
-
-
-      console.error(
-        `[${MODULE_ID}] No se pudo sincronizar media de ${actor.name}.`,
-        error
-      );
+      console.error(`[${MODULE_ID}] No se pudo sincronizar media de ${actor.name}.`, error);
     }
   }
-
 
   /*
    * Después recorremos todas las Scenes.
@@ -587,99 +275,46 @@ export async function synchronizeAllPokemonShinyArtwork({
    * - encuentros ya preparados.
    */
 
-  for (
-    const scene
-    of game.scenes
-  ) {
+  for (const scene of game.scenes) {
+    for (const tokenDocument of scene.tokens) {
+      const actor = tokenDocument.actor ?? null;
 
-    for (
-      const tokenDocument
-      of scene.tokens
-    ) {
-
-      const actor =
-        tokenDocument.actor ??
-        null;
-
-
-      if (
-        actor?.getFlag?.(
-          MODULE_ID,
-          "kind"
-        ) !==
-          "pokemon"
-      ) {
-
+      if (actor?.getFlag?.(MODULE_ID, "kind") !== "pokemon") {
         continue;
       }
 
-
       try {
+        const result = await synchronizePokemonShinyArtwork(actor, {
+          tokenDocument,
+        });
 
-        const result =
-          await synchronizePokemonShinyArtwork(
-            actor,
-            {
-              tokenDocument
-            }
-          );
-
-
-        tokensUpdated +=
-          result.tokensUpdated ??
-          0;
-
+        tokensUpdated += result.tokensUpdated ?? 0;
       } catch (error) {
+        failed += 1;
 
-        failed +=
-          1;
-
-
-        console.error(
-          `[${MODULE_ID}] No se pudo sincronizar Token ${tokenDocument.name}.`,
-          error
-        );
+        console.error(`[${MODULE_ID}] No se pudo sincronizar Token ${tokenDocument.name}.`, error);
       }
     }
   }
 
-
-  if (
-    notify
-  ) {
-
+  if (notify) {
     const message =
       `Poke5e sprites: ` +
       `${actorsUpdated} Actor(es) · ` +
       `${tokensUpdated} Token(s)` +
-      (
-        failed
-          ? ` · ${failed} error(es)`
-          : ""
-      );
+      (failed ? ` · ${failed} error(es)` : "");
 
-
-    if (
-      failed
-    ) {
-
-      ui.notifications.warn(
-        message
-      );
-
+    if (failed) {
+      ui.notifications.warn(message);
     } else {
-
-      ui.notifications.info(
-        message
-      );
+      ui.notifications.info(message);
     }
   }
-
 
   return {
     actorsUpdated,
     tokensUpdated,
-    failed
+    failed,
   };
 }
 
@@ -690,31 +325,15 @@ export async function synchronizeAllPokemonShinyArtwork({
 export async function assignPokemonShinyState(
   actor,
   isShiny,
-  {
-    ruleId,
-    roll = null,
-    tokenDocument = null
-  } = {}
+  { ruleId, roll = null, tokenDocument = null } = {},
 ) {
+  assertPokemonActor(actor);
 
-  assertPokemonActor(
-    actor
-  );
-
-
-  const rule =
-    getShinyRule(
-      ruleId
-    );
-
+  const rule = getShinyRule(ruleId);
 
   if (!rule) {
-
-    throw new RangeError(
-      `Regla Shiny desconocida: ${String(ruleId)}.`
-    );
+    throw new RangeError(`Regla Shiny desconocida: ${String(ruleId)}.`);
   }
-
 
   /*
    * Guardamos explícitamente true O false.
@@ -726,126 +345,59 @@ export async function assignPokemonShinyState(
    * "todavía no se ha determinado".
    */
 
-  await actor.setFlag(
-    MODULE_ID,
-    "shiny",
-    {
-      isShiny:
-        Boolean(
-          isShiny
-        ),
+  await actor.setFlag(MODULE_ID, "shiny", {
+    isShiny: Boolean(isShiny),
 
-      ruleId:
-        rule.id,
+    ruleId: rule.id,
 
-      roll:
-        normalizeRoll(
-          roll
-        )
-    }
-  );
+    roll: normalizeRoll(roll),
+  });
 
+  await synchronizePokemonShinyArtwork(actor, {
+    tokenDocument,
+  });
 
-  await synchronizePokemonShinyArtwork(
-    actor,
-    {
-      tokenDocument
-    }
-  );
-
-
-  return getPokemonShinyState(
-    actor
-  );
+  return getPokemonShinyState(actor);
 }
-
 
 /* ============================================================
  * ROLL
  * ============================================================ */
 
-export async function rollPokemonShiny(
-  actor,
-  {
-    ruleId,
-    tokenDocument = null
-  } = {}
-) {
+export async function rollPokemonShiny(actor, { ruleId, tokenDocument = null } = {}) {
+  assertPokemonActor(actor);
 
-  assertPokemonActor(
-    actor
-  );
-
-
-  const rule =
-    getShinyRule(
-      ruleId
-    );
-
+  const rule = getShinyRule(ruleId);
 
   if (!rule) {
-
-    throw new RangeError(
-      `Regla Shiny desconocida: ${String(ruleId)}.`
-    );
+    throw new RangeError(`Regla Shiny desconocida: ${String(ruleId)}.`);
   }
 
-
-  const roll =
-    Roll.create(
-      rule.formula
-    );
-
+  const roll = Roll.create(rule.formula);
 
   await roll.evaluate();
 
+  const total = Number(roll.total);
 
-  const total =
-    Number(
-      roll.total
-    );
-
-
-  if (
-    !Number.isFinite(
-      total
-    )
-  ) {
-
-    throw new Error(
-      "No se pudo resolver la tirada Shiny."
-    );
+  if (!Number.isFinite(total)) {
+    throw new Error("No se pudo resolver la tirada Shiny.");
   }
 
+  const isShiny = isShinyRollSuccess(rule, total);
 
-  const isShiny =
-    isShinyRollSuccess(
-      rule,
-      total
-    );
+  const state = await assignPokemonShinyState(actor, isShiny, {
+    ruleId: rule.id,
 
+    roll: total,
 
-  const state =
-    await assignPokemonShinyState(
-      actor,
-      isShiny,
-      {
-        ruleId:
-          rule.id,
-
-        roll:
-          total,
-
-        tokenDocument
-      }
-    );
-
+    tokenDocument,
+  });
 
   return {
     state,
 
     roll,
     total,
-    isShiny
+    isShiny,
   };
 }

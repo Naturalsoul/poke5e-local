@@ -3,10 +3,21 @@ import test from "node:test";
 import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
-const { calculatePokemonEncounterXp, encounterShare, hasCombatResults, levelProgress, cappedProgress, poolExpShare, levelScaling } = await import("../scripts/encounter/encounter-xp-service.mjs");
+const {
+  calculatePokemonEncounterXp,
+  encounterShare,
+  hasCombatResults,
+  levelProgress,
+  cappedProgress,
+  poolExpShare,
+  levelScaling,
+} = await import("../scripts/encounter/encounter-xp-service.mjs");
 
 test("poke5e's rule: 200 × Level × SR, capture a fifth", () => {
-  assert.deepEqual(calculatePokemonEncounterXp({ level: 10, sr: 8 }), { defeated: 16000, captured: 3200 });
+  assert.deepEqual(calculatePokemonEncounterXp({ level: 10, sr: 8 }), {
+    defeated: 16000,
+    captured: 3200,
+  });
 });
 
 test("level scaling as in Gen V: weaker rivals give much less, stronger ones more", () => {
@@ -14,8 +25,11 @@ test("level scaling as in Gen V: weaker rivals give much less, stronger ones mor
   assert.equal(levelScaling(8, 10).toFixed(2), "0.83");
   assert.equal(levelScaling(5, 10).toFixed(2), "0.57");
   assert.ok(levelScaling(12, 10) > 1);
-  assert.equal(calculatePokemonEncounterXp({ level: 5, sr: 8, context: { scaling: true, partyLevel: 10 } }).defeated,
-    Math.round(8000 * levelScaling(5, 10)));
+  assert.equal(
+    calculatePokemonEncounterXp({ level: 5, sr: 8, context: { scaling: true, partyLevel: 10 } })
+      .defeated,
+    Math.round(8000 * levelScaling(5, 10)),
+  );
 });
 
 test("progress: a gain as a share of the level, where it lands, and how many like it make a level", () => {
@@ -41,25 +55,49 @@ test("shares: an even split; with level scaling, the weaker Pokémon get more an
 });
 
 test("Exp. Share, house rule: the holder pools its trainer's XP as one more participant, nothing added", () => {
-  const shares = [{ trainer: "ash", xp: 600 }, { trainer: "ash", xp: 400 }, { trainer: "misty", xp: 4000 },
-    { trainer: "ash", xp: 0, holder: true }];
+  const shares = [
+    { trainer: "ash", xp: 600 },
+    { trainer: "ash", xp: 400 },
+    { trainer: "misty", xp: 4000 },
+    { trainer: "ash", xp: 0, holder: true },
+  ];
   assert.deepEqual(poolExpShare(shares), [333, 333, 4000, 333]);
   // Its trainer's Pokémon didn't fight: nothing to share.
-  assert.deepEqual(poolExpShare([{ trainer: "misty", xp: 900 }, { trainer: "ash", xp: 0, holder: true }]), [900, 0]);
+  assert.deepEqual(
+    poolExpShare([
+      { trainer: "misty", xp: 900 },
+      { trainer: "ash", xp: 0, holder: true },
+    ]),
+    [900, 0],
+  );
   // Holding it and fighting: just a fighter.
-  assert.deepEqual(poolExpShare([{ trainer: "ash", xp: 500 }, { trainer: "ash", xp: 500 }]), [500, 500]);
+  assert.deepEqual(
+    poolExpShare([
+      { trainer: "ash", xp: 500 },
+      { trainer: "ash", xp: 500 },
+    ]),
+    [500, 500],
+  );
 });
 
 test("the reward pays the defeated at full XP and the captured at capture XP", () => {
   const xp = calculatePokemonEncounterXp({ level: 10, sr: 4 });
-  assert.equal(encounterShare([{ level: 10, sr: 4, quantity: 1, captured: 2 }], 10, 1), xp.defeated + 2 * xp.captured);
-  assert.equal(encounterShare([{ level: 10, sr: 4, quantity: 0 }], 10, 1), 0, "nothing beaten, nothing paid");
+  assert.equal(
+    encounterShare([{ level: 10, sr: 4, quantity: 1, captured: 2 }], 10, 1),
+    xp.defeated + 2 * xp.captured,
+  );
+  assert.equal(
+    encounterShare([{ level: 10, sr: 4, quantity: 0 }], 10, 1),
+    0,
+    "nothing beaten, nothing paid",
+  );
   assert.equal(hasCombatResults([{ defeated: 0, captured: 0 }, { defeated: 0 }]), false);
   assert.equal(hasCombatResults([{ defeated: 0, captured: 1 }]), true);
 });
 
 test("the trainer's level cap keeps the XP below its level and counts the rest as lost", async () => {
-  const { getPokemonExperienceThreshold } = await import("../scripts/pokemon/pokemon-experience-service.mjs");
+  const { getPokemonExperienceThreshold } =
+    await import("../scripts/pokemon/pokemon-experience-service.mjs");
   const start = getPokemonExperienceThreshold(11);
   const roomLeft = getPokemonExperienceThreshold(12) - start;
   const capped = cappedProgress(start, roomLeft + 500, 12);

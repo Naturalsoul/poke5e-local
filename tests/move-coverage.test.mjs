@@ -20,10 +20,19 @@ globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 globalThis.game = { settings: { get: () => "es" } };
 
 // Module ids from CAPABILITY-MAP-moves.md.
-const MODULES = new Set(["status-riders", "stat-modifiers", "attack-riders", "healing",
-  "forced-movement", "field-effects", "special-mechanics"]);
+const MODULES = new Set([
+  "status-riders",
+  "stat-modifiers",
+  "attack-riders",
+  "healing",
+  "forced-movement",
+  "field-effects",
+  "special-mechanics",
+]);
 const STATUSES = new Set(["automated", "pending", "manual", "plain-damage"]);
-const { moves } = JSON.parse(readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"));
+const { moves } = JSON.parse(
+  readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"),
+);
 const has = data => Boolean(data && (Array.isArray(data.effects) ? data.effects.length : true));
 
 // Modifiers outside AUTOMATED_MODIFIER_MOVES only get a GM chat button, so they don't count.
@@ -38,8 +47,10 @@ function detectedEngines(move) {
     ["forced-recoil-effects", has(buildMoveForcedRecoilData(move))],
     ["multi-target-effects", has(buildMoveMultiTargetData(move))],
     ["save-result-effects", has(buildMoveSaveResultData(move))],
-    ["struggle-rules", isStruggleMove(move)]
-  ].filter(([, on]) => on).map(([name]) => name);
+    ["struggle-rules", isStruggleMove(move)],
+  ]
+    .filter(([, on]) => on)
+    .map(([name]) => name);
 }
 
 test("every move has exactly one coverage entry", () => {
@@ -60,17 +71,23 @@ test("coverage entries are well formed", () => {
         assert.ok(MODULES.has(module), `${id}: unknown module ${module}`);
       }
     }
-    if (entry.status === "manual") {assert.ok(entry.reason, `${id}: manual without reason`);}
+    if (entry.status === "manual") {
+      assert.ok(entry.reason, `${id}: manual without reason`);
+    }
   }
 });
 
 test("moves the builders automate are marked automated", () => {
   for (const move of moves) {
     const engines = detectedEngines(move);
-    if (!engines.length) {continue;}
+    if (!engines.length) {
+      continue;
+    }
     const entry = MOVE_COVERAGE[move.id];
     assert.equal(entry.status, "automated", `${move.id}: automated by ${engines.join(", ")}`);
-    for (const engine of engines) {assert.ok(entry.engines.includes(engine), `${move.id}: missing ${engine}`);}
+    for (const engine of engines) {
+      assert.ok(entry.engines.includes(engine), `${move.id}: missing ${engine}`);
+    }
   }
 });
 
@@ -85,6 +102,8 @@ test("coverage summary", t => {
     const key = entry.status === "pending" ? `pending:${entry.module}` : entry.status;
     counts[key] = (counts[key] ?? 0) + 1;
   }
-  for (const [key, count] of Object.entries(counts).sort()) {t.diagnostic(`${key}: ${count}`);}
+  for (const [key, count] of Object.entries(counts).sort()) {
+    t.diagnostic(`${key}: ${count}`);
+  }
   t.diagnostic(`total: ${Object.keys(MOVE_COVERAGE).length}`);
 });

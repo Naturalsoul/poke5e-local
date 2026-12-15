@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  calculatePokemonDefenses,
-  hasStab,
-  pokemonTypeLabel
-} from "../scripts/pokemon/types.mjs";
+import { calculatePokemonDefenses, hasStab, pokemonTypeLabel } from "../scripts/pokemon/types.mjs";
 
 test("dual types preserve raw x4 while Foundry classification remains vulnerability", () => {
   const defenses = calculatePokemonDefenses(["fire", "flying"]);

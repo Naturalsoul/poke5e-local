@@ -33,13 +33,7 @@ export default [
   {
     name: "pokemon-foundry/ignores",
 
-    ignores: [
-      "node_modules/**",
-      "dist/**",
-      "build/**",
-      "coverage/**",
-      ".claude/**",
-    ],
+    ignores: ["node_modules/**", "dist/**", "build/**", "coverage/**", ".claude/**"],
   },
 
   js.configs.recommended,
@@ -127,7 +121,7 @@ export default [
        * ============================================================
        */
 
-      "eqeqeq": [
+      eqeqeq: [
         "error",
         "always",
         {
@@ -135,7 +129,7 @@ export default [
         },
       ],
 
-      "curly": ["error", "all"],
+      curly: ["error", "all"],
 
       "consistent-return": "error",
 
@@ -164,7 +158,7 @@ export default [
 
       "prefer-object-spread": "error",
 
-      "radix": "error",
+      radix: "error",
 
       /*
        * ============================================================
@@ -189,7 +183,7 @@ export default [
        * ============================================================
        */
 
-      "complexity": ["warn", 15],
+      complexity: ["warn", 15],
 
       "max-depth": ["warn", 4],
 
@@ -214,19 +208,15 @@ export default [
    * ============================================================
    */
   {
-    name:
-      "pokemon-foundry/node-tools",
+    name: "pokemon-foundry/node-tools",
 
-    files: [
-      "scripts/**/*.{js,mjs}",
-      "tests/**/*.{js,mjs}"
-    ],
+    files: ["scripts/**/*.{js,mjs}", "tests/**/*.{js,mjs}"],
 
     languageOptions: {
       globals: {
-        ...globals.node
-      }
-    }
+        ...globals.node,
+      },
+    },
   },
 
   /*

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAbilityItem, createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
+import {
+  createAbilityItem,
+  createFlagDocument,
+  createHooks,
+  installFoundryUtils,
+} from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();
@@ -8,14 +13,35 @@ const MODULE_ID = "poke5e-local";
 const chat = [];
 let dialog = null;
 let answer = "use";
-globalThis.game = { actors: [], user: { id: "player", targets: new Set(), isGM: false }, users: [{ id: "player" }, { id: "gm" }, { id: "other" }],
-  settings: { get: () => "es" }, time: { worldTime: 100 } };
+globalThis.game = {
+  actors: [],
+  user: { id: "player", targets: new Set(), isGM: false },
+  users: [{ id: "player" }, { id: "gm" }, { id: "other" }],
+  settings: { get: () => "es" },
+  time: { worldTime: 100 },
+};
 globalThis.document = { addEventListener() {}, createElement: () => ({ alt: "" }) };
-globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data) } };
-globalThis.foundry = { ...globalThis.foundry, applications: { api: { DialogV2: { wait: async options => {
-  dialog = options;
-  return answer === "use" ? options.buttons[0].callback({}, { form: { elements: [{ name: "model", value: "onix-token" }] } }) : "skip";
-} } } } };
+globalThis.ChatMessage = {
+  implementation: { getSpeaker: () => ({}), create: async data => chat.push(data) },
+};
+globalThis.foundry = {
+  ...globalThis.foundry,
+  applications: {
+    api: {
+      DialogV2: {
+        wait: async options => {
+          dialog = options;
+          return answer === "use"
+            ? options.buttons[0].callback(
+                {},
+                { form: { elements: [{ name: "model", value: "onix-token" }] } },
+              )
+            : "skip";
+        },
+      },
+    },
+  },
+};
 globalThis.canvas = { scene: null };
 const illusion = await import("../scripts/abilities/illusion-ability-service.mjs");
 const active = await import("../scripts/abilities/active-ability-service.mjs");
@@ -23,8 +49,13 @@ illusion.registerIllusionAbilityService();
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 function pokemon(abilityId, name, level = 2) {
-  const actor = createFlagDocument({ uuid: `Actor.${name}`, name, items: [createAbilityItem(abilityId)], flags: { [MODULE_ID]: { kind: "pokemon" } },
-    system: { details: { level } } });
+  const actor = createFlagDocument({
+    uuid: `Actor.${name}`,
+    name,
+    items: [createAbilityItem(abilityId)],
+    flags: { [MODULE_ID]: { kind: "pokemon" } },
+    system: { details: { level } },
+  });
   actor.img = `${name}-portrait.webp`;
   actor.isOwner = true;
   actor.getActiveTokens = () => [];
@@ -32,13 +63,33 @@ function pokemon(abilityId, name, level = 2) {
   return actor;
 }
 
-const look = (name, src, width) => ({ name, width, height: width, texture: { src }, ring: { enabled: false } });
+const look = (name, src, width) => ({
+  name,
+  width,
+  height: width,
+  texture: { src },
+  ring: { enabled: false },
+});
 
 function tokenDoc(id, actor, data) {
   const doc = createFlagDocument({ uuid: `Token.${id}`, name: data.name });
-  Object.assign(doc, data, { id, actor, actorId: actor.id, hidden: false,
-    toObject: () => structuredClone({ name: doc.name, width: doc.width, height: doc.height, texture: doc.texture, ring: doc.ring }),
-    update: async changes => { Object.assign(doc, structuredClone(changes)); } });
+  Object.assign(doc, data, {
+    id,
+    actor,
+    actorId: actor.id,
+    hidden: false,
+    toObject: () =>
+      structuredClone({
+        name: doc.name,
+        width: doc.width,
+        height: doc.height,
+        texture: doc.texture,
+        ring: doc.ring,
+      }),
+    update: async changes => {
+      Object.assign(doc, structuredClone(changes));
+    },
+  });
   return doc;
 }
 
@@ -49,9 +100,14 @@ function sceneWith(...tokens) {
 }
 
 function chatMessage(data) {
-  const message = { ...data, updateSource(changes) {
-    for (const [key, value] of Object.entries(changes)) {foundry.utils.setProperty(message, key, value);}
-  } };
+  const message = {
+    ...data,
+    updateSource(changes) {
+      for (const [key, value] of Object.entries(changes)) {
+        foundry.utils.setProperty(message, key, value);
+      }
+    },
+  };
   return message;
 }
 
@@ -96,21 +152,40 @@ test("it can also take the form of a party member that is not on the scene", asy
   await zoroark.setFlag(MODULE_ID, "trainerOwnerUuid", "Actor.Syla");
   const lucario = pokemon("static", "Lucario");
   lucario.prototypeToken = { name: "Lucario" };
-  lucario.getTokenDocument = async () => ({ toObject: () => look("Lucario", "lucario-resolved.webp", 1) });
+  lucario.getTokenDocument = async () => ({
+    toObject: () => look("Lucario", "lucario-resolved.webp", 1),
+  });
   const onix = pokemon("static", "Onix");
   onix.prototypeToken = { name: "Onix" };
   const onixToken = tokenDoc("onix-token", onix, look("Onix", "onix.webp", 3));
   const gengar = pokemon("static", "Gengar");
-  const gengarToken = Object.assign(tokenDoc("gengar-token", gengar, look("Gengar", "gengar.webp", 1)), { hidden: true });
-  const syla = createFlagDocument({ uuid: "Actor.Syla", flags: { [MODULE_ID]: { trainerParty: { pokemonUuids: [zoroark.uuid, lucario.uuid, onix.uuid, gengar.uuid] } } } });
+  const gengarToken = Object.assign(
+    tokenDoc("gengar-token", gengar, look("Gengar", "gengar.webp", 1)),
+    { hidden: true },
+  );
+  const syla = createFlagDocument({
+    uuid: "Actor.Syla",
+    flags: {
+      [MODULE_ID]: {
+        trainerParty: { pokemonUuids: [zoroark.uuid, lucario.uuid, onix.uuid, gengar.uuid] },
+      },
+    },
+  });
   const actors = new Map([syla, zoroark, lucario, onix, gengar].map(actor => [actor.uuid, actor]));
   globalThis.fromUuidSync = uuid => actors.get(uuid) ?? null;
 
   await illusion.offerIllusion(zoroark, sceneWith(onixToken, gengarToken));
   assert.match(dialog.content, /del equipo de su entrenador/);
   assert.doesNotMatch(dialog.content, /Gengar/, "a party member hidden on the scene stays hidden");
-  assert.match(dialog.content, /<option value="onix-token">Onix<\/option><option value="Actor.Lucario">Lucario<\/option>/);
-  assert.equal(dialog.content.match(/Onix/g).length, 1, "a party member on the scene is offered once");
+  assert.match(
+    dialog.content,
+    /<option value="onix-token">Onix<\/option><option value="Actor.Lucario">Lucario<\/option>/,
+  );
+  assert.equal(
+    dialog.content.match(/Onix/g).length,
+    1,
+    "a party member on the scene is offered once",
+  );
   assert.doesNotMatch(dialog.content, /value="Actor.Zoroark"/, "not itself");
 
   chat.length = 0;
@@ -154,13 +229,25 @@ test("a bad model id from a request changes nothing", async () => {
 test("chat messages show the copied Pokémon's name and portrait, including when other Pokémon mention it", async () => {
   const { zoroark } = await deployed();
   zoroark.id = "Zoroark";
-  const own = chatMessage({ content: "<p>Zoroark usa Pulso Noche</p>", flavor: "Zoroark ataca", speaker: { actor: "Zoroark", alias: "Zoroark" } });
+  const own = chatMessage({
+    content: "<p>Zoroark usa Pulso Noche</p>",
+    flavor: "Zoroark ataca",
+    speaker: { actor: "Zoroark", alias: "Zoroark" },
+  });
   illusion.disguiseChatMessage(own);
-  assert.deepEqual([own.content, own.flavor, own.speaker.alias], ["<p>Onix usa Pulso Noche</p>", "Onix ataca", "Onix"]);
+  assert.deepEqual(
+    [own.content, own.flavor, own.speaker.alias],
+    ["<p>Onix usa Pulso Noche</p>", "Onix ataca", "Onix"],
+  );
   assert.equal(own.flags[MODULE_ID].illusionImg, "Onix-portrait.webp");
 
-  const other = chatMessage({ content: "Golpea a Zoroark", speaker: { actor: "rival", alias: "Rival" },
-    flags: { dnd5e: { targets: [{ uuid: zoroark.uuid, name: "Onix", img: "Zoroark-portrait.webp" }] } } });
+  const other = chatMessage({
+    content: "Golpea a Zoroark",
+    speaker: { actor: "rival", alias: "Rival" },
+    flags: {
+      dnd5e: { targets: [{ uuid: zoroark.uuid, name: "Onix", img: "Zoroark-portrait.webp" }] },
+    },
+  });
   illusion.disguiseChatMessage(other);
   assert.equal(other.content, "Golpea a Onix");
   assert.equal(other.speaker.alias, "Rival");
@@ -169,7 +256,10 @@ test("chat messages show the copied Pokémon's name and portrait, including when
 
   const replaced = [];
   const avatar = { classList: { remove() {} }, replaceChildren: child => replaced.push(child) };
-  illusion.disguiseChatPortrait({ getFlag: () => "Onix-portrait.webp", alias: "Onix" }, { querySelector: () => avatar });
+  illusion.disguiseChatPortrait(
+    { getFlag: () => "Onix-portrait.webp", alias: "Onix" },
+    { querySelector: () => avatar },
+  );
   assert.equal(replaced[0].src, "Onix-portrait.webp");
 });
 

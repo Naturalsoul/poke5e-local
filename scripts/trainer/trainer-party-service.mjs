@@ -1,26 +1,14 @@
-import {
-  getTrainerLevel,
-  isTrainerActor
-} from "./trainer-service.mjs";
+import { getTrainerLevel, isTrainerActor } from "./trainer-service.mjs";
 
-import {
-  movePokemonToPartyFolder,
-  movePokemonToPcFolder
-} from "./trainer-folder-service.mjs";
+import { movePokemonToPartyFolder, movePokemonToPcFolder } from "./trainer-folder-service.mjs";
 
 import { isPokemonActor } from "../pokemon/pokemon-actor.mjs";
 
-import {
-  normalizeTrainerPartyState
-} from "./trainer-party-state.mjs";
+import { normalizeTrainerPartyState } from "./trainer-party-state.mjs";
 
-import {
-  synchronizePokemonOwnershipFromTrainer
-} from "./trainer-ownership-service.mjs";
+import { synchronizePokemonOwnershipFromTrainer } from "./trainer-ownership-service.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * ACTOR IDENTIFICATION
@@ -28,84 +16,36 @@ const MODULE_ID =
 
 export { isPokemonActor };
 
-
 /* ============================================================
  * VALIDATION
  * ============================================================ */
 
-function assertTrainer(
-  trainer
-) {
-
-  if (
-    !isTrainerActor(
-      trainer
-    )
-  ) {
-
-    throw new Error(
-      `${trainer?.name ?? "Actor"} no es un Trainer Poke5e.`
-    );
+function assertTrainer(trainer) {
+  if (!isTrainerActor(trainer)) {
+    throw new Error(`${trainer?.name ?? "Actor"} no es un Trainer Poke5e.`);
   }
 }
 
-
-export function assertPokemon(
-  pokemon
-) {
-
-  if (
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
-    throw new Error(
-      `${pokemon?.name ?? "Actor"} no es un Pokémon Poke5e.`
-    );
+export function assertPokemon(pokemon) {
+  if (!isPokemonActor(pokemon)) {
+    throw new Error(`${pokemon?.name ?? "Actor"} no es un Pokémon Poke5e.`);
   }
 }
-
 
 /* ============================================================
  * PARTY STATE
  * ============================================================ */
 
-export function getTrainerPartyState(
-  trainer
-) {
+export function getTrainerPartyState(trainer) {
+  assertTrainer(trainer);
 
-  assertTrainer(
-    trainer
-  );
-
-
-  return normalizeTrainerPartyState(
-    trainer.getFlag(
-      MODULE_ID,
-      "trainerParty"
-    )
-  );
+  return normalizeTrainerPartyState(trainer.getFlag(MODULE_ID, "trainerParty"));
 }
 
+async function writeTrainerPartyState(trainer, state) {
+  const normalized = normalizeTrainerPartyState(state);
 
-async function writeTrainerPartyState(
-  trainer,
-  state
-) {
-
-  const normalized =
-    normalizeTrainerPartyState(
-      state
-    );
-
-
-  await trainer.setFlag(
-    MODULE_ID,
-    "trainerParty",
-    normalized
-  );
-
+  await trainer.setFlag(MODULE_ID, "trainerParty", normalized);
 
   return normalized;
 }
@@ -114,111 +54,44 @@ async function writeTrainerPartyState(
  * ACTIVE POKÉMON
  * ============================================================ */
 
-export function isPokemonActive(
-  trainer,
-  pokemon
-) {
-
-  if (
-    !isTrainerActor(
-      trainer
-    ) ||
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
+export function isPokemonActive(trainer, pokemon) {
+  if (!isTrainerActor(trainer) || !isPokemonActor(pokemon)) {
     return false;
   }
 
-
-  return getTrainerPartyState(
-    trainer
-  ).activePokemonUuids.includes(
-    pokemon.uuid
-  );
+  return getTrainerPartyState(trainer).activePokemonUuids.includes(pokemon.uuid);
 }
-
 
 /**
  * Persistencia interna del conjunto activo.
  *
  * Consumido por trainer-switch-service.mjs.
  */
-export async function setTrainerActivePokemonUuids(
-  trainer,
-  pokemonUuids
-) {
+export async function setTrainerActivePokemonUuids(trainer, pokemonUuids) {
+  assertTrainer(trainer);
 
-  assertTrainer(
-    trainer
-  );
-
-
-  if (
-    !Array.isArray(
-      pokemonUuids
-    )
-  ) {
-
-    throw new Error(
-      "activePokemonUuids debe ser un array."
-    );
+  if (!Array.isArray(pokemonUuids)) {
+    throw new Error("activePokemonUuids debe ser un array.");
   }
 
+  const state = getTrainerPartyState(trainer);
 
-  const state =
-    getTrainerPartyState(
-      trainer
-    );
+  const requested = [
+    ...new Set(pokemonUuids.map(uuid => String(uuid ?? "").trim()).filter(Boolean)),
+  ];
 
+  const invalidUuid = requested.find(uuid => !state.pokemonUuids.includes(uuid));
 
-  const requested =
-    [
-      ...new Set(
-        pokemonUuids
-          .map(
-            uuid =>
-              String(
-                uuid ??
-                ""
-              ).trim()
-          )
-          .filter(Boolean)
-      )
-    ];
-
-
-  const invalidUuid =
-    requested.find(
-      uuid =>
-        !state.pokemonUuids.includes(
-          uuid
-        )
-    );
-
-
-  if (
-    invalidUuid
-  ) {
-
-    throw new Error(
-      "Un Pokémon activo debe formar parte de la Party."
-    );
+  if (invalidUuid) {
+    throw new Error("Un Pokémon activo debe formar parte de la Party.");
   }
 
+  return writeTrainerPartyState(trainer, {
+    ...state,
 
-  return writeTrainerPartyState(
-    trainer,
-    {
-      ...state,
-
-      activePokemonUuids:
-        requested
-    }
-  );
+    activePokemonUuids: requested,
+  });
 }
-
 
 /* ============================================================
  * POKÉSLOTS
@@ -234,468 +107,192 @@ export async function setTrainerPartyOrder(trainer, pokemonUuids) {
   return writeTrainerPartyState(trainer, { ...state, pokemonUuids: [...ordered, ...rest] });
 }
 
+export function getTrainerPokeslotLimit(trainer) {
+  assertTrainer(trainer);
 
-export function getTrainerPokeslotLimit(
-  trainer
-) {
+  const level = getTrainerLevel(trainer) ?? 1;
 
-  assertTrainer(
-    trainer
-  );
-
-
-  const level =
-    getTrainerLevel(
-      trainer
-    ) ??
-    1;
-
-
-  if (
-    level >= 15
-  ) {
-
+  if (level >= 15) {
     return 6;
   }
 
-
-  if (
-    level >= 10
-  ) {
-
+  if (level >= 10) {
     return 5;
   }
 
-
-  if (
-    level >= 5
-  ) {
-
+  if (level >= 5) {
     return 4;
   }
 
-
   return 3;
 }
-
 
 /* ============================================================
  * OWNERSHIP
  * ============================================================ */
 
-export function getPokemonTrainerUuid(
-  pokemon
-) {
-
-  if (
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
+export function getPokemonTrainerUuid(pokemon) {
+  if (!isPokemonActor(pokemon)) {
     return null;
   }
 
+  const value = pokemon.getFlag(MODULE_ID, "trainerOwnerUuid");
 
-  const value =
-    pokemon.getFlag(
-      MODULE_ID,
-      "trainerOwnerUuid"
-    );
-
-
-  return value
-    ? String(
-        value
-      )
-    : null;
+  return value ? String(value) : null;
 }
 
+function assertPokemonOwner(trainer, pokemon) {
+  const trainerUuid = getPokemonTrainerUuid(pokemon);
 
-function assertPokemonOwner(
-  trainer,
-  pokemon
-) {
-
-  const trainerUuid =
-    getPokemonTrainerUuid(
-      pokemon
-    );
-
-
-  if (
-    trainerUuid !==
-    trainer.uuid
-  ) {
-
-    throw new Error(
-      `${pokemon.name} no pertenece a ${trainer.name}.`
-    );
+  if (trainerUuid !== trainer.uuid) {
+    throw new Error(`${pokemon.name} no pertenece a ${trainer.name}.`);
   }
 }
 
-export async function assignPokemonToTrainer(
-  trainer,
-  pokemon
-) {
+export async function assignPokemonToTrainer(trainer, pokemon) {
+  assertTrainer(trainer);
 
-  assertTrainer(
-    trainer
-  );
+  assertPokemon(pokemon);
 
-  assertPokemon(
-    pokemon
-  );
+  const currentTrainerUuid = getPokemonTrainerUuid(pokemon);
 
-
-  const currentTrainerUuid =
-    getPokemonTrainerUuid(
-      pokemon
-    );
-
-
-  if (
-    currentTrainerUuid &&
-    currentTrainerUuid !==
-      trainer.uuid
-  ) {
-
-    throw new Error(
-      `${pokemon.name} ya pertenece a otro Trainer.`
-    );
+  if (currentTrainerUuid && currentTrainerUuid !== trainer.uuid) {
+    throw new Error(`${pokemon.name} ya pertenece a otro Trainer.`);
   }
 
-
-  if (
-    currentTrainerUuid !==
-    trainer.uuid
-  ) {
-
-    await pokemon.setFlag(
-      MODULE_ID,
-      "trainerOwnerUuid",
-      trainer.uuid
-    );
+  if (currentTrainerUuid !== trainer.uuid) {
+    await pokemon.setFlag(MODULE_ID, "trainerOwnerUuid", trainer.uuid);
   }
 
+  await synchronizePokemonOwnershipFromTrainer(trainer, pokemon);
 
-  await synchronizePokemonOwnershipFromTrainer(
-    trainer,
-    pokemon
-  );
-
-
-  if (
-    !isPokemonInParty(
-      trainer,
-      pokemon
-    )
-  ) {
-
-    await movePokemonToPcFolder(
-      trainer,
-      pokemon
-    );
+  if (!isPokemonInParty(trainer, pokemon)) {
+    await movePokemonToPcFolder(trainer, pokemon);
   }
-
 
   return pokemon;
 }
-
 
 /* ============================================================
  * PARTY MEMBERSHIP
  * ============================================================ */
 
-export function isPokemonInParty(
-  trainer,
-  pokemon
-) {
-
-  if (
-    !isTrainerActor(
-      trainer
-    ) ||
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
+export function isPokemonInParty(trainer, pokemon) {
+  if (!isTrainerActor(trainer) || !isPokemonActor(pokemon)) {
     return false;
   }
 
-
-  return getTrainerPartyState(
-    trainer
-  ).pokemonUuids.includes(
-    pokemon.uuid
-  );
+  return getTrainerPartyState(trainer).pokemonUuids.includes(pokemon.uuid);
 }
 
+export async function addPokemonToParty(trainer, pokemon) {
+  assertTrainer(trainer);
 
-export async function addPokemonToParty(
-  trainer,
-  pokemon
-) {
+  assertPokemon(pokemon);
 
-  assertTrainer(
-    trainer
-  );
+  assertPokemonOwner(trainer, pokemon);
 
-  assertPokemon(
-    pokemon
-  );
+  const state = getTrainerPartyState(trainer);
 
-  assertPokemonOwner(
-    trainer,
-    pokemon
-  );
-
-
-  const state =
-    getTrainerPartyState(
-      trainer
-    );
-
-
-  if (
-    state.pokemonUuids.includes(
-      pokemon.uuid
-    )
-  ) {
-
+  if (state.pokemonUuids.includes(pokemon.uuid)) {
     return state;
   }
 
+  const limit = getTrainerPokeslotLimit(trainer);
 
-  const limit =
-    getTrainerPokeslotLimit(
-      trainer
-    );
-
-
-  if (
-    state.pokemonUuids.length >=
-    limit
-  ) {
-
+  if (state.pokemonUuids.length >= limit) {
     throw new Error(
-      `${trainer.name} no tiene Pokéslots disponibles (${state.pokemonUuids.length}/${limit}).`
+      `${trainer.name} no tiene Pokéslots disponibles (${state.pokemonUuids.length}/${limit}).`,
     );
   }
 
+  const nextState = await writeTrainerPartyState(trainer, {
+    ...state,
 
-  const nextState =
-    await writeTrainerPartyState(
-      trainer,
-      {
-        ...state,
+    pokemonUuids: [...state.pokemonUuids, pokemon.uuid],
+  });
 
-        pokemonUuids: [
-          ...state.pokemonUuids,
-          pokemon.uuid
-        ]
-      }
-    );
-
-
-  await movePokemonToPartyFolder(
-    trainer,
-    pokemon
-  );
-
+  await movePokemonToPartyFolder(trainer, pokemon);
 
   return nextState;
 }
 
+export async function assignPokemonToParty(trainer, pokemon) {
+  assertTrainer(trainer);
 
-export async function assignPokemonToParty(
-  trainer,
-  pokemon
-) {
+  assertPokemon(pokemon);
 
-  assertTrainer(
-    trainer
-  );
+  const state = getTrainerPartyState(trainer);
 
-  assertPokemon(
-    pokemon
-  );
+  if (!state.pokemonUuids.includes(pokemon.uuid)) {
+    const limit = getTrainerPokeslotLimit(trainer);
 
-
-  const state =
-    getTrainerPartyState(
-      trainer
-    );
-
-
-  if (
-    !state.pokemonUuids.includes(
-      pokemon.uuid
-    )
-  ) {
-
-    const limit =
-      getTrainerPokeslotLimit(
-        trainer
-      );
-
-
-    if (
-      state.pokemonUuids.length >=
-      limit
-    ) {
-
+    if (state.pokemonUuids.length >= limit) {
       throw new Error(
-        `${trainer.name} no tiene Pokéslots disponibles (${state.pokemonUuids.length}/${limit}).`
+        `${trainer.name} no tiene Pokéslots disponibles (${state.pokemonUuids.length}/${limit}).`,
       );
     }
   }
 
+  await assignPokemonToTrainer(trainer, pokemon);
 
-  await assignPokemonToTrainer(
-    trainer,
-    pokemon
-  );
-
-
-  return addPokemonToParty(
-    trainer,
-    pokemon
-  );
+  return addPokemonToParty(trainer, pokemon);
 }
 
+export async function removePokemonFromParty(trainer, pokemon) {
+  assertTrainer(trainer);
 
-export async function removePokemonFromParty(
-  trainer,
-  pokemon
-) {
+  assertPokemon(pokemon);
 
-  assertTrainer(
-    trainer
-  );
+  const state = getTrainerPartyState(trainer);
 
-  assertPokemon(
-    pokemon
-  );
-
-
-  const state =
-    getTrainerPartyState(
-      trainer
-    );
-
-
-  if (
-    !state.pokemonUuids.includes(
-      pokemon.uuid
-    )
-  ) {
-
+  if (!state.pokemonUuids.includes(pokemon.uuid)) {
     return state;
   }
 
+  const pokemonUuids = state.pokemonUuids.filter(uuid => uuid !== pokemon.uuid);
 
-  const pokemonUuids =
-    state.pokemonUuids.filter(
-      uuid =>
-        uuid !==
-        pokemon.uuid
-    );
+  const activePokemonUuids = state.activePokemonUuids.filter(uuid => uuid !== pokemon.uuid);
 
+  const nextState = await writeTrainerPartyState(trainer, {
+    ...state,
 
-  const activePokemonUuids =
-    state.activePokemonUuids.filter(
-      uuid =>
-        uuid !==
-        pokemon.uuid
-    );
+    pokemonUuids,
 
+    activePokemonUuids,
+  });
 
-  const nextState =
-    await writeTrainerPartyState(
-      trainer,
-      {
-        ...state,
-
-        pokemonUuids,
-
-        activePokemonUuids
-      }
-    );
-
-
-  await movePokemonToPcFolder(
-    trainer,
-    pokemon
-  );
-
+  await movePokemonToPcFolder(trainer, pokemon);
 
   return nextState;
 }
-
 
 /* ============================================================
  * RELEASE OWNERSHIP
  * ============================================================ */
 
-export async function releasePokemonFromTrainer(
-  trainer,
-  pokemon
-) {
+export async function releasePokemonFromTrainer(trainer, pokemon) {
+  assertTrainer(trainer);
 
-  assertTrainer(
-    trainer
-  );
+  assertPokemon(pokemon);
 
-  assertPokemon(
-    pokemon
-  );
+  assertPokemonOwner(trainer, pokemon);
 
-  assertPokemonOwner(
-    trainer,
-    pokemon
-  );
+  const state = await removePokemonFromParty(trainer, pokemon);
 
-
-  const state =
-    await removePokemonFromParty(
-      trainer,
-      pokemon
-    );
-
-
-  await Actor.implementation
-    .deleteDocuments([
-      pokemon.id
-    ]);
-
+  await Actor.implementation.deleteDocuments([pokemon.id]);
 
   return state;
 }
-
 
 /* ============================================================
  * QUERIES
  * ============================================================ */
 
-export function getTrainerOwnedPokemon(
-  trainer
-) {
-
-  assertTrainer(
-    trainer
-  );
-
+export function getTrainerOwnedPokemon(trainer) {
+  assertTrainer(trainer);
 
   return game.actors.filter(
-    actor =>
-      isPokemonActor(
-        actor
-      )
-      &&
-      getPokemonTrainerUuid(
-        actor
-      ) === trainer.uuid
+    actor => isPokemonActor(actor) && getPokemonTrainerUuid(actor) === trainer.uuid,
   );
 }

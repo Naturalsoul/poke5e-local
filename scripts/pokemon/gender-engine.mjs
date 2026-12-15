@@ -1,205 +1,92 @@
-import {
-  getPokemonGender,
-  getPokemonGenderRatio,
-  rollPokemonGender
-} from "./gender-runtime.mjs";
+import { getPokemonGender, getPokemonGenderRatio, rollPokemonGender } from "./gender-runtime.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { isAuthority } from "../core/foundry-runtime.mjs";
 
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ID =
-  "poke5e-local";
-
-
-function isWildPokemonActor(
-  actor
-) {
-
-  return Boolean(
-    isPokemonActor(
-      actor
-    ) &&
-    !actor.getFlag?.(
-      MODULE_ID,
-      "trainerOwnerUuid"
-    )
-  );
+function isWildPokemonActor(actor) {
+  return Boolean(isPokemonActor(actor) && !actor.getFlag?.(MODULE_ID, "trainerOwnerUuid"));
 }
 
-
-async function initializeWildPokemonGender(
-  tokenDocument
-) {
-
-  const actor =
-    tokenDocument?.actor ??
-    null;
-
+async function initializeWildPokemonGender(tokenDocument) {
+  const actor = tokenDocument?.actor ?? null;
 
   if (
-    tokenDocument?.documentName !==
-      "Token" ||
-    tokenDocument.actorLink ===
-      true ||
-    !isWildPokemonActor(
-      actor
-    ) ||
-    getPokemonGender(
-      actor
-    )
+    tokenDocument?.documentName !== "Token" ||
+    tokenDocument.actorLink === true ||
+    !isWildPokemonActor(actor) ||
+    getPokemonGender(actor)
   ) {
-
     return null;
   }
 
-
-  if (
-    !getPokemonGenderRatio(
-      actor
-    )
-  ) {
-
+  if (!getPokemonGenderRatio(actor)) {
     return null;
   }
 
-
-  return rollPokemonGender(
-    actor
-  );
+  return rollPokemonGender(actor);
 }
 
-
-async function initializeTrainerPokemonGender(
-  actor
-) {
-
+async function initializeTrainerPokemonGender(actor) {
   if (
-    !isPokemonActor(
-      actor
-    ) ||
-    !actor.getFlag?.(
-      MODULE_ID,
-      "trainerOwnerUuid"
-    ) ||
-    getPokemonGender(
-      actor
-    ) ||
-    !getPokemonGenderRatio(
-      actor
-    )
+    !isPokemonActor(actor) ||
+    !actor.getFlag?.(MODULE_ID, "trainerOwnerUuid") ||
+    getPokemonGender(actor) ||
+    !getPokemonGenderRatio(actor)
   ) {
-
     return null;
   }
 
-
-  return rollPokemonGender(
-    actor
-  );
+  return rollPokemonGender(actor);
 }
-
 
 async function initializeCanvasWildPokemonGenders() {
+  const tokenDocuments = canvas.scene?.tokens ?? [];
 
-  const tokenDocuments =
-    canvas.scene
-      ?.tokens ??
-    [];
-
-
-  for (
-    const tokenDocument
-    of tokenDocuments
-  ) {
-
-    await initializeWildPokemonGender(
-      tokenDocument
-    );
+  for (const tokenDocument of tokenDocuments) {
+    await initializeWildPokemonGender(tokenDocument);
   }
 }
 
-
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonGenderEngine() {
-
   if (registered) {
-
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
-
-
-  Hooks.on(
-    "createToken",
-    tokenDocument => {
-
-      if (
-        !isAuthority()
-      ) {
-
-        return;
-      }
-
-
-      void initializeWildPokemonGender(
-        tokenDocument
-      ).catch(
-        error => {
-
-          console.error(
-            `[${MODULE_ID}] Error asignando género al Pokémon salvaje:`,
-            error
-          );
-
-
-          ui.notifications.error(
-            "No se pudo asignar el género del Pokémon."
-          );
-        }
-      );
+  Hooks.on("createToken", tokenDocument => {
+    if (!isAuthority()) {
+      return;
     }
-  );
 
+    void initializeWildPokemonGender(tokenDocument).catch(error => {
+      console.error(`[${MODULE_ID}] Error asignando género al Pokémon salvaje:`, error);
+
+      ui.notifications.error("No se pudo asignar el género del Pokémon.");
+    });
+  });
 
   /*
    * Compatibilidad con Tokens salvajes creados
    * antes de incorporar Gender.
    */
 
-  Hooks.on(
-    "canvasReady",
-    () => {
-
-      if (
-        !isAuthority()
-      ) {
-
-        return;
-      }
-
-
-      void initializeCanvasWildPokemonGenders()
-        .catch(
-          error => {
-
-            console.error(
-              `[${MODULE_ID}] Error inicializando géneros de Pokémon salvajes de la Scene:`,
-              error
-            );
-          }
-        );
+  Hooks.on("canvasReady", () => {
+    if (!isAuthority()) {
+      return;
     }
-  );
 
+    void initializeCanvasWildPokemonGenders().catch(error => {
+      console.error(
+        `[${MODULE_ID}] Error inicializando géneros de Pokémon salvajes de la Scene:`,
+        error,
+      );
+    });
+  });
 
   /*
    * Defensa adicional:
@@ -208,34 +95,15 @@ export function registerPokemonGenderEngine() {
    * sin tener Gender, se resuelve inmediatamente.
    */
 
-  Hooks.on(
-    "updateActor",
-    actor => {
-
-      if (
-        !isAuthority()
-      ) {
-
-        return;
-      }
-
-
-      void initializeTrainerPokemonGender(
-        actor
-      ).catch(
-        error => {
-
-          console.error(
-            `[${MODULE_ID}] Error asegurando género del Pokémon de Trainer:`,
-            error
-          );
-        }
-      );
+  Hooks.on("updateActor", actor => {
+    if (!isAuthority()) {
+      return;
     }
-  );
 
+    void initializeTrainerPokemonGender(actor).catch(error => {
+      console.error(`[${MODULE_ID}] Error asegurando género del Pokémon de Trainer:`, error);
+    });
+  });
 
-  console.log(
-    `[${MODULE_ID}] Gender Engine registrado.`
-  );
+  console.log(`[${MODULE_ID}] Gender Engine registrado.`);
 }

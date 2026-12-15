@@ -1,53 +1,28 @@
-import {
-  endOfNextTurnFlags,
-  refreshEndOfNextTurnDuration
-} from "./turn-duration-runtime.mjs";
+import { endOfNextTurnFlags, refreshEndOfNextTurnDuration } from "./turn-duration-runtime.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const TEMPORARY_MODIFIER_KIND =
-  "pokemon-temporary-modifier";
+const TEMPORARY_MODIFIER_KIND = "pokemon-temporary-modifier";
 
-const SPEED_ZERO_STACK_KEY =
-  "temporary-movement-lock:speed-zero";
+const SPEED_ZERO_STACK_KEY = "temporary-movement-lock:speed-zero";
 
-const MOVEMENT_TYPES =
-  Object.freeze([
-    "walk",
-    "burrow",
-    "climb",
-    "fly",
-    "swim"
-  ]);
-
+const MOVEMENT_TYPES = Object.freeze(["walk", "burrow", "climb", "fly", "swim"]);
 
 /* ============================================================
  * ACTIVE EFFECT CHANGE
  * ============================================================ */
 
-function override(
-  key,
-  value,
-  priority = 100
-) {
-
+function override(key, value, priority = 100) {
   return {
     key,
 
-    mode:
-      CONST.ACTIVE_EFFECT_MODES
-        .OVERRIDE,
+    mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
 
-    value:
-      String(
-        value
-      ),
+    value: String(value),
 
-    priority
+    priority,
   };
 }
-
 
 /* ============================================================
  * SPEED = 0
@@ -59,71 +34,34 @@ function override(
  * ============================================================ */
 
 function zeroSpeedChanges() {
-
   return [
-    ...MOVEMENT_TYPES.map(
-      movement =>
-        override(
-          `system.attributes.movement.${movement}`,
-          0
-        )
-    ),
+    ...MOVEMENT_TYPES.map(movement => override(`system.attributes.movement.${movement}`, 0)),
 
-    override(
-      "system.attributes.movement.bonus",
-      0
-    )
+    override("system.attributes.movement.bonus", 0),
   ];
 }
-
 
 /* ============================================================
  * TEMPORARY MODIFIERS
  * ============================================================ */
 
-function temporaryTurnModifiers(
-  actor
-) {
-
+function temporaryTurnModifiers(actor) {
   if (!actor) {
-
     return [];
   }
 
-
   return actor.effects.filter(
-    effect =>
-
-      effect.getFlag?.(
-        MODULE_ID,
-        "kind"
-      ) ===
-        TEMPORARY_MODIFIER_KIND
+    effect => effect.getFlag?.(MODULE_ID, "kind") === TEMPORARY_MODIFIER_KIND,
   );
 }
 
-
-function existingTemporaryModifier(
-  actor,
-  stackKey
-) {
-
+function existingTemporaryModifier(actor, stackKey) {
   return (
-    temporaryTurnModifiers(
-      actor
-    ).find(
-      effect =>
-
-        effect.getFlag?.(
-          MODULE_ID,
-          "stackKey"
-        ) ===
-          stackKey
-    ) ??
-    null
+    temporaryTurnModifiers(actor).find(
+      effect => effect.getFlag?.(MODULE_ID, "stackKey") === stackKey,
+    ) ?? null
   );
 }
-
 
 /* ============================================================
  * MOVEMENT LOCK
@@ -136,39 +74,25 @@ function existingTemporaryModifier(
  * No conoce Gooey específicamente.
  * ============================================================ */
 
-function movementLockEffectSource({
-  name,
-  sourceAbility = null,
-  sourceReason = null
-}) {
-
+function movementLockEffectSource({ name, sourceAbility = null, sourceReason = null }) {
   return {
     name,
 
-    img:
-      "icons/svg/aura.svg",
+    img: "icons/svg/aura.svg",
 
-    disabled:
-      false,
+    disabled: false,
 
-    transfer:
-      false,
+    transfer: false,
 
-    duration:
-      {},
+    duration: {},
 
-    changes:
-      zeroSpeedChanges(),
+    changes: zeroSpeedChanges(),
 
     flags: {
-
       [MODULE_ID]: {
+        kind: TEMPORARY_MODIFIER_KIND,
 
-        kind:
-          TEMPORARY_MODIFIER_KIND,
-
-        stackKey:
-          SPEED_ZERO_STACK_KEY,
+        stackKey: SPEED_ZERO_STACK_KEY,
 
         sourceAbility,
 
@@ -177,15 +101,12 @@ function movementLockEffectSource({
         ...endOfNextTurnFlags(),
 
         movementLock: {
-
-          speed:
-            0
-        }
-      }
-    }
+          speed: 0,
+        },
+      },
+    },
   };
 }
-
 
 /* ============================================================
  * APPLY / REFRESH MOVEMENT LOCK
@@ -198,41 +119,21 @@ function movementLockEffectSource({
 
 export async function applyMovementLockUntilEndOfNextTurn(
   actor,
-  {
-    name,
-    sourceAbility = null,
-    sourceReason = null
-  } = {}
+  { name, sourceAbility = null, sourceReason = null } = {},
 ) {
-
   if (!actor) {
-
-    throw new TypeError(
-      "applyMovementLockUntilEndOfNextTurn requiere un Actor."
-    );
+    throw new TypeError("applyMovementLockUntilEndOfNextTurn requiere un Actor.");
   }
 
+  const source = movementLockEffectSource({
+    name: String(name ?? "Speed 0"),
 
-  const source =
-    movementLockEffectSource({
-      name:
-        String(
-          name ??
-          "Speed 0"
-        ),
+    sourceAbility,
 
-      sourceAbility,
+    sourceReason,
+  });
 
-      sourceReason
-    });
-
-
-  const existing =
-    existingTemporaryModifier(
-      actor,
-      SPEED_ZERO_STACK_KEY
-    );
-
+  const existing = existingTemporaryModifier(actor, SPEED_ZERO_STACK_KEY);
 
   /*
    * Ya estaba bloqueado.
@@ -241,58 +142,32 @@ export async function applyMovementLockUntilEndOfNextTurn(
    */
 
   if (existing) {
-
     await existing.update({
+      name: source.name,
 
-        name:
-        source.name,
+      img: source.img,
 
-        img:
-        source.img,
+      changes: foundry.utils.deepClone(source.changes),
 
-        changes:
-        foundry.utils.deepClone(
-            source.changes
-        ),
+      [`flags.${MODULE_ID}.sourceAbility`]: sourceAbility,
 
-        [`flags.${MODULE_ID}.sourceAbility`]:
-        sourceAbility,
-
-        [`flags.${MODULE_ID}.sourceReason`]:
-        sourceReason
+      [`flags.${MODULE_ID}.sourceReason`]: sourceReason,
     });
 
-
-    await refreshEndOfNextTurnDuration(
-        existing
-    );
-
+    await refreshEndOfNextTurnDuration(existing);
 
     return {
-        status:
-        "refreshed",
+      status: "refreshed",
 
-        effect:
-        existing
+      effect: existing,
     };
   }
 
-
-  const created =
-    await actor.createEmbeddedDocuments(
-      "ActiveEffect",
-      [
-        source
-      ]
-    );
-
+  const created = await actor.createEmbeddedDocuments("ActiveEffect", [source]);
 
   return {
-    status:
-      "created",
+    status: "created",
 
-    effect:
-      created[0] ??
-      null
+    effect: created[0] ?? null,
   };
 }

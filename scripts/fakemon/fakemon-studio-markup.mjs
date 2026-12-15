@@ -3,136 +3,59 @@ import { renderFakemonSpeciesThumbnail } from "./fakemon-identity-ui.mjs";
 import { POKEMON_TYPES } from "../pokemon/types.mjs";
 import { normalizeSearch } from "./fakemon-studio-drafts.mjs";
 
-export const ABILITY_IDS = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-];
+export const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
-export const SIZE_OPTIONS = [
-  "tiny",
-  "small",
-  "medium",
-  "large",
-  "huge",
-  "gargantuan"
-];
+export const SIZE_OPTIONS = ["tiny", "small", "medium", "large", "huge", "gargantuan"];
 
-export const STUDIO_TABS = new Set([
-  "general",
-  "stats",
-  "moves",
-  "evolution",
-  "media"
-]);
+export const STUDIO_TABS = new Set(["general", "stats", "moves", "evolution", "media"]);
 
 /* ============================================================
  * LIST
  * ============================================================ */
 
-export function renderSpeciesList(
-  species,
-  selectedId,
-  language
-) {
-
+export function renderSpeciesList(species, selectedId, language) {
   return species
-    .map(
-      entry => {
+    .map(entry => {
+      const selected = entry.id === selectedId ? " is-selected" : "";
 
-        const selected =
-          entry.id ===
-            selectedId
-            ? " is-selected"
-            : "";
+      const typeLabels = (entry.types ?? [])
+        .map(type => pokemonTypeLabel(type, language))
+        .join(" / ");
 
+      const searchText = normalizeSearch(
+        [entry.id, entry.name, entry.types?.join(" "), entry.sr].join(" "),
+      );
 
-        const typeLabels =
-          (
-            entry.types ??
-            []
-          )
-            .map(
-              type =>
-                pokemonTypeLabel(
-                  type,
-                  language
-                )
-            )
-            .join(
-              " / "
-            );
-
-
-        const searchText =
-          normalizeSearch(
-            [
-              entry.id,
-              entry.name,
-              entry.types?.join(
-                " "
-              ),
-              entry.sr
-            ].join(
-              " "
-            )
-          );
-
-
-        return `
+      return `
           <article
             class="fakemon-studio__species-card${selected}"
-            data-search="${escapeHtml(
-              searchText
-            )}"
+            data-search="${escapeHtml(searchText)}"
           >
 
             <button
               type="button"
               class="fakemon-studio__species-main"
               data-action="edit-species"
-              data-species-id="${escapeHtml(
-                entry.id
-              )}"
+              data-species-id="${escapeHtml(entry.id)}"
             >
 
-              ${renderFakemonSpeciesThumbnail(
-                entry
-              )}
+              ${renderFakemonSpeciesThumbnail(entry)}
 
 
               <span class="fakemon-studio__species-copy">
 
                 <strong>
-                  ${escapeHtml(
-                    entry.name
-                  )}
+                  ${escapeHtml(entry.name)}
                 </strong>
 
                 <small>
-                  ${escapeHtml(
-                    entry.id
-                  )}
+                  ${escapeHtml(entry.id)}
                 </small>
 
                 <span>
-                  ${escapeHtml(
-                    typeLabels ||
-                    "Sin tipo"
-                  )}
-                  · SR ${escapeHtml(
-                    String(
-                      entry.sr
-                    )
-                  )}
-                  · Nv. ${escapeHtml(
-                    String(
-                      entry.minimumLevel
-                    )
-                  )}
+                  ${escapeHtml(typeLabels || "Sin tipo")}
+                  · SR ${escapeHtml(String(entry.sr))}
+                  · Nv. ${escapeHtml(String(entry.minimumLevel))}
                 </span>
 
               </span>
@@ -145,9 +68,7 @@ export function renderSpeciesList(
               <button
                 type="button"
                 data-action="duplicate-species"
-                data-species-id="${escapeHtml(
-                  entry.id
-                )}"
+                data-species-id="${escapeHtml(entry.id)}"
                 title="Duplicar"
               >
                 <i class="fa-regular fa-copy"></i>
@@ -157,9 +78,7 @@ export function renderSpeciesList(
               <button
                 type="button"
                 data-action="delete-species"
-                data-species-id="${escapeHtml(
-                  entry.id
-                )}"
+                data-species-id="${escapeHtml(entry.id)}"
                 title="Eliminar"
               >
                 <i class="fa-solid fa-trash"></i>
@@ -169,15 +88,11 @@ export function renderSpeciesList(
 
           </article>
         `;
-      }
-    )
-    .join(
-      ""
-    );
+    })
+    .join("");
 }
 
 export function renderEmptyEditor() {
-
   return `
     <div class="fakemon-studio__empty-workspace">
 
@@ -203,67 +118,48 @@ export function renderEmptyEditor() {
  * EDITOR
  * ============================================================ */
 
-export function renderStudioTabs(
-  selectedTab
-) {
-
+export function renderStudioTabs(selectedTab) {
   const tabs = [
     {
-      id:
-        "general",
+      id: "general",
 
-      label:
-        "General",
+      label: "General",
 
-      icon:
-        "fa-solid fa-id-card"
+      icon: "fa-solid fa-id-card",
     },
 
     {
-      id:
-        "stats",
+      id: "stats",
 
-      label:
-        "Stats",
+      label: "Stats",
 
-      icon:
-        "fa-solid fa-chart-simple"
+      icon: "fa-solid fa-chart-simple",
     },
 
     {
-      id:
-        "moves",
+      id: "moves",
 
-      label:
-        "Moves & Abilities",
+      label: "Moves & Abilities",
 
-      icon:
-        "fa-solid fa-bolt"
+      icon: "fa-solid fa-bolt",
     },
 
     {
-      id:
-        "evolution",
+      id: "evolution",
 
-      label:
-        "Evolution",
+      label: "Evolution",
 
-      icon:
-        "fa-solid fa-code-branch"
+      icon: "fa-solid fa-code-branch",
     },
 
     {
-      id:
-        "media",
+      id: "media",
 
-      label:
-        "Media",
+      label: "Media",
 
-      icon:
-        "fa-solid fa-image"
-    }
+      icon: "fa-solid fa-image",
+    },
   ];
-
 
   return `
     <nav
@@ -271,24 +167,16 @@ export function renderStudioTabs(
       aria-label="Secciones de Fakemon Studio"
     >
 
-      ${
-        tabs
-          .map(
-            tab => {
+      ${tabs
+        .map(tab => {
+          const active = tab.id === selectedTab;
 
-              const active =
-                tab.id ===
-                  selectedTab;
-
-
-              return `
+          return `
                 <button
                   type="button"
                   class="fakemon-studio__tab${active ? " is-active" : ""}"
                   data-action="switch-tab"
-                  data-tab="${escapeHtml(
-                    tab.id
-                  )}"
+                  data-tab="${escapeHtml(tab.id)}"
                   aria-selected="${active ? "true" : "false"}"
                 >
 
@@ -298,17 +186,13 @@ export function renderStudioTabs(
                   ></i>
 
                   <span>
-                    ${escapeHtml(
-                      tab.label
-                    )}
+                    ${escapeHtml(tab.label)}
                   </span>
 
                 </button>
               `;
-            }
-          )
-          .join("")
-      }
+        })
+        .join("")}
 
     </nav>
   `;
@@ -318,33 +202,28 @@ export function renderStudioTabs(
  * VALIDATION MARKUP
  * ============================================================ */
 
-export function renderValidation(
-  validation
-) {
-
+export function renderValidation(validation) {
   if (!validation) {
     return "";
   }
 
-
   let icon = "fa-solid fa-circle-info";
-  if (validation.kind === "success") {icon = "fa-solid fa-circle-check";} else if (validation.kind === "error") {icon = "fa-solid fa-triangle-exclamation";}
-
+  if (validation.kind === "success") {
+    icon = "fa-solid fa-circle-check";
+  } else if (validation.kind === "error") {
+    icon = "fa-solid fa-triangle-exclamation";
+  }
 
   return `
     <div
       class="fakemon-studio__validation"
-      data-kind="${escapeHtml(
-        validation.kind
-      )}"
+      data-kind="${escapeHtml(validation.kind)}"
     >
 
       <i class="${icon}"></i>
 
       <span>
-        ${escapeHtml(
-          validation.message
-        )}
+        ${escapeHtml(validation.message)}
       </span>
 
     </div>
@@ -355,61 +234,28 @@ export function renderValidation(
  * CATALOG DATALISTS
  * ============================================================ */
 
-export function renderCatalogDatalists(
-  moves,
-  abilities,
-  language
-) {
-
-  const moveOptions =
-    moves
-      .filter(
-        move =>
-          move?.id
-      )
-      .map(
-        move => `
-          <option value="${escapeHtml(
-            move.id
-          )}">
-            ${escapeHtml(
-              localizedCatalogName(
-                move,
-                language
-              )
-            )}
+export function renderCatalogDatalists(moves, abilities, language) {
+  const moveOptions = moves
+    .filter(move => move?.id)
+    .map(
+      move => `
+          <option value="${escapeHtml(move.id)}">
+            ${escapeHtml(localizedCatalogName(move, language))}
           </option>
-        `
-      )
-      .join(
-        ""
-      );
+        `,
+    )
+    .join("");
 
-
-  const abilityOptions =
-    abilities
-      .filter(
-        ability =>
-          ability?.id
-      )
-      .map(
-        ability => `
-          <option value="${escapeHtml(
-            ability.id
-          )}">
-            ${escapeHtml(
-              localizedCatalogName(
-                ability,
-                language
-              )
-            )}
+  const abilityOptions = abilities
+    .filter(ability => ability?.id)
+    .map(
+      ability => `
+          <option value="${escapeHtml(ability.id)}">
+            ${escapeHtml(localizedCatalogName(ability, language))}
           </option>
-        `
-      )
-      .join(
-        ""
-      );
-
+        `,
+    )
+    .join("");
 
   return `
     <datalist id="fakemon-studio-moves">
@@ -426,70 +272,31 @@ export function renderCatalogDatalists(
  * OFFICIAL TEMPLATE PICKER
  * ============================================================ */
 
-export function renderOfficialTemplatePicker(
-  species,
-  language
-) {
+export function renderOfficialTemplatePicker(species, language) {
+  const options = species
+    .map(entry => {
+      const typeLabel = (entry.types ?? [])
+        .map(type => pokemonTypeLabel(type, language))
+        .join(" / ");
 
-  const options =
-    species
-      .map(
-        entry => {
+      const label = [
+        localizedCatalogName(entry, language),
 
-          const typeLabel =
-            (
-              entry.types ??
-              []
-            )
-              .map(
-                type =>
-                  pokemonTypeLabel(
-                    type,
-                    language
-                  )
-              )
-              .join(
-                " / "
-              );
+        typeLabel,
 
+        `SR ${String(entry.sr ?? "?")}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
 
-          const label = [
-            localizedCatalogName(
-              entry,
-              language
-            ),
-
-            typeLabel,
-
-            `SR ${String(
-              entry.sr ??
-              "?"
-            )}`
-          ]
-            .filter(
-              Boolean
-            )
-            .join(
-              " · "
-            );
-
-
-          return `
+      return `
             <option
-              value="${escapeHtml(
-                entry.id
-              )}"
-              label="${escapeHtml(
-                label
-              )}"
+              value="${escapeHtml(entry.id)}"
+              label="${escapeHtml(label)}"
             ></option>
           `;
-        }
-      )
-      .join(
-        ""
-      );
-
+    })
+    .join("");
 
   return `
     <div class="fakemon-template-picker">
@@ -553,7 +360,6 @@ export function renderOfficialTemplatePicker(
  * ============================================================ */
 
 export function renderBackupFilePicker() {
-
   return `
     <div class="fakemon-backup-picker">
 
@@ -602,20 +408,14 @@ export function renderBackupFilePicker() {
   `;
 }
 
-export function renderBackupRestoreConfirmation({
-  filename,
-  summary
-}) {
-
+export function renderBackupRestoreConfirmation({ filename, summary }) {
   return `
     <div class="fakemon-backup-confirm">
 
       <p>
         El archivo
         <strong>
-          ${escapeHtml(
-            filename
-          )}
+          ${escapeHtml(filename)}
         </strong>
         pasó la validación previa.
       </p>
@@ -663,89 +463,28 @@ export function renderBackupRestoreConfirmation({
   `;
 }
 
-export function pokemonTypeLabel(
-  type,
-  language
-) {
-
-  return (
-    POKEMON_TYPES[
-      type
-    ]?.[language] ??
-    POKEMON_TYPES[
-      type
-    ]?.en ??
-    type
-  );
+export function pokemonTypeLabel(type, language) {
+  return POKEMON_TYPES[type]?.[language] ?? POKEMON_TYPES[type]?.en ?? type;
 }
 
-export function localizedCatalogName(
-  entry,
-  language
-) {
+export function localizedCatalogName(entry, language) {
+  const name = entry?.name;
 
-  const name =
-    entry?.name;
-
-
-  if (
-    typeof name ===
-      "string"
-  ) {
-
+  if (typeof name === "string") {
     return name;
   }
 
-
-  if (
-    name &&
-    typeof name ===
-      "object"
-  ) {
-
-    return String(
-      name[language] ??
-      name.en ??
-      name.es ??
-      entry.id
-    );
+  if (name && typeof name === "object") {
+    return String(name[language] ?? name.en ?? name.es ?? entry.id);
   }
 
-
-  return String(
-    entry?.id ??
-    ""
-  );
+  return String(entry?.id ?? "");
 }
 
-export function catalogNameMap(
-  entries,
-  language
-) {
-
+export function catalogNameMap(entries, language) {
   return new Map(
-    (
-      Array.isArray(
-        entries
-      )
-        ? entries
-        : []
-    )
-      .filter(
-        entry =>
-          entry?.id
-      )
-      .map(
-        entry => [
-          String(
-            entry.id
-          ),
-
-          localizedCatalogName(
-            entry,
-            language
-          )
-        ]
-      )
+    (Array.isArray(entries) ? entries : [])
+      .filter(entry => entry?.id)
+      .map(entry => [String(entry.id), localizedCatalogName(entry, language)]),
   );
 }

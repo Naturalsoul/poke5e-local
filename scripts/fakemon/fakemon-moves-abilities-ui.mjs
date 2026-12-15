@@ -1,60 +1,33 @@
 import { escapeHtml } from "../core/html.mjs";
 import { pokemonAbilityIcon } from "../abilities/pokemon-ability-icons.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const DEFAULT_ABILITY_ICON =
-  "icons/svg/aura.svg";
+const DEFAULT_ABILITY_ICON = "icons/svg/aura.svg";
 
-const {
-  TextEditor
-} =
-  foundry.applications.ux;
-
+const { TextEditor } = foundry.applications.ux;
 
 /* ============================================================
  * ABILITIES
  * ============================================================ */
 
-export function renderFakemonAbilityEditor({
-  abilityRefs,
-  catalog,
-  language
-}) {
+export function renderFakemonAbilityEditor({ abilityRefs, catalog, language }) {
+  const entries = Array.isArray(abilityRefs) ? abilityRefs : [];
 
-  const entries =
-    Array.isArray(
-      abilityRefs
-    )
-      ? abilityRefs
-      : [];
+  const byId = catalogById(catalog);
 
-
-  const byId =
-    catalogById(
-      catalog
-    );
-
-
-  const cards =
-    entries.length
-      ? entries
-          .map(
-            (
-              reference,
-              index
-            ) =>
-              renderAbilityReference({
-                reference,
-                index,
-                byId,
-                language
-              })
-          )
-          .join("")
-      : renderAbilityEmpty();
-
+  const cards = entries.length
+    ? entries
+        .map((reference, index) =>
+          renderAbilityReference({
+            reference,
+            index,
+            byId,
+            language,
+          }),
+        )
+        .join("")
+    : renderAbilityEmpty();
 
   return `
     <div
@@ -90,254 +63,110 @@ export function renderFakemonAbilityEditor({
   `;
 }
 
-
 /* ============================================================
  * DRAG & DROP
  * ============================================================ */
 
-export function bindFakemonAbilityDrop(
-  root,
-  {
-    onAbilityDrop
-  } = {}
-) {
-
-  const zone =
-    root.querySelector(
-      '[data-fakemon-drop-zone="ability"]'
-    );
-
+export function bindFakemonAbilityDrop(root, { onAbilityDrop } = {}) {
+  const zone = root.querySelector('[data-fakemon-drop-zone="ability"]');
 
   if (!zone) {
     return;
   }
 
+  zone.addEventListener("dragenter", event => {
+    event.preventDefault();
 
-  zone.addEventListener(
-    "dragenter",
-    event => {
+    zone.classList.add("is-drag-over");
+  });
 
-      event.preventDefault();
+  zone.addEventListener("dragover", event => {
+    event.preventDefault();
 
-
-      zone.classList.add(
-        "is-drag-over"
-      );
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
     }
-  );
+  });
 
+  zone.addEventListener("dragleave", event => {
+    const nextTarget = event.relatedTarget;
 
-  zone.addEventListener(
-    "dragover",
-    event => {
-
-      event.preventDefault();
-
-
-      if (
-        event.dataTransfer
-      ) {
-
-        event.dataTransfer.dropEffect =
-          "copy";
-      }
+    if (nextTarget instanceof HTMLElement && zone.contains(nextTarget)) {
+      return;
     }
-  );
 
+    zone.classList.remove("is-drag-over");
+  });
 
-  zone.addEventListener(
-    "dragleave",
-    event => {
+  zone.addEventListener("drop", event => {
+    event.preventDefault();
 
-      const nextTarget =
-        event.relatedTarget;
+    zone.classList.remove("is-drag-over");
 
-
-      if (
-        nextTarget instanceof
-          HTMLElement &&
-        zone.contains(
-          nextTarget
-        )
-      ) {
-        return;
-      }
-
-
-      zone.classList.remove(
-        "is-drag-over"
-      );
-    }
-  );
-
-
-  zone.addEventListener(
-    "drop",
-    event => {
-
-      event.preventDefault();
-
-
-      zone.classList.remove(
-        "is-drag-over"
-      );
-
-
-      void handleAbilityDrop(
-        event,
-        onAbilityDrop
-      );
-    }
-  );
+    void handleAbilityDrop(event, onAbilityDrop);
+  });
 }
 
-
-async function handleAbilityDrop(
-  event,
-  onAbilityDrop
-) {
-
+async function handleAbilityDrop(event, onAbilityDrop) {
   let item;
 
-
   try {
+    const data = TextEditor.getDragEventData(event);
 
-    const data =
-      TextEditor.getDragEventData(
-        event
-      );
-
-
-    if (
-      data?.type !==
-        "Item"
-    ) {
-
-      ui.notifications.warn(
-        "Solo puedes soltar Items del Compendium Poke5e Abilities."
-      );
+    if (data?.type !== "Item") {
+      ui.notifications.warn("Solo puedes soltar Items del Compendium Poke5e Abilities.");
 
       return;
     }
 
+    item = await Item.implementation.fromDropData(data);
+  } catch (error) {
+    console.error(`[${MODULE_ID}] No se pudo resolver la Ability arrastrada.`, error);
 
-    item =
-      await Item.implementation
-        .fromDropData(
-          data
-        );
-
-  } catch (
-    error
-  ) {
-
-    console.error(
-      `[${MODULE_ID}] No se pudo resolver la Ability arrastrada.`,
-      error
-    );
-
-
-    ui.notifications.error(
-      "No se pudo leer la Ability arrastrada."
-    );
+    ui.notifications.error("No se pudo leer la Ability arrastrada.");
 
     return;
   }
 
-
-  if (
-    item?.documentName !==
-      "Item" ||
-    item.getFlag(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "ability-template"
-  ) {
-
-    ui.notifications.warn(
-      "Arrastra una Ability desde el Compendium Poke5e Abilities."
-    );
+  if (item?.documentName !== "Item" || item.getFlag(MODULE_ID, "kind") !== "ability-template") {
+    ui.notifications.warn("Arrastra una Ability desde el Compendium Poke5e Abilities.");
 
     return;
   }
 
-
-  const sourceId =
-    String(
-      item.getFlag(
-        MODULE_ID,
-        "sourceId"
-      ) ??
-      ""
-    ).trim();
-
+  const sourceId = String(item.getFlag(MODULE_ID, "sourceId") ?? "").trim();
 
   if (!sourceId) {
-
-    ui.notifications.error(
-      "La Ability arrastrada no contiene un sourceId canónico."
-    );
+    ui.notifications.error("La Ability arrastrada no contiene un sourceId canónico.");
 
     return;
   }
-
 
   await onAbilityDrop?.({
     sourceId,
-    item
+    item,
   });
 }
-
 
 /* ============================================================
  * ABILITY CARD
  * ============================================================ */
 
-function renderAbilityReference({
-  reference,
-  index,
-  byId,
-  language
-}) {
+function renderAbilityReference({ reference, index, byId, language }) {
+  const abilityId = String(reference?.id ?? "");
 
-  const abilityId =
-    String(
-      reference?.id ??
-      ""
-    );
-
-
-  const ability =
-    byId.get(
-      abilityId
-    );
-
+  const ability = byId.get(abilityId);
 
   if (!ability) {
-
     return renderUnresolvedAbility({
       reference,
-      index
+      index,
     });
   }
 
+  const name = localizedText(ability.name, language, abilityId);
 
-  const name =
-    localizedText(
-      ability.name,
-      language,
-      abilityId
-    );
-
-
-  const description =
-    localizedText(
-      ability.description,
-      language,
-      ""
-    );
-
+  const description = localizedText(ability.description, language, "");
 
   return `
     <article
@@ -348,19 +177,12 @@ function renderAbilityReference({
       <input
         type="hidden"
         data-field="id"
-        value="${escapeHtml(
-          abilityId
-        )}"
+        value="${escapeHtml(abilityId)}"
       >
 
 
       <img
-        src="${escapeHtml(
-          pokemonAbilityIcon(
-            abilityId
-          ) ??
-          DEFAULT_ABILITY_ICON
-        )}"
+        src="${escapeHtml(pokemonAbilityIcon(abilityId) ?? DEFAULT_ABILITY_ICON)}"
         alt=""
       >
 
@@ -372,15 +194,11 @@ function renderAbilityReference({
           <div>
 
             <strong>
-              ${escapeHtml(
-                name
-              )}
+              ${escapeHtml(name)}
             </strong>
 
             <small>
-              ${escapeHtml(
-                abilityId
-              )}
+              ${escapeHtml(abilityId)}
             </small>
 
           </div>
@@ -424,9 +242,7 @@ function renderAbilityReference({
           description
             ? `
                 <p>
-                  ${escapeHtml(
-                    description
-                  )}
+                  ${escapeHtml(description)}
                 </p>
               `
             : `
@@ -442,16 +258,11 @@ function renderAbilityReference({
   `;
 }
 
-
 /* ============================================================
  * MANUAL / INVALID REFERENCE
  * ============================================================ */
 
-function renderUnresolvedAbility({
-  reference,
-  index
-}) {
-
+function renderUnresolvedAbility({ reference, index }) {
   return `
     <div
       class="
@@ -474,10 +285,7 @@ function renderUnresolvedAbility({
           data-reference-kind="ability"
           list="fakemon-studio-abilities"
           placeholder="ability-id"
-          value="${escapeHtml(
-            reference?.id ??
-            ""
-          )}"
+          value="${escapeHtml(reference?.id ?? "")}"
         >
 
         <small
@@ -529,9 +337,7 @@ function renderUnresolvedAbility({
   `;
 }
 
-
 function renderAbilityEmpty() {
-
   return `
     <div class="fakemon-studio__ability-empty">
 
@@ -545,90 +351,31 @@ function renderAbilityEmpty() {
   `;
 }
 
-
 /* ============================================================
  * CATALOG
  * ============================================================ */
 
-function catalogById(
-  catalog
-) {
-
+function catalogById(catalog) {
   return new Map(
-    (
-      Array.isArray(
-        catalog
-      )
-        ? catalog
-        : []
-    )
-      .filter(
-        entry =>
-          entry?.id
-      )
-      .map(
-        entry => [
-          String(
-            entry.id
-          ),
-
-          entry
-        ]
-      )
+    (Array.isArray(catalog) ? catalog : [])
+      .filter(entry => entry?.id)
+      .map(entry => [String(entry.id), entry]),
   );
 }
 
+function localizedText(value, language, fallback = "") {
+  let resolved = value;
 
-function localizedText(
-  value,
-  language,
-  fallback = ""
-) {
-
-  let resolved =
-    value;
-
-
-  if (
-    value &&
-    typeof value ===
-      "object" &&
-    !Array.isArray(
-      value
-    )
-  ) {
-
-    resolved =
-      value[
-        language
-      ] ??
-      value.en ??
-      value.es ??
-      fallback;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    resolved = value[language] ?? value.en ?? value.es ?? fallback;
   }
 
-
-  if (
-    Array.isArray(
-      resolved
-    )
-  ) {
-
+  if (Array.isArray(resolved)) {
     return resolved
-      .map(
-        entry =>
-          String(
-            entry ??
-            ""
-          ).trim()
-      )
+      .map(entry => String(entry ?? "").trim())
       .filter(Boolean)
       .join(" ");
   }
 
-
-  return String(
-    resolved ??
-    fallback
-  ).trim();
+  return String(resolved ?? fallback).trim();
 }

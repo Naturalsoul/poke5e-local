@@ -1,116 +1,46 @@
-import {
-  normalizeFakemonStore
-} from "./fakemon-model.mjs";
+import { normalizeFakemonStore } from "./fakemon-model.mjs";
 
-export function buildCompositePokemonDatabase({
-  official,
-  fakemonStore
-}) {
-  const store =
-    normalizeFakemonStore(
-      fakemonStore
-    );
+export function buildCompositePokemonDatabase({ official, fakemonStore }) {
+  const store = normalizeFakemonStore(fakemonStore);
 
-  const officialPokemon =
-    cloneArray(
-      official?.pokemon
-    );
+  const officialPokemon = cloneArray(official?.pokemon);
 
-  const moves =
-    cloneArray(
-      official?.moves
-    );
+  const moves = cloneArray(official?.moves);
 
-  const abilities =
-    cloneArray(
-      official?.abilities
-    );
+  const abilities = cloneArray(official?.abilities);
 
-  const officialEvolutions =
-    cloneArray(
-      official?.evolutions
-    );
+  const officialEvolutions = cloneArray(official?.evolutions);
 
-  const items =
-    cloneArray(
-      official?.items
-    );
+  const items = cloneArray(official?.items);
 
-  assertNoSpeciesIdCollisions(
-    officialPokemon,
-    store.species
-  );
+  assertNoSpeciesIdCollisions(officialPokemon, store.species);
 
   validateFakemonReferences({
-    species:
-      store.species,
+    species: store.species,
 
     moves,
-    abilities
+    abilities,
   });
 
-  assertEvolutionEndpointsExist(
-    [
-      ...officialPokemon,
-      ...store.species
-    ],
-    store.evolutions
+  assertEvolutionEndpointsExist([...officialPokemon, ...store.species], store.evolutions);
+
+  assertNoEvolutionCollisions(officialEvolutions, store.evolutions);
+
+  const enabledSpecies = store.species.filter(
+    species => store.optionsBySpeciesId[species.id]?.enabled !== false,
   );
 
-  assertNoEvolutionCollisions(
-    officialEvolutions,
-    store.evolutions
+  const pokemon = [...officialPokemon, ...foundry.utils.deepClone(enabledSpecies)];
+
+  const activeSpeciesIds = new Set(pokemon.map(species => normalizeKey(species.id)));
+
+  const customEvolutions = store.evolutions.filter(
+    evolution => activeSpeciesIds.has(evolution.from) && activeSpeciesIds.has(evolution.to),
   );
 
-  const enabledSpecies =
-    store.species.filter(
-      species =>
-        store.optionsBySpeciesId[
-          species.id
-        ]?.enabled !== false
-    );
+  const evolutions = [...officialEvolutions, ...foundry.utils.deepClone(customEvolutions)];
 
-  const pokemon = [
-    ...officialPokemon,
-
-    ...foundry.utils.deepClone(
-      enabledSpecies
-    )
-  ];
-
-  const activeSpeciesIds =
-    new Set(
-      pokemon.map(
-        species =>
-          normalizeKey(
-            species.id
-          )
-      )
-    );
-
-  const customEvolutions =
-    store.evolutions.filter(
-      evolution =>
-        activeSpeciesIds.has(
-          evolution.from
-        ) &&
-        activeSpeciesIds.has(
-          evolution.to
-        )
-    );
-
-  const evolutions = [
-    ...officialEvolutions,
-
-    ...foundry.utils.deepClone(
-      customEvolutions
-    )
-  ];
-
-  applyEvolutionReferences(
-    pokemon,
-    evolutions
-  );
+  applyEvolutionReferences(pokemon, evolutions);
 
   return {
     pokemon,
@@ -120,39 +50,23 @@ export function buildCompositePokemonDatabase({
     items,
 
     fakemon: {
-      schemaVersion:
-        store.schemaVersion,
+      schemaVersion: store.schemaVersion,
 
-      speciesIds:
-        enabledSpecies.map(
-          species =>
-            species.id
-        ),
+      speciesIds: enabledSpecies.map(species => species.id),
 
-      optionsBySpeciesId:
-        foundry.utils.deepClone(
-          store.optionsBySpeciesId
-        )
-    }
+      optionsBySpeciesId: foundry.utils.deepClone(store.optionsBySpeciesId),
+    },
   };
 }
 
 export function validateFakemonStoreAgainstCompositeDatabase({
   database,
   currentStore,
-  candidateStore
+  candidateStore,
 }) {
+  const current = normalizeFakemonStore(currentStore);
 
-  const current =
-    normalizeFakemonStore(
-      currentStore
-    );
-
-  const candidate =
-    normalizeFakemonStore(
-      candidateStore
-    );
-
+  const candidate = normalizeFakemonStore(candidateStore);
 
   /*
    * loadDatabase() entrega el catálogo compuesto,
@@ -162,66 +76,25 @@ export function validateFakemonStoreAgainstCompositeDatabase({
    * oficial eliminando del composite los Fakemon
    * que pertenecen al store actualmente cargado.
    */
-  const currentSpeciesIds =
-    new Set(
-      current.species.map(
-        species =>
-          normalizeKey(
-            species.id
-          )
-      )
-    );
+  const currentSpeciesIds = new Set(current.species.map(species => normalizeKey(species.id)));
 
-
-  const currentEvolutionKeys =
-    new Set(
-      current.evolutions.map(
-        evolutionSignature
-      )
-    );
-
+  const currentEvolutionKeys = new Set(current.evolutions.map(evolutionSignature));
 
   const official = {
-    pokemon:
-      cloneArray(
-        database?.pokemon
-      ).filter(
-        species =>
-          !currentSpeciesIds.has(
-            normalizeKey(
-              species?.id
-            )
-          )
-      ),
+    pokemon: cloneArray(database?.pokemon).filter(
+      species => !currentSpeciesIds.has(normalizeKey(species?.id)),
+    ),
 
-    moves:
-      cloneArray(
-        database?.moves
-      ),
+    moves: cloneArray(database?.moves),
 
-    abilities:
-      cloneArray(
-        database?.abilities
-      ),
+    abilities: cloneArray(database?.abilities),
 
-    evolutions:
-      cloneArray(
-        database?.evolutions
-      ).filter(
-        evolution =>
-          !currentEvolutionKeys.has(
-            evolutionSignature(
-              evolution
-            )
-          )
-      ),
+    evolutions: cloneArray(database?.evolutions).filter(
+      evolution => !currentEvolutionKeys.has(evolutionSignature(evolution)),
+    ),
 
-    items:
-      cloneArray(
-        database?.items
-      )
+    items: cloneArray(database?.items),
   };
-
 
   /*
    * Esta llamada es deliberada:
@@ -232,404 +105,144 @@ export function validateFakemonStoreAgainstCompositeDatabase({
   buildCompositePokemonDatabase({
     official,
 
-    fakemonStore:
-      candidate
+    fakemonStore: candidate,
   });
 
-
-  return foundry.utils.deepClone(
-    candidate
-  );
+  return foundry.utils.deepClone(candidate);
 }
 
-function validateFakemonReferences({
-  species,
-  moves,
-  abilities
-}) {
-  const moveIds =
-    new Set(
-      moves
-        .map(
-          entry =>
-            String(
-              entry?.id ??
-                ""
-            )
-        )
-        .filter(Boolean)
-    );
+function validateFakemonReferences({ species, moves, abilities }) {
+  const moveIds = new Set(moves.map(entry => String(entry?.id ?? "")).filter(Boolean));
 
-  const abilityIds =
-    new Set(
-      abilities
-        .map(
-          entry =>
-            String(
-              entry?.id ??
-                ""
-            )
-        )
-        .filter(Boolean)
-    );
+  const abilityIds = new Set(abilities.map(entry => String(entry?.id ?? "")).filter(Boolean));
 
-  for (
-    const pokemon
-    of species
-  ) {
-    for (
-      const reference
-      of pokemon.abilities
-    ) {
-      if (
-        !abilityIds.has(
-          reference.id
-        )
-      ) {
-        throw new Error(
-          `${pokemon.id}: Ability inexistente: ${reference.id}.`
-        );
+  for (const pokemon of species) {
+    for (const reference of pokemon.abilities) {
+      if (!abilityIds.has(reference.id)) {
+        throw new Error(`${pokemon.id}: Ability inexistente: ${reference.id}.`);
       }
     }
 
-    for (
-      const moveId
-      of collectSpeciesMoveIds(
-        pokemon
-      )
-    ) {
-      if (
-        !moveIds.has(
-          moveId
-        )
-      ) {
-        throw new Error(
-          `${pokemon.id}: Move inexistente: ${moveId}.`
-        );
+    for (const moveId of collectSpeciesMoveIds(pokemon)) {
+      if (!moveIds.has(moveId)) {
+        throw new Error(`${pokemon.id}: Move inexistente: ${moveId}.`);
       }
     }
   }
 }
 
-function collectSpeciesMoveIds(
-  pokemon
-) {
-  const levelMoves =
-    (
-      pokemon.learnset
-        ?.level ??
-      []
-    ).flatMap(
-      group =>
-        group.moveIds ??
-        []
-    );
+function collectSpeciesMoveIds(pokemon) {
+  const levelMoves = (pokemon.learnset?.level ?? []).flatMap(group => group.moveIds ?? []);
 
-  const eggMoves =
-    pokemon.learnset
-      ?.eggMoveIds ??
-    [];
+  const eggMoves = pokemon.learnset?.eggMoveIds ?? [];
 
-  const tmMoves =
-    (
-      pokemon.learnset
-        ?.tms ??
-      []
-    ).map(
-      tm =>
-        tm.moveId
-    );
+  const tmMoves = (pokemon.learnset?.tms ?? []).map(tm => tm.moveId);
 
-  return [
-    ...new Set([
-      ...levelMoves,
-      ...eggMoves,
-      ...tmMoves
-    ])
-  ];
+  return [...new Set([...levelMoves, ...eggMoves, ...tmMoves])];
 }
 
-function assertNoSpeciesIdCollisions(
-  officialPokemon,
-  fakemonSpecies
-) {
-  const officialIds =
-    new Set(
-      officialPokemon
-        .map(
-          species =>
-            normalizeKey(
-              species?.id
-            )
-        )
-        .filter(Boolean)
-    );
+function assertNoSpeciesIdCollisions(officialPokemon, fakemonSpecies) {
+  const officialIds = new Set(
+    officialPokemon.map(species => normalizeKey(species?.id)).filter(Boolean),
+  );
 
-  const collision =
-    fakemonSpecies.find(
-      species =>
-        officialIds.has(
-          species.id
-        )
-    );
+  const collision = fakemonSpecies.find(species => officialIds.has(species.id));
 
   if (collision) {
-    throw new Error(
-      `Fakemon Studio no puede sobrescribir la especie normalizada ${collision.id}.`
-    );
+    throw new Error(`Fakemon Studio no puede sobrescribir la especie normalizada ${collision.id}.`);
   }
 }
 
-function assertEvolutionEndpointsExist(
-  pokemon,
-  evolutions
-) {
-  const speciesIds =
-    new Set(
-      pokemon
-        .map(
-          species =>
-            normalizeKey(
-              species?.id
-            )
-        )
-        .filter(Boolean)
-    );
+function assertEvolutionEndpointsExist(pokemon, evolutions) {
+  const speciesIds = new Set(pokemon.map(species => normalizeKey(species?.id)).filter(Boolean));
 
-  for (
-    const evolution
-    of evolutions
-  ) {
-    if (
-      !speciesIds.has(
-        evolution.from
-      )
-    ) {
-      throw new Error(
-        `Evolution Fakemon referencia un origen inexistente: ${evolution.from}.`
-      );
+  for (const evolution of evolutions) {
+    if (!speciesIds.has(evolution.from)) {
+      throw new Error(`Evolution Fakemon referencia un origen inexistente: ${evolution.from}.`);
     }
 
-    if (
-      !speciesIds.has(
-        evolution.to
-      )
-    ) {
-      throw new Error(
-        `Evolution Fakemon referencia un destino inexistente: ${evolution.to}.`
-      );
+    if (!speciesIds.has(evolution.to)) {
+      throw new Error(`Evolution Fakemon referencia un destino inexistente: ${evolution.to}.`);
     }
   }
 }
 
-function assertNoEvolutionCollisions(
-  officialEvolutions,
-  fakemonEvolutions
-) {
-  const officialKeys =
-    new Set(
-      officialEvolutions.map(
-        evolutionSignature
-      )
-    );
+function assertNoEvolutionCollisions(officialEvolutions, fakemonEvolutions) {
+  const officialKeys = new Set(officialEvolutions.map(evolutionSignature));
 
-  const customKeys =
-    new Set();
+  const customKeys = new Set();
 
-  for (
-    const evolution
-    of fakemonEvolutions
-  ) {
-    const key =
-      evolutionSignature(
-        evolution
-      );
+  for (const evolution of fakemonEvolutions) {
+    const key = evolutionSignature(evolution);
 
-    if (
-      officialKeys.has(
-        key
-      )
-    ) {
+    if (officialKeys.has(key)) {
       throw new Error(
-        `Evolution Fakemon duplicada respecto de Poke5e: ` +
-        `${evolution.from} → ${evolution.to}.`
+        `Evolution Fakemon duplicada respecto de Poke5e: ` + `${evolution.from} → ${evolution.to}.`,
       );
     }
 
-    if (
-      customKeys.has(
-        key
-      )
-    ) {
-      throw new Error(
-        `Evolution Fakemon duplicada: ` +
-        `${evolution.from} → ${evolution.to}.`
-      );
+    if (customKeys.has(key)) {
+      throw new Error(`Evolution Fakemon duplicada: ` + `${evolution.from} → ${evolution.to}.`);
     }
 
-    customKeys.add(
-      key
-    );
+    customKeys.add(key);
   }
 }
 
-function evolutionSignature(
-  evolution
-) {
-  const conditions =
-    Array.isArray(
-      evolution?.conditions
-    )
-      ? evolution.conditions
-      : [];
+function evolutionSignature(evolution) {
+  const conditions = Array.isArray(evolution?.conditions) ? evolution.conditions : [];
 
-  const conditionKey =
-    conditions
-      .map(
-        condition =>
-          `${normalizeKey(
-            condition?.type
-          )}:${normalizeKey(
-            condition?.value
-          )}`
-      )
-      .join("|");
+  const conditionKey = conditions
+    .map(condition => `${normalizeKey(condition?.type)}:${normalizeKey(condition?.value)}`)
+    .join("|");
 
   return (
-    `${normalizeKey(
-      evolution?.from
-    )}>` +
-    `${normalizeKey(
-      evolution?.to
-    )}|` +
-    `${conditionKey}`
+    `${normalizeKey(evolution?.from)}>` + `${normalizeKey(evolution?.to)}|` + `${conditionKey}`
   );
 }
 
-function applyEvolutionReferences(
-  pokemon,
-  evolutions
-) {
-  const pokemonById =
-    new Map(
-      pokemon.map(
-        species => [
-          normalizeKey(
-            species.id
-          ),
-          species
-        ]
-      )
-    );
+function applyEvolutionReferences(pokemon, evolutions) {
+  const pokemonById = new Map(pokemon.map(species => [normalizeKey(species.id), species]));
 
-  for (
-    const species
-    of pokemon
-  ) {
+  for (const species of pokemon) {
     species.evolutionRefs = {
       incoming: [],
-      outgoing: []
+      outgoing: [],
     };
   }
 
-  for (
-    const evolution
-    of evolutions
-  ) {
-    const evolutionId =
-      String(
-        evolution?.id ??
-          ""
-      ).trim();
+  for (const evolution of evolutions) {
+    const evolutionId = String(evolution?.id ?? "").trim();
 
     if (!evolutionId) {
       continue;
     }
 
-    const from =
-      pokemonById.get(
-        normalizeKey(
-          evolution?.from
-        )
-      );
+    const from = pokemonById.get(normalizeKey(evolution?.from));
 
-    const to =
-      pokemonById.get(
-        normalizeKey(
-          evolution?.to
-        )
-      );
+    const to = pokemonById.get(normalizeKey(evolution?.to));
 
-    if (
-      from &&
-      !from
-        .evolutionRefs
-        .outgoing
-        .includes(
-          evolutionId
-        )
-    ) {
-      from
-        .evolutionRefs
-        .outgoing
-        .push(
-          evolutionId
-        );
+    if (from && !from.evolutionRefs.outgoing.includes(evolutionId)) {
+      from.evolutionRefs.outgoing.push(evolutionId);
     }
 
-    if (
-      to &&
-      !to
-        .evolutionRefs
-        .incoming
-        .includes(
-          evolutionId
-        )
-    ) {
-      to
-        .evolutionRefs
-        .incoming
-        .push(
-          evolutionId
-        );
+    if (to && !to.evolutionRefs.incoming.includes(evolutionId)) {
+      to.evolutionRefs.incoming.push(evolutionId);
     }
   }
 }
 
-function normalizeKey(
-  value
-) {
-  return String(
-    value ??
-      ""
-  )
+function normalizeKey(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase()
     .normalize("NFD")
-    .replace(
-      /[\u0300-\u036f]/g,
-      ""
-    )
-    .replace(
-      /[’']/g,
-      ""
-    )
-    .replace(
-      /[^a-z0-9]+/g,
-      "-"
-    )
-    .replace(
-      /^-+|-+$/g,
-      ""
-    );
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-function cloneArray(
-  value
-) {
-  return foundry.utils.deepClone(
-    Array.isArray(value)
-      ? value
-      : []
-  );
+function cloneArray(value) {
+  return foundry.utils.deepClone(Array.isArray(value) ? value : []);
 }

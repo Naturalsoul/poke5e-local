@@ -1,6 +1,13 @@
 import { canCurrentUserOperateTrainer } from "../trainer/trainer-ownership-service.mjs";
-import { addPokemonToParty, getTrainerOwnedPokemon, getTrainerPartyState, getTrainerPokeslotLimit, isPokemonActive,
-  removePokemonFromParty, setTrainerPartyOrder } from "../trainer/trainer-party-service.mjs";
+import {
+  addPokemonToParty,
+  getTrainerOwnedPokemon,
+  getTrainerPartyState,
+  getTrainerPokeslotLimit,
+  isPokemonActive,
+  removePokemonFromParty,
+  setTrainerPartyOrder,
+} from "../trainer/trainer-party-service.mjs";
 import { isTrainerActor } from "../trainer/trainer-service.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -37,7 +44,9 @@ export function spriteGroundShift(alpha, size, rendered, ground) {
       }
     }
   }
-  if (!rows.length) {return 0;}
+  if (!rows.length) {
+    return 0;
+  }
   const scale = rendered / size;
   return Math.max(ground - (rows.at(-1) + 1) * scale, -rows[0] * scale);
 }
@@ -73,14 +82,20 @@ export function resolvePcLayout(stored, saved) {
   const placed = new Set();
   const slots = [];
   (Array.isArray(saved) ? saved : []).forEach((uuid, index) => {
-    if (!storedUuids.has(uuid) || placed.has(uuid)) {return;}
+    if (!storedUuids.has(uuid) || placed.has(uuid)) {
+      return;
+    }
     slots[index] = uuid;
     placed.add(uuid);
   });
   let free = 0;
   for (const { uuid } of stored) {
-    if (placed.has(uuid)) {continue;}
-    while (slots[free]) {free += 1;}
+    if (placed.has(uuid)) {
+      continue;
+    }
+    while (slots[free]) {
+      free += 1;
+    }
     slots[free] = uuid;
   }
   return Array.from(slots, uuid => uuid ?? null);
@@ -88,17 +103,43 @@ export function resolvePcLayout(stored, saved) {
 
 // How many Pokémon each box holds, so a box can say what is inside before it is opened.
 export const boxOccupancy = (slots, boxes) =>
-  Array.from({ length: boxes }, (_, box) => slots.slice(box * BOX_SIZE, (box + 1) * BOX_SIZE).filter(Boolean).length);
+  Array.from(
+    { length: boxes },
+    (_, box) => slots.slice(box * BOX_SIZE, (box + 1) * BOX_SIZE).filter(Boolean).length,
+  );
 
 // Where a slot of the boxes sits, counted from 1: its box, then its row and column there.
 export function boxSlotPlace(index) {
   const within = index % BOX_SIZE;
-  return { box: Math.floor(index / BOX_SIZE) + 1, row: Math.floor(within / BOX_COLUMNS) + 1, column: (within % BOX_COLUMNS) + 1 };
+  return {
+    box: Math.floor(index / BOX_SIZE) + 1,
+    row: Math.floor(within / BOX_COLUMNS) + 1,
+    column: (within % BOX_COLUMNS) + 1,
+  };
 }
 
 // A box's theme is a Pokémon type (or the Rocket's own colours): it paints the wallpaper and the name banner.
-export const BOX_THEMES = ["water", "grass", "fire", "electric", "psychic", "ice", "dragon", "ghost", "normal", "fighting", "flying",
-  "poison", "ground", "rock", "bug", "steel", "dark", "fairy", "rocket"];
+export const BOX_THEMES = [
+  "water",
+  "grass",
+  "fire",
+  "electric",
+  "psychic",
+  "ice",
+  "dragon",
+  "ghost",
+  "normal",
+  "fighting",
+  "flying",
+  "poison",
+  "ground",
+  "rock",
+  "bug",
+  "steel",
+  "dark",
+  "fairy",
+  "rocket",
+];
 export const BOX_NAME_LENGTH = 16;
 
 /**
@@ -108,15 +149,29 @@ export const BOX_NAME_LENGTH = 16;
 export function pcBoxSettings(saved, boxes) {
   return Array.from({ length: boxes }, (_, index) => {
     const entry = Array.isArray(saved) ? saved[index] : null;
-    const name = String(entry?.name ?? "").trim().slice(0, BOX_NAME_LENGTH);
-    return { name: name || null, theme: BOX_THEMES.includes(entry?.theme) ? entry.theme : BOX_THEMES[index % 8] };
+    const name = String(entry?.name ?? "")
+      .trim()
+      .slice(0, BOX_NAME_LENGTH);
+    return {
+      name: name || null,
+      theme: BOX_THEMES.includes(entry?.theme) ? entry.theme : BOX_THEMES[index % 8],
+    };
   });
 }
 
 // Renames a box or changes its theme; the other boxes keep what they had.
 export async function savePcBox(trainer, index, { name, theme }) {
-  const boxes = pcBoxSettings(trainer.getFlag(MODULE_ID, BOXES_FLAG), Math.max(PC_BOXES, index + 1));
-  boxes[index] = { name: String(name ?? "").trim().slice(0, BOX_NAME_LENGTH) || null, theme: BOX_THEMES.includes(theme) ? theme : boxes[index].theme };
+  const boxes = pcBoxSettings(
+    trainer.getFlag(MODULE_ID, BOXES_FLAG),
+    Math.max(PC_BOXES, index + 1),
+  );
+  boxes[index] = {
+    name:
+      String(name ?? "")
+        .trim()
+        .slice(0, BOX_NAME_LENGTH) || null,
+    theme: BOX_THEMES.includes(theme) ? theme : boxes[index].theme,
+  };
   await trainer.setFlag(MODULE_ID, BOXES_FLAG, boxes);
 }
 
@@ -125,12 +180,22 @@ export const pcBoxCount = slots => Math.max(PC_BOXES, Math.ceil(slots.length / B
 
 // The trainers this user may operate, players' first, each with their party and their PC: whatever they own outside it.
 export function trainerPcEntries() {
-  const trainers = game.actors.filter(actor => isTrainerActor(actor) && canCurrentUserOperateTrainer(actor));
-  trainers.sort((left, right) => Number(Boolean(right.hasPlayerOwner)) - Number(Boolean(left.hasPlayerOwner)) || byName(left, right));
+  const trainers = game.actors.filter(
+    actor => isTrainerActor(actor) && canCurrentUserOperateTrainer(actor),
+  );
+  trainers.sort(
+    (left, right) =>
+      Number(Boolean(right.hasPlayerOwner)) - Number(Boolean(left.hasPlayerOwner)) ||
+      byName(left, right),
+  );
   return trainers.map(trainer => {
-    const party = getTrainerPartyState(trainer).pokemonUuids.map(uuid => fromUuidSync(uuid, { strict: false })).filter(Boolean);
+    const party = getTrainerPartyState(trainer)
+      .pokemonUuids.map(uuid => fromUuidSync(uuid, { strict: false }))
+      .filter(Boolean);
     const partyUuids = new Set(party.map(pokemon => pokemon.uuid));
-    const stored = getTrainerOwnedPokemon(trainer).filter(pokemon => !partyUuids.has(pokemon.uuid)).sort(byName);
+    const stored = getTrainerOwnedPokemon(trainer)
+      .filter(pokemon => !partyUuids.has(pokemon.uuid))
+      .sort(byName);
     const limit = getTrainerPokeslotLimit(trainer);
     return {
       trainer,
@@ -139,7 +204,7 @@ export function trainerPcEntries() {
       partySlots: Math.max(limit, party.length),
       slots: resolvePcLayout(stored, trainer.getFlag(MODULE_ID, SLOTS_FLAG)),
       boxes: trainer.getFlag(MODULE_ID, BOXES_FLAG),
-      pokemon: new Map([...party, ...stored].map(pokemon => [pokemon.uuid, pokemon]))
+      pokemon: new Map([...party, ...stored].map(pokemon => [pokemon.uuid, pokemon])),
     };
   });
 }
@@ -155,20 +220,38 @@ export function planPcMove({ party, slots, limit, isActive }, held, { zone, inde
   const partyIndex = party.indexOf(held);
   const slotIndex = slots.indexOf(held);
   const occupant = (zone === "party" ? party[index] : slots[index]) ?? null;
-  if (occupant === held) {return null;}
+  if (occupant === held) {
+    return null;
+  }
 
   if (zone === "party" && partyIndex >= 0) {
-    if (!occupant) {return null;}
+    if (!occupant) {
+      return null;
+    }
     nextParty[partyIndex] = occupant;
     nextParty[index] = held;
   } else if (zone === "party") {
-    if (occupant && isActive(occupant)) {return { error: "active" };}
-    if (!occupant && party.length >= limit) {return { error: "full" };}
-    if (occupant) {nextParty[index] = held;} else {nextParty.push(held);}
+    if (occupant && isActive(occupant)) {
+      return { error: "active" };
+    }
+    if (!occupant && party.length >= limit) {
+      return { error: "full" };
+    }
+    if (occupant) {
+      nextParty[index] = held;
+    } else {
+      nextParty.push(held);
+    }
     nextSlots[slotIndex] = occupant;
   } else if (partyIndex >= 0) {
-    if (isActive(held)) {return { error: "active" };}
-    if (occupant) {nextParty[partyIndex] = occupant;} else {nextParty.splice(partyIndex, 1);}
+    if (isActive(held)) {
+      return { error: "active" };
+    }
+    if (occupant) {
+      nextParty[partyIndex] = occupant;
+    } else {
+      nextParty.splice(partyIndex, 1);
+    }
     nextSlots[index] = held;
   } else {
     nextSlots[slotIndex] = occupant;
@@ -181,15 +264,19 @@ export const pcMoveContext = entry => ({
   party: entry.party.map(pokemon => pokemon.uuid),
   slots: entry.slots,
   limit: entry.limit,
-  isActive: uuid => isPokemonActive(entry.trainer, entry.pokemon.get(uuid))
+  isActive: uuid => isPokemonActive(entry.trainer, entry.pokemon.get(uuid)),
 });
 
 // The slots go first: if a party write fails, a Pokémon still in the party is simply ignored by the layout.
 export async function applyPcMove({ trainer, party, pokemon }, plan) {
   await trainer.setFlag(MODULE_ID, SLOTS_FLAG, plan.slots);
   const before = party.map(each => each.uuid);
-  for (const uuid of before.filter(each => !plan.party.includes(each))) {await removePokemonFromParty(trainer, pokemon.get(uuid));}
-  for (const uuid of plan.party.filter(each => !before.includes(each))) {await addPokemonToParty(trainer, pokemon.get(uuid));}
+  for (const uuid of before.filter(each => !plan.party.includes(each))) {
+    await removePokemonFromParty(trainer, pokemon.get(uuid));
+  }
+  for (const uuid of plan.party.filter(each => !before.includes(each))) {
+    await addPokemonToParty(trainer, pokemon.get(uuid));
+  }
   await setTrainerPartyOrder(trainer, plan.party);
 }
 
@@ -198,7 +285,9 @@ export async function applyPcMove({ trainer, party, pokemon }, plan) {
 export function pcArrowTarget({ zone, index }, key, partyCount) {
   const lastRow = BOX_SIZE / BOX_COLUMNS - 1;
   if (zone === "party") {
-    if (key === "ArrowLeft") {return { zone: "box", index: Math.min(index, lastRow) * BOX_COLUMNS + BOX_COLUMNS - 1 };}
+    if (key === "ArrowLeft") {
+      return { zone: "box", index: Math.min(index, lastRow) * BOX_COLUMNS + BOX_COLUMNS - 1 };
+    }
     const step = { ArrowUp: -1, ArrowDown: 1 }[key] ?? 0;
     return { zone, index: Math.min(Math.max(index + step, 0), partyCount - 1) };
   }
@@ -212,7 +301,7 @@ export function pcArrowTarget({ zone, index }, key, partyCount) {
 export function pcTransfers(partyBefore, plan) {
   return {
     deposited: partyBefore.filter(uuid => !plan.party.includes(uuid)),
-    withdrawn: plan.party.filter(uuid => !partyBefore.includes(uuid))
+    withdrawn: plan.party.filter(uuid => !partyBefore.includes(uuid)),
   };
 }
 
@@ -220,7 +309,11 @@ export function pcTransfers(partyBefore, plan) {
 export function moveSlot(index, key, columns, count) {
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[key] ?? 0;
   const next = index + step;
-  if (next < 0 || next >= count) {return index;}
-  if (Math.abs(step) === 1 && Math.floor(next / columns) !== Math.floor(index / columns)) {return index;}
+  if (next < 0 || next >= count) {
+    return index;
+  }
+  if (Math.abs(step) === 1 && Math.floor(next / columns) !== Math.floor(index / columns)) {
+    return index;
+  }
   return next;
 }

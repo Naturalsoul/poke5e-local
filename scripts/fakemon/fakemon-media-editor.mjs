@@ -1,185 +1,122 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  buildPokemonMedia
-} from "../import/builder.mjs";
+import { buildPokemonMedia } from "../import/builder.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ASSET_ROOT =
-  `modules/${MODULE_ID}/assets/`;
+const MODULE_ASSET_ROOT = `modules/${MODULE_ID}/assets/`;
 
 const MEDIA_FIELDS = [
   {
-    key:
-      "portrait",
+    key: "portrait",
 
-    variant:
-      "normal",
+    variant: "normal",
 
-    role:
-      "portrait",
+    role: "portrait",
 
-    previewType:
-      "image",
+    previewType: "image",
 
-    title:
-      "Portrait",
+    title: "Portrait",
 
-    icon:
-      "fa-solid fa-user",
+    icon: "fa-solid fa-user",
 
-    placeholder:
-      "unofficial/species/main.png",
+    placeholder: "unofficial/species/main.png",
 
-    hint:
-      "Imagen principal del Actor."
+    hint: "Imagen principal del Actor.",
   },
 
   {
-    key:
-      "token",
+    key: "token",
 
-    variant:
-      "normal",
+    variant: "normal",
 
-    role:
-      "token",
+    role: "token",
 
-    previewType:
-      "image",
+    previewType: "image",
 
-    title:
-      "Token",
+    title: "Token",
 
-    icon:
-      "fa-solid fa-circle-dot",
+    icon: "fa-solid fa-circle-dot",
 
-    placeholder:
-      "unofficial/species/token.png",
+    placeholder: "unofficial/species/token.png",
 
-    hint:
-      "Vacío = utiliza el Portrait normal."
+    hint: "Vacío = utiliza el Portrait normal.",
   },
 
   {
-    key:
-      "tokenAnimated",
+    key: "tokenAnimated",
 
-    variant:
-      "normal",
+    variant: "normal",
 
-    role:
-      "token-animated",
+    role: "token-animated",
 
-    previewType:
-      "video",
+    previewType: "video",
 
-    title:
-      "Animated Token",
+    title: "Animated Token",
 
-    icon:
-      "fa-solid fa-film",
+    icon: "fa-solid fa-film",
 
-    placeholder:
-      "unofficial/species/token.webm",
+    placeholder: "unofficial/species/token.webm",
 
-    hint:
-      "WEBM normal. Vacío = utiliza el Token estático."
+    hint: "WEBM normal. Vacío = utiliza el Token estático.",
   },
 
   {
-    key:
-      "portraitShiny",
+    key: "portraitShiny",
 
-    variant:
-      "shiny",
+    variant: "shiny",
 
-    role:
-      "portrait-shiny",
+    role: "portrait-shiny",
 
-    previewType:
-      "image",
+    previewType: "image",
 
-    title:
-      "Shiny Portrait",
+    title: "Shiny Portrait",
 
-    icon:
-      "fa-solid fa-star",
+    icon: "fa-solid fa-star",
 
-    placeholder:
-      "unofficial/species/main-shiny.png",
+    placeholder: "unofficial/species/main-shiny.png",
 
-    hint:
-      "Portrait utilizado cuando el Pokémon es Shiny."
+    hint: "Portrait utilizado cuando el Pokémon es Shiny.",
   },
 
   {
-    key:
-      "tokenShiny",
+    key: "tokenShiny",
 
-    variant:
-      "shiny",
+    variant: "shiny",
 
-    role:
-      "token-shiny",
+    role: "token-shiny",
 
-    previewType:
-      "image",
+    previewType: "image",
 
-    title:
-      "Shiny Token",
+    title: "Shiny Token",
 
-    icon:
-      "fa-solid fa-wand-magic-sparkles",
+    icon: "fa-solid fa-wand-magic-sparkles",
 
-    placeholder:
-      "unofficial/species/token-shiny.png",
+    placeholder: "unofficial/species/token-shiny.png",
 
-    hint:
-      "Vacío = utiliza el Shiny Portrait si existe."
+    hint: "Vacío = utiliza el Shiny Portrait si existe.",
   },
 
   {
-    key:
-      "tokenShinyAnimated",
+    key: "tokenShinyAnimated",
 
-    variant:
-      "shiny",
+    variant: "shiny",
 
-    role:
-      "token-shiny-animated",
+    role: "token-shiny-animated",
 
-    previewType:
-      "video",
+    previewType: "video",
 
-    title:
-      "Shiny Animated Token",
+    title: "Shiny Animated Token",
 
-    icon:
-      "fa-solid fa-film",
+    icon: "fa-solid fa-film",
 
-    placeholder:
-      "unofficial/species/token-shiny.webm",
+    placeholder: "unofficial/species/token-shiny.webm",
 
-    hint:
-      "WEBM Shiny. Vacío = utiliza el Token Shiny estático."
-  }
+    hint: "WEBM Shiny. Vacío = utiliza el Token Shiny estático.",
+  },
 ];
 
-
-export function renderFakemonMediaEditor({
-  media,
-  visible
-}) {
-
-  const previews =
-    buildPreviewEntries(
-      normalizeMediaDraft(
-        media
-      )
-    );
-
+export function renderFakemonMediaEditor({ media, visible }) {
+  const previews = buildPreviewEntries(normalizeMediaDraft(media));
 
   return `
     <section
@@ -204,40 +141,24 @@ export function renderFakemonMediaEditor({
       <div class="fakemon-studio__media-columns">
 
         ${renderVariant({
-          title:
-            "Normal",
+          title: "Normal",
 
-          icon:
-            "fa-solid fa-circle",
+          icon: "fa-solid fa-circle",
 
-          kind:
-            "normal",
+          kind: "normal",
 
-          previews:
-            previews.filter(
-              entry =>
-                entry.variant ===
-                  "normal"
-            )
+          previews: previews.filter(entry => entry.variant === "normal"),
         })}
 
 
         ${renderVariant({
-          title:
-            "Shiny",
+          title: "Shiny",
 
-          icon:
-            "fa-solid fa-star",
+          icon: "fa-solid fa-star",
 
-          kind:
-            "shiny",
+          kind: "shiny",
 
-          previews:
-            previews.filter(
-              entry =>
-                entry.variant ===
-                  "shiny"
-            )
+          previews: previews.filter(entry => entry.variant === "shiny"),
         })}
 
       </div>
@@ -254,116 +175,43 @@ export function renderFakemonMediaEditor({
   `;
 }
 
+export function bindFakemonMediaEditor(root) {
+  for (const field of MEDIA_FIELDS) {
+    const input = root.querySelector(`[data-role="${field.role}"]`);
 
-export function bindFakemonMediaEditor(
-  root
-) {
+    input?.addEventListener("input", () => {
+      updateMediaPreviews(root);
+    });
 
-  for (
-    const field
-    of MEDIA_FIELDS
-  ) {
-
-    const input =
-      root.querySelector(
-        `[data-role="${field.role}"]`
-      );
-
-
-    input?.addEventListener(
-      "input",
-      () => {
-
-        updateMediaPreviews(
-          root
-        );
-      }
-    );
-
-
-    input?.addEventListener(
-      "change",
-      () => {
-
-        updateMediaPreviews(
-          root
-        );
-      }
-    );
+    input?.addEventListener("change", () => {
+      updateMediaPreviews(root);
+    });
   }
 
+  bindMediaFilePickers(root);
 
-  bindMediaFilePickers(
-    root
-  );
+  root.querySelectorAll("[data-media-preview-element]").forEach(element => {
+    const previewKey = element.dataset.mediaPreviewElement;
 
+    const loadEvent = element.dataset.mediaPreviewType === "video" ? "loadeddata" : "load";
 
-  root
-    .querySelectorAll(
-      "[data-media-preview-element]"
-    )
-    .forEach(
-      element => {
+    element.addEventListener("error", () => {
+      setPreviewLoadState(root, previewKey, false);
+    });
 
-        const previewKey =
-          element.dataset
-            .mediaPreviewElement;
+    element.addEventListener(loadEvent, () => {
+      setPreviewLoadState(root, previewKey, true);
+    });
+  });
 
-        const loadEvent =
-          element.dataset
-            .mediaPreviewType ===
-              "video"
-            ? "loadeddata"
-            : "load";
-
-
-        element.addEventListener(
-          "error",
-          () => {
-
-            setPreviewLoadState(
-              root,
-              previewKey,
-              false
-            );
-          }
-        );
-
-
-        element.addEventListener(
-          loadEvent,
-          () => {
-
-            setPreviewLoadState(
-              root,
-              previewKey,
-              true
-            );
-          }
-        );
-      }
-    );
-
-
-  updateMediaPreviews(
-    root
-  );
+  updateMediaPreviews(root);
 }
 
-
-function renderVariant({
-  title,
-  icon,
-  kind,
-  previews
-}) {
-
+function renderVariant({ title, icon, kind, previews }) {
   return `
     <section
       class="fakemon-studio__media-variant"
-      data-kind="${escapeHtml(
-        kind
-      )}"
+      data-kind="${escapeHtml(kind)}"
     >
 
       <div class="fakemon-studio__media-variant-header">
@@ -371,9 +219,7 @@ function renderVariant({
         <i class="${icon}"></i>
 
         <strong>
-          ${escapeHtml(
-            title
-          )}
+          ${escapeHtml(title)}
         </strong>
 
       </div>
@@ -381,15 +227,7 @@ function renderVariant({
 
       <div class="fakemon-studio__media-preview-grid">
 
-        ${
-          previews
-            .map(
-              renderPreviewCard
-            )
-            .join(
-              ""
-            )
-        }
+        ${previews.map(renderPreviewCard).join("")}
 
       </div>
 
@@ -397,26 +235,14 @@ function renderVariant({
   `;
 }
 
-
-function renderPreviewCard(
-  preview
-) {
-
-  const hasSource =
-    Boolean(
-      preview.src
-    );
-
+function renderPreviewCard(preview) {
+  const hasSource = Boolean(preview.src);
 
   return `
     <article
       class="fakemon-studio__media-card"
-      data-media-preview-card="${escapeHtml(
-        preview.key
-      )}"
-      data-state="${escapeHtml(
-        preview.state
-      )}"
+      data-media-preview-card="${escapeHtml(preview.key)}"
+      data-state="${escapeHtml(preview.state)}"
     >
 
       <div class="fakemon-studio__media-card-header">
@@ -426,9 +252,7 @@ function renderPreviewCard(
           <i class="${preview.icon}"></i>
 
           <strong>
-            ${escapeHtml(
-              preview.title
-            )}
+            ${escapeHtml(preview.title)}
           </strong>
 
         </div>
@@ -436,13 +260,9 @@ function renderPreviewCard(
 
         <span
           class="fakemon-studio__media-status"
-          data-media-preview-status="${escapeHtml(
-            preview.key
-          )}"
+          data-media-preview-status="${escapeHtml(preview.key)}"
         >
-          ${escapeHtml(
-            preview.status
-          )}
+          ${escapeHtml(preview.status)}
         </span>
 
       </div>
@@ -450,29 +270,19 @@ function renderPreviewCard(
 
       <div class="fakemon-studio__media-preview">
 
-        ${renderPreviewAsset(
-          preview,
-          hasSource
-        )}
+        ${renderPreviewAsset(preview, hasSource)}
 
 
         <div
           class="fakemon-studio__media-placeholder"
-          data-media-preview-placeholder="${escapeHtml(
-            preview.key
-          )}"
+          data-media-preview-placeholder="${escapeHtml(preview.key)}"
           ${hasSource ? "hidden" : ""}
         >
 
           <i class="fa-regular fa-image"></i>
 
           <span>
-            ${
-              preview.previewType ===
-                "video"
-                ? "Sin video"
-                : "Sin imagen"
-            }
+            ${preview.previewType === "video" ? "Sin video" : "Sin imagen"}
           </span>
 
         </div>
@@ -491,21 +301,11 @@ function renderPreviewCard(
 
           <input
             type="text"
-            name="fakemon-media-${escapeHtml(
-              preview.role
-            )}"
-            data-role="${escapeHtml(
-              preview.role
-            )}"
-            value="${escapeHtml(
-              preview.rawValue
-            )}"
-            placeholder="${escapeHtml(
-              preview.placeholder
-            )}"
-            aria-label="Ruta ${escapeHtml(
-              preview.title
-            )}"
+            name="fakemon-media-${escapeHtml(preview.role)}"
+            data-role="${escapeHtml(preview.role)}"
+            value="${escapeHtml(preview.rawValue)}"
+            placeholder="${escapeHtml(preview.placeholder)}"
+            aria-label="Ruta ${escapeHtml(preview.title)}"
           >
 
 
@@ -513,13 +313,9 @@ function renderPreviewCard(
             type="button"
             class="fakemon-studio__media-browse"
             data-action="browse-media"
-            data-media-role="${escapeHtml(
-              preview.role
-            )}"
+            data-media-role="${escapeHtml(preview.role)}"
             title="Seleccionar archivo"
-            aria-label="Seleccionar ${escapeHtml(
-              preview.title
-            )}"
+            aria-label="Seleccionar ${escapeHtml(preview.title)}"
           >
             <i class="fa-solid fa-folder-open"></i>
           </button>
@@ -528,9 +324,7 @@ function renderPreviewCard(
 
 
         <small>
-          ${escapeHtml(
-            preview.hint
-          )}
+          ${escapeHtml(preview.hint)}
         </small>
 
       </div>
@@ -538,36 +332,15 @@ function renderPreviewCard(
   `;
 }
 
-
-function renderPreviewAsset(
-  preview,
-  hasSource
-) {
-
-  const commonAttributes =
-    `
-      data-media-preview-element="${escapeHtml(
-        preview.key
-      )}"
-      data-media-preview-type="${escapeHtml(
-        preview.previewType
-      )}"
-      ${
-        hasSource
-          ? `src="${escapeHtml(
-              preview.src
-            )}"`
-          : ""
-      }
+function renderPreviewAsset(preview, hasSource) {
+  const commonAttributes = `
+      data-media-preview-element="${escapeHtml(preview.key)}"
+      data-media-preview-type="${escapeHtml(preview.previewType)}"
+      ${hasSource ? `src="${escapeHtml(preview.src)}"` : ""}
       ${hasSource ? "" : "hidden"}
     `;
 
-
-  if (
-    preview.previewType ===
-      "video"
-  ) {
-
+  if (preview.previewType === "video") {
     return `
       <video
         ${commonAttributes}
@@ -577,102 +350,45 @@ function renderPreviewAsset(
         playsinline
         preload="metadata"
         style="width:100%;height:100%;padding:8px;object-fit:contain;box-sizing:border-box;"
-        aria-label="Preview ${escapeHtml(
-          preview.title
-        )}"
+        aria-label="Preview ${escapeHtml(preview.title)}"
       ></video>
     `;
   }
 
-
   return `
     <img
       ${commonAttributes}
-      alt="Preview ${escapeHtml(
-        preview.title
-      )}"
+      alt="Preview ${escapeHtml(preview.title)}"
     >
   `;
 }
 
-function bindMediaFilePickers(
-  root
-) {
+function bindMediaFilePickers(root) {
+  root.querySelectorAll('[data-action="browse-media"]').forEach(button => {
+    button.addEventListener("click", () => {
+      const role = String(button.dataset.mediaRole ?? "");
 
-  root
-    .querySelectorAll(
-      '[data-action="browse-media"]'
-    )
-    .forEach(
-      button => {
+      const definition = MEDIA_FIELDS.find(field => field.role === role);
 
-        button.addEventListener(
-          "click",
-          () => {
+      const input = root.querySelector(`[data-role="${role}"]`);
 
-            const role =
-              String(
-                button.dataset
-                  .mediaRole ??
-                ""
-              );
-
-
-            const definition =
-              MEDIA_FIELDS.find(
-                field =>
-                  field.role ===
-                    role
-              );
-
-
-            const input =
-              root.querySelector(
-                `[data-role="${role}"]`
-              );
-
-
-            if (
-              !definition ||
-              !(
-                input instanceof
-                  HTMLInputElement
-              )
-            ) {
-              return;
-            }
-
-
-            void openMediaFilePicker({
-              root,
-              input,
-              definition
-            });
-          }
-        );
+      if (!definition || !(input instanceof HTMLInputElement)) {
+        return;
       }
-    );
+
+      void openMediaFilePicker({
+        root,
+        input,
+        definition,
+      });
+    });
+  });
 }
 
-async function openMediaFilePicker({
-  root,
-  input,
-  definition
-}) {
+async function openMediaFilePicker({ root, input, definition }) {
+  const FilePicker = foundry.applications.apps.FilePicker.implementation;
 
-  const FilePicker =
-    foundry
-      .applications
-      .apps
-      .FilePicker
-      .implementation;
-
-
-  const previewCard =
-    root.querySelector(
-      `[data-media-preview-card="${definition.key}"]`
-    );
-
+  const previewCard = root.querySelector(`[data-media-preview-card="${definition.key}"]`);
 
   /*
    * Si la ruta escrita actualmente corresponde
@@ -684,590 +400,262 @@ async function openMediaFilePicker({
    */
 
   const hasValidCurrent =
-    Boolean(
-      String(
-        input.value ??
-        ""
-      ).trim()
-    ) &&
-    !previewCard?.classList.contains(
-      "is-error"
-    );
+    Boolean(String(input.value ?? "").trim()) && !previewCard?.classList.contains("is-error");
 
+  const current = hasValidCurrent ? mediaPathForPicker(input.value) : MODULE_ASSET_ROOT;
 
-  const current =
-    hasValidCurrent
-      ? mediaPathForPicker(
-          input.value
-        )
-      : MODULE_ASSET_ROOT;
+  const picker = new FilePicker({
+    type: definition.previewType === "video" ? "video" : "image",
 
+    activeSource: "data",
 
-  const picker =
-    new FilePicker({
-      type:
-        definition.previewType ===
-          "video"
-          ? "video"
-          : "image",
+    current,
 
-      activeSource:
-        "data",
+    callback: selectedPath => {
+      const canonicalPath = canonicalMediaPathFromPicker(selectedPath);
 
-      current,
+      if (!canonicalPath) {
+        ui.notifications.warn("Selecciona un archivo dentro de " + `${MODULE_ASSET_ROOT}.`);
 
-      callback:
-        selectedPath => {
+        return;
+      }
 
-          const canonicalPath =
-            canonicalMediaPathFromPicker(
-              selectedPath
-            );
+      input.value = canonicalPath;
 
-
-          if (!canonicalPath) {
-
-            ui.notifications.warn(
-              "Selecciona un archivo dentro de " +
-              `${MODULE_ASSET_ROOT}.`
-            );
-
-            return;
-          }
-
-
-          input.value =
-            canonicalPath;
-
-
-          input.dispatchEvent(
-            new Event(
-              "input",
-              {
-                bubbles:
-                  true
-              }
-            )
-          );
-        }
-    });
-
+      input.dispatchEvent(
+        new Event("input", {
+          bubbles: true,
+        }),
+      );
+    },
+  });
 
   try {
-
     await picker.browse();
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error abriendo FilePicker de Fakemon Studio`, error);
 
-  } catch (
-    error
-  ) {
-
-    console.error(
-      `[${MODULE_ID}] Error abriendo FilePicker de Fakemon Studio`,
-      error
-    );
-
-
-    ui.notifications.error(
-      "No se pudo abrir el selector de media."
-    );
+    ui.notifications.error("No se pudo abrir el selector de media.");
   }
 }
 
-function mediaPathForPicker(
-  value
-) {
-
-  let path =
-    String(
-      value ??
-      ""
-    )
-      .replace(
-        /\\/g,
-        "/"
-      )
-      .replace(
-        /^\/+/,
-        ""
-      )
-      .trim();
-
+function mediaPathForPicker(value) {
+  let path = String(value ?? "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
 
   if (!path) {
     return MODULE_ASSET_ROOT;
   }
 
-
-  if (
-    path
-      .toLowerCase()
-      .startsWith(
-        MODULE_ASSET_ROOT
-      )
-  ) {
-
+  if (path.toLowerCase().startsWith(MODULE_ASSET_ROOT)) {
     return path;
   }
 
+  path = path.replace(/^assets\//i, "");
 
-  path =
-    path.replace(
-      /^assets\//i,
-      ""
-    );
-
-
-  return (
-    `${MODULE_ASSET_ROOT}${path}`
-  );
+  return `${MODULE_ASSET_ROOT}${path}`;
 }
 
-function canonicalMediaPathFromPicker(
-  value
-) {
-
-  const path =
-    String(
-      value ??
-      ""
-    )
-      .replace(
-        /\\/g,
-        "/"
-      )
-      .replace(
-        /^\/+/,
-        ""
-      )
-      .trim();
-
+function canonicalMediaPathFromPicker(value) {
+  const path = String(value ?? "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
 
   if (!path) {
     return "";
   }
 
-
-  if (
-    !path
-      .toLowerCase()
-      .startsWith(
-        MODULE_ASSET_ROOT
-      )
-  ) {
-
+  if (!path.toLowerCase().startsWith(MODULE_ASSET_ROOT)) {
     return "";
   }
 
-
-  return path.slice(
-    MODULE_ASSET_ROOT.length
-  );
+  return path.slice(MODULE_ASSET_ROOT.length);
 }
 
-function buildPreviewEntries(
-  rawMedia
-) {
+function buildPreviewEntries(rawMedia) {
+  const resolvedMedia = buildPokemonMedia({
+    media: rawMedia,
+  });
 
-  const resolvedMedia =
-    buildPokemonMedia({
-      media:
-        rawMedia
-    });
+  return MEDIA_FIELDS.map(field => ({
+    ...field,
 
+    rawValue: rawMedia[field.key],
 
-  return MEDIA_FIELDS.map(
-    field => ({
-      ...field,
+    src: resolvedMedia[field.key],
 
-      rawValue:
-        rawMedia[
-          field.key
-        ],
-
-      src:
-        resolvedMedia[
-          field.key
-        ],
-
-      ...mediaPreviewStatus(
-        field.key,
-        rawMedia
-      )
-    })
-  );
+    ...mediaPreviewStatus(field.key, rawMedia),
+  }));
 }
 
-
-function mediaPreviewStatus(
-  key,
-  media
-) {
-
-  if (
-    media[
-      key
-    ]
-  ) {
-
+function mediaPreviewStatus(key, media) {
+  if (media[key]) {
     return {
-      state:
-        "custom",
+      state: "custom",
 
       status:
-        key ===
-          "tokenAnimated" ||
-        key ===
-          "tokenShinyAnimated"
+        key === "tokenAnimated" || key === "tokenShinyAnimated"
           ? "WEBM configurado"
-          : "Configurado"
+          : "Configurado",
     };
   }
 
-
-  if (
-    key ===
-      "portrait"
-  ) {
-
+  if (key === "portrait") {
     return {
-      state:
-        "fallback",
+      state: "fallback",
 
-      status:
-        "Icono por defecto"
+      status: "Icono por defecto",
     };
   }
 
-
-  if (
-    key ===
-      "token"
-  ) {
-
+  if (key === "token") {
     return {
-      state:
-        "fallback",
+      state: "fallback",
 
-      status:
-        "Usa Portrait"
+      status: "Usa Portrait",
     };
   }
 
-
-  if (
-    key ===
-      "tokenAnimated"
-  ) {
-
+  if (key === "tokenAnimated") {
     return {
-      state:
-        "fallback",
+      state: "fallback",
 
-      status:
-        "Usa Token estático"
+      status: "Usa Token estático",
     };
   }
 
-
-  if (
-    key ===
-      "tokenShiny" &&
-    media.portraitShiny
-  ) {
-
+  if (key === "tokenShiny" && media.portraitShiny) {
     return {
-      state:
-        "fallback",
+      state: "fallback",
 
-      status:
-        "Usa Shiny Portrait"
+      status: "Usa Shiny Portrait",
     };
   }
 
-
-  if (
-    key ===
-      "tokenShinyAnimated"
-  ) {
-
+  if (key === "tokenShinyAnimated") {
     return {
-      state:
-        "fallback",
+      state: "fallback",
 
-      status:
-        "Usa Shiny estático"
+      status: "Usa Shiny estático",
     };
   }
-
 
   return {
-    state:
-      "empty",
+    state: "empty",
 
-    status:
-      "Sin artwork"
+    status: "Sin artwork",
   };
 }
 
+function updateMediaPreviews(root) {
+  const previews = buildPreviewEntries(readMediaDraft(root));
 
-function updateMediaPreviews(
-  root
-) {
+  for (const preview of previews) {
+    const card = root.querySelector(`[data-media-preview-card="${preview.key}"]`);
 
-  const previews =
-    buildPreviewEntries(
-      readMediaDraft(
-        root
-      )
-    );
+    const element = root.querySelector(`[data-media-preview-element="${preview.key}"]`);
 
+    const placeholder = root.querySelector(`[data-media-preview-placeholder="${preview.key}"]`);
 
-  for (
-    const preview
-    of previews
-  ) {
+    const status = root.querySelector(`[data-media-preview-status="${preview.key}"]`);
 
-    const card =
-      root.querySelector(
-        `[data-media-preview-card="${preview.key}"]`
-      );
-
-    const element =
-      root.querySelector(
-        `[data-media-preview-element="${preview.key}"]`
-      );
-
-    const placeholder =
-      root.querySelector(
-        `[data-media-preview-placeholder="${preview.key}"]`
-      );
-
-    const status =
-      root.querySelector(
-        `[data-media-preview-status="${preview.key}"]`
-      );
-
-
-    if (
-      !card ||
-      !element ||
-      !placeholder ||
-      !status
-    ) {
+    if (!card || !element || !placeholder || !status) {
       continue;
     }
 
+    card.classList.remove("is-error");
 
-    card.classList.remove(
-      "is-error"
-    );
+    card.dataset.state = preview.state;
 
-    card.dataset.state =
-      preview.state;
+    status.textContent = preview.status;
 
-    status.textContent =
-      preview.status;
+    if (!preview.src) {
+      element.hidden = true;
 
+      element.removeAttribute("src");
 
-    if (
-      !preview.src
-    ) {
-
-      element.hidden =
-        true;
-
-      element.removeAttribute(
-        "src"
-      );
-
-      placeholder.hidden =
-        false;
+      placeholder.hidden = false;
 
       continue;
     }
 
+    placeholder.hidden = true;
 
-    placeholder.hidden =
-      true;
+    element.hidden = false;
 
-    element.hidden =
-      false;
-
-
-    if (
-      element.getAttribute(
-        "src"
-      ) !==
-        preview.src
-    ) {
-
-      element.setAttribute(
-        "src",
-        preview.src
-      );
+    if (element.getAttribute("src") !== preview.src) {
+      element.setAttribute("src", preview.src);
     }
   }
 }
 
-
-function setPreviewLoadState(
-  root,
-  previewKey,
-  loaded
-) {
-
+function setPreviewLoadState(root, previewKey, loaded) {
   if (!previewKey) {
     return;
   }
 
+  const card = root.querySelector(`[data-media-preview-card="${previewKey}"]`);
 
-  const card =
-    root.querySelector(
-      `[data-media-preview-card="${previewKey}"]`
-    );
+  const element = root.querySelector(`[data-media-preview-element="${previewKey}"]`);
 
-  const element =
-    root.querySelector(
-      `[data-media-preview-element="${previewKey}"]`
-    );
+  const placeholder = root.querySelector(`[data-media-preview-placeholder="${previewKey}"]`);
 
-  const placeholder =
-    root.querySelector(
-      `[data-media-preview-placeholder="${previewKey}"]`
-    );
+  const status = root.querySelector(`[data-media-preview-status="${previewKey}"]`);
 
-  const status =
-    root.querySelector(
-      `[data-media-preview-status="${previewKey}"]`
-    );
-
-
-  if (
-    !card ||
-    !element ||
-    !placeholder ||
-    !status
-  ) {
+  if (!card || !element || !placeholder || !status) {
     return;
   }
 
-
-  card.classList.toggle(
-    "is-error",
-    !loaded
-  );
-
+  card.classList.toggle("is-error", !loaded);
 
   if (loaded) {
+    element.hidden = false;
 
-    element.hidden =
-      false;
-
-    placeholder.hidden =
-      true;
+    placeholder.hidden = true;
 
     return;
   }
 
+  element.hidden = true;
 
-  element.hidden =
-    true;
+  placeholder.hidden = false;
 
-  placeholder.hidden =
-    false;
-
-  status.textContent =
-    "No se pudo cargar";
+  status.textContent = "No se pudo cargar";
 }
 
-
-function readMediaDraft(
-  root
-) {
-
-  const value =
-    role =>
-      root
-        .querySelector(
-          `[data-role="${role}"]`
-        )
-        ?.value ??
-      "";
-
+function readMediaDraft(root) {
+  const value = role => root.querySelector(`[data-role="${role}"]`)?.value ?? "";
 
   return normalizeMediaDraft({
-    portrait:
-      value(
-        "portrait"
-      ),
+    portrait: value("portrait"),
 
-    token:
-      value(
-        "token"
-      ),
+    token: value("token"),
 
-    tokenAnimated:
-      value(
-        "token-animated"
-      ),
+    tokenAnimated: value("token-animated"),
 
-    portraitShiny:
-      value(
-        "portrait-shiny"
-      ),
+    portraitShiny: value("portrait-shiny"),
 
-    tokenShiny:
-      value(
-        "token-shiny"
-      ),
+    tokenShiny: value("token-shiny"),
 
-    tokenShinyAnimated:
-      value(
-        "token-shiny-animated"
-      )
+    tokenShinyAnimated: value("token-shiny-animated"),
   });
 }
 
-
-function normalizeMediaDraft(
-  media
-) {
-
+function normalizeMediaDraft(media) {
   return {
-    portrait:
-      String(
-        media?.portrait ??
-        ""
-      ).trim(),
+    portrait: String(media?.portrait ?? "").trim(),
 
-    token:
-      String(
-        media?.token ??
-        ""
-      ).trim(),
+    token: String(media?.token ?? "").trim(),
 
-    tokenAnimated:
-      String(
-        media?.tokenAnimated ??
-        ""
-      ).trim(),
+    tokenAnimated: String(media?.tokenAnimated ?? "").trim(),
 
-    portraitShiny:
-      String(
-        media?.portraitShiny ??
-        ""
-      ).trim(),
+    portraitShiny: String(media?.portraitShiny ?? "").trim(),
 
-    tokenShiny:
-      String(
-        media?.tokenShiny ??
-        ""
-      ).trim(),
+    tokenShiny: String(media?.tokenShiny ?? "").trim(),
 
-    tokenShinyAnimated:
-      String(
-        media?.tokenShinyAnimated ??
-        ""
-      ).trim()
+    tokenShinyAnimated: String(media?.tokenShinyAnimated ?? "").trim(),
   };
 }

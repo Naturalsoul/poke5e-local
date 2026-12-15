@@ -1,120 +1,55 @@
 import {
   endOfNextTurnFlags,
-  refreshEndOfNextTurnDuration
+  refreshEndOfNextTurnDuration,
 } from "../combat/turn-duration-runtime.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const MOVE_LOCK_KIND =
-  "pokemon-move-lock";
-
+const MOVE_LOCK_KIND = "pokemon-move-lock";
 
 /* ============================================================
  * NORMALIZE IDENTITY
  * ============================================================ */
 
-function normalizedId(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
+function normalizedId(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase();
 }
 
-
-function moveIdentityFromItem(
-  item
-) {
-
-  if (
-    item?.documentName !==
-      "Item" ||
-
-    item.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "move"
-  ) {
-
+function moveIdentityFromItem(item) {
+  if (item?.documentName !== "Item" || item.getFlag?.(MODULE_ID, "kind") !== "move") {
     return null;
   }
 
-
   return {
-    moveId:
-      normalizedId(
-        item.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        )
-      ) ||
-      null,
+    moveId: normalizedId(item.getFlag?.(MODULE_ID, "sourceId")) || null,
 
-    itemUuid:
-      String(
-        item.uuid ??
-        ""
-      ).trim() ||
-      null
+    itemUuid: String(item.uuid ?? "").trim() || null,
   };
 }
 
-
-function normalizedMoveIdentity({
-  moveId = null,
-  itemUuid = null
-} = {}) {
-
+function normalizedMoveIdentity({ moveId = null, itemUuid = null } = {}) {
   return {
-    moveId:
-      normalizedId(
-        moveId
-      ) ||
-      null,
+    moveId: normalizedId(moveId) || null,
 
-    itemUuid:
-      String(
-        itemUuid ??
-        ""
-      ).trim() ||
-      null
+    itemUuid: String(itemUuid ?? "").trim() || null,
   };
 }
-
 
 /* ============================================================
  * MOVE LOCK EFFECTS
  * ============================================================ */
 
-function moveLockEffects(
-  actor
-) {
-
+function moveLockEffects(actor) {
   if (!actor) {
-
     return [];
   }
 
-
   return actor.effects.filter(
-    effect =>
-
-      !effect.disabled &&
-
-      effect.getFlag?.(
-        MODULE_ID,
-        "kind"
-      ) ===
-        MOVE_LOCK_KIND
+    effect => !effect.disabled && effect.getFlag?.(MODULE_ID, "kind") === MOVE_LOCK_KIND,
   );
 }
-
 
 /* ============================================================
  * MATCH LOCK
@@ -123,103 +58,35 @@ function moveLockEffects(
  * itemUuid queda como fallback técnico.
  * ============================================================ */
 
-function matchesMoveLock(
-  effect,
-  identity
-) {
+function matchesMoveLock(effect, identity) {
+  const lock = effect.getFlag?.(MODULE_ID, "moveLock") ?? {};
 
-  const lock =
-    effect.getFlag?.(
-      MODULE_ID,
-      "moveLock"
-    ) ??
-    {};
+  const lockedMoveId = normalizedId(lock.moveId) || null;
 
-
-  const lockedMoveId =
-    normalizedId(
-      lock.moveId
-    ) ||
-    null;
-
-
-  if (
-    identity.moveId &&
-    lockedMoveId
-  ) {
-
-    return identity.moveId ===
-      lockedMoveId;
+  if (identity.moveId && lockedMoveId) {
+    return identity.moveId === lockedMoveId;
   }
 
+  const lockedItemUuid = String(lock.itemUuid ?? "").trim() || null;
 
-  const lockedItemUuid =
-    String(
-      lock.itemUuid ??
-      ""
-    ).trim() ||
-    null;
-
-
-  return Boolean(
-    identity.itemUuid &&
-    lockedItemUuid &&
-    identity.itemUuid ===
-      lockedItemUuid
-  );
+  return Boolean(identity.itemUuid && lockedItemUuid && identity.itemUuid === lockedItemUuid);
 }
 
-
-function findMoveLockByIdentity(
-  actor,
-  identity
-) {
-
-  if (
-    !actor ||
-    !identity ||
-    (
-      !identity.moveId &&
-      !identity.itemUuid
-    )
-  ) {
-
+function findMoveLockByIdentity(actor, identity) {
+  if (!actor || !identity || (!identity.moveId && !identity.itemUuid)) {
     return null;
   }
 
-
-  return (
-    moveLockEffects(
-      actor
-    ).find(
-      effect =>
-        matchesMoveLock(
-          effect,
-          identity
-        )
-    ) ??
-    null
-  );
+  return moveLockEffects(actor).find(effect => matchesMoveLock(effect, identity)) ?? null;
 }
-
 
 /* ============================================================
  * FIND LOCK
  * ============================================================ */
 
-function findMoveLock(
-  actor,
-  item
-) {
-
-  return findMoveLockByIdentity(
-    actor,
-    moveIdentityFromItem(
-      item
-    )
-  );
+function findMoveLock(actor, item) {
+  return findMoveLockByIdentity(actor, moveIdentityFromItem(item));
 }
-
 
 /* ============================================================
  * ACTIVE LOCK
@@ -228,29 +95,11 @@ function findMoveLock(
  * Solamente durante el SIGUIENTE turno.
  * ============================================================ */
 
-export function isMoveLocked(
-  actor,
-  item
-) {
+export function isMoveLocked(actor, item) {
+  const effect = findMoveLock(actor, item);
 
-  const effect =
-    findMoveLock(
-      actor,
-      item
-    );
-
-
-  return Boolean(
-    effect &&
-
-    effect.getFlag?.(
-      MODULE_ID,
-      "nextTurnStarted"
-    ) ===
-      true
-  );
+  return Boolean(effect && effect.getFlag?.(MODULE_ID, "nextTurnStarted") === true);
 }
-
 
 /* ============================================================
  * EFFECT SOURCE
@@ -263,34 +112,24 @@ function moveLockEffectSource({
   moveId,
   itemName,
   sourceAbility = null,
-  sourceActorUuid = null
+  sourceActorUuid = null,
 }) {
-
   return {
     name,
 
-    img:
-      img ??
-      "icons/svg/aura.svg",
+    img: img ?? "icons/svg/aura.svg",
 
-    disabled:
-      false,
+    disabled: false,
 
-    transfer:
-      false,
+    transfer: false,
 
-    duration:
-      {},
+    duration: {},
 
-    changes:
-      [],
+    changes: [],
 
     flags: {
-
       [MODULE_ID]: {
-
-        kind:
-          MOVE_LOCK_KIND,
+        kind: MOVE_LOCK_KIND,
 
         sourceAbility,
 
@@ -299,19 +138,15 @@ function moveLockEffectSource({
         ...endOfNextTurnFlags(),
 
         moveLock: {
-
           itemUuid,
           moveId,
 
-          itemName:
-            itemName ??
-            null
-        }
-      }
-    }
+          itemName: itemName ?? null,
+        },
+      },
+    },
   };
 }
-
 
 /* ============================================================
  * APPLY / REFRESH LOCK
@@ -326,122 +161,65 @@ export async function applyMoveLockUntilEndOfNextTurn(
     moveId = null,
     itemName = null,
     sourceAbility = null,
-    sourceActorUuid = null
-  } = {}
+    sourceActorUuid = null,
+  } = {},
 ) {
-
   if (!actor) {
-
-    throw new TypeError(
-      "applyMoveLockUntilEndOfNextTurn requiere un Actor."
-    );
+    throw new TypeError("applyMoveLockUntilEndOfNextTurn requiere un Actor.");
   }
 
+  const identity = normalizedMoveIdentity({
+    moveId,
+    itemUuid,
+  });
 
-  const identity =
-    normalizedMoveIdentity({
-      moveId,
-      itemUuid
-    });
-
-
-  if (
-    !identity.moveId &&
-    !identity.itemUuid
-  ) {
-
-    throw new TypeError(
-      "applyMoveLockUntilEndOfNextTurn requiere moveId o itemUuid."
-    );
+  if (!identity.moveId && !identity.itemUuid) {
+    throw new TypeError("applyMoveLockUntilEndOfNextTurn requiere moveId o itemUuid.");
   }
 
+  const existing = findMoveLockByIdentity(actor, identity);
 
-  const existing =
-    findMoveLockByIdentity(
-      actor,
-      identity
-    );
+  const source = moveLockEffectSource({
+    name: String(name ?? itemName ?? identity.moveId ?? "Move Lock"),
 
+    img,
 
-  const source =
-    moveLockEffectSource({
-      name:
-        String(
-          name ??
-          itemName ??
-          identity.moveId ??
-          "Move Lock"
-        ),
+    itemUuid: identity.itemUuid,
 
-      img,
+    moveId: identity.moveId,
 
-      itemUuid:
-        identity.itemUuid,
-
-      moveId:
-        identity.moveId,
-
-      itemName,
-      sourceAbility,
-      sourceActorUuid
-    });
-
+    itemName,
+    sourceAbility,
+    sourceActorUuid,
+  });
 
   if (existing) {
-
     await existing.update({
+      name: source.name,
 
-      name:
-        source.name,
+      img: source.img,
 
-      img:
-        source.img,
+      [`flags.${MODULE_ID}.sourceAbility`]: sourceAbility,
 
-      [`flags.${MODULE_ID}.sourceAbility`]:
-        sourceAbility,
+      [`flags.${MODULE_ID}.sourceActorUuid`]: sourceActorUuid,
 
-      [`flags.${MODULE_ID}.sourceActorUuid`]:
-        sourceActorUuid,
-
-      [`flags.${MODULE_ID}.moveLock`]:
-        foundry.utils.deepClone(
-          source.flags[
-            MODULE_ID
-          ].moveLock
-        )
+      [`flags.${MODULE_ID}.moveLock`]: foundry.utils.deepClone(source.flags[MODULE_ID].moveLock),
     });
 
-
-    await refreshEndOfNextTurnDuration(
-      existing
-    );
-
+    await refreshEndOfNextTurnDuration(existing);
 
     return {
-      status:
-        "refreshed",
+      status: "refreshed",
 
-      effect:
-        existing
+      effect: existing,
     };
   }
 
-
-  const created =
-    await actor.createEmbeddedDocuments(
-      "ActiveEffect",
-      [
-        source
-      ]
-    );
-
+  const created = await actor.createEmbeddedDocuments("ActiveEffect", [source]);
 
   return {
-    status:
-      "created",
+    status: "created",
 
-    effect:
-      created[0] ??
-      null
+    effect: created[0] ?? null,
   };
 }

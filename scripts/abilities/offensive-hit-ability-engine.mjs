@@ -1,22 +1,16 @@
 import {
   isAttackHit,
   isMeleeAttack,
-  subscribeAttackOutcome
+  subscribeAttackOutcome,
 } from "../combat/attack-outcome-engine.mjs";
 
-import {
-  hasPokemonAbility
-} from "../combat/status-runtime.mjs";
+import { hasPokemonAbility } from "../combat/status-runtime.mjs";
 
-import {
-  buildPokemonStatusEffect
-} from "../combat/status-effects.mjs";
+import { buildPokemonStatusEffect } from "../combat/status-effects.mjs";
 import { actorFromUuid } from "../core/foundry-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * DEFINITIONS
@@ -25,32 +19,24 @@ const MODULE_ID =
  * por el propio Pokémon después de impactar.
  * ============================================================ */
 
-const OFFENSIVE_HIT_ABILITY_DEFINITIONS =
-  new Map([
-    [
-      "poison-touch",
-      Object.freeze({
-        attackScope:
-          "melee",
+const OFFENSIVE_HIT_ABILITY_DEFINITIONS = new Map([
+  [
+    "poison-touch",
+    Object.freeze({
+      attackScope: "melee",
 
-        rollFormula:
-          "1d10",
+      rollFormula: "1d10",
 
-        triggerTotal:
-          10,
+      triggerTotal: 10,
 
-        effect:
-          Object.freeze({
-            kind:
-              "status",
+      effect: Object.freeze({
+        kind: "status",
 
-            status:
-              "poisoned"
-          })
-      })
-    ]
-  ]);
-
+        status: "poisoned",
+      }),
+    }),
+  ],
+]);
 
 /* ============================================================
  * ACTIVE OFFENSIVE ABILITY
@@ -59,87 +45,40 @@ const OFFENSIVE_HIT_ABILITY_DEFINITIONS =
  * la Ability activa del Pokémon.
  * ============================================================ */
 
-function activeOffensiveDefinition(
-  actor
-) {
-
-  for (
-    const [
-      abilityId,
-      definition
-    ]
-    of OFFENSIVE_HIT_ABILITY_DEFINITIONS
-  ) {
-
-    if (
-      hasPokemonAbility(
-        actor,
-        abilityId
-      )
-    ) {
-
+function activeOffensiveDefinition(actor) {
+  for (const [abilityId, definition] of OFFENSIVE_HIT_ABILITY_DEFINITIONS) {
+    if (hasPokemonAbility(actor, abilityId)) {
       return {
         abilityId,
-        definition
+        definition,
       };
     }
   }
 
-
   return null;
 }
 
-
-function abilityDisplayName(
-  actor,
-  abilityId
-) {
-
-  const ability =
-    actor?.items.find(
-      item =>
-
-        item.getFlag?.(
-          MODULE_ID,
-          "kind"
-        ) ===
-          "ability" &&
-
-        item.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        ) ===
-          abilityId
-    );
-
-
-  return (
-    ability?.name ??
-    abilityId
+function abilityDisplayName(actor, abilityId) {
+  const ability = actor?.items.find(
+    item =>
+      item.getFlag?.(MODULE_ID, "kind") === "ability" &&
+      item.getFlag?.(MODULE_ID, "sourceId") === abilityId,
   );
-}
 
+  return ability?.name ?? abilityId;
+}
 
 /* ============================================================
  * TRIGGER ROLL
  * ============================================================ */
 
-async function rollOffensiveTrigger(
-  formula
-) {
-
-  const roll =
-    Roll.create(
-      formula
-    );
-
+async function rollOffensiveTrigger(formula) {
+  const roll = Roll.create(formula);
 
   await roll.evaluate();
 
-
   return roll;
 }
-
 
 /* ============================================================
  * STATUS EFFECT
@@ -153,69 +92,35 @@ async function rollOffensiveTrigger(
  * - otro estado no-volátil.
  * ============================================================ */
 
-async function applyOffensiveStatus({
-  targetActor,
-  abilityId,
-  definition
-}) {
-
-  const status =
-    definition.effect
-      .status;
-
+async function applyOffensiveStatus({ targetActor, abilityId, definition }) {
+  const status = definition.effect.status;
 
   if (!status) {
-
     return null;
   }
 
+  const effect = buildPokemonStatusEffect(status, language(), {
+    sourceAbility: abilityId,
 
-  const effect =
-    buildPokemonStatusEffect(
-      status,
-      language(),
-      {
-        sourceAbility:
-          abilityId,
-
-        sourceReason:
-          "offensive-hit"
-      }
-    );
-
+    sourceReason: "offensive-hit",
+  });
 
   if (!effect) {
-
     return null;
   }
 
-
-  const created =
-    await targetActor.createEmbeddedDocuments(
-      "ActiveEffect",
-      [
-        effect
-      ]
-    );
-
+  const created = await targetActor.createEmbeddedDocuments("ActiveEffect", [effect]);
 
   return {
-    kind:
-      "status",
+    kind: "status",
 
     status,
 
-    statusName:
-      effect.name,
+    statusName: effect.name,
 
-    applied:
-      Array.isArray(
-        created
-      ) &&
-      created.length > 0
+    applied: Array.isArray(created) && created.length > 0,
   };
 }
-
 
 /* ============================================================
  * EFFECT HANDLERS
@@ -229,47 +134,22 @@ async function applyOffensiveStatus({
  * etc.
  * ============================================================ */
 
-const OFFENSIVE_EFFECT_HANDLERS =
-  new Map([
-    [
-      "status",
-      applyOffensiveStatus
-    ]
-  ]);
-
+const OFFENSIVE_EFFECT_HANDLERS = new Map([["status", applyOffensiveStatus]]);
 
 /* ============================================================
  * CHAT
  * ============================================================ */
 
-function statusResultText(
-  result,
-  targetActor
-) {
-
+function statusResultText(result, targetActor) {
   if (!result) {
-
     return "";
   }
 
-
-  if (
-    result.applied
-  ) {
-
+  if (result.applied) {
     return language() === "en"
-
-      ? (
-          `<strong>${targetActor.name}</strong> becomes ` +
-          `<strong>${result.statusName}</strong>.`
-        )
-
-      : (
-          `<strong>${targetActor.name}</strong> queda ` +
-          `<strong>${result.statusName}</strong>.`
-        );
+      ? `<strong>${targetActor.name}</strong> becomes ` + `<strong>${result.statusName}</strong>.`
+      : `<strong>${targetActor.name}</strong> queda ` + `<strong>${result.statusName}</strong>.`;
   }
-
 
   /*
    * Turn Engine ya informa la causa concreta:
@@ -280,18 +160,11 @@ function statusResultText(
    */
 
   return language() === "en"
-
-    ? (
-        `<strong>${result.statusName}</strong> could not be applied ` +
+    ? `<strong>${result.statusName}</strong> could not be applied ` +
         `to <strong>${targetActor.name}</strong>.`
-      )
-
-    : (
-        `No se pudo aplicar <strong>${result.statusName}</strong> ` +
-        `a <strong>${targetActor.name}</strong>.`
-      );
+    : `No se pudo aplicar <strong>${result.statusName}</strong> ` +
+        `a <strong>${targetActor.name}</strong>.`;
 }
-
 
 async function postOffensiveResult({
   sourceActor,
@@ -299,72 +172,42 @@ async function postOffensiveResult({
   abilityId,
   roll,
   triggered,
-  result
+  result,
 }) {
+  const abilityName = abilityDisplayName(sourceActor, abilityId);
 
-  const abilityName =
-    abilityDisplayName(
-      sourceActor,
-      abilityId
-    );
+  const rollFormula = String(roll.formula ?? "").trim();
 
-
-  const rollFormula =
-    String(
-      roll.formula ??
-      ""
-    ).trim();
-
-
-  const rollTotal =
-    Number(
-      roll.total
-    );
-
+  const rollTotal = Number(roll.total);
 
   let content;
 
-
-  if (
-    triggered
-  ) {
-
-    const effectText =
-      statusResultText(
-        result,
-        targetActor
-      );
-
+  if (triggered) {
+    const effectText = statusResultText(result, targetActor);
 
     content =
       language() === "en"
-
         ? `
           <strong>${sourceActor.name}</strong>
           triggers <strong>${abilityName}</strong>:
           ${rollFormula} = <strong>${rollTotal}</strong>.
           ${effectText}
         `
-
         : `
           <strong>${sourceActor.name}</strong>
           activa <strong>${abilityName}</strong>:
           ${rollFormula} = <strong>${rollTotal}</strong>.
           ${effectText}
         `;
-
   } else {
-
     content =
       language() === "en"
-
         ? `
           <strong>${sourceActor.name}</strong>
           rolls <strong>${abilityName}</strong>:
           ${rollFormula} = <strong>${rollTotal}</strong>.
           The effect does not trigger.
         `
-
         : `
           <strong>${sourceActor.name}</strong>
           tira por <strong>${abilityName}</strong>:
@@ -373,29 +216,20 @@ async function postOffensiveResult({
         `;
   }
 
-
   await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({
+      actor: sourceActor,
+    }),
 
-    speaker:
-      ChatMessage.getSpeaker({
-        actor:
-          sourceActor
-      }),
-
-    content:
-      `<div class="poke5e-turn-message">${content}</div>`
+    content: `<div class="poke5e-turn-message">${content}</div>`,
   });
 }
-
 
 /* ============================================================
  * ATTACK OUTCOME
  * ============================================================ */
 
-async function onAttackOutcome(
-  outcome
-) {
-
+async function onAttackOutcome(outcome) {
   /*
    * Poison Touch:
    *
@@ -404,50 +238,23 @@ async function onAttackOutcome(
    * - posteriormente verificamos el scope requerido.
    */
 
-  if (
-    !isAttackHit(
-      outcome
-    ) ||
-    !outcome.actorUuid ||
-    !outcome.targetActorUuid
-  ) {
-
+  if (!isAttackHit(outcome) || !outcome.actorUuid || !outcome.targetActorUuid) {
     return;
   }
 
+  const sourceActor = actorFromUuid(outcome.actorUuid);
 
-  const sourceActor =
-    actorFromUuid(
-      outcome.actorUuid
-    );
+  const targetActor = actorFromUuid(outcome.targetActorUuid);
 
-
-  const targetActor =
-    actorFromUuid(
-      outcome.targetActorUuid
-    );
-
-
-  if (
-    !sourceActor ||
-    !targetActor
-  ) {
-
+  if (!sourceActor || !targetActor) {
     return;
   }
 
-
-  const offensive =
-    activeOffensiveDefinition(
-      sourceActor
-    );
-
+  const offensive = activeOffensiveDefinition(sourceActor);
 
   if (!offensive) {
-
     return;
   }
-
 
   /*
    * La definición decide qué clase de ataque admite.
@@ -455,133 +262,76 @@ async function onAttackOutcome(
    * Poison Touch actualmente exige melee.
    */
 
-  if (
-    offensive.definition
-      .attackScope ===
-        "melee" &&
-
-    !isMeleeAttack(
-      outcome
-    )
-  ) {
-
+  if (offensive.definition.attackScope === "melee" && !isMeleeAttack(outcome)) {
     return;
   }
 
+  const roll = await rollOffensiveTrigger(offensive.definition.rollFormula);
 
-  const roll =
-    await rollOffensiveTrigger(
-      offensive.definition
-        .rollFormula
-    );
-
-
-  const triggered =
-    Number(
-      roll.total
-    ) ===
-      offensive.definition
-        .triggerTotal;
-
+  const triggered = Number(roll.total) === offensive.definition.triggerTotal;
 
   if (!triggered) {
-
     await postOffensiveResult({
       sourceActor,
       targetActor,
 
-      abilityId:
-        offensive.abilityId,
+      abilityId: offensive.abilityId,
 
       roll,
 
-      triggered:
-        false,
+      triggered: false,
 
-      result:
-        null
+      result: null,
     });
-
 
     return;
   }
 
-
-  const handler =
-    OFFENSIVE_EFFECT_HANDLERS.get(
-      offensive.definition
-        .effect
-        .kind
-    );
-
+  const handler = OFFENSIVE_EFFECT_HANDLERS.get(offensive.definition.effect.kind);
 
   if (!handler) {
-
     throw new Error(
-      "Offensive Hit effect no implementado: " +
-      `${offensive.definition.effect.kind}.`
+      "Offensive Hit effect no implementado: " + `${offensive.definition.effect.kind}.`,
     );
   }
 
+  const result = await handler({
+    sourceActor,
+    targetActor,
 
-  const result =
-    await handler({
-      sourceActor,
-      targetActor,
+    abilityId: offensive.abilityId,
 
-      abilityId:
-        offensive.abilityId,
-
-      definition:
-        offensive.definition
-    });
-
+    definition: offensive.definition,
+  });
 
   await postOffensiveResult({
     sourceActor,
     targetActor,
 
-    abilityId:
-      offensive.abilityId,
+    abilityId: offensive.abilityId,
 
     roll,
 
-    triggered:
-      true,
+    triggered: true,
 
-    result
+    result,
   });
 }
-
 
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonOffensiveHitAbilityEngine() {
-
-  if (
-    registered
-  ) {
-
+  if (registered) {
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
+  subscribeAttackOutcome(onAttackOutcome);
 
-
-  subscribeAttackOutcome(
-    onAttackOutcome
-  );
-
-
-  console.log(
-    `[${MODULE_ID}] Offensive Hit Ability Engine registrado.`
-  );
+  console.log(`[${MODULE_ID}] Offensive Hit Ability Engine registrado.`);
 }

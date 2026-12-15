@@ -9,7 +9,8 @@ let registered = false;
 
 export async function prepareBerryHealing(item, pokemon) {
   const definitions = item.getFlag(MODULE_ID, "rolls") ?? [];
-  const formulas = definitions.filter(entry => entry.kind === "healing" && entry.formula)
+  const formulas = definitions
+    .filter(entry => entry.kind === "healing" && entry.formula)
     .map(entry => `(${entry.formula})`);
   // Sitrus tiene curación fija en el catálogo, sin dados ni metadata de tirada.
   if (!formulas.length && item.getFlag(MODULE_ID, "sourceId") === "sitrus-berry") {
@@ -23,11 +24,16 @@ export async function prepareBerryHealing(item, pokemon) {
 export function berryHealingFormula(formulas, pokemon) {
   const berry = formulas.join(" + ");
   const doubled = berry && hasPokemonAbility(pokemon, "ripen") ? `2 * (${berry})` : berry;
-  const pouch = hasPokemonAbility(pokemon, "cheek-pouch") ? Math.ceil(Number(pokemon.system?.attributes?.hp?.max ?? 0) / 10) : 0;
+  const pouch = hasPokemonAbility(pokemon, "cheek-pouch")
+    ? Math.ceil(Number(pokemon.system?.attributes?.hp?.max ?? 0) / 10)
+    : 0;
   return [doubled, pouch > 0 ? String(pouch) : ""].filter(Boolean).join(" + ") || null;
 }
 
-export async function publishBerryHealing(roll, { pokemon, itemName, usageMessage, language = "es" }) {
+export async function publishBerryHealing(
+  roll,
+  { pokemon, itemName, usageMessage, language = "es" },
+) {
   const usageUuid = usageMessage?.uuid ?? usageMessage?.id;
   if (!roll || !usageUuid) {
     return null;
@@ -35,8 +41,11 @@ export async function publishBerryHealing(roll, { pokemon, itemName, usageMessag
   const label = language === "en" ? "Berry healing" : "Curación de baya";
   const name = String(itemName).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return roll.toMessage({
-    speaker: ChatMessage.getSpeaker({ actor: pokemon }), flavor: `${label} — ${name}`,
-    flags: { [MODULE_ID]: { berryHealing: { actorUuid: pokemon.uuid, usageUuid, userId: game.user.id } } }
+    speaker: ChatMessage.getSpeaker({ actor: pokemon }),
+    flavor: `${label} — ${name}`,
+    flags: {
+      [MODULE_ID]: { berryHealing: { actorUuid: pokemon.uuid, usageUuid, userId: game.user.id } },
+    },
   });
 }
 
@@ -70,7 +79,7 @@ async function applyRenderedHealing(message) {
 
 async function finishRenderedHealing(record, message, actorUuid, failed) {
   await afterPaint();
-  if (!await waitForVisibleResult(record)) {
+  if (!(await waitForVisibleResult(record))) {
     return;
   }
   // La máscara puede retirarse entre frames: mostrar el resultado antes de cambiar PG.
@@ -104,13 +113,16 @@ function onRenderedBerryHealing(message, html) {
   const failed = error => {
     scheduledMessages.delete(key);
     console.error(`[${MODULE_ID}] Error aplicando curación de baya`, error);
-    ui.notifications.error(game.settings.get(MODULE_ID, "language") === "en"
-      ? "Could not apply berry healing. Render the roll again to retry."
-      : "No se pudo aplicar la curación de la baya. Vuelve a mostrar la tirada para reintentarlo.");
+    ui.notifications.error(
+      game.settings.get(MODULE_ID, "language") === "en"
+        ? "Could not apply berry healing. Render the roll again to retry."
+        : "No se pudo aplicar la curación de la baya. Vuelve a mostrar la tirada para reintentarlo.",
+    );
   };
   const afterAnimation = () => {
     void finishRenderedHealing(record, message, data.actorUuid, failed)
-      .catch(failed).finally(() => scheduledMessages.delete(key));
+      .catch(failed)
+      .finally(() => scheduledMessages.delete(key));
   };
   // API del módulo: el render del HTML ocurre antes de que DSN quite su máscara del chat.
   const animation = game.dice3d?.waitFor3DAnimationByMessageID?.(message.id);

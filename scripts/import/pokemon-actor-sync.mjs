@@ -1,16 +1,9 @@
 import { synchronizePokemonShinyArtwork } from "../pokemon/shiny-runtime.mjs";
 import { MODULE_ID, finiteNumber, getDocumentFlag } from "./import-common.mjs";
 
-const REIMPORT_MANAGED_ITEM_KINDS =
-  new Set([
-    "move",
-    "ability"
-  ]);
+const REIMPORT_MANAGED_ITEM_KINDS = new Set(["move", "ability"]);
 
-const MANAGED_ACTOR_EFFECT_KINDS =
-  new Set([
-    "pokemon-proficiency"
-  ]);
+const MANAGED_ACTOR_EFFECT_KINDS = new Set(["pokemon-proficiency"]);
 
 const PRESERVED_POKEMON_STATE_FLAGS = [
   "trainerOwnerUuid",
@@ -22,279 +15,125 @@ const PRESERVED_POKEMON_STATE_FLAGS = [
   "nickname",
   "nature",
   "shiny",
-  "gender"
+  "gender",
 ];
 
 /* ============================================================
  * ACTOR UPDATE
  * ============================================================ */
 
-export async function updateActor(
-  actor,
-  source
-) {
-  const hpSnapshot =
-    getHpSnapshot(actor);
+export async function updateActor(actor, source) {
+  const hpSnapshot = getHpSnapshot(actor);
 
-  const itemState =
-    collectManagedItemState(
-      actor
-    );
+  const itemState = collectManagedItemState(actor);
 
-  const oldItemIds =
-    rawManagedItemIds(
-      actor
-    );
+  const oldItemIds = rawManagedItemIds(actor);
 
   if (oldItemIds.length) {
-    await deleteManagedItemsSafely(
-      actor,
-      oldItemIds
-    );
+    await deleteManagedItemsSafely(actor, oldItemIds);
   }
 
-  const newItems =
-    foundry.utils.deepClone(
-      source.items ?? []
-    );
+  const newItems = foundry.utils.deepClone(source.items ?? []);
 
-  const newEffects =
-    foundry.utils.deepClone(
-      source.effects ?? []
-    );
+  const newEffects = foundry.utils.deepClone(source.effects ?? []);
 
-  restoreManagedItemState(
-    newItems,
-    itemState
-  );
+  restoreManagedItemState(newItems, itemState);
 
-  const sourceFlags =
-    foundry.utils.deepClone(
-      source.flags ??
-      {}
-    );
+  const sourceFlags = foundry.utils.deepClone(source.flags ?? {});
 
-  preservePokemonStateFlags(
-    actor,
-    sourceFlags
-  );
+  preservePokemonStateFlags(actor, sourceFlags);
 
-  const displayName =
-    resolvePokemonImportDisplayName(
-      actor,
-      source.name
-    );
+  const displayName = resolvePokemonImportDisplayName(actor, source.name);
 
   const updateData = {
-    name:
-      displayName,
+    name: displayName,
 
-    type:
-      source.type,
+    type: source.type,
 
-    img:
-      source.img,
+    img: source.img,
 
-    folder:
-      source.folder ??
-      actor.folder?.id ??
-      null,
+    folder: source.folder ?? actor.folder?.id ?? null,
 
-    sort:
-      Number.isFinite(
-        Number(source.sort)
-      )
-        ? Number(source.sort)
-        : actor.sort,
+    sort: Number.isFinite(Number(source.sort)) ? Number(source.sort) : actor.sort,
 
-    prototypeToken:
-      buildPrototypeTokenForActor(
-        actor,
-        source.prototypeToken,
-        displayName
-      ),
+    prototypeToken: buildPrototypeTokenForActor(actor, source.prototypeToken, displayName),
 
-    system:
-      foundry.utils.deepClone(
-        source.system ??
-        {}
-      ),
+    system: foundry.utils.deepClone(source.system ?? {}),
 
-    flags:
-      sourceFlags
-      };
+    flags: sourceFlags,
+  };
 
-  preserveHp(
-    updateData,
-    hpSnapshot
-  );
+  preserveHp(updateData, hpSnapshot);
 
-  await actor.update(
-    updateData
-  );
+  await actor.update(updateData);
 
   if (newItems.length) {
-    await actor.createEmbeddedDocuments(
-      "Item",
-      newItems
-    );
+    await actor.createEmbeddedDocuments("Item", newItems);
   }
 
-  await replaceManagedActorEffects(
-    actor,
-    newEffects
-  );
+  await replaceManagedActorEffects(actor, newEffects);
 
-  await synchronizePokemonShinyArtwork(
-    actor
-  );
+  await synchronizePokemonShinyArtwork(actor);
 
   return actor;
 }
 
-function resolvePokemonImportDisplayName(
-  actor,
-  fallbackName
-) {
+function resolvePokemonImportDisplayName(actor, fallbackName) {
+  const nickname = String(getDocumentFlag(actor, "nickname") ?? "").trim();
 
-  const nickname =
-    String(
-      getDocumentFlag(
-        actor,
-        "nickname"
-      ) ??
-      ""
-    ).trim();
-
-
-  return nickname ||
-    fallbackName;
+  return nickname || fallbackName;
 }
 
-function buildPrototypeTokenForActor(
-  actor,
-  sourcePrototypeToken,
-  displayName
-) {
+function buildPrototypeTokenForActor(actor, sourcePrototypeToken, displayName) {
+  const prototypeToken = foundry.utils.deepClone(sourcePrototypeToken ?? {});
 
-  const prototypeToken =
-    foundry.utils.deepClone(
-      sourcePrototypeToken ??
-      {}
-    );
+  prototypeToken.actorLink = Boolean(getDocumentFlag(actor, "trainerOwnerUuid"));
 
-
-  prototypeToken.actorLink =
-    Boolean(
-      getDocumentFlag(
-        actor,
-        "trainerOwnerUuid"
-      )
-    );
-
-
-  prototypeToken.name =
-    displayName;
-
+  prototypeToken.name = displayName;
 
   return prototypeToken;
 }
 
-function preservePokemonStateFlags(
-  actor,
-  sourceFlags
-) {
+function preservePokemonStateFlags(actor, sourceFlags) {
   sourceFlags[MODULE_ID] ??= {};
 
-  for (
-    const key
-    of PRESERVED_POKEMON_STATE_FLAGS
-  ) {
-    const value =
-      getDocumentFlag(
-        actor,
-        key
-      );
+  for (const key of PRESERVED_POKEMON_STATE_FLAGS) {
+    const value = getDocumentFlag(actor, key);
 
-    if (
-      value == null
-    ) {
+    if (value == null) {
       continue;
     }
 
-    sourceFlags[
-      MODULE_ID
-    ][key] =
-      foundry.utils.deepClone(
-        value
-      );
+    sourceFlags[MODULE_ID][key] = foundry.utils.deepClone(value);
   }
 
-  const activeAbilityId =
-    String(
-      getDocumentFlag(
-        actor,
-        "activeAbilityId"
-      ) ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
+  const activeAbilityId = String(getDocumentFlag(actor, "activeAbilityId") ?? "")
+    .trim()
+    .toLowerCase();
 
   const activeAbilityExists =
     activeAbilityId &&
-    rawActorItems(
-      actor
-    ).some(
-      item => {
-        const scope =
-          getRawModuleFlags(
-            item
-          );
+    rawActorItems(actor).some(item => {
+      const scope = getRawModuleFlags(item);
 
-        return (
-          scope.kind ===
-            "ability" &&
-          scope.importManaged ===
-            false &&
-          String(
-            scope.sourceId ??
-            ""
-          )
-            .trim()
-            .toLowerCase() ===
-            activeAbilityId
-        );
-      }
-    );
+      return (
+        scope.kind === "ability" &&
+        scope.importManaged === false &&
+        String(scope.sourceId ?? "")
+          .trim()
+          .toLowerCase() === activeAbilityId
+      );
+    });
 
-  sourceFlags[
-    MODULE_ID
-  ].activeAbilityId =
-    activeAbilityExists
-      ? activeAbilityId
-      : null;
+  sourceFlags[MODULE_ID].activeAbilityId = activeAbilityExists ? activeAbilityId : null;
 }
 
-async function replaceManagedActorEffects(
-  actor,
-  effectSources
-) {
-  const newManagedEffects =
-    effectSources.filter(
-      effect => {
-        const scope =
-          effect?.flags
-            ?.[MODULE_ID] ??
-          {};
+async function replaceManagedActorEffects(actor, effectSources) {
+  const newManagedEffects = effectSources.filter(effect => {
+    const scope = effect?.flags?.[MODULE_ID] ?? {};
 
-        return (
-          scope.managed === true &&
-          MANAGED_ACTOR_EFFECT_KINDS
-            .has(scope.kind)
-        );
-      }
-    );
+    return scope.managed === true && MANAGED_ACTOR_EFFECT_KINDS.has(scope.kind);
+  });
 
   /*
    * Si el builder no produjo efectos gestionados,
@@ -304,44 +143,22 @@ async function replaceManagedActorEffects(
     return;
   }
 
-  const oldManagedIds =
-    actor.effects
-      .filter(effect => {
-        const managed =
-          getDocumentFlag(
-            effect,
-            "managed"
-          );
+  const oldManagedIds = actor.effects
+    .filter(effect => {
+      const managed = getDocumentFlag(effect, "managed");
 
-        const kind =
-          getDocumentFlag(
-            effect,
-            "kind"
-          );
+      const kind = getDocumentFlag(effect, "kind");
 
-        return (
-          managed === true &&
-          MANAGED_ACTOR_EFFECT_KINDS
-            .has(kind)
-        );
-      })
-      .map(
-        effect =>
-          effect.id
-      )
-      .filter(Boolean);
+      return managed === true && MANAGED_ACTOR_EFFECT_KINDS.has(kind);
+    })
+    .map(effect => effect.id)
+    .filter(Boolean);
 
   if (oldManagedIds.length) {
-    await actor.deleteEmbeddedDocuments(
-      "ActiveEffect",
-      oldManagedIds
-    );
+    await actor.deleteEmbeddedDocuments("ActiveEffect", oldManagedIds);
   }
 
-  await actor.createEmbeddedDocuments(
-    "ActiveEffect",
-    newManagedEffects
-  );
+  await actor.createEmbeddedDocuments("ActiveEffect", newManagedEffects);
 }
 
 /* ============================================================
@@ -349,73 +166,29 @@ async function replaceManagedActorEffects(
  * ============================================================ */
 
 function getHpSnapshot(actor) {
-  const hp =
-    actor.system
-      ?.attributes
-      ?.hp ??
-    actor._source
-      ?.system
-      ?.attributes
-      ?.hp ??
-    {};
+  const hp = actor.system?.attributes?.hp ?? actor._source?.system?.attributes?.hp ?? {};
 
-  const progression =
-    getDocumentFlag(
-      actor,
-      "pokemonProgression"
-    );
+  const progression = getDocumentFlag(actor, "pokemonProgression");
 
   return {
-    value:
-      finiteNumber(
-        hp.value,
-        0
-      ),
+    value: finiteNumber(hp.value, 0),
 
-    max:
-      finiteNumber(
-        hp.max,
-        0
-      ),
+    max: finiteNumber(hp.max, 0),
 
-    temp:
-      finiteNumber(
-        hp.temp,
-        0
-      ),
+    temp: finiteNumber(hp.temp, 0),
 
-    preserveMaximum:
-      Boolean(
-        progression
-          ?.hpGains &&
-        Object.keys(
-          progression.hpGains
-        ).length
-      )
+    preserveMaximum: Boolean(progression?.hpGains && Object.keys(progression.hpGains).length),
   };
 }
 
-function preserveHp(
-  updateData,
-  snapshot
-) {
-  const hp =
-    updateData.system
-      ?.attributes
-      ?.hp;
+function preserveHp(updateData, snapshot) {
+  const hp = updateData.system?.attributes?.hp;
 
   if (!hp) {
     return;
   }
 
-  const builtMaximum =
-    Math.max(
-      0,
-      finiteNumber(
-        hp.max,
-        snapshot.max
-      )
-    );
+  const builtMaximum = Math.max(0, finiteNumber(hp.max, snapshot.max));
 
   /*
    * Si este Pokémon ya tiene Progression
@@ -423,11 +196,7 @@ function preserveHp(
    * tiradas de Level Up y no del promedio
    * determinista del Builder.
    */
-  const newMax =
-    snapshot.preserveMaximum &&
-    snapshot.max > 0
-      ? snapshot.max
-      : builtMaximum;
+  const newMax = snapshot.preserveMaximum && snapshot.max > 0 ? snapshot.max : builtMaximum;
 
   if (newMax <= 0) {
     return;
@@ -435,139 +204,66 @@ function preserveHp(
 
   if (snapshot.value <= 0) {
     hp.value = 0;
-  } else if (
-    snapshot.max > 0 &&
-    snapshot.value >=
-      snapshot.max
-  ) {
-    hp.value =
-      newMax;
+  } else if (snapshot.max > 0 && snapshot.value >= snapshot.max) {
+    hp.value = newMax;
   } else {
-    const missingHp =
-      Math.max(
-        0,
-        snapshot.max -
-        snapshot.value
-      );
+    const missingHp = Math.max(0, snapshot.max - snapshot.value);
 
-    hp.value =
-      Math.min(
-        newMax,
-        Math.max(
-          0,
-          newMax -
-          missingHp
-        )
-      );
+    hp.value = Math.min(newMax, Math.max(0, newMax - missingHp));
   }
 
-  hp.max =
-    newMax;
+  hp.max = newMax;
 
-  hp.temp =
-    Math.max(
-      0,
-      snapshot.temp
-    );
+  hp.temp = Math.max(0, snapshot.temp);
 }
 
 /* ============================================================
  * MOVE / ABILITY STATE
  * ============================================================ */
 
-function collectManagedItemState(
-  actor
-) {
-  const state =
-    new Map();
+function collectManagedItemState(actor) {
+  const state = new Map();
 
-  for (
-    const item
-    of rawActorItems(actor)
-  ) {
-    if (
-      !isManagedRawItem(
-        item
-      )
-    ) {
+  for (const item of rawActorItems(actor)) {
+    if (!isManagedRawItem(item)) {
       continue;
     }
 
-    const scope =
-      getRawModuleFlags(
-        item
-      );
+    const scope = getRawModuleFlags(item);
 
-    const sourceId =
-      scope.sourceId;
+    const sourceId = scope.sourceId;
 
     if (!sourceId) {
       continue;
     }
 
-    state.set(
-      `${scope.kind ?? "item"}:${sourceId}`,
-      {
-        spent:
-          finiteNumber(
-            item.system
-              ?.uses
-              ?.spent,
-            0
-          )
-      }
-    );
+    state.set(`${scope.kind ?? "item"}:${sourceId}`, {
+      spent: finiteNumber(item.system?.uses?.spent, 0),
+    });
   }
 
   return state;
 }
 
-function restoreManagedItemState(
-  items,
-  state
-) {
-  for (
-    const item
-    of items
-  ) {
-    const scope =
-      getRawModuleFlags(
-        item
-      );
+function restoreManagedItemState(items, state) {
+  for (const item of items) {
+    const scope = getRawModuleFlags(item);
 
-    const sourceId =
-      scope.sourceId;
+    const sourceId = scope.sourceId;
 
     if (!sourceId) {
       continue;
     }
 
-    const saved =
-      state.get(
-        `${scope.kind ?? "item"}:${sourceId}`
-      );
+    const saved = state.get(`${scope.kind ?? "item"}:${sourceId}`);
 
-    if (
-      !saved ||
-      !item.system?.uses
-    ) {
+    if (!saved || !item.system?.uses) {
       continue;
     }
 
-    const max =
-      finiteNumber(
-        item.system.uses.max,
-        Number.POSITIVE_INFINITY
-      );
+    const max = finiteNumber(item.system.uses.max, Number.POSITIVE_INFINITY);
 
-    item.system.uses.spent =
-      Math.min(
-        Math.max(
-          0,
-          saved.spent
-        ),
-        max
-      );
+    item.system.uses.spent = Math.min(Math.max(0, saved.spent), max);
   }
 }
 
@@ -575,44 +271,21 @@ function restoreManagedItemState(
  * RAW EMBEDDED ITEM ACCESS
  * ============================================================ */
 
-function rawActorItems(
-  actor
-) {
-  return Array.isArray(
-    actor?._source?.items
-  )
-    ? actor._source.items
-    : [];
+function rawActorItems(actor) {
+  return Array.isArray(actor?._source?.items) ? actor._source.items : [];
 }
 
-function rawManagedItemIds(
-  actor
-) {
-  return rawActorItems(
-    actor
-  )
-    .filter(
-      isManagedRawItem
-    )
-    .map(
-      item =>
-        item._id
-    )
+function rawManagedItemIds(actor) {
+  return rawActorItems(actor)
+    .filter(isManagedRawItem)
+    .map(item => item._id)
     .filter(Boolean);
 }
 
-function isManagedRawItem(
-  item
-) {
-  const scope =
-    getRawModuleFlags(
-      item
-    );
+function isManagedRawItem(item) {
+  const scope = getRawModuleFlags(item);
 
-  if (
-    !scope ||
-    !Object.keys(scope).length
-  ) {
+  if (!scope || !Object.keys(scope).length) {
     return false;
   }
 
@@ -628,36 +301,19 @@ function isManagedRawItem(
    * Struggle mantiene importManaged=true,
    * por lo que sigue reconstruyéndose.
    */
-  if (
-    REIMPORT_MANAGED_ITEM_KINDS.has(
-      scope.kind
-    )
-  ) {
-    return (
-      scope.importManaged !==
-      false
-    );
+  if (REIMPORT_MANAGED_ITEM_KINDS.has(scope.kind)) {
+    return scope.importManaged !== false;
   }
 
   /*
    * Compatibilidad con Items Poke5e muy antiguos
    * que todavía no tenían "kind".
    */
-  return (
-    !scope.kind &&
-    Boolean(
-      scope.sourceId
-    )
-  );
+  return !scope.kind && Boolean(scope.sourceId);
 }
 
-function getRawModuleFlags(
-  item
-) {
-  return (
-    item?.flags?.[MODULE_ID] ??
-    {}
-  );
+function getRawModuleFlags(item) {
+  return item?.flags?.[MODULE_ID] ?? {};
 }
 
 /* ============================================================
@@ -671,25 +327,18 @@ async function deleteManagedItemsSafely(actor, ids) {
     return;
   }
 
-  console.debug(
-    `[${MODULE_ID}] ${actor.name}: eliminando Items Poke5e`,
-    requestedIds
-  );
+  console.debug(`[${MODULE_ID}] ${actor.name}: eliminando Items Poke5e`, requestedIds);
 
   /*
    * Primera estrategia:
    * API normal para Embedded Documents válidos.
    */
   try {
-    await actor.deleteEmbeddedDocuments(
-      "Item",
-      requestedIds
-    );
+    await actor.deleteEmbeddedDocuments("Item", requestedIds);
   } catch (error) {
     console.warn(
-      `[${MODULE_ID}] ${actor.name}: ` +
-      "deleteEmbeddedDocuments produjo un error.",
-      error
+      `[${MODULE_ID}] ${actor.name}: ` + "deleteEmbeddedDocuments produjo un error.",
+      error,
     );
   }
 
@@ -702,24 +351,19 @@ async function deleteManagedItemsSafely(actor, ids) {
    * Un Item inválido puede continuar existiendo en _source
    * aunque no aparezca normalmente en actor.items.
    */
-  let remainingIds = findRawItemIds(
-    actor,
-    requestedIds
-  );
+  let remainingIds = findRawItemIds(actor, requestedIds);
 
   if (!remainingIds.length) {
     console.debug(
-      `[${MODULE_ID}] ${actor.name}: ` +
-      "Items eliminados mediante deleteEmbeddedDocuments."
+      `[${MODULE_ID}] ${actor.name}: ` + "Items eliminados mediante deleteEmbeddedDocuments.",
     );
 
     return;
   }
 
   console.warn(
-    `[${MODULE_ID}] ${actor.name}: ` +
-    "quedan Items persistidos tras la eliminación normal.",
-    remainingIds
+    `[${MODULE_ID}] ${actor.name}: ` + "quedan Items persistidos tras la eliminación normal.",
+    remainingIds,
   );
 
   /*
@@ -734,19 +378,14 @@ async function deleteManagedItemsSafely(actor, ids) {
     let item = null;
 
     try {
-      item = actor.getEmbeddedDocument(
-        "Item",
-        id,
-        {
-          invalid: true,
-          strict: false
-        }
-      );
+      item = actor.getEmbeddedDocument("Item", id, {
+        invalid: true,
+        strict: false,
+      });
     } catch (error) {
       console.warn(
-        `[${MODULE_ID}] ${actor.name}: ` +
-        `no se pudo recuperar el Item inválido ${id}.`,
-        error
+        `[${MODULE_ID}] ${actor.name}: ` + `no se pudo recuperar el Item inválido ${id}.`,
+        error,
       );
     }
 
@@ -755,39 +394,26 @@ async function deleteManagedItemsSafely(actor, ids) {
     }
 
     try {
-      console.warn(
-        `[${MODULE_ID}] Eliminando Item inválido:`,
-        {
-          actor: actor.name,
-          item: item.name,
-          id: item.id,
-          invalid: item.invalid
-        }
-      );
+      console.warn(`[${MODULE_ID}] Eliminando Item inválido:`, {
+        actor: actor.name,
+        item: item.name,
+        id: item.id,
+        invalid: item.invalid,
+      });
 
       await item.delete();
     } catch (error) {
-      console.warn(
-        `[${MODULE_ID}] ${actor.name}: ` +
-        `item.delete() falló para ${id}.`,
-        error
-      );
+      console.warn(`[${MODULE_ID}] ${actor.name}: ` + `item.delete() falló para ${id}.`, error);
     }
   }
 
   /*
    * Volvemos a comprobar la FUENTE REAL.
    */
-  remainingIds = findRawItemIds(
-    actor,
-    requestedIds
-  );
+  remainingIds = findRawItemIds(actor, requestedIds);
 
   if (!remainingIds.length) {
-    console.debug(
-      `[${MODULE_ID}] ${actor.name}: ` +
-      "Items inválidos eliminados correctamente."
-    );
+    console.debug(`[${MODULE_ID}] ${actor.name}: ` + "Items inválidos eliminados correctamente.");
 
     return;
   }
@@ -797,63 +423,37 @@ async function deleteManagedItemsSafely(actor, ids) {
    *
    * Eliminación estática explícita con parent.
    */
-  console.warn(
-    `[${MODULE_ID}] ${actor.name}: ` +
-    "intentando eliminación estática.",
-    remainingIds
-  );
+  console.warn(`[${MODULE_ID}] ${actor.name}: ` + "intentando eliminación estática.", remainingIds);
 
   try {
-    await Item.implementation.deleteDocuments(
-      remainingIds,
-      {
-        parent: actor
-      }
-    );
+    await Item.implementation.deleteDocuments(remainingIds, {
+      parent: actor,
+    });
   } catch (error) {
-    console.error(
-      `[${MODULE_ID}] ${actor.name}: ` +
-      "falló la eliminación estática.",
-      error
-    );
+    console.error(`[${MODULE_ID}] ${actor.name}: ` + "falló la eliminación estática.", error);
   }
 
   /*
    * Comprobación definitiva.
    */
-  remainingIds = findRawItemIds(
-    actor,
-    requestedIds
-  );
+  remainingIds = findRawItemIds(actor, requestedIds);
 
   if (remainingIds.length) {
     throw new Error(
       `[${MODULE_ID}] No fue posible eliminar ` +
-      `${remainingIds.length} Item(s) persistidos de ${actor.name}: ` +
-      remainingIds.join(", ")
+        `${remainingIds.length} Item(s) persistidos de ${actor.name}: ` +
+        remainingIds.join(", "),
     );
   }
 
-  console.log(
-    `[${MODULE_ID}] ${actor.name}: ` +
-    "limpieza de Items completada."
-  );
+  console.log(`[${MODULE_ID}] ${actor.name}: ` + "limpieza de Items completada.");
 }
 
 function findRawItemIds(actor, ids) {
-  const requested =
-    new Set(ids);
+  const requested = new Set(ids);
 
   return rawActorItems(actor)
-    .filter(
-      item =>
-        requested.has(
-          item._id
-        )
-    )
-    .map(
-      item =>
-        item._id
-    )
+    .filter(item => requested.has(item._id))
+    .map(item => item._id)
     .filter(Boolean);
 }

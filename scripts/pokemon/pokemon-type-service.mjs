@@ -1,434 +1,185 @@
-import {
-  refreshPokemonMoves
-} from "../moves/pokemon-move-refresh-service.mjs";
+import { refreshPokemonMoves } from "../moves/pokemon-move-refresh-service.mjs";
 
-import {
-  POKEMON_TYPE_IDS,
-  calculatePokemonDefenses
-} from "./types.mjs";
+import { POKEMON_TYPE_IDS, calculatePokemonDefenses } from "./types.mjs";
 
-import {
-  assertPokemon
-} from "../trainer/trainer-party-service.mjs";
+import { assertPokemon } from "../trainer/trainer-party-service.mjs";
 
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ID =
-  "poke5e-local";
-
-const VALID_TYPES =
-  new Set(
-    POKEMON_TYPE_IDS
-  );
-
+const VALID_TYPES = new Set(POKEMON_TYPE_IDS);
 
 function assertGm() {
-
-  if (
-    !game.user.isGM
-  ) {
-
-    throw new Error(
-      "Solo el GM puede modificar los tipos de un Pokémon."
-    );
+  if (!game.user.isGM) {
+    throw new Error("Solo el GM puede modificar los tipos de un Pokémon.");
   }
 }
 
+function normalizeRequestedTypes(values) {
+  if (!Array.isArray(values)) {
+    throw new Error("Los tipos del Pokémon deben entregarse como un array.");
+  }
 
-function normalizeRequestedTypes(
-  values
-) {
-
-  if (
-    !Array.isArray(
-      values
+  const normalized = values
+    .map(value =>
+      String(value ?? "")
+        .trim()
+        .toLowerCase(),
     )
-  ) {
+    .filter(Boolean);
 
-    throw new Error(
-      "Los tipos del Pokémon deben entregarse como un array."
-    );
+  if (normalized.length < 1 || normalized.length > 2) {
+    throw new Error("Un Pokémon debe tener uno o dos tipos.");
   }
 
-
-  const normalized =
-    values
-      .map(
-        value =>
-          String(
-            value ??
-            ""
-          )
-            .trim()
-            .toLowerCase()
-      )
-      .filter(Boolean);
-
-
-  if (
-    normalized.length < 1 ||
-    normalized.length > 2
-  ) {
-
-    throw new Error(
-      "Un Pokémon debe tener uno o dos tipos."
-    );
-  }
-
-
-  const invalid =
-    normalized.find(
-      type =>
-        !VALID_TYPES.has(
-          type
-        )
-    );
-
+  const invalid = normalized.find(type => !VALID_TYPES.has(type));
 
   if (invalid) {
-
-    throw new Error(
-      `Tipo Pokémon no válido: ${invalid}.`
-    );
+    throw new Error(`Tipo Pokémon no válido: ${invalid}.`);
   }
 
-
-  if (
-    new Set(
-      normalized
-    ).size !==
-    normalized.length
-  ) {
-
-    throw new Error(
-      "El tipo primario y secundario deben ser diferentes."
-    );
+  if (new Set(normalized).size !== normalized.length) {
+    throw new Error("El tipo primario y secundario deben ser diferentes.");
   }
-
 
   return normalized;
 }
-
 
 /* ============================================================
  * STATE
  * ============================================================ */
 
-function traitValues(
-  trait
-) {
+function traitValues(trait) {
+  const value = trait?.value;
 
-  const value =
-    trait?.value;
-
-
-  if (
-    value instanceof Set
-  ) {
-
-    return [
-      ...value
-    ];
+  if (value instanceof Set) {
+    return [...value];
   }
 
-
-  return Array.isArray(
-    value
-  )
-    ? [
-        ...value
-      ]
-    : [];
+  return Array.isArray(value) ? [...value] : [];
 }
 
-
-function sameTypes(
-  left,
-  right
-) {
-
-  return (
-    left.length ===
-      right.length &&
-    left.every(
-      (
-        type,
-        index
-      ) =>
-        type ===
-        right[
-          index
-        ]
-    )
-  );
+function sameTypes(left, right) {
+  return left.length === right.length && left.every((type, index) => type === right[index]);
 }
 
+export function getPokemonTypes(pokemon) {
+  assertPokemon(pokemon);
 
-export function getPokemonTypes(
-  pokemon
-) {
+  const stored = pokemon.getFlag(MODULE_ID, "types");
 
-  assertPokemon(
-    pokemon
-  );
+  const primary = String(pokemon.getFlag(MODULE_ID, "primaryType") ?? "")
+    .trim()
+    .toLowerCase();
 
-
-  const stored =
-    pokemon.getFlag(
-      MODULE_ID,
-      "types"
-    );
-
-
-  const primary =
-    String(
-      pokemon.getFlag(
-        MODULE_ID,
-        "primaryType"
-      ) ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  const candidates =
-    Array.isArray(stored) ? stored : [primary].filter(Boolean);
-
+  const candidates = Array.isArray(stored) ? stored : [primary].filter(Boolean);
 
   return [
     ...new Set(
       candidates
-        .map(
-          value =>
-            String(
-              value ??
-              ""
-            )
-              .trim()
-              .toLowerCase()
+        .map(value =>
+          String(value ?? "")
+            .trim()
+            .toLowerCase(),
         )
-        .filter(
-          type =>
-            VALID_TYPES.has(
-              type
-            )
-        )
-    )
-  ].slice(
-    0,
-    2
-  );
+        .filter(type => VALID_TYPES.has(type)),
+    ),
+  ].slice(0, 2);
 }
-
-
 
 /* ============================================================
  * SNAPSHOT
  * ============================================================ */
 
-function snapshotPokemonTypeState(
-  pokemon
-) {
+function snapshotPokemonTypeState(pokemon) {
+  const types = getPokemonTypes(pokemon);
 
-  const types =
-    getPokemonTypes(
-      pokemon
-    );
-
-
-  const defenses =
-    calculatePokemonDefenses(
-      types
-    );
-
+  const defenses = calculatePokemonDefenses(types);
 
   return {
     types,
 
-    primaryType:
-      types[0],
+    primaryType: types[0],
 
-    defenses:
-      foundry.utils.deepClone(
-        pokemon.getFlag(
-          MODULE_ID,
-          "defenses"
-        ) ??
-        defenses.multipliers
-      ),
+    defenses: foundry.utils.deepClone(
+      pokemon.getFlag(MODULE_ID, "defenses") ?? defenses.multipliers,
+    ),
 
-    immunities:
-      traitValues(
-        pokemon.system
-          ?.traits
-          ?.di
-      ),
+    immunities: traitValues(pokemon.system?.traits?.di),
 
-    resistances:
-      traitValues(
-        pokemon.system
-          ?.traits
-          ?.dr
-      ),
+    resistances: traitValues(pokemon.system?.traits?.dr),
 
-    vulnerabilities:
-      traitValues(
-        pokemon.system
-          ?.traits
-          ?.dv
-      )
+    vulnerabilities: traitValues(pokemon.system?.traits?.dv),
   };
 }
-
 
 /* ============================================================
  * UPDATE DATA
  * ============================================================ */
 
-function pokemonTypeUpdateData(
-  state
-) {
-
+function pokemonTypeUpdateData(state) {
   return {
-    [`flags.${MODULE_ID}.types`]:
-      [
-        ...state.types
-      ],
+    [`flags.${MODULE_ID}.types`]: [...state.types],
 
-    [`flags.${MODULE_ID}.primaryType`]:
-      state.primaryType,
+    [`flags.${MODULE_ID}.primaryType`]: state.primaryType,
 
-    [`flags.${MODULE_ID}.defenses`]:
-      foundry.utils.deepClone(
-        state.defenses
-      ),
+    [`flags.${MODULE_ID}.defenses`]: foundry.utils.deepClone(state.defenses),
 
-    "system.traits.di.value":
-      [
-        ...state.immunities
-      ],
+    "system.traits.di.value": [...state.immunities],
 
-    "system.traits.dr.value":
-      [
-        ...state.resistances
-      ],
+    "system.traits.dr.value": [...state.resistances],
 
-    "system.traits.dv.value":
-      [
-        ...state.vulnerabilities
-      ]
+    "system.traits.dv.value": [...state.vulnerabilities],
   };
 }
 
-
-function buildNextTypeState(
-  types
-) {
-
-  const defenses =
-    calculatePokemonDefenses(
-      types
-    );
-
+function buildNextTypeState(types) {
+  const defenses = calculatePokemonDefenses(types);
 
   return {
-    types:
-      [
-        ...types
-      ],
+    types: [...types],
 
-    primaryType:
-      types[0],
+    primaryType: types[0],
 
-    defenses:
-      foundry.utils.deepClone(
-        defenses.multipliers
-      ),
+    defenses: foundry.utils.deepClone(defenses.multipliers),
 
-    immunities:
-      [
-        ...defenses.immunities
-      ],
+    immunities: [...defenses.immunities],
 
-    resistances:
-      [
-        ...defenses.resistances
-      ],
+    resistances: [...defenses.resistances],
 
-    vulnerabilities:
-      [
-        ...defenses.vulnerabilities
-      ]
+    vulnerabilities: [...defenses.vulnerabilities],
   };
 }
-
 
 /* ============================================================
  * WRITE
  * ============================================================ */
 
-export async function setPokemonTypes(
-  pokemon,
-  values
-) {
-
-  assertPokemon(
-    pokemon
-  );
+export async function setPokemonTypes(pokemon, values) {
+  assertPokemon(pokemon);
 
   assertGm();
 
+  const previousState = snapshotPokemonTypeState(pokemon);
 
-  const previousState =
-    snapshotPokemonTypeState(
-      pokemon
-    );
+  const types = normalizeRequestedTypes(values);
 
-
-  const types =
-    normalizeRequestedTypes(
-      values
-    );
-
-
-  if (
-    sameTypes(
-      previousState.types,
-      types
-    )
-  ) {
-
+  if (sameTypes(previousState.types, types)) {
     return {
-      types:
-        previousState.types,
+      types: previousState.types,
 
-      primaryType:
-        previousState.primaryType,
+      primaryType: previousState.primaryType,
 
-      defenses:
-        previousState.defenses,
+      defenses: previousState.defenses,
 
-      movesRefreshed:
-        0
+      movesRefreshed: 0,
     };
   }
 
+  const nextState = buildNextTypeState(types);
 
-  const nextState =
-    buildNextTypeState(
-      types
-    );
-
-
-  await pokemon.update(
-    pokemonTypeUpdateData(
-      nextState
-    )
-  );
-
+  await pokemon.update(pokemonTypeUpdateData(nextState));
 
   try {
-
     /*
      * Recalcula STAB y fórmulas de los Moves
      * usando los nuevos flags.types.
@@ -436,39 +187,24 @@ export async function setPokemonTypes(
      * El servicio conserva PP, ID y orden.
      */
 
-    const moveRefresh =
-      await refreshPokemonMoves(
-        pokemon
-      );
-
+    const moveRefresh = await refreshPokemonMoves(pokemon);
 
     return {
-      types:
-        nextState.types,
+      types: nextState.types,
 
-      primaryType:
-        nextState.primaryType,
+      primaryType: nextState.primaryType,
 
-      defenses:
-        nextState.defenses,
+      defenses: nextState.defenses,
 
-      movesRefreshed:
-        moveRefresh.refreshed
+      movesRefreshed: moveRefresh.refreshed,
     };
-
   } catch (error) {
-
     /*
      * Si el refresh de Moves falla,
      * restauramos el estado defensivo anterior.
      */
 
-    await pokemon.update(
-      pokemonTypeUpdateData(
-        previousState
-      )
-    );
-
+    await pokemon.update(pokemonTypeUpdateData(previousState));
 
     throw error;
   }

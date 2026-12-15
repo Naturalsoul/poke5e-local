@@ -1,115 +1,67 @@
-const SELF_DAMAGE_DEFINITIONS =
-  Object.freeze({
+const SELF_DAMAGE_DEFINITIONS = Object.freeze({
+  "light-of-ruin": {
+    classification: "recoil",
 
-    "light-of-ruin": {
+    basis: "damage-roll",
 
-      classification:
-        "recoil",
+    fraction: 0.5,
 
-      basis:
-        "damage-roll",
+    round: "floor",
 
-      fraction:
-        0.5,
+    damageType: "typeless",
 
-      round:
-        "floor",
+    oncePerActivation: true,
+  },
 
-      damageType:
-        "typeless",
+  "mind-blown": {
+    classification: "self-damage",
 
-      oncePerActivation:
-        true
-    },
+    basis: "damage-roll",
 
+    fraction: 1,
 
-    "mind-blown": {
+    round: "floor",
 
-      classification:
-        "self-damage",
+    damageType: "typeless",
 
-      basis:
-        "damage-roll",
+    oncePerActivation: true,
+  },
 
-      fraction:
-        1,
+  chloroblast: {
+    classification: "self-damage",
 
-      round:
-        "floor",
+    basis: "max-hp",
 
-      damageType:
-        "typeless",
+    fraction: 0.5,
 
-      oncePerActivation:
-        true
-    },
+    round: "floor",
 
+    damageType: "typeless",
 
-    chloroblast: {
+    oncePerActivation: true,
+  },
+});
 
-      classification:
-        "self-damage",
-
-      basis:
-        "max-hp",
-
-      fraction:
-        0.5,
-
-      round:
-        "floor",
-
-      damageType:
-        "typeless",
-
-      oncePerActivation:
-        true
-    }
-  });
-
-
-export function buildMoveSelfDamageData(
-  move
-) {
-
-  const definition =
-    SELF_DAMAGE_DEFINITIONS[
-      move?.id
-    ];
-
+export function buildMoveSelfDamageData(move) {
+  const definition = SELF_DAMAGE_DEFINITIONS[move?.id];
 
   if (!definition) {
-
     return null;
   }
 
-
   return {
+    kind: "self-damage",
 
-    kind:
-      "self-damage",
+    classification: definition.classification,
 
-    classification:
-      definition.classification,
+    basis: definition.basis,
 
-    basis:
-      definition.basis,
+    fraction: Number(definition.fraction),
 
-    fraction:
-      Number(
-        definition.fraction
-      ),
+    round: definition.round ?? "floor",
 
-    round:
-      definition.round ??
-      "floor",
+    damageType: definition.damageType ?? "typeless",
 
-    damageType:
-      definition.damageType ??
-      "typeless",
-
-    oncePerActivation:
-      definition.oncePerActivation !==
-      false
+    oncePerActivation: definition.oncePerActivation !== false,
   };
 }

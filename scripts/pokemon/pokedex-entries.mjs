@@ -11,7 +11,11 @@ export const DEX_STATES = Object.freeze({ caught: "caught", seen: "seen", unknow
 const IGNORED_TRAINERS = new Set(["test"]);
 
 export function countsForPokedex(trainerName) {
-  return !IGNORED_TRAINERS.has(String(trainerName ?? "").trim().toLowerCase());
+  return !IGNORED_TRAINERS.has(
+    String(trainerName ?? "")
+      .trim()
+      .toLowerCase(),
+  );
 }
 
 /**
@@ -20,7 +24,10 @@ export function countsForPokedex(trainerName) {
  */
 export function speciesWithSprites(species, evolutions, hidden) {
   const listed = species.filter(entry => !hidden.has(entry.id));
-  return { species: listed, evolutions: evolutions.filter(({ from, to }) => !hidden.has(from) && !hidden.has(to)) };
+  return {
+    species: listed,
+    evolutions: evolutions.filter(({ from, to }) => !hidden.has(from) && !hidden.has(to)),
+  };
 }
 
 // Species without a national number (Fakemon, unofficial forms) go after the numbered ones.
@@ -39,8 +46,15 @@ export function pokedexEntries(species, { seen = [], caught = [], isGM = false }
   const caughtIds = new Set(caught);
   return [...species].sort(compareSpecies).map(entry => {
     let state = seenIds.has(entry.id) ? DEX_STATES.seen : DEX_STATES.unknown;
-    if (caughtIds.has(entry.id)) {state = DEX_STATES.caught;}
-    return { id: entry.id, number: Number(entry.dexNumber) || 0, state, species: isGM || state !== DEX_STATES.unknown ? entry : null };
+    if (caughtIds.has(entry.id)) {
+      state = DEX_STATES.caught;
+    }
+    return {
+      id: entry.id,
+      number: Number(entry.dexNumber) || 0,
+      state,
+      species: isGM || state !== DEX_STATES.unknown ? entry : null,
+    };
   });
 }
 
@@ -52,7 +66,9 @@ export function pokedexEntries(species, { seen = [], caught = [], isGM = false }
  * The GM's list has no gaps.
  */
 export function listRows(entries) {
-  const shown = new Set(entries.filter(entry => entry.species && entry.number).map(entry => entry.number));
+  const shown = new Set(
+    entries.filter(entry => entry.species && entry.number).map(entry => entry.number),
+  );
   const rows = [];
   for (const entry of entries) {
     const last = rows.at(-1);
@@ -62,7 +78,9 @@ export function listRows(entries) {
       continue;
     } else if (last?.gap && (last.gap.to === 0) === (entry.number === 0)) {
       // Entries come in number order, so a new number is one the gap has not counted yet.
-      if (entry.number === 0 || entry.number !== last.gap.to) {last.gap.count += 1;}
+      if (entry.number === 0 || entry.number !== last.gap.to) {
+        last.gap.count += 1;
+      }
       last.gap.to = entry.number;
     } else {
       rows.push({ gap: { from: entry.number, to: entry.number, count: 1 } });
@@ -76,10 +94,15 @@ export function listRows(entries) {
  * does ("ra" finds "alolan raticate"), else the first one shown.
  */
 export function searchTarget(names, query) {
-  if (!names.length) {return -1;}
+  if (!names.length) {
+    return -1;
+  }
   const words = name => String(name).split(/[\s-]+/);
   const start = names.findIndex(name => String(name).startsWith(query));
-  const word = start === -1 ? names.findIndex(name => words(name).some(part => part.startsWith(query))) : start;
+  const word =
+    start === -1
+      ? names.findIndex(name => words(name).some(part => part.startsWith(query)))
+      : start;
   return Math.max(word, 0);
 }
 
@@ -88,9 +111,13 @@ export function searchTarget(names, query) {
  * An empty search lets every row through.
  */
 export function matchesQuery(name, number, query) {
-  if (!query) {return true;}
+  if (!query) {
+    return true;
+  }
   const digits = query.replace(/^#/, "");
-  if (/^\d+$/.test(digits) && Number(digits) === number) {return true;}
+  if (/^\d+$/.test(digits) && Number(digits) === number) {
+    return true;
+  }
   return String(name ?? "").includes(query);
 }
 
@@ -101,7 +128,9 @@ export function matchesQuery(name, number, query) {
 export function listPosition(shownIds, id, total) {
   const index = shownIds.indexOf(id);
   const alone = !shownIds.length || (shownIds.length === 1 && index === 0);
-  if (shownIds.length >= total) {return { label: null, alone };}
+  if (shownIds.length >= total) {
+    return { label: null, alone };
+  }
   return { label: `${index < 0 ? "–" : index + 1}/${shownIds.length}`, alone };
 }
 
@@ -112,14 +141,18 @@ export const SIZE_STEPS = Object.freeze(["tiny", "small", "medium", "large", "hu
 export function genderShares(ratio) {
   const match = /^(\d+):(\d+)$/.exec(String(ratio ?? "").trim());
   const [female, male] = match ? [Number(match[1]), Number(match[2])] : [0, 0];
-  if (!female && !male) {return null;}
+  if (!female && !male) {
+    return null;
+  }
   const share = Math.round((female * 1000) / (female + male)) / 10;
   return { female: share, male: Math.round((100 - share) * 10) / 10 };
 }
 
 /** Whether a text kept per language has no translation for `language`: only English, or the same words in both. */
 export function isUntranslated(value, language) {
-  if (language === "en" || !value || typeof value !== "object" || !value.en) {return false;}
+  if (language === "en" || !value || typeof value !== "object" || !value.en) {
+    return false;
+  }
   return !value[language] || JSON.stringify(value[language]) === JSON.stringify(value.en);
 }
 
@@ -131,15 +164,22 @@ export const DEX_SORTS = Object.freeze(["number", "name", "type"]);
  * a { group: type } row heads each type's run.
  */
 export function sortedRows(entries, sort, typeLabel = type => type) {
-  if (sort !== "name" && sort !== "type") {return listRows(entries);}
+  if (sort !== "name" && sort !== "type") {
+    return listRows(entries);
+  }
   const known = entries.filter(entry => entry.species);
-  const key = entry => (sort === "name" ? entry.species.name : typeLabel(entry.species.types?.[0] ?? ""));
+  const key = entry =>
+    sort === "name" ? entry.species.name : typeLabel(entry.species.types?.[0] ?? "");
   // Array sort is stable, so equal keys keep the Pokédex order.
   const sorted = known.sort((a, b) => String(key(a)).localeCompare(String(key(b))));
-  if (sort === "name") {return sorted.map(entry => ({ entry }));}
+  if (sort === "name") {
+    return sorted.map(entry => ({ entry }));
+  }
   return sorted.flatMap((entry, index) => {
     const type = entry.species.types?.[0] ?? "";
-    return index === 0 || type !== (sorted[index - 1].species.types?.[0] ?? "") ? [{ group: type }, { entry }] : [{ entry }];
+    return index === 0 || type !== (sorted[index - 1].species.types?.[0] ?? "")
+      ? [{ group: type }, { entry }]
+      : [{ entry }];
   });
 }
 
@@ -147,7 +187,9 @@ export function sortedRows(entries, sort, typeLabel = type => type) {
 export function closestNumber(numbers, wanted) {
   let best = -1;
   numbers.forEach((number, index) => {
-    if (best === -1 || Math.abs(number - wanted) < Math.abs(numbers[best] - wanted)) {best = index;}
+    if (best === -1 || Math.abs(number - wanted) < Math.abs(numbers[best] - wanted)) {
+      best = index;
+    }
   });
   return best;
 }
@@ -172,7 +214,11 @@ export function abilityModifier(score) {
 export function evolutionFamily(id, evolutions) {
   // A species with two pre-evolutions (Gholdengo) climbs through the first one listed.
   const parentOf = new Map();
-  for (const { from, to } of evolutions) {if (!parentOf.has(to)) {parentOf.set(to, from);}}
+  for (const { from, to } of evolutions) {
+    if (!parentOf.has(to)) {
+      parentOf.set(to, from);
+    }
+  }
   let root = id;
   const climbed = new Set([root]);
   while (parentOf.has(root) && !climbed.has(parentOf.get(root))) {
@@ -182,7 +228,9 @@ export function evolutionFamily(id, evolutions) {
   const family = [root];
   for (let index = 0; index < family.length; index += 1) {
     for (const evolution of evolutions) {
-      if (evolution.from === family[index] && !family.includes(evolution.to)) {family.push(evolution.to);}
+      if (evolution.from === family[index] && !family.includes(evolution.to)) {
+        family.push(evolution.to);
+      }
     }
   }
   return family;
@@ -212,10 +260,11 @@ export const BIOME_ALIASES = Object.freeze({ bandland: "badland" });
 
 // What each list filter reads from a species. A species may hold several values; any one matches.
 const FILTER_VALUES = {
-  region: species => [species.habitat?.nativeRegion, ...(species.habitat?.regions ?? [])].filter(Boolean),
+  region: species =>
+    [species.habitat?.nativeRegion, ...(species.habitat?.regions ?? [])].filter(Boolean),
   biome: species => (species.habitat?.biomes ?? []).map(biome => BIOME_ALIASES[biome] ?? biome),
   eggGroup: species => species.biology?.eggGroups ?? [],
-  type: species => species.types ?? []
+  type: species => species.types ?? [],
 };
 
 export const DEX_FILTER_KEYS = Object.freeze(["state", ...Object.keys(FILTER_VALUES)]);
@@ -228,7 +277,12 @@ export function habitatFacts(species) {
 
 /** The values each data filter offers, sorted: every one that some listed species has. */
 export function dexFilterOptions(species) {
-  return Object.fromEntries(Object.entries(FILTER_VALUES).map(([key, read]) => [key, [...new Set(species.flatMap(read))].sort()]));
+  return Object.fromEntries(
+    Object.entries(FILTER_VALUES).map(([key, read]) => [
+      key,
+      [...new Set(species.flatMap(read))].sort(),
+    ]),
+  );
 }
 
 /**
@@ -237,13 +291,29 @@ export function dexFilterOptions(species) {
  * species the player has not seen carries no data, so a data filter leaves it out rather than give away what it is.
  */
 export function matchesDexFilters(entry, filters) {
-  if (filters.state === DEX_STATES.seen && entry.state === DEX_STATES.unknown) {return false;}
-  if (filters.state === DEX_STATES.caught && entry.state !== DEX_STATES.caught) {return false;}
-  if (filters.state === DEX_STATES.unknown && entry.state !== DEX_STATES.unknown) {return false;}
-  return Object.entries(FILTER_VALUES).every(([key, read]) => !filters[key] || (entry.species !== null && read(entry.species).includes(filters[key])));
+  if (filters.state === DEX_STATES.seen && entry.state === DEX_STATES.unknown) {
+    return false;
+  }
+  if (filters.state === DEX_STATES.caught && entry.state !== DEX_STATES.caught) {
+    return false;
+  }
+  if (filters.state === DEX_STATES.unknown && entry.state !== DEX_STATES.unknown) {
+    return false;
+  }
+  return Object.entries(FILTER_VALUES).every(
+    ([key, read]) =>
+      !filters[key] || (entry.species !== null && read(entry.species).includes(filters[key])),
+  );
 }
 
-export const ENTRY_TABS = Object.freeze(["info", "stats", "abilities", "moves", "matchups", "evolutions"]);
+export const ENTRY_TABS = Object.freeze([
+  "info",
+  "stats",
+  "abilities",
+  "moves",
+  "matchups",
+  "evolutions",
+]);
 
 /** The tabs of an entry: a player sees only the general info of a species until the party catches one; the GM sees all. */
 export function entryTabs(state, isGM) {
@@ -257,9 +327,12 @@ export const MOVE_LISTS = Object.freeze(["level", "tm", "egg"]);
  * by TM (by number) and egg moves (each once). A missing list is empty.
  */
 export function learnsetLists(learnset = {}) {
-  const level = [...(learnset.level ?? [])].sort((a, b) => a.level - b.level)
+  const level = [...(learnset.level ?? [])]
+    .sort((a, b) => a.level - b.level)
     .flatMap(({ level: at, moveIds }) => (moveIds ?? []).map(id => ({ id, level: at })));
-  const tm = [...(learnset.tms ?? [])].sort((a, b) => a.id - b.id).map(({ id, moveId }) => ({ id: moveId, tm: id }));
+  const tm = [...(learnset.tms ?? [])]
+    .sort((a, b) => a.id - b.id)
+    .map(({ id, moveId }) => ({ id: moveId, tm: id }));
   const egg = [...new Set(learnset.eggMoveIds ?? [])].map(id => ({ id }));
   return { level, tm, egg };
 }
@@ -270,7 +343,9 @@ export function learnsetLists(learnset = {}) {
  */
 export function replaceWords(text, dictionary) {
   const keys = Object.keys(dictionary).sort((a, b) => b.length - a.length);
-  if (!text || !keys.length) {return text;}
+  if (!text || !keys.length) {
+    return text;
+  }
   const escaped = keys.map(key => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
   return String(text).replace(pattern, found => {
@@ -285,7 +360,9 @@ export function replaceWords(text, dictionary) {
  * One the GM marked caught can only be unmarked, which leaves it as seen or not as it was before.
  */
 export function gmDexMarks(id, { held, markedCaught }) {
-  if (held.has(id)) {return [];}
+  if (held.has(id)) {
+    return [];
+  }
   return markedCaught.has(id) ? [DEX_STATES.caught] : [DEX_STATES.seen, DEX_STATES.caught];
 }
 
@@ -296,12 +373,21 @@ const uniqueIds = list => [...new Set(list.map(({ sourceId }) => sourceId))];
  * Wild Pokémon have no trainer and the GM's rivals have no player owner, so neither counts; nor does the test trainer.
  */
 export function playerHeldSpecies(pokemon) {
-  return uniqueIds(pokemon.filter(({ sourceId, trainer }) => sourceId && trainer?.hasPlayerOwner && countsForPokedex(trainer.name)));
+  return uniqueIds(
+    pokemon.filter(
+      ({ sourceId, trainer }) =>
+        sourceId && trainer?.hasPlayerOwner && countsForPokedex(trainer.name),
+    ),
+  );
 }
 
 /** The species of a started combat the table can see: every Pokémon combatant not hidden, but the test trainer's. */
 export function combatSeenSpecies(combatants) {
-  return uniqueIds(combatants.filter(({ sourceId, trainer, hidden }) => sourceId && !hidden && countsForPokedex(trainer?.name)));
+  return uniqueIds(
+    combatants.filter(
+      ({ sourceId, trainer, hidden }) => sourceId && !hidden && countsForPokedex(trainer?.name),
+    ),
+  );
 }
 
 /** `stored` with what `found` adds, or null when nothing is new, so that nothing gets written. */

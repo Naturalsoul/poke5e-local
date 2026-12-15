@@ -5,20 +5,15 @@ import { MODULE_ID, compareNumericLike, comparePokemon } from "./import-common.m
 const DATA_ROOT = `modules/${MODULE_ID}/data/normalized`;
 
 const DATA_PATHS = {
-  pokemon:
-    `${DATA_ROOT}/pokemon.json`,
+  pokemon: `${DATA_ROOT}/pokemon.json`,
 
-  moves:
-    `${DATA_ROOT}/moves.json`,
+  moves: `${DATA_ROOT}/moves.json`,
 
-  abilities:
-    `${DATA_ROOT}/abilities.json`,
+  abilities: `${DATA_ROOT}/abilities.json`,
 
-  evolutions:
-    `${DATA_ROOT}/evolutions.json`,
+  evolutions: `${DATA_ROOT}/evolutions.json`,
 
-  items:
-    `${DATA_ROOT}/items.json`
+  items: `${DATA_ROOT}/items.json`,
 };
 
 /* ============================================================
@@ -72,146 +67,53 @@ class PokemonRepository {
   }
 
   getAbility(id) {
-    return this.#abilityById.get(
-      String(id)
-    ) ?? null;
+    return this.#abilityById.get(String(id)) ?? null;
   }
 
   get srValues() {
-    return [
-      ...new Set(
-        this.#pokemon
-          .map(entry => entry.sr)
-          .filter(value => value != null)
-      )
-    ]
+    return [...new Set(this.#pokemon.map(entry => entry.sr).filter(value => value != null))]
       .sort(compareNumericLike)
       .map(String);
   }
 
   async #loadData() {
-    const [
-      pokemonData,
-      movesData,
-      abilitiesData,
-      evolutionsData,
-      itemsData
-    ] = await Promise.all([
-      loadJson(
-        DATA_PATHS.pokemon
-      ),
+    const [pokemonData, movesData, abilitiesData, evolutionsData, itemsData] = await Promise.all([
+      loadJson(DATA_PATHS.pokemon),
 
-      loadJson(
-        DATA_PATHS.moves
-      ),
+      loadJson(DATA_PATHS.moves),
 
-      loadJson(
-        DATA_PATHS.abilities
-      ),
+      loadJson(DATA_PATHS.abilities),
 
-      loadJson(
-        DATA_PATHS.evolutions
-      ),
+      loadJson(DATA_PATHS.evolutions),
 
-      loadJson(
-        DATA_PATHS.items
-      )
+      loadJson(DATA_PATHS.items),
     ]);
 
+    this.#pokemon = extractCollection(pokemonData, ["pokemon", "items"])
+      .filter(entry => entry?.id)
+      .sort(comparePokemon);
 
-    this.#pokemon =
-      extractCollection(
-        pokemonData,
-        [
-          "pokemon",
-          "items"
-        ]
-      )
-        .filter(
-          entry =>
-            entry?.id
-        )
-        .sort(
-          comparePokemon
-        );
+    this.#moves = extractCollection(movesData, ["moves", "items"]);
 
+    this.#abilities = extractCollection(abilitiesData, ["abilities", "items"]);
 
-    this.#moves =
-      extractCollection(
-        movesData,
-        [
-          "moves",
-          "items"
-        ]
-      );
+    this.#evolutions = extractCollection(evolutionsData, ["evolutions", "items"]);
 
+    this.#items = extractCollection(itemsData, ["items"]);
 
-    this.#abilities =
-      extractCollection(
-        abilitiesData,
-        [
-          "abilities",
-          "items"
-        ]
-      );
+    this.#pokemonById = new Map(this.#pokemon.map(entry => [String(entry.id), entry]));
 
-
-    this.#evolutions =
-      extractCollection(
-        evolutionsData,
-        [
-          "evolutions",
-          "items"
-        ]
-      );
-
-    this.#items =
-      extractCollection(
-        itemsData,
-        [
-          "items"
-        ]
-      );
-
-
-    this.#pokemonById =
-      new Map(
-        this.#pokemon.map(
-          entry => [
-            String(
-              entry.id
-            ),
-            entry
-          ]
-        )
-      );
-
-
-    this.#abilityById =
-      new Map(
-        this.#abilities
-          .filter(
-            entry =>
-              entry?.id
-          )
-          .map(
-            entry => [
-              String(
-                entry.id
-              ),
-              entry
-            ]
-          )
-      );
-
+    this.#abilityById = new Map(
+      this.#abilities.filter(entry => entry?.id).map(entry => [String(entry.id), entry]),
+    );
 
     console.log(
       `[${MODULE_ID}] Datos cargados: ` +
-      `${this.#pokemon.length} Pokémon, ` +
-      `${this.#moves.length} moves, ` +
-      `${this.#abilities.length} abilities, ` +
-      `${this.#evolutions.length} evolutions, ` +
-      `${this.#items.length} items.`
+        `${this.#pokemon.length} Pokémon, ` +
+        `${this.#moves.length} moves, ` +
+        `${this.#abilities.length} abilities, ` +
+        `${this.#evolutions.length} evolutions, ` +
+        `${this.#items.length} items.`,
     );
   }
 }
@@ -220,141 +122,79 @@ class PokemonRepository {
  * SINGLETONS
  * ============================================================ */
 
-export const repository =
-  new PokemonRepository();
+export const repository = new PokemonRepository();
 
 /* ============================================================
  * PUBLIC API
  * ============================================================ */
 
 export async function loadDatabase() {
-  await Promise.all([
-    repository.load(),
-    fakemonRepository.load()
-  ]);
+  await Promise.all([repository.load(), fakemonRepository.load()]);
 
   return buildCompositePokemonDatabase({
     official: {
-      pokemon:
-        repository.pokemon,
+      pokemon: repository.pokemon,
 
-      moves:
-        repository.moves,
+      moves: repository.moves,
 
-      abilities:
-        repository.abilities,
+      abilities: repository.abilities,
 
-      evolutions:
-        repository.evolutions,
+      evolutions: repository.evolutions,
 
-      items:
-        repository.items
+      items: repository.items,
     },
 
-    fakemonStore:
-      fakemonRepository.snapshot()
+    fakemonStore: fakemonRepository.snapshot(),
   });
 }
 
-export async function resolvePokemonDefinition(
-  idOrPokemon
-) {
-  if (
-    idOrPokemon &&
-    typeof idOrPokemon ===
-      "object"
-  ) {
+export async function resolvePokemonDefinition(idOrPokemon) {
+  if (idOrPokemon && typeof idOrPokemon === "object") {
     return idOrPokemon;
   }
 
-  const id =
-    String(
-      idOrPokemon ??
-        ""
-    ).trim();
+  const id = String(idOrPokemon ?? "").trim();
 
   if (!id) {
     return null;
   }
 
-  const database =
-    await loadDatabase();
+  const database = await loadDatabase();
 
-  return (
-    database.pokemon.find(
-      pokemon =>
-        String(
-          pokemon?.id ??
-            ""
-        ) === id
-    ) ??
-    null
-  );
+  return database.pokemon.find(pokemon => String(pokemon?.id ?? "") === id) ?? null;
 }
 
 /* ============================================================
  * DATA LOADING
  * ============================================================ */
 
-async function loadJson(
-  path
-) {
-  const version =
-    game.modules.get(
-      MODULE_ID
-    )?.version ??
-    Date.now();
+async function loadJson(path) {
+  const version = game.modules.get(MODULE_ID)?.version ?? Date.now();
 
-  const response =
-    await fetch(
-      `${path}?v=${encodeURIComponent(version)}`,
-      {
-        cache: "no-store"
-      }
-    );
+  const response = await fetch(`${path}?v=${encodeURIComponent(version)}`, {
+    cache: "no-store",
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `No se pudo cargar ${path}: HTTP ${response.status}`
-    );
+    throw new Error(`No se pudo cargar ${path}: HTTP ${response.status}`);
   }
 
   return response.json();
 }
 
-function extractCollection(
-  data,
-  keys
-) {
-  if (
-    Array.isArray(data)
-  ) {
+function extractCollection(data, keys) {
+  if (Array.isArray(data)) {
     return data;
   }
 
   for (const key of keys) {
-    if (
-      Array.isArray(
-        data?.[key]
-      )
-    ) {
+    if (Array.isArray(data?.[key])) {
       return data[key];
     }
   }
 
-  if (
-    data &&
-    typeof data ===
-    "object"
-  ) {
-    return Object
-      .values(data)
-      .filter(
-        value =>
-          value &&
-          typeof value ===
-          "object"
-      );
+  if (data && typeof data === "object") {
+    return Object.values(data).filter(value => value && typeof value === "object");
   }
 
   return [];

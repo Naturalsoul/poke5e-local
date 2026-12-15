@@ -1,102 +1,55 @@
-const FORCED_RECOIL_DEFINITIONS =
-  Object.freeze({
+const FORCED_RECOIL_DEFINITIONS = Object.freeze({
+  "steel-beam": {
+    distance: 10,
 
-    "steel-beam": {
+    direction: "opposite-template",
 
-      distance:
-        10,
+    prone: true,
 
-      direction:
-        "opposite-template",
+    groundedDamage: {
+      formula: "2d6",
 
-      prone:
-        true,
+      damageType: "typeless",
+    },
 
-      groundedDamage: {
+    airborne: {
+      fall: true,
 
-        formula:
-          "2d6",
+      rule: "dnd5e",
+    },
+  },
+});
 
-        damageType:
-          "typeless"
-      },
-
-      airborne: {
-
-        fall:
-          true,
-
-        rule:
-          "dnd5e"
-      }
-    }
-  });
-
-
-export function buildMoveForcedRecoilData(
-  move
-) {
-
-  const definition =
-    FORCED_RECOIL_DEFINITIONS[
-      move?.id
-    ];
-
+export function buildMoveForcedRecoilData(move) {
+  const definition = FORCED_RECOIL_DEFINITIONS[move?.id];
 
   if (!definition) {
-
     return null;
   }
 
-
   return {
+    kind: "forced-recoil",
 
-    kind:
-      "forced-recoil",
+    distance: Number(definition.distance),
 
-    distance:
-      Number(
-        definition.distance
-      ),
+    direction: definition.direction,
 
-    direction:
-      definition.direction,
+    prone: definition.prone === true,
 
-    prone:
-      definition.prone ===
-      true,
+    groundedDamage: definition.groundedDamage
+      ? {
+          formula: definition.groundedDamage.formula,
 
-    groundedDamage:
-      definition.groundedDamage
-        ? {
-            formula:
-              definition
-                .groundedDamage
-                .formula,
+          damageType: definition.groundedDamage.damageType ?? "typeless",
+        }
+      : null,
 
-            damageType:
-              definition
-                .groundedDamage
-                .damageType ??
-              "typeless"
-          }
-        : null,
+    airborne: definition.airborne
+      ? {
+          fall: definition.airborne.fall === true,
 
-    airborne:
-      definition.airborne
-        ? {
-            fall:
-              definition
-                .airborne
-                .fall ===
-              true,
-
-            rule:
-              definition
-                .airborne
-                .rule ??
-              null
-          }
-        : null
+          rule: definition.airborne.rule ?? null,
+        }
+      : null,
   };
 }

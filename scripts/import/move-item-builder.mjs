@@ -8,112 +8,69 @@ import { buildMoveForcedRecoilData } from "../moves/forced-recoil-effects.mjs";
 import { buildMoveSelfDamageData } from "../combat/self-damage-effects.mjs";
 import { buildMoveMultiTargetData } from "../moves/multi-target-effects.mjs";
 import { buildMoveSaveResultData } from "../combat/save-result-effects.mjs";
-import { isStruggleMove, buildStruggleDamageFormula, STRUGGLE_ACTIVITY_IDS, STRUGGLE_RULE } from "../moves/struggle-rules.mjs";
+import {
+  isStruggleMove,
+  buildStruggleDamageFormula,
+  STRUGGLE_ACTIVITY_IDS,
+  STRUGGLE_RULE,
+} from "../moves/struggle-rules.mjs";
 import { escapeHtml } from "../core/html.mjs";
-import { BUILDER_VERSION, MODULE_ID, POKEMON_DAMAGE_TYPES, abilityModifier, emptyDamagePart, localized, localizedContent, normalizeType, positiveInteger, toHtml } from "./builder-common.mjs";
+import {
+  BUILDER_VERSION,
+  MODULE_ID,
+  POKEMON_DAMAGE_TYPES,
+  abilityModifier,
+  emptyDamagePart,
+  localized,
+  localizedContent,
+  normalizeType,
+  positiveInteger,
+  toHtml,
+} from "./builder-common.mjs";
 import { buildActivities, mergeEffectSources } from "./move-activity-builder.mjs";
 import { buildDynamicDamageMetadata, resolveMoveAbility } from "./move-damage-builder.mjs";
 import { parseRange } from "./move-target-builder.mjs";
 
 const DEFAULT_MOVE_ICON = "icons/svg/sword.svg";
 
-const MOVE_ICON_ROOT =
-  `modules/${MODULE_ID}/assets/attacks`;
+const MOVE_ICON_ROOT = `modules/${MODULE_ID}/assets/attacks`;
 
-export function createMoveItem(
-  move,
-  context,
-  {
-    importManaged = false
-  } = {}
-) {
-  const mechanics =
-    buildMoveMechanics(
-      move,
-      context
-    );
+export function createMoveItem(move, context, { importManaged = false } = {}) {
+  const mechanics = buildMoveMechanics(move, context);
 
-  const effects =
-    mergeEffectSources(
-      mechanics
-        .statusEffects
-        .effects,
+  const effects = mergeEffectSources(
+    mechanics.statusEffects.effects,
 
-      mechanics
-        .modifierEffects
-        .effects,
+    mechanics.modifierEffects.effects,
 
-      mechanics
-        .periodicEffects
-        .effects
-    );
+    mechanics.periodicEffects.effects,
+  );
 
-  const activityEffectRefs =
-    mergeEffectSources(
-      mechanics
-        .statusEffects
-        .activityEffects,
+  const activityEffectRefs = mergeEffectSources(
+    mechanics.statusEffects.activityEffects,
 
-      mechanics
-        .modifierEffects
-        .activityEffects,
+    mechanics.modifierEffects.activityEffects,
 
-      mechanics
-        .periodicEffects
-        .activityEffects
-    );
+    mechanics.periodicEffects.activityEffects,
+  );
 
-  const activitiesResult =
-    buildActivities(
-      move,
-      context,
-      mechanics,
-      activityEffectRefs
-    );
+  const activitiesResult = buildActivities(move, context, mechanics, activityEffectRefs);
 
-  const itemType =
-    move.attack
-      ? "weapon"
-      : "feat";
+  const itemType = move.attack ? "weapon" : "feat";
 
-  const name =
-    localized(
-      move.name,
-      context.language,
-      move.id
-    );
+  const name = localized(move.name, context.language, move.id);
 
-  const description =
-    buildMoveDescription(
-      move,
-      context.language
-    );
+  const description = buildMoveDescription(move, context.language);
 
   return {
     name,
     type: itemType,
-    img:
-      resolveMoveIcon(
-        move.type
-      ),
+    img: resolveMoveIcon(move.type),
 
     system:
-      itemType ===
-      "weapon"
-        ? buildWeaponSystem(
-            move,
-            name,
-            description,
-            activitiesResult
-              .activities
-          )
-        : buildFeatSystem(
-            move,
-            name,
-            description,
-            activitiesResult
-              .activities
-          ),
+      itemType === "weapon"
+        ? buildWeaponSystem(move, name, description, activitiesResult.activities)
+        : buildFeatSystem(move, name, description, activitiesResult.activities),
 
     effects,
 
@@ -121,197 +78,100 @@ export function createMoveItem(
       [MODULE_ID]: {
         kind: "move",
 
-        sourceId:
-          move.id,
+        sourceId: move.id,
 
-        moveType:
-          normalizeType(
-            move.type
-          ),
+        moveType: normalizeType(move.type),
 
-        level:
-          context.level,
+        level: context.level,
 
-        pp:
-          positiveInteger(
-            move.pp,
-            0
-          ),
+        pp: positiveInteger(move.pp, 0),
 
-        stab:
-          mechanics.stab,
+        stab: mechanics.stab,
 
-        instantDrain:
-          mechanics.drainData,
+        instantDrain: mechanics.drainData,
 
-        instantRecoil:
-          mechanics.recoilData,
+        instantRecoil: mechanics.recoilData,
 
-        selfDamage:
-          mechanics.selfDamageData,
+        selfDamage: mechanics.selfDamageData,
 
-        forcedRecoil:
-          mechanics.forcedRecoilData,
+        forcedRecoil: mechanics.forcedRecoilData,
 
-        multiTarget:
-          mechanics.multiTargetData,
+        multiTarget: mechanics.multiTargetData,
 
-        saveResult:
-          mechanics.saveResultData,
+        saveResult: mechanics.saveResultData,
 
-        struggle:
-          buildStruggleMetadata(
-            move,
-            context
-          ),
+        struggle: buildStruggleMetadata(move, context),
 
-        dynamicDamage:
-          buildDynamicDamageMetadata(
-            move,
-            context,
-            activitiesResult
-              .rejectedFormulas
-          ),
+        dynamicDamage: buildDynamicDamageMetadata(move, context, activitiesResult.rejectedFormulas),
 
-        rejectedDamageFormulas:
-          activitiesResult
-            .rejectedFormulas,
+        rejectedDamageFormulas: activitiesResult.rejectedFormulas,
 
-        importManaged:
-          Boolean(
-            importManaged
-          ),
+        importManaged: Boolean(importManaged),
 
-        catalog:
-          importManaged
-            ? "system"
-            : "moves",
+        catalog: importManaged ? "system" : "moves",
 
-        moveDefinition:
-          foundry.utils.deepClone(
-            move
-          ),
+        moveDefinition: foundry.utils.deepClone(move),
 
-        builderVersion:
-          BUILDER_VERSION
-      }
-    }
+        builderVersion: BUILDER_VERSION,
+      },
+    },
   };
 }
 
-function buildMoveMechanics(
-  move,
-  context
-) {
-  const moveType =
-    normalizeType(
-      move.type
-    );
+function buildMoveMechanics(move, context) {
+  const moveType = normalizeType(move.type);
 
-  const stabEligible =
-    !isStruggleMove(
-      move
-    ) &&
-    hasStab(
-      context.types,
-      moveType
-    );
+  const stabEligible = !isStruggleMove(move) && hasStab(context.types, moveType);
 
   const commonContext = {
-    level:
-      context.level,
+    level: context.level,
 
-    sourceProficiency:
-      context.pb
+    sourceProficiency: context.pb,
   };
 
   return {
     stab: {
-      eligible:
-        stabEligible,
+      eligible: stabEligible,
 
-      bonus:
-        stabEligible
-          ? context.pb
-          : 0
+      bonus: stabEligible ? context.pb : 0,
     },
 
-    statusEffects:
-      buildMoveStatusEffects(
-        move,
-        context.language,
-        commonContext
-      ),
+    statusEffects: buildMoveStatusEffects(move, context.language, commonContext),
 
-    modifierEffects:
-      buildMoveModifierEffects(
-        move,
-        context.language,
-        commonContext
-      ),
+    modifierEffects: buildMoveModifierEffects(move, context.language, commonContext),
 
-    periodicEffects:
-      buildMovePeriodicEffects(
-        move,
-        context.language,
-        commonContext
-      ),
+    periodicEffects: buildMovePeriodicEffects(move, context.language, commonContext),
 
-    drainData:
-      buildMoveDrainData(
-        move
-      ),
+    drainData: buildMoveDrainData(move),
 
-    recoilData:
-      buildMoveRecoilData(
-        move
-      ),
+    recoilData: buildMoveRecoilData(move),
 
-    selfDamageData:
-      buildMoveSelfDamageData(
-        move
-      ),
+    selfDamageData: buildMoveSelfDamageData(move),
 
-    forcedRecoilData:
-      buildMoveForcedRecoilData(
-        move
-      ),
+    forcedRecoilData: buildMoveForcedRecoilData(move),
 
-    multiTargetData:
-      buildMoveMultiTargetData(
-        move
-      ),
+    multiTargetData: buildMoveMultiTargetData(move),
 
-    saveResultData:
-      buildMoveSaveResultData(
-        move
-      )
+    saveResultData: buildMoveSaveResultData(move),
   };
 }
 
-export function buildWeaponSystem(
-  move,
-  name,
-  description,
-  activities
-) {
+export function buildWeaponSystem(move, name, description, activities) {
   return {
     description: {
-      value:
-        description,
-      chat: ""
+      value: description,
+      chat: "",
     },
 
-    identifier:
-      move.id,
+    identifier: move.id,
 
     source: {
-      custom: "Poke5e"
+      custom: "Poke5e",
     },
 
     type: {
       value: "natural",
-      baseItem: ""
+      baseItem: "",
     },
 
     proficient: 1,
@@ -320,49 +180,34 @@ export function buildWeaponSystem(
 
     activities,
 
-    uses:
-      buildItemUses(
-        move.pp
-      ),
+    uses: buildItemUses(move.pp),
 
-    range:
-      buildItemRange(
-        move.range
-      ),
+    range: buildItemRange(move.range),
 
     damage: {
-      base:
-        emptyDamagePart(),
+      base: emptyDamagePart(),
 
-      versatile:
-        emptyDamagePart()
-    }
+      versatile: emptyDamagePart(),
+    },
   };
 }
 
-export function buildFeatSystem(
-  move,
-  name,
-  description,
-  activities
-) {
+export function buildFeatSystem(move, name, description, activities) {
   return {
     description: {
-      value:
-        description,
-      chat: ""
+      value: description,
+      chat: "",
     },
 
-    identifier:
-      move.id,
+    identifier: move.id,
 
     source: {
-      custom: "Poke5e"
+      custom: "Poke5e",
     },
 
     type: {
       value: "monster",
-      subtype: ""
+      subtype: "",
     },
 
     requirements: null,
@@ -370,175 +215,92 @@ export function buildFeatSystem(
 
     activities,
 
-    uses:
-      buildItemUses(
-        move.pp
-      )
+    uses: buildItemUses(move.pp),
   };
 }
 
-function buildItemUses(
-  pp
-) {
-  const max =
-    positiveInteger(
-      pp,
-      0
-    );
+function buildItemUses(pp) {
+  const max = positiveInteger(pp, 0);
 
   return {
     spent: 0,
 
-    max:
-      max > 0
-        ? String(max)
-        : "",
+    max: max > 0 ? String(max) : "",
 
-    recovery: []
+    recovery: [],
   };
 }
 
-function buildItemRange(
-  range
-) {
-  const parsed =
-    parseRange(
-      range
-    );
+function buildItemRange(range) {
+  const parsed = parseRange(range);
 
   return {
-    value:
-      parsed.value,
+    value: parsed.value,
 
     long: null,
 
-    reach:
-      parsed.isMelee
-        ? 5
-        : null,
+    reach: parsed.isMelee ? 5 : null,
 
-    units:
-      parsed.units === "self"
-        ? "ft"
-        : parsed.units
+    units: parsed.units === "self" ? "ft" : parsed.units,
   };
 }
 
-function buildStruggleMetadata(
-  move,
-  context
-) {
-  if (
-    !isStruggleMove(
-      move
-    )
-  ) {
+function buildStruggleMetadata(move, context) {
+  if (!isStruggleMove(move)) {
     return null;
   }
 
-  const ability =
-    resolveMoveAbility(
-      move,
-      context.pokemon
-    );
+  const ability = resolveMoveAbility(move, context.pokemon);
 
-  const moveModifier =
-    abilityModifier(
-      context.pokemon,
-      ability
-    );
+  const moveModifier = abilityModifier(context.pokemon, ability);
 
   return {
-    kind:
-      "struggle",
+    kind: "struggle",
 
     ability,
 
-    damageFormula:
-      buildStruggleDamageFormula(
-        moveModifier
-      ),
+    damageFormula: buildStruggleDamageFormula(moveModifier),
 
-    damageType:
-      STRUGGLE_RULE.damageType,
+    damageType: STRUGGLE_RULE.damageType,
 
-    noAmplification:
-      STRUGGLE_RULE.noAmplification,
+    noAmplification: STRUGGLE_RULE.noAmplification,
 
-    meleeActivityId:
-      STRUGGLE_ACTIVITY_IDS.melee,
+    meleeActivityId: STRUGGLE_ACTIVITY_IDS.melee,
 
-    rangedActivityId:
-      STRUGGLE_ACTIVITY_IDS.ranged,
+    rangedActivityId: STRUGGLE_ACTIVITY_IDS.ranged,
 
-    meleeRange:
-      STRUGGLE_RULE.meleeRange,
+    meleeRange: STRUGGLE_RULE.meleeRange,
 
-    rangedRange:
-      STRUGGLE_RULE.rangedRange
+    rangedRange: STRUGGLE_RULE.rangedRange,
   };
 }
 
-export function buildMoveDescription(
-  move,
-  language
-) {
-  const description =
-    localizedContent(
-      move.description,
-      language,
-      ""
-    );
+export function buildMoveDescription(move, language) {
+  const description = localizedContent(move.description, language, "");
 
-  const higher =
-    localized(
-      move.higherLevels,
-      language,
-      ""
-    );
+  const higher = localized(move.higherLevels, language, "");
 
   const sections = [];
 
   if (description) {
-    sections.push(
-      toHtml(
-        description
-      )
-    );
+    sections.push(toHtml(description));
   }
 
   if (higher) {
-    const label =
-      language === "en"
-        ? "Higher Levels"
-        : "Niveles superiores";
+    const label = language === "en" ? "Higher Levels" : "Niveles superiores";
 
-    sections.push(
-      `<p><strong>${label}:</strong> ` +
-      `${escapeHtml(higher)}</p>`
-    );
+    sections.push(`<p><strong>${label}:</strong> ` + `${escapeHtml(higher)}</p>`);
   }
 
   return sections.join("");
 }
 
-export function resolveMoveIcon(
-  moveType
-) {
-  const normalizedType =
-    normalizeType(
-      moveType
-    );
+export function resolveMoveIcon(moveType) {
+  const normalizedType = normalizeType(moveType);
 
-  if (
-    !POKEMON_DAMAGE_TYPES.has(
-      normalizedType
-    )
-  ) {
+  if (!POKEMON_DAMAGE_TYPES.has(normalizedType)) {
     return DEFAULT_MOVE_ICON;
   }
 
-  return (
-    `${MOVE_ICON_ROOT}/${normalizedType}.png`
-  );
+  return `${MOVE_ICON_ROOT}/${normalizedType}.png`;
 }

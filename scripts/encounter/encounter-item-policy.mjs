@@ -1,338 +1,176 @@
-export const ENCOUNTER_ITEM_CATEGORIES =
-  Object.freeze([
-    "berry",
-    "medicine",
-    "pokeball",
-    "held-item"
-  ]);
+export const ENCOUNTER_ITEM_CATEGORIES = Object.freeze([
+  "berry",
+  "medicine",
+  "pokeball",
+  "held-item",
+]);
 
+const DEFAULT_POLICIES = Object.freeze({
+  wild: Object.freeze({
+    enabled: true,
 
-const DEFAULT_POLICIES =
-  Object.freeze({
+    chancePercent: 20,
 
-    wild: Object.freeze({
+    categoryWeights: Object.freeze({
+      berry: 5,
 
-      enabled:
-        true,
+      medicine: 3,
 
-      chancePercent:
-        20,
+      pokeball: 3,
 
-      categoryWeights:
-        Object.freeze({
-
-          berry:
-            5,
-
-          medicine:
-            3,
-
-          pokeball:
-            3,
-
-          "held-item":
-            1
-        })
+      "held-item": 1,
     }),
+  }),
 
+  trainer: Object.freeze({
+    enabled: true,
 
-    trainer: Object.freeze({
+    chancePercent: 35,
 
-      enabled:
-        true,
+    categoryWeights: Object.freeze({
+      berry: 2,
 
-      chancePercent:
-        35,
+      medicine: 1,
 
-      categoryWeights:
-        Object.freeze({
+      pokeball: 0,
 
-          berry:
-            2,
+      "held-item": 5,
+    }),
+  }),
+});
 
-          medicine:
-            1,
+const ITEM_WEIGHTS = Object.freeze({
+  pokeball: Object.freeze({
+    "poke-ball": 10,
 
-          pokeball:
-            0,
+    "great-ball": 5,
 
-          "held-item":
-            5
-        })
-    })
-  });
+    "ultra-ball": 1,
+  }),
 
+  medicine: Object.freeze({
+    potion: 10,
 
-const ITEM_WEIGHTS =
-  Object.freeze({
+    "super-potion": 5,
 
-    pokeball:
-      Object.freeze({
+    "hyper-potion": 1,
 
-        "poke-ball":
-          10,
+    antidote: 4,
 
-        "great-ball":
-          5,
+    "burn-heal": 4,
 
-        "ultra-ball":
-          1
-      }),
+    "ice-heal": 4,
 
+    awakening: 4,
 
-    medicine:
-      Object.freeze({
+    "paralyze-heal": 4,
+  }),
 
-        potion:
-          10,
+  "held-item": Object.freeze({
+    "black-belt": 1,
 
-        "super-potion":
-          5,
+    "black-glasses": 1,
 
-        "hyper-potion":
-          1,
+    charcoal: 1,
 
-        antidote:
-          4,
+    "dragon-fang": 1,
 
-        "burn-heal":
-          4,
+    "fairy-feather": 1,
 
-        "ice-heal":
-          4,
+    "hard-stone": 1,
 
-        awakening:
-          4,
+    magnet: 1,
 
-        "paralyze-heal":
-          4
-      }),
+    "miracle-seed": 1,
 
+    "mystic-water": 1,
 
-    "held-item":
-      Object.freeze({
+    "never-melt-ice": 1,
 
-        "black-belt":
-          1,
+    "poison-barb": 1,
 
-        "black-glasses":
-          1,
+    "sharp-beak": 1,
 
-        charcoal:
-          1,
+    "silk-scarf": 1,
 
-        "dragon-fang":
-          1,
+    "silver-powder": 1,
 
-        "fairy-feather":
-          1,
+    "soft-sand": 1,
 
-        "hard-stone":
-          1,
+    "spell-tag": 1,
 
-        magnet:
-          1,
+    "twisted-spoon": 1,
+  }),
+});
 
-        "miracle-seed":
-          1,
-
-        "mystic-water":
-          1,
-
-        "never-melt-ice":
-          1,
-
-        "poison-barb":
-          1,
-
-        "sharp-beak":
-          1,
-
-        "silk-scarf":
-          1,
-
-        "silver-powder":
-          1,
-
-        "soft-sand":
-          1,
-
-        "spell-tag":
-          1,
-
-        "twisted-spoon":
-          1
-      })
-  });
-
-
-export function getDefaultEncounterItemPolicy(
-  encounterType = "wild"
-) {
-
-  const source =
-    encounterType ===
-      "trainer"
-
-      ? DEFAULT_POLICIES
-          .trainer
-
-      : DEFAULT_POLICIES
-          .wild;
-
+export function getDefaultEncounterItemPolicy(encounterType = "wild") {
+  const source = encounterType === "trainer" ? DEFAULT_POLICIES.trainer : DEFAULT_POLICIES.wild;
 
   return {
+    enabled: source.enabled,
 
-    enabled:
-      source.enabled,
-
-    chancePercent:
-      source.chancePercent,
+    chancePercent: source.chancePercent,
 
     categoryWeights: {
-      ...source.categoryWeights
-    }
+      ...source.categoryWeights,
+    },
   };
 }
 
+export function getEncounterItemCategory(item) {
+  const category = String(item?.type ?? "")
+    .trim()
+    .toLowerCase();
 
-export function getEncounterItemCategory(
-  item
-) {
-
-  const category =
-    String(
-      item?.type ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return ENCOUNTER_ITEM_CATEGORIES.includes(
-    category
-  )
-
-    ? category
-
-    : null;
+  return ENCOUNTER_ITEM_CATEGORIES.includes(category) ? category : null;
 }
 
+export function isEncounterItemEligible(item) {
+  const category = getEncounterItemCategory(item);
 
-export function isEncounterItemEligible(
-  item
-) {
-
-  const category =
-    getEncounterItemCategory(
-      item
-    );
-
-
-  if (
-    !category ||
-    item?.beta === true
-  ) {
-
+  if (!category || item?.beta === true) {
     return false;
   }
-
 
   /*
    * Todas las Bayas normalizadas no-beta
    * son válidas para el pool V1.
    */
-  if (
-    category ===
-      "berry"
-  ) {
-
-    return Boolean(
-      normalizeItemId(
-        item?.id
-      )
-    );
+  if (category === "berry") {
+    return Boolean(normalizeItemId(item?.id));
   }
-
 
   /*
    * Medicine, Poké Ball y Held Item
    * usan whitelist explícita.
    */
-  return getEncounterItemWeight(
-    item
-  ) > 0;
+  return getEncounterItemWeight(item) > 0;
 }
 
-
-export function getEncounterItemWeight(
-  item
-) {
-
-  const category =
-    getEncounterItemCategory(
-      item
-    );
-
+export function getEncounterItemWeight(item) {
+  const category = getEncounterItemCategory(item);
 
   if (!category) {
-
     return 0;
   }
 
-
-  if (
-    category ===
-      "berry"
-  ) {
-
-    return normalizeItemId(
-      item?.id
-    )
-
-      ? 1
-
-      : 0;
+  if (category === "berry") {
+    return normalizeItemId(item?.id) ? 1 : 0;
   }
 
-
-  const itemId =
-    normalizeItemId(
-      item?.id
-    );
-
+  const itemId = normalizeItemId(item?.id);
 
   return Math.max(
     0,
 
-    Number(
-      ITEM_WEIGHTS[
-        category
-      ]?.[
-        itemId
-      ] ??
-      0
-    ) ||
-    0
+    Number(ITEM_WEIGHTS[category]?.[itemId] ?? 0) || 0,
   );
 }
 
+function normalizeItemId(value) {
+  const id = String(value ?? "")
+    .trim()
+    .toLowerCase();
 
-function normalizeItemId(
-  value
-) {
-
-  const id =
-    String(
-      value ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return (
-    id ||
-    null
-  );
+  return id || null;
 }

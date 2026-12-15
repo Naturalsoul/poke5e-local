@@ -1,18 +1,16 @@
-const FRACTION_VALUES =
-  new Map([
-    ["1/8", 1 / 8],
-    ["1/4", 1 / 4],
-    ["1/2", 1 / 2],
-    ["⅛", 1 / 8],
-    ["¼", 1 / 4],
-    ["½", 1 / 2]
-  ]);
+const FRACTION_VALUES = new Map([
+  ["1/8", 1 / 8],
+  ["1/4", 1 / 4],
+  ["1/2", 1 / 2],
+  ["⅛", 1 / 8],
+  ["¼", 1 / 4],
+  ["½", 1 / 2],
+]);
 
 import { getPokemonExperienceThreshold } from "../pokemon/pokemon-experience-service.mjs";
 import { clampInteger } from "../core/numbers.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * EXPERIENCE RULES
@@ -26,7 +24,9 @@ const MODULE_ID =
 // An open planner shows the new XP at once.
 const refreshPlanners = () => {
   for (const app of foundry.applications.instances?.values?.() ?? []) {
-    if (app.constructor?.name === "PokemonEncounterPlanner") {app.render();}
+    if (app.constructor?.name === "PokemonEncounterPlanner") {
+      app.render();
+    }
   }
 };
 
@@ -39,7 +39,7 @@ export function registerEncounterXpSettings() {
     config: true,
     type: new BooleanField({ initial: false }),
     default: false,
-    onChange: refreshPlanners
+    onChange: refreshPlanners,
   });
   game.settings.register(MODULE_ID, "encounterXpExpShareTrainerOnly", {
     name: "Poke5e - Repartir Experiencia: regla casera",
@@ -47,7 +47,7 @@ export function registerEncounterXpSettings() {
     scope: "world",
     config: true,
     type: new BooleanField({ initial: false }),
-    default: false
+    default: false,
   });
 }
 
@@ -55,7 +55,7 @@ export function getEncounterXpRules() {
   try {
     return {
       scaling: game.settings.get(MODULE_ID, "encounterXpLevelScaling"),
-      expShareTrainerOnly: game.settings.get(MODULE_ID, "encounterXpExpShareTrainerOnly")
+      expShareTrainerOnly: game.settings.get(MODULE_ID, "encounterXpExpShareTrainerOnly"),
     };
   } catch {
     return { scaling: false, expShareTrainerOnly: false };
@@ -69,23 +69,34 @@ export function getEncounterXpRules() {
 export function levelProgress(total, gained) {
   const levelAt = xp => {
     let level = 1;
-    while (level < 20 && xp >= getPokemonExperienceThreshold(level + 1)) {level += 1;}
+    while (level < 20 && xp >= getPokemonExperienceThreshold(level + 1)) {
+      level += 1;
+    }
     return level;
   };
   const progressAt = xp => {
     const level = levelAt(xp);
-    if (level >= 20) {return { level, progress: 1 };}
+    if (level >= 20) {
+      return { level, progress: 1 };
+    }
     const start = getPokemonExperienceThreshold(level);
     return { level, progress: (xp - start) / (getPokemonExperienceThreshold(level + 1) - start) };
   };
   const before = progressAt(total);
   const after = progressAt(total + gained);
-  const span = before.level >= 20 ? 0 : getPokemonExperienceThreshold(before.level + 1) - getPokemonExperienceThreshold(before.level);
+  const span =
+    before.level >= 20
+      ? 0
+      : getPokemonExperienceThreshold(before.level + 1) -
+        getPokemonExperienceThreshold(before.level);
   return {
     before,
     after,
     share: span ? gained / span : 0,
-    toLevel: span && gained > 0 ? Math.ceil((getPokemonExperienceThreshold(before.level + 1) - total) / gained) : null
+    toLevel:
+      span && gained > 0
+        ? Math.ceil((getPokemonExperienceThreshold(before.level + 1) - total) / gained)
+        : null,
   };
 }
 
@@ -110,9 +121,16 @@ export function encounterShare(rows, receiverLevel, participants, { context = nu
   const scaled = context?.scaling;
   // quantity counts as defeated; captured (optional) pays the capture XP.
   const total = rows.reduce((sum, row) => {
-    const xp = calculatePokemonEncounterXp({ level: row.level, sr: row.sr, context: context && { ...context, scaling: false } });
-    return sum + (xp.defeated * row.quantity + xp.captured * (row.captured ?? 0)) *
-      (scaled ? levelScaling(row.level, receiverLevel) : 1);
+    const xp = calculatePokemonEncounterXp({
+      level: row.level,
+      sr: row.sr,
+      context: context && { ...context, scaling: false },
+    });
+    return (
+      sum +
+      (xp.defeated * row.quantity + xp.captured * (row.captured ?? 0)) *
+        (scaled ? levelScaling(row.level, receiverLevel) : 1)
+    );
   }, 0);
   return Math.round(total / Math.max(1, participants));
 }
@@ -128,9 +146,15 @@ export function encounterShare(rows, receiverLevel, participants, { context = nu
 export function poolExpShare(shares) {
   const xps = shares.map(share => share.xp);
   for (const trainer of new Set(shares.filter(share => share.holder).map(share => share.trainer))) {
-    const team = shares.map((share, index) => ({ share, index })).filter(({ share }) => share.trainer === trainer);
-    const pool = team.filter(({ share }) => !share.holder).reduce((sum, { share }) => sum + share.xp, 0);
-    for (const { index } of team) {xps[index] = Math.floor(pool / team.length);}
+    const team = shares
+      .map((share, index) => ({ share, index }))
+      .filter(({ share }) => share.trainer === trainer);
+    const pool = team
+      .filter(({ share }) => !share.holder)
+      .reduce((sum, { share }) => sum + share.xp, 0);
+    for (const { index } of team) {
+      xps[index] = Math.floor(pool / team.length);
+    }
   }
   return xps;
 }
@@ -143,115 +167,52 @@ export function levelScaling(level, partyLevel) {
 /**
  * @param {{ level: number, sr: any, context?: { scaling: boolean, partyLevel: number } }} options
  */
-export function calculatePokemonEncounterXp({
-  level,
-  sr,
-  context = null
-}) {
-  const normalizedLevel =
-    clampInteger(
-      level,
-      1,
-      20,
-      1
-    );
+export function calculatePokemonEncounterXp({ level, sr, context = null }) {
+  const normalizedLevel = clampInteger(level, 1, 20, 1);
 
-  const normalizedSr =
-    parseSpeciesRating(
-      sr
-    );
+  const normalizedSr = parseSpeciesRating(sr);
 
-  const base =
-    200 *
-    normalizedLevel *
-    normalizedSr;
+  const base = 200 * normalizedLevel * normalizedSr;
 
-  const defeated =
-    Math.round(
-      base *
-      (
-        context?.scaling
-          ? levelScaling(
-              normalizedLevel,
-              context.partyLevel
-            )
-          : 1
-      )
-    );
+  const defeated = Math.round(
+    base * (context?.scaling ? levelScaling(normalizedLevel, context.partyLevel) : 1),
+  );
 
   return {
     defeated,
 
-    captured:
-      Math.round(
-        defeated / 5
-      )
+    captured: Math.round(defeated / 5),
   };
 }
 
-export function parseSpeciesRating(
-  value
-) {
-  if (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    value >= 0
-  ) {
+export function parseSpeciesRating(value) {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
     return value;
   }
 
-  const text =
-    String(
-      value ?? ""
-    ).trim();
+  const text = String(value ?? "").trim();
 
-  if (
-    FRACTION_VALUES.has(
-      text
-    )
-  ) {
-    return FRACTION_VALUES.get(
-      text
-    );
+  if (FRACTION_VALUES.has(text)) {
+    return FRACTION_VALUES.get(text);
   }
 
-  const fraction =
-    text.match(
-      /^(\d+)\s*\/\s*(\d+)$/
-    );
+  const fraction = text.match(/^(\d+)\s*\/\s*(\d+)$/);
 
   if (fraction) {
-    const numerator =
-      Number(
-        fraction[1]
-      );
+    const numerator = Number(fraction[1]);
 
-    const denominator =
-      Number(
-        fraction[2]
-      );
+    const denominator = Number(fraction[2]);
 
     if (denominator > 0) {
-      return (
-        numerator /
-        denominator
-      );
+      return numerator / denominator;
     }
   }
 
-  const numeric =
-    Number(text);
+  const numeric = Number(text);
 
-  if (
-    Number.isFinite(
-      numeric
-    ) &&
-    numeric >= 0
-  ) {
+  if (Number.isFinite(numeric) && numeric >= 0) {
     return numeric;
   }
 
-  throw new Error(
-    `SR Pokémon inválido: ${String(value)}`
-  );
+  throw new Error(`SR Pokémon inválido: ${String(value)}`);
 }

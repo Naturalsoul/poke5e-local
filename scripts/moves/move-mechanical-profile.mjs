@@ -1,377 +1,143 @@
 import { normalizeId } from "../core/ids.mjs";
 
-const MOVE_MECHANICAL_OVERRIDES =
-  Object.freeze({
+const MOVE_MECHANICAL_OVERRIDES = Object.freeze({
+  absorb: mechanical(["sustain"], ["instant-drain"]),
 
-    "absorb":
-      mechanical(["sustain"], ["instant-drain"]),
+  "mega-drain": mechanical(["sustain"], ["instant-drain"]),
 
-    "mega-drain":
-      mechanical(["sustain"], ["instant-drain"]),
+  "giga-drain": mechanical(["sustain"], ["instant-drain"]),
 
-    "giga-drain":
-      mechanical(["sustain"], ["instant-drain"]),
+  "drain-punch": mechanical(["sustain"], ["instant-drain"]),
 
-    "drain-punch":
-      mechanical(["sustain"], ["instant-drain"]),
+  "draining-kiss": mechanical(["sustain"], ["instant-drain"]),
 
-    "draining-kiss":
-      mechanical(["sustain"], ["instant-drain"]),
+  "dream-eater": mechanical(["sustain"], ["instant-drain"]),
 
-    "dream-eater":
-      mechanical(["sustain"], ["instant-drain"]),
+  "leech-life": mechanical(["sustain"], ["instant-drain"]),
 
-    "leech-life":
-      mechanical(["sustain"], ["instant-drain"]),
+  "bitter-blade": mechanical(["sustain"], ["instant-drain"]),
 
-    "bitter-blade":
-      mechanical(["sustain"], ["instant-drain"]),
+  "horn-leech": mechanical(["sustain"], ["instant-drain"]),
 
-    "horn-leech":
-      mechanical(["sustain"], ["instant-drain"]),
+  "oblivion-wing": mechanical(["sustain"], ["instant-drain"]),
 
-    "oblivion-wing":
-      mechanical(["sustain"], ["instant-drain"]),
+  "brave-bird": mechanical(["risk"], ["recoil"]),
 
+  "double-edge": mechanical(["risk"], ["recoil"]),
 
-    "brave-bird":
-      mechanical(["risk"], ["recoil"]),
+  "flare-blitz": mechanical(["risk"], ["recoil"]),
 
-    "double-edge":
-      mechanical(["risk"], ["recoil"]),
+  "head-charge": mechanical(["risk"], ["recoil"]),
 
-    "flare-blitz":
-      mechanical(["risk"], ["recoil"]),
+  "head-smash": mechanical(["risk"], ["recoil"]),
 
-    "head-charge":
-      mechanical(["risk"], ["recoil"]),
+  submission: mechanical(["risk"], ["recoil"]),
 
-    "head-smash":
-      mechanical(["risk"], ["recoil"]),
+  "take-down": mechanical(["risk"], ["recoil"]),
 
-    "submission":
-      mechanical(["risk"], ["recoil"]),
+  "volt-tackle": mechanical(["risk"], ["recoil"]),
 
-    "take-down":
-      mechanical(["risk"], ["recoil"]),
+  "wave-crash": mechanical(["risk"], ["recoil"]),
 
-    "volt-tackle":
-      mechanical(["risk"], ["recoil"]),
+  "wild-charge": mechanical(["risk"], ["recoil"]),
 
-    "wave-crash":
-      mechanical(["risk"], ["recoil"]),
+  "wood-hammer": mechanical(["risk"], ["recoil"]),
 
-    "wild-charge":
-      mechanical(["risk"], ["recoil"]),
+  "steel-beam": mechanical(["risk"], ["forced-recoil", "forced-movement"]),
 
-    "wood-hammer":
-      mechanical(["risk"], ["recoil"]),
+  "light-of-ruin": mechanical(["risk"], ["recoil"]),
 
+  "mind-blown": mechanical(["risk"], ["self-damage"]),
 
-    "steel-beam":
-      mechanical(
-        ["risk"],
-        [
-          "forced-recoil",
-          "forced-movement"
-        ]
-      ),
+  chloroblast: mechanical(["risk"], ["self-damage"]),
 
+  "parabolic-charge": mechanical(["sustain"], ["multi-target", "instant-drain"]),
 
-    "light-of-ruin":
-      mechanical(["risk"], ["recoil"]),
+  "matcha-gotcha": mechanical(["sustain"], ["heal-per-failed-save"]),
 
-    "mind-blown":
-      mechanical(["risk"], ["self-damage"]),
+  "leech-seed": mechanical(["sustain", "control"], ["periodic", "damage-over-time", "drain"]),
 
-    "chloroblast":
-      mechanical(["risk"], ["self-damage"]),
+  "poison-powder": statusMechanical("poisoned"),
 
+  "stun-spore": statusMechanical("paralysis"),
 
-    "parabolic-charge":
-      mechanical(
-        ["sustain"],
-        [
-          "multi-target",
-          "instant-drain"
-        ]
-      ),
+  "thunder-wave": statusMechanical("paralysis"),
 
-    "matcha-gotcha":
-      mechanical(
-        ["sustain"],
-        ["heal-per-failed-save"]
-      ),
-
-
-    "leech-seed":
-      mechanical(
-        [
-          "sustain",
-          "control"
-        ],
-        [
-          "periodic",
-          "damage-over-time",
-          "drain"
-        ]
-      ),
-
-
-    "poison-powder":
-      statusMechanical("poisoned"),
-
-    "stun-spore":
-      statusMechanical("paralysis"),
-
-    "thunder-wave":
-      statusMechanical("paralysis"),
-
-    "sleep-powder":
-      statusMechanical("asleep"),
-
-    "will-o-wisp":
-      statusMechanical("burned"),
-
-    "lava-plume":
-      statusMechanical("burned"),
-
-    "scald":
-      statusMechanical("burned"),
-
-    "freezing-glare":
-      statusMechanical("frozen"),
-
-
-    "growl":
-      mechanical(
-        [
-          "debuff",
-          "control"
-        ],
-        ["target-modifier"]
-      ),
-
-    "acid-spray":
-      mechanical(
-        [
-          "debuff",
-          "control"
-        ],
-        ["target-modifier"]
-      ),
-
-    "acid-armor":
-      mechanical(
-        [
-          "setup",
-          "defense"
-        ],
-        ["self-modifier"]
-      ),
-
-    "agility":
-      mechanical(
-        [
-          "setup",
-          "mobility"
-        ],
-        ["self-modifier"]
-      ),
-
-    "amnesia":
-      mechanical(
-        [
-          "setup",
-          "defense"
-        ],
-        ["self-modifier"]
-      ),
-
-    "tail-whip":
-      mechanical(
-        [
-          "debuff",
-          "support"
-        ],
-        [
-          "target-modifier",
-          "ally-benefit"
-        ]
-      ),
-
-    "leer":
-      mechanical(
-        [
-          "debuff",
-          "support"
-        ],
-        [
-          "target-modifier",
-          "ally-benefit"
-        ]
-      ),
-
-    "screech":
-      mechanical(
-        [
-          "debuff",
-          "support"
-        ],
-        [
-          "target-modifier",
-          "ally-benefit"
-        ]
-      ),
-
-    "growth":
-      mechanical(
-        [
-          "setup",
-          "support"
-        ],
-        ["target-modifier"]
-      ),
-
-    "defense-curl":
-      mechanical(
-        [
-          "setup",
-          "defense"
-        ],
-        ["self-modifier"]
-      ),
-
-    "aqua-ring":
-      mechanical(
-        [
-          "sustain",
-          "defense"
-        ],
-        [
-          "self-modifier",
-          "periodic-healing"
-        ]
-      ),
-
-    "defend-order":
-      mechanical(
-        [
-          "setup",
-          "defense"
-        ],
-        ["self-modifier"]
-      )
-  });
-
-
-export function buildMoveMechanicalProfile(
-  move
-) {
-
-  const moveId =
-    normalizeId(
-      move?.id
-    );
-
-
-  const override =
-    MOVE_MECHANICAL_OVERRIDES[
-      moveId
-    ];
-
-
-  const roles =
-    new Set(
-      override?.roles ??
-      []
-    );
-
-
-  const tags =
-    new Set(
-      override?.tags ??
-      []
-    );
-
-
-  const dealsDamage =
-    Boolean(
-      move?.damage
-    );
-
-
-  const attackRoll =
-    Boolean(
-      move?.attack
-    );
-
-
-  const requiresSave =
-    Boolean(
-      move?.save
-    );
-
-
-  const area =
-    Boolean(
-      move?.area
-    );
-
-
-  const duration =
-    Boolean(
-      move?.duration
-    );
+  "sleep-powder": statusMechanical("asleep"),
 
+  "will-o-wisp": statusMechanical("burned"),
+
+  "lava-plume": statusMechanical("burned"),
+
+  scald: statusMechanical("burned"),
+
+  "freezing-glare": statusMechanical("frozen"),
+
+  growl: mechanical(["debuff", "control"], ["target-modifier"]),
+
+  "acid-spray": mechanical(["debuff", "control"], ["target-modifier"]),
+
+  "acid-armor": mechanical(["setup", "defense"], ["self-modifier"]),
+
+  agility: mechanical(["setup", "mobility"], ["self-modifier"]),
+
+  amnesia: mechanical(["setup", "defense"], ["self-modifier"]),
+
+  "tail-whip": mechanical(["debuff", "support"], ["target-modifier", "ally-benefit"]),
+
+  leer: mechanical(["debuff", "support"], ["target-modifier", "ally-benefit"]),
+
+  screech: mechanical(["debuff", "support"], ["target-modifier", "ally-benefit"]),
+
+  growth: mechanical(["setup", "support"], ["target-modifier"]),
+
+  "defense-curl": mechanical(["setup", "defense"], ["self-modifier"]),
+
+  "aqua-ring": mechanical(["sustain", "defense"], ["self-modifier", "periodic-healing"]),
+
+  "defend-order": mechanical(["setup", "defense"], ["self-modifier"]),
+});
+
+export function buildMoveMechanicalProfile(move) {
+  const moveId = normalizeId(move?.id);
+
+  const override = MOVE_MECHANICAL_OVERRIDES[moveId];
+
+  const roles = new Set(override?.roles ?? []);
+
+  const tags = new Set(override?.tags ?? []);
+
+  const dealsDamage = Boolean(move?.damage);
+
+  const attackRoll = Boolean(move?.attack);
+
+  const requiresSave = Boolean(move?.save);
+
+  const area = Boolean(move?.area);
+
+  const duration = Boolean(move?.duration);
 
   if (dealsDamage) {
-
-    roles.add(
-      "damage"
-    );
-  } else if (
-    roles.size ===
-    0
-  ) {
-
-    roles.add(
-      "utility"
-    );
+    roles.add("damage");
+  } else if (roles.size === 0) {
+    roles.add("utility");
   }
-
 
   if (attackRoll) {
-
-    tags.add(
-      "attack-roll"
-    );
+    tags.add("attack-roll");
   }
-
 
   if (requiresSave) {
-
-    tags.add(
-      "save"
-    );
+    tags.add("save");
   }
-
 
   if (area) {
-
-    tags.add(
-      "area"
-    );
+    tags.add("area");
   }
-
 
   if (duration) {
-
-    tags.add(
-      "duration"
-    );
+    tags.add("duration");
   }
-
 
   return {
     moveId,
@@ -382,48 +148,20 @@ export function buildMoveMechanicalProfile(
     area,
     duration,
 
-    roles: [
-      ...roles
-    ],
+    roles: [...roles],
 
-    tags: [
-      ...tags
-    ]
+    tags: [...tags],
   };
 }
 
-
-function statusMechanical(
-  status
-) {
-
-  return mechanical(
-    [
-      "status",
-      "control"
-    ],
-    [
-      "status",
-      `status:${status}`
-    ]
-  );
+function statusMechanical(status) {
+  return mechanical(["status", "control"], ["status", `status:${status}`]);
 }
 
-
-function mechanical(
-  roles,
-  tags
-) {
-
+function mechanical(roles, tags) {
   return Object.freeze({
-    roles:
-      Object.freeze([
-        ...roles
-      ]),
+    roles: Object.freeze([...roles]),
 
-    tags:
-      Object.freeze([
-        ...tags
-      ])
+    tags: Object.freeze([...tags]),
   });
 }

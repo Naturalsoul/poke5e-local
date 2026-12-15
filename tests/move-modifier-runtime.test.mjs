@@ -5,12 +5,9 @@ import {
   activateFollowingTurnMoveModifiers,
   armFollowingTurnMoveModifier,
   consumeActiveMoveModifier,
-  expireActiveMoveModifiers
+  expireActiveMoveModifiers,
 } from "../scripts/moves/move-modifier-runtime.mjs";
-import {
-  createFlagDocument,
-  installFoundryUtils
-} from "./helpers/foundry-mocks.mjs";
+import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
 
@@ -20,7 +17,7 @@ test("following-turn modifier transitions armed -> active -> consumed", async ()
   await armFollowingTurnMoveModifier(actor, {
     sourceAbility: "anger-point",
     damageDiceMultiplier: 2,
-    usesRemaining: 1
+    usesRemaining: 1,
   });
 
   assert.equal(activeDamageDiceModifier(actor), null);
@@ -38,7 +35,7 @@ test("unused active modifiers expire at end of turn", async () => {
 
   await armFollowingTurnMoveModifier(actor, {
     sourceAbility: "anger-point",
-    damageDiceMultiplier: 2
+    damageDiceMultiplier: 2,
   });
   await activateFollowingTurnMoveModifiers(actor);
 

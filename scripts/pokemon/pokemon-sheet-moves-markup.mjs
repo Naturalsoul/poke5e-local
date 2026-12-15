@@ -6,263 +6,94 @@ import { typeBadgeMarkup } from "./pokemon-sheet-identity-markup.mjs";
  * MOVES
  * ============================================================ */
 
-function getMoveActivities(
-  move
-) {
+function getMoveActivities(move) {
+  const activities = move.system?.activities;
 
-  const activities =
-    move.system
-      ?.activities;
-
-
-  if (
-    !activities ||
-    typeof activities.values !==
-      "function"
-  ) {
-
+  if (!activities || typeof activities.values !== "function") {
     return [];
   }
 
-
-  return Array.from(
-    activities.values()
-  ).filter(
-    activity =>
-      activity?.canUse !== false
-  );
+  return Array.from(activities.values()).filter(activity => activity?.canUse !== false);
 }
 
-function activityAttackScope(
-  activity
-) {
+function activityAttackScope(activity) {
+  const scope = String(activity?.attack?.type?.value ?? "")
+    .trim()
+    .toLowerCase();
 
-  const scope =
-    String(
-      activity?.attack
-        ?.type
-        ?.value ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return (
-    scope === "melee" ||
-    scope === "ranged"
-  )
-    ? scope
-    : null;
+  return scope === "melee" || scope === "ranged" ? scope : null;
 }
 
-function hasAttackScopeVariants(
-  activities
-) {
-
-  const scopes =
-    new Set(
-      activities
-        .map(
-          activityAttackScope
-        )
-        .filter(Boolean)
-    );
-
+function hasAttackScopeVariants(activities) {
+  const scopes = new Set(activities.map(activityAttackScope).filter(Boolean));
 
   return scopes.size > 1;
 }
 
-function activityLabel(
-  move,
-  activity,
-  labels
-) {
+function activityLabel(move, activity, labels) {
+  const scope = activityAttackScope(activity);
 
-  const scope =
-    activityAttackScope(
-      activity
-    );
-
-
-  if (
-    activity?.type ===
-      "attack" &&
-    scope
-  ) {
-
-    return labels[
-      scope
-    ];
+  if (activity?.type === "attack" && scope) {
+    return labels[scope];
   }
 
+  const activityName = String(activity?.name ?? "").trim();
 
-  const activityName =
-    String(
-      activity?.name ??
-      ""
-    ).trim();
+  const moveName = String(move.name ?? "").trim();
 
+  if (activityName && moveName && activityName !== moveName) {
+    const prefix = `${moveName} — `;
 
-  const moveName =
-    String(
-      move.name ??
-      ""
-    ).trim();
-
-
-  if (
-    activityName &&
-    moveName &&
-    activityName !==
-      moveName
-  ) {
-
-    const prefix =
-      `${moveName} — `;
-
-
-    return activityName.startsWith(
-      prefix
-    )
-      ? activityName.slice(
-          prefix.length
-        )
-      : activityName;
+    return activityName.startsWith(prefix) ? activityName.slice(prefix.length) : activityName;
   }
 
-
-  return (
-    labels[
-      activity?.type
-    ] ??
-    labels.use
-  );
+  return labels[activity?.type] ?? labels.use;
 }
 
-function activityIcon(
-  activity
-) {
+function activityIcon(activity) {
+  const scope = activityAttackScope(activity);
 
-  const scope =
-    activityAttackScope(
-      activity
-    );
-
-
-  if (
-    scope ===
-    "melee"
-  ) {
-
+  if (scope === "melee") {
     return "fa-solid fa-hand-fist";
   }
 
-
-  if (
-    scope ===
-    "ranged"
-  ) {
-
+  if (scope === "ranged") {
     return "fa-solid fa-crosshairs";
   }
 
-
-  if (
-    activity?.type ===
-    "save"
-  ) {
-
+  if (activity?.type === "save") {
     return "fa-solid fa-shield-halved";
   }
 
-
-  if (
-    activity?.type ===
-    "attack"
-  ) {
-
+  if (activity?.type === "attack") {
     return "fa-solid fa-dice-d20";
   }
-
 
   return "fa-solid fa-sparkles";
 }
 
-function activityRange(
-  activity
-) {
+function activityRange(activity) {
+  const value = activity?.range?.value;
 
-  const value =
-    activity?.range
-      ?.value;
-
-
-  const units =
-    activity?.range
-      ?.units;
-
+  const units = activity?.range?.units;
 
   if (!value) {
-
     return "—";
   }
 
-
-  return `${value}${
-    units
-      ? ` ${units}`
-      : ""
-  }`;
+  return `${value}${units ? ` ${units}` : ""}`;
 }
 
-function moveActivityButtonMarkup(
-  move,
-  activity,
-  labels,
-  compactAttackScopes
-) {
+function moveActivityButtonMarkup(move, activity, labels, compactAttackScopes) {
+  const scope = compactAttackScopes ? activityAttackScope(activity) : null;
 
-  const scope =
-    compactAttackScopes
-      ? activityAttackScope(
-          activity
-        )
-      : null;
+  const label = scope ? labels[scope] : activityLabel(move, activity, labels);
 
+  const icon = activityIcon(activity);
 
-  const label =
-    scope
-      ? labels[
-          scope
-        ]
-      : activityLabel(
-          move,
-          activity,
-          labels
-        );
+  const title = scope ? `${move.name} — ${label}` : activity.name || move.name;
 
-
-  const icon =
-    activityIcon(
-      activity
-    );
-
-
-  const title =
-    scope
-      ? `${move.name} — ${label}`
-      : (
-          activity.name ||
-          move.name
-        );
-
-
-  const compactClass =
-    scope
-      ? " poke5e-pokemon-move-card__activity--scope"
-      : "";
-
+  const compactClass = scope ? " poke5e-pokemon-move-card__activity--scope" : "";
 
   return `
     <button
@@ -292,11 +123,7 @@ function moveActivityButtonMarkup(
             </span>
 
             <small>
-              ${escapeHtml(
-                activityRange(
-                  activity
-                )
-              )}
+              ${escapeHtml(activityRange(activity))}
             </small>
           `
       }
@@ -305,21 +132,10 @@ function moveActivityButtonMarkup(
   `;
 }
 
-function moveActivityButtonsMarkup(
-  move,
-  labels
-) {
+function moveActivityButtonsMarkup(move, labels) {
+  const activities = getMoveActivities(move);
 
-  const activities =
-    getMoveActivities(
-      move
-    );
-
-
-  if (
-    !activities.length
-  ) {
-
+  if (!activities.length) {
     return `
       <span class="poke5e-pokemon-move-card__unavailable">
         ${escapeHtml(labels.noActivity)}
@@ -327,135 +143,47 @@ function moveActivityButtonsMarkup(
     `;
   }
 
-
-  const compactAttackScopes =
-    hasAttackScopeVariants(
-      activities
-    );
-
+  const compactAttackScopes = hasAttackScopeVariants(activities);
 
   return activities
-    .map(
-      activity =>
-        moveActivityButtonMarkup(
-          move,
-          activity,
-          labels,
-          compactAttackScopes
-        )
-    )
+    .map(activity => moveActivityButtonMarkup(move, activity, labels, compactAttackScopes))
     .join("");
 }
 
-function movePp(
-  move
-) {
+function movePp(move) {
+  const max = Number(move.system?.uses?.max ?? move.getFlag(MODULE_ID, "pp") ?? 0);
 
-  const max =
-    Number(
-      move.system
-        ?.uses
-        ?.max ??
-      move.getFlag(
-        MODULE_ID,
-        "pp"
-      ) ??
-      0
-    );
-
-
-  if (
-    !Number.isFinite(
-      max
-    ) ||
-    max <= 0
-  ) {
-
+  if (!Number.isFinite(max) || max <= 0) {
     return {
-      current:
-        "∞",
+      current: "∞",
 
-      max:
-        "∞"
+      max: "∞",
     };
   }
 
+  const spent = Number(move.system?.uses?.spent ?? 0);
 
-  const spent =
-    Number(
-      move.system
-        ?.uses
-        ?.spent ??
-      0
-    );
-
-
-  const normalizedSpent =
-    Number.isFinite(
-      spent
-    )
-      ? spent
-      : 0;
-
+  const normalizedSpent = Number.isFinite(spent) ? spent : 0;
 
   return {
-    current:
-      Math.max(
-        0,
-        max -
-          normalizedSpent
-      ),
+    current: Math.max(0, max - normalizedSpent),
 
-    max
+    max,
   };
 }
 
-function movePowerAbilities(
-  move
-) {
+function movePowerAbilities(move) {
+  const definition = move.getFlag(MODULE_ID, "moveDefinition");
 
-  const definition =
-    move.getFlag(
-      MODULE_ID,
-      "moveDefinition"
-    );
+  const configured = Array.isArray(definition?.powerAbilities) ? definition.powerAbilities : [];
 
-
-  const configured =
-    Array.isArray(
-      definition
-        ?.powerAbilities
-    )
-      ? definition
-          .powerAbilities
-      : [];
-
-
-  const abilities =
-    configured
-      .map(
-        abilityId =>
-          normalizeType(
-            abilityId
-          )
-      )
-      .filter(
-        abilityId =>
-          ABILITY_IDS.includes(
-            abilityId
-          )
-      );
-
+  const abilities = configured
+    .map(abilityId => normalizeType(abilityId))
+    .filter(abilityId => ABILITY_IDS.includes(abilityId));
 
   if (abilities.length) {
-
-    return [
-      ...new Set(
-        abilities
-      )
-    ];
+    return [...new Set(abilities)];
   }
-
 
   /*
    * Struggle es especial.
@@ -464,41 +192,17 @@ function movePowerAbilities(
    * builder y está persistida en metadata.
    * La UI solo la consume; no recalcula reglas.
    */
-  const struggleAbility =
-    normalizeType(
-      move.getFlag(
-        MODULE_ID,
-        "struggle"
-      )
-        ?.ability
-    );
+  const struggleAbility = normalizeType(move.getFlag(MODULE_ID, "struggle")?.ability);
 
-
-  return ABILITY_IDS.includes(
-    struggleAbility
-  )
-    ? [
-        struggleAbility
-      ]
-    : [];
+  return ABILITY_IDS.includes(struggleAbility) ? [struggleAbility] : [];
 }
 
-function movePowerAbilitiesMarkup(
-  move,
-  labels
-) {
-
-  const abilities =
-    movePowerAbilities(
-      move
-    );
-
+function movePowerAbilitiesMarkup(move, labels) {
+  const abilities = movePowerAbilities(move);
 
   if (!abilities.length) {
-
     return "";
   }
-
 
   return `
     <span
@@ -513,22 +217,18 @@ function movePowerAbilitiesMarkup(
 
       <span class="poke5e-pokemon-move-power__values">
 
-        ${
-          abilities
-            .map(
-              abilityId => `
+        ${abilities
+          .map(
+            abilityId => `
                 <strong
                   class="poke5e-pokemon-move-power__ability"
                   data-ability="${escapeHtml(abilityId)}"
                 >
-                  ${escapeHtml(
-                    abilityId.toUpperCase()
-                  )}
+                  ${escapeHtml(abilityId.toUpperCase())}
                 </strong>
-              `
-            )
-            .join("")
-        }
+              `,
+          )
+          .join("")}
 
       </span>
 
@@ -536,40 +236,15 @@ function movePowerAbilitiesMarkup(
   `;
 }
 
-export function moveCardMarkup(
-  move,
-  labels,
-  language
-) {
+export function moveCardMarkup(move, labels, language) {
+  const type = normalizeType(move.getFlag(MODULE_ID, "moveType")) || "typeless";
 
-  const type =
-    normalizeType(
-      move.getFlag(
-        MODULE_ID,
-        "moveType"
-      )
-    ) ||
-    "typeless";
+  const pp = movePp(move);
 
+  const editablePp = Number.isFinite(pp.current) && Number.isFinite(pp.max);
 
-  const pp =
-    movePp(
-      move
-    );
-
-
-  const editablePp =
-    Number.isFinite(
-      pp.current
-    ) &&
-    Number.isFinite(
-      pp.max
-    );
-
-
-  const ppMarkup =
-    editablePp
-      ? `
+  const ppMarkup = editablePp
+    ? `
         <span class="poke5e-pokemon-move-card__pp">
 
           <span>
@@ -587,9 +262,7 @@ export function moveCardMarkup(
             data-move-id="${escapeHtml(move.id)}"
             data-move-pp-current="${escapeHtml(pp.current)}"
             title="${escapeHtml(labels.editMovePp)}"
-            aria-label="${escapeHtml(
-              `${labels.editMovePp}: ${move.name}`
-            )}"
+            aria-label="${escapeHtml(`${labels.editMovePp}: ${move.name}`)}"
           >
 
           <strong>
@@ -599,7 +272,7 @@ export function moveCardMarkup(
 
         </span>
       `
-      : `
+    : `
         <span class="poke5e-pokemon-move-card__pp">
 
           <span>
@@ -613,7 +286,6 @@ export function moveCardMarkup(
         </span>
       `;
 
-
   return `
     <article
       class="poke5e-pokemon-move-card"
@@ -623,10 +295,7 @@ export function moveCardMarkup(
     >
 
       <img
-        src="${escapeHtml(
-          move.img ||
-          DEFAULT_IMAGE
-        )}"
+        src="${escapeHtml(move.img || DEFAULT_IMAGE)}"
         alt=""
       >
 
@@ -640,9 +309,7 @@ export function moveCardMarkup(
             class="poke5e-pokemon-move-card__details"
             data-pokemon-sheet-action="item-open"
             data-item-id="${escapeHtml(move.id)}"
-            title="${escapeHtml(
-              `${labels.details}: ${move.name}`
-            )}"
+            title="${escapeHtml(`${labels.details}: ${move.name}`)}"
           >
 
             <span>
@@ -684,17 +351,11 @@ export function moveCardMarkup(
 
         <div class="poke5e-pokemon-move-card__meta">
 
-          ${typeBadgeMarkup(
-            type,
-            language
-          )}
+          ${typeBadgeMarkup(type, language)}
 
           ${ppMarkup}
 
-          ${movePowerAbilitiesMarkup(
-            move,
-            labels
-          )}
+          ${movePowerAbilitiesMarkup(move, labels)}
 
         </div>
 
@@ -703,10 +364,7 @@ export function moveCardMarkup(
 
       <div class="poke5e-pokemon-move-card__activities">
 
-        ${moveActivityButtonsMarkup(
-          move,
-          labels
-        )}
+        ${moveActivityButtonsMarkup(move, labels)}
 
       </div>
 
@@ -714,11 +372,7 @@ export function moveCardMarkup(
   `;
 }
 
-export function struggleMarkup(
-  struggle,
-  labels
-) {
-
+export function struggleMarkup(struggle, labels) {
   return `
     <div class="poke5e-pokemon-struggle">
 
@@ -727,10 +381,7 @@ export function struggleMarkup(
       </span>
 
       <img
-        src="${escapeHtml(
-          struggle.img ||
-          DEFAULT_IMAGE
-        )}"
+        src="${escapeHtml(struggle.img || DEFAULT_IMAGE)}"
         alt=""
       >
 
@@ -739,9 +390,7 @@ export function struggleMarkup(
         class="poke5e-pokemon-struggle__details"
         data-pokemon-sheet-action="item-open"
         data-item-id="${escapeHtml(struggle.id)}"
-        title="${escapeHtml(
-          `${labels.details}: ${struggle.name}`
-        )}"
+        title="${escapeHtml(`${labels.details}: ${struggle.name}`)}"
       >
 
         <span>
@@ -759,17 +408,11 @@ export function struggleMarkup(
         PP ∞
       </small>
 
-      ${movePowerAbilitiesMarkup(
-        struggle,
-        labels
-      )}
+      ${movePowerAbilitiesMarkup(struggle, labels)}
 
       <div class="poke5e-pokemon-struggle__activities">
 
-        ${moveActivityButtonsMarkup(
-          struggle,
-          labels
-        )}
+        ${moveActivityButtonsMarkup(struggle, labels)}
 
       </div>
 

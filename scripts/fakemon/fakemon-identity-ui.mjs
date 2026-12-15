@@ -1,30 +1,12 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  buildPokemonMedia
-} from "../import/builder.mjs";
+import { buildPokemonMedia } from "../import/builder.mjs";
 
-import {
-  POKEMON_TYPES,
-  POKEMON_TYPE_IDS
-} from "../pokemon/types.mjs";
+import { POKEMON_TYPES, POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
 
+export function renderFakemonEditorIdentity({ draft, originalId, language }) {
+  const portrait = speciesPortraitSource(draft);
 
-export function renderFakemonEditorIdentity({
-  draft,
-  originalId,
-  language
-}) {
-
-  const portrait =
-    speciesPortraitSource(
-      draft
-    );
-
-  const typeIds =
-    speciesTypeIds(
-      draft
-    );
-
+  const typeIds = speciesTypeIds(draft);
 
   return `
     <div class="fakemon-studio__editor-identity">
@@ -36,13 +18,7 @@ export function renderFakemonEditorIdentity({
 
         <img
           data-studio-identity-portrait
-          ${
-            portrait
-              ? `src="${escapeHtml(
-                  portrait
-                )}"`
-              : ""
-          }
+          ${portrait ? `src="${escapeHtml(portrait)}"` : ""}
           alt=""
           ${portrait ? "" : "hidden"}
         >
@@ -62,21 +38,14 @@ export function renderFakemonEditorIdentity({
       <div class="fakemon-studio__identity-copy">
 
         <small>
-          ${
-            originalId
-              ? "Editando especie"
-              : "Nueva especie"
-          }
+          ${originalId ? "Editando especie" : "Nueva especie"}
         </small>
 
 
         <div class="fakemon-studio__identity-title">
 
           <h2 data-studio-identity-name>
-            ${escapeHtml(
-              draft.name ||
-              "Nuevo Fakemon"
-            )}
+            ${escapeHtml(draft.name || "Nuevo Fakemon")}
           </h2>
 
 
@@ -84,10 +53,7 @@ export function renderFakemonEditorIdentity({
             class="fakemon-studio__identity-id"
             data-studio-identity-id
           >
-            ${escapeHtml(
-              draft.id ||
-              "sin-id"
-            )}
+            ${escapeHtml(draft.id || "sin-id")}
           </span>
 
         </div>
@@ -99,10 +65,7 @@ export function renderFakemonEditorIdentity({
             class="fakemon-studio__identity-types"
             data-studio-identity-types
           >
-            ${renderIdentityTypeBadges(
-              typeIds,
-              language
-            )}
+            ${renderIdentityTypeBadges(typeIds, language)}
           </div>
 
 
@@ -110,12 +73,7 @@ export function renderFakemonEditorIdentity({
             <span>SR</span>
 
             <strong data-studio-identity-sr>
-              ${escapeHtml(
-                String(
-                  draft.sr ??
-                  0
-                )
-              )}
+              ${escapeHtml(String(draft.sr ?? 0))}
             </strong>
           </span>
 
@@ -124,12 +82,7 @@ export function renderFakemonEditorIdentity({
             <span>Nv.</span>
 
             <strong data-studio-identity-level>
-              ${escapeHtml(
-                String(
-                  draft.minimumLevel ??
-                  1
-                )
-              )}
+              ${escapeHtml(String(draft.minimumLevel ?? 1))}
             </strong>
           </span>
 
@@ -141,16 +94,8 @@ export function renderFakemonEditorIdentity({
   `;
 }
 
-
-export function renderFakemonSpeciesThumbnail(
-  species
-) {
-
-  const thumbnail =
-    speciesThumbnailSource(
-      species
-    );
-
+export function renderFakemonSpeciesThumbnail(species) {
+  const thumbnail = speciesThumbnailSource(species);
 
   return `
     <span class="fakemon-studio__species-icon">
@@ -160,9 +105,7 @@ export function renderFakemonSpeciesThumbnail(
           ? `
             <img
               data-species-thumbnail
-              src="${escapeHtml(
-                thumbnail
-              )}"
+              src="${escapeHtml(thumbnail)}"
               alt=""
             >
           `
@@ -175,30 +118,13 @@ export function renderFakemonSpeciesThumbnail(
   `;
 }
 
+export function bindFakemonIdentityUi(root, { language }) {
+  bindEditorIdentity(root, language);
 
-export function bindFakemonIdentityUi(
-  root,
-  {
-    language
-  }
-) {
-
-  bindEditorIdentity(
-    root,
-    language
-  );
-
-  bindSpeciesThumbnailFallbacks(
-    root
-  );
+  bindSpeciesThumbnailFallbacks(root);
 }
 
-
-function bindEditorIdentity(
-  root,
-  language
-) {
-
+function bindEditorIdentity(root, language) {
   const roles = [
     "species-name",
     "species-id",
@@ -206,521 +132,207 @@ function bindEditorIdentity(
     "secondary-type",
     "sr",
     "minimum-level",
-    "portrait"
+    "portrait",
   ];
 
+  const update = () => {
+    updateEditorIdentity(root, language);
+  };
 
-  const update =
-    () => {
-
-      updateEditorIdentity(
-        root,
-        language
-      );
-    };
-
-
-  for (
-    const role
-    of roles
-  ) {
-
-    const control =
-      root.querySelector(
-        `[data-role="${role}"]`
-      );
-
+  for (const role of roles) {
+    const control = root.querySelector(`[data-role="${role}"]`);
 
     if (!control) {
       continue;
     }
 
+    control.addEventListener("input", update);
 
-    control.addEventListener(
-      "input",
-      update
-    );
-
-
-    if (
-      control instanceof
-        HTMLSelectElement
-    ) {
-
-      control.addEventListener(
-        "change",
-        update
-      );
+    if (control instanceof HTMLSelectElement) {
+      control.addEventListener("change", update);
     }
   }
 
+  const image = root.querySelector("[data-studio-identity-portrait]");
 
-  const image =
-    root.querySelector(
-      "[data-studio-identity-portrait]"
-    );
+  image?.addEventListener("load", () => {
+    setIdentityArtworkState(root, true);
+  });
 
-
-  image?.addEventListener(
-    "load",
-    () => {
-
-      setIdentityArtworkState(
-        root,
-        true
-      );
-    }
-  );
-
-
-  image?.addEventListener(
-    "error",
-    () => {
-
-      setIdentityArtworkState(
-        root,
-        false
-      );
-    }
-  );
-
+  image?.addEventListener("error", () => {
+    setIdentityArtworkState(root, false);
+  });
 
   update();
 
-
-  if (
-    image?.complete &&
-    image.getAttribute(
-      "src"
-    )
-  ) {
-
-    setIdentityArtworkState(
-      root,
-      image.naturalWidth >
-        0
-    );
+  if (image?.complete && image.getAttribute("src")) {
+    setIdentityArtworkState(root, image.naturalWidth > 0);
   }
 }
 
+function updateEditorIdentity(root, language) {
+  const value = role => String(root.querySelector(`[data-role="${role}"]`)?.value ?? "").trim();
 
-function updateEditorIdentity(
-  root,
-  language
-) {
+  const name = root.querySelector("[data-studio-identity-name]");
 
-  const value =
-    role =>
-      String(
-        root
-          .querySelector(
-            `[data-role="${role}"]`
-          )
-          ?.value ??
-        ""
-      ).trim();
+  const id = root.querySelector("[data-studio-identity-id]");
 
+  const typeContainer = root.querySelector("[data-studio-identity-types]");
 
-  const name =
-    root.querySelector(
-      "[data-studio-identity-name]"
-    );
+  const sr = root.querySelector("[data-studio-identity-sr]");
 
-  const id =
-    root.querySelector(
-      "[data-studio-identity-id]"
-    );
-
-  const typeContainer =
-    root.querySelector(
-      "[data-studio-identity-types]"
-    );
-
-  const sr =
-    root.querySelector(
-      "[data-studio-identity-sr]"
-    );
-
-  const level =
-    root.querySelector(
-      "[data-studio-identity-level]"
-    );
-
+  const level = root.querySelector("[data-studio-identity-level]");
 
   if (name) {
-
-    name.textContent =
-      value(
-        "species-name"
-      ) ||
-      "Nuevo Fakemon";
+    name.textContent = value("species-name") || "Nuevo Fakemon";
   }
-
 
   if (id) {
-
-    id.textContent =
-      value(
-        "species-id"
-      ) ||
-      "sin-id";
+    id.textContent = value("species-id") || "sin-id";
   }
-
 
   if (typeContainer) {
-
-    typeContainer.innerHTML =
-      renderIdentityTypeBadges(
-        uniqueTypeIds([
-          value(
-            "primary-type"
-          ),
-
-          value(
-            "secondary-type"
-          )
-        ]),
-        language
-      );
+    typeContainer.innerHTML = renderIdentityTypeBadges(
+      uniqueTypeIds([value("primary-type"), value("secondary-type")]),
+      language,
+    );
   }
-
 
   if (sr) {
-
-    sr.textContent =
-      value(
-        "sr"
-      ) ||
-      "0";
+    sr.textContent = value("sr") || "0";
   }
-
 
   if (level) {
-
-    level.textContent =
-      value(
-        "minimum-level"
-      ) ||
-      "1";
+    level.textContent = value("minimum-level") || "1";
   }
 
-
-  updateIdentityPortrait(
-    root,
-    value(
-      "portrait"
-    )
-  );
+  updateIdentityPortrait(root, value("portrait"));
 }
 
-
-function updateIdentityPortrait(
-  root,
-  rawPortrait
-) {
-
-  const image =
-    root.querySelector(
-      "[data-studio-identity-portrait]"
-    );
-
+function updateIdentityPortrait(root, rawPortrait) {
+  const image = root.querySelector("[data-studio-identity-portrait]");
 
   if (!image) {
     return;
   }
 
-
   if (!rawPortrait) {
+    image.hidden = true;
 
-    image.hidden =
-      true;
+    image.removeAttribute("src");
 
-    image.removeAttribute(
-      "src"
-    );
-
-    setIdentityArtworkState(
-      root,
-      false
-    );
+    setIdentityArtworkState(root, false);
 
     return;
   }
 
-
-  const portrait =
-    buildPokemonMedia({
-      media: {
-        portrait:
-          rawPortrait
-      }
-    }).portrait;
-
+  const portrait = buildPokemonMedia({
+    media: {
+      portrait: rawPortrait,
+    },
+  }).portrait;
 
   if (!portrait) {
-
-    setIdentityArtworkState(
-      root,
-      false
-    );
+    setIdentityArtworkState(root, false);
 
     return;
   }
 
+  image.hidden = false;
 
-  image.hidden =
-    false;
-
-
-  if (
-    image.getAttribute(
-      "src"
-    ) !==
-      portrait
-  ) {
-
-    image.setAttribute(
-      "src",
-      portrait
-    );
+  if (image.getAttribute("src") !== portrait) {
+    image.setAttribute("src", portrait);
 
     return;
   }
-
 
   if (image.complete) {
-
-    setIdentityArtworkState(
-      root,
-      image.naturalWidth >
-        0
-    );
+    setIdentityArtworkState(root, image.naturalWidth > 0);
   }
 }
 
+function setIdentityArtworkState(root, loaded) {
+  const art = root.querySelector("[data-studio-identity-art]");
 
-function setIdentityArtworkState(
-  root,
-  loaded
-) {
+  const image = root.querySelector("[data-studio-identity-portrait]");
 
-  const art =
-    root.querySelector(
-      "[data-studio-identity-art]"
-    );
+  const fallback = root.querySelector("[data-studio-identity-fallback]");
 
-  const image =
-    root.querySelector(
-      "[data-studio-identity-portrait]"
-    );
-
-  const fallback =
-    root.querySelector(
-      "[data-studio-identity-fallback]"
-    );
-
-
-  if (
-    !art ||
-    !image ||
-    !fallback
-  ) {
+  if (!art || !image || !fallback) {
     return;
   }
 
+  art.classList.toggle("has-image", loaded);
 
-  art.classList.toggle(
-    "has-image",
-    loaded
-  );
+  image.hidden = !loaded;
 
-  image.hidden =
-    !loaded;
-
-  fallback.hidden =
-    loaded;
+  fallback.hidden = loaded;
 }
 
+function bindSpeciesThumbnailFallbacks(root) {
+  root.querySelectorAll("[data-species-thumbnail]").forEach(image => {
+    const icon = image.closest(".fakemon-studio__species-icon");
 
-function bindSpeciesThumbnailFallbacks(
-  root
-) {
+    if (!icon) {
+      return;
+    }
 
-  root
-    .querySelectorAll(
-      "[data-species-thumbnail]"
-    )
-    .forEach(
-      image => {
+    const setLoaded = loaded => {
+      icon.classList.toggle("has-image", loaded);
 
-        const icon =
-          image.closest(
-            ".fakemon-studio__species-icon"
-          );
+      image.hidden = !loaded;
+    };
 
+    image.addEventListener("load", () => {
+      setLoaded(true);
+    });
 
-        if (!icon) {
-          return;
-        }
+    image.addEventListener("error", () => {
+      setLoaded(false);
+    });
 
-
-        const setLoaded =
-          loaded => {
-
-            icon.classList.toggle(
-              "has-image",
-              loaded
-            );
-
-            image.hidden =
-              !loaded;
-          };
-
-
-        image.addEventListener(
-          "load",
-          () => {
-
-            setLoaded(
-              true
-            );
-          }
-        );
-
-
-        image.addEventListener(
-          "error",
-          () => {
-
-            setLoaded(
-              false
-            );
-          }
-        );
-
-
-        if (image.complete) {
-
-          setLoaded(
-            image.naturalWidth >
-              0
-          );
-        }
-      }
-    );
+    if (image.complete) {
+      setLoaded(image.naturalWidth > 0);
+    }
+  });
 }
 
-
-function speciesPortraitSource(
-  species
-) {
-
-  const portrait =
-    String(
-      species?.media?.portrait ??
-      ""
-    ).trim();
-
+function speciesPortraitSource(species) {
+  const portrait = String(species?.media?.portrait ?? "").trim();
 
   if (!portrait) {
     return "";
   }
 
-
-  return (
-    buildPokemonMedia(
-      species
-    ).portrait ??
-    ""
-  );
+  return buildPokemonMedia(species).portrait ?? "";
 }
 
+function speciesThumbnailSource(species) {
+  const token = String(species?.media?.token ?? "").trim();
 
-function speciesThumbnailSource(
-  species
-) {
+  const portrait = String(species?.media?.portrait ?? "").trim();
 
-  const token =
-    String(
-      species?.media?.token ??
-      ""
-    ).trim();
-
-  const portrait =
-    String(
-      species?.media?.portrait ??
-      ""
-    ).trim();
-
-
-  if (
-    !token &&
-    !portrait
-  ) {
+  if (!token && !portrait) {
     return "";
   }
 
-
-  return (
-    buildPokemonMedia(
-      species
-    ).token ??
-    ""
-  );
+  return buildPokemonMedia(species).token ?? "";
 }
 
-
-function speciesTypeIds(
-  species
-) {
-
-  return uniqueTypeIds([
-    species?.primaryType,
-
-    ...(
-      species?.types ??
-      []
-    )
-  ]);
+function speciesTypeIds(species) {
+  return uniqueTypeIds([species?.primaryType, ...(species?.types ?? [])]);
 }
 
-
-function uniqueTypeIds(
-  types
-) {
-
+function uniqueTypeIds(types) {
   return types
-    .map(
-      type =>
-        String(
-          type ??
-          ""
-        ).trim()
-    )
+    .map(type => String(type ?? "").trim())
     .filter(
-      (
-        type,
-        index,
-        values
-      ) =>
-        POKEMON_TYPE_IDS.includes(
-          type
-        ) &&
-        values.indexOf(
-          type
-        ) ===
-          index
+      (type, index, values) => POKEMON_TYPE_IDS.includes(type) && values.indexOf(type) === index,
     );
 }
 
-
-function renderIdentityTypeBadges(
-  typeIds,
-  language
-) {
-
+function renderIdentityTypeBadges(typeIds, language) {
   if (!typeIds.length) {
-
     return `
       <span class="fakemon-studio__type-badge">
         Sin tipo
@@ -728,43 +340,20 @@ function renderIdentityTypeBadges(
     `;
   }
 
-
   return typeIds
     .map(
       type => `
         <span
           class="fakemon-studio__type-badge"
-          data-type="${escapeHtml(
-            type
-          )}"
+          data-type="${escapeHtml(type)}"
         >
-          ${escapeHtml(
-            pokemonTypeLabel(
-              type,
-              language
-            )
-          )}
+          ${escapeHtml(pokemonTypeLabel(type, language))}
         </span>
-      `
+      `,
     )
-    .join(
-      ""
-    );
+    .join("");
 }
 
-
-function pokemonTypeLabel(
-  type,
-  language
-) {
-
-  return (
-    POKEMON_TYPES[
-      type
-    ]?.[language] ??
-    POKEMON_TYPES[
-      type
-    ]?.en ??
-    type
-  );
+function pokemonTypeLabel(type, language) {
+  return POKEMON_TYPES[type]?.[language] ?? POKEMON_TYPES[type]?.en ?? type;
 }

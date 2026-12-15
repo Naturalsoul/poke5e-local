@@ -21,7 +21,8 @@ const hesitating = new Set();
 let registered = false;
 
 const en = () => game.settings.get(MODULE_ID, "language") === "en";
-const escape = value => String(value ?? "").replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
+const escape = value =>
+  String(value ?? "").replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
 
 export function bondsEnabled() {
   try {
@@ -38,7 +39,11 @@ function trainerOf(pokemon) {
 }
 
 export function commanderAt(trainer, level) {
-  return Boolean(trainer) && getTrainerProgressionState(trainer)?.path?.id === "commander" && (getTrainerLevel(trainer) ?? 0) >= level;
+  return (
+    Boolean(trainer) &&
+    getTrainerProgressionState(trainer)?.path?.id === "commander" &&
+    (getTrainerLevel(trainer) ?? 0) >= level
+  );
 }
 
 const bondState = pokemon => pokemon?.getFlag?.(MODULE_ID, BOND_FLAG) ?? {};
@@ -66,18 +71,27 @@ async function setBond(pokemon, changes) {
  * ============================================================ */
 
 export function bondMarkup(pokemon) {
-  if (!bondsEnabled() || !isPokemonActor(pokemon)) {return "";}
+  if (!bondsEnabled() || !isPokemonActor(pokemon)) {
+    return "";
+  }
   const level = bondLevel(pokemon);
   const sign = value => (value > 0 ? `+${value}` : String(value));
   const control = game.user.isGM
-    ? `<select data-poke5e-bond-level data-actor-uuid="${escape(pokemon.uuid)}" aria-label="Bond Level">${[3, 2, 1, 0, -1, -2, -3]
-      .map(value => `<option value="${value}" ${value === level ? "selected" : ""}>${sign(value)}</option>`).join("")}</select>`
+    ? `<select data-poke5e-bond-level data-actor-uuid="${escape(pokemon.uuid)}" aria-label="Bond Level">${[
+        3, 2, 1, 0, -1, -2, -3,
+      ]
+        .map(
+          value =>
+            `<option value="${value}" ${value === level ? "selected" : ""}>${sign(value)}</option>`,
+        )
+        .join("")}</select>`
     : `<strong class="poke5e-pokemon-nature__name">${sign(level)}</strong>`;
   const max = bondPointMax(pokemon);
-  const spend = max && pokemon.isOwner
-    ? `<button type="button" class="poke5e-pokemon-bond__spend" data-poke5e-bond-action="spend" data-actor-uuid="${escape(pokemon.uuid)}"
+  const spend =
+    max && pokemon.isOwner
+      ? `<button type="button" class="poke5e-pokemon-bond__spend" data-poke5e-bond-action="spend" data-actor-uuid="${escape(pokemon.uuid)}"
         ${bondPointsLeft(pokemon) ? "" : "disabled"}>${en() ? "Use" : "Usar"}</button>`
-    : "";
+      : "";
   return `
     <div class="poke5e-pokemon-nature poke5e-pokemon-bond">
       <span class="poke5e-pokemon-nature__label"><i class="fa-solid fa-heart" aria-hidden="true"></i>Bond</span>
@@ -94,11 +108,19 @@ export function bondMarkup(pokemon) {
 
 function spendChoices(pokemon) {
   const trainer = trainerOf(pokemon);
-  const choices = { advantage: en() ? "Advantage on its next check, attack or save" : "Ventaja en su próxima prueba, ataque o salvación",
-    defend: en() ? "Disadvantage on the next attack against it" : "Desventaja en el próximo ataque en su contra" };
+  const choices = {
+    advantage: en()
+      ? "Advantage on its next check, attack or save"
+      : "Ventaja en su próxima prueba, ataque o salvación",
+    defend: en()
+      ? "Disadvantage on the next attack against it"
+      : "Desventaja en el próximo ataque en su contra",
+  };
   // Show Me What You've Got (Commander 9): once per long rest per Pokémon.
   if (commanderAt(trainer, 9) && !bondState(pokemon).showMeUsed) {
-    choices.showMe = en() ? "Show Me What You've Got: a Move one tier higher" : "Show Me What You've Got: un Move de un tier superior";
+    choices.showMe = en()
+      ? "Show Me What You've Got: a Move one tier higher"
+      : "Show Me What You've Got: un Move de un tier superior";
   }
   return choices;
 }
@@ -106,7 +128,12 @@ function spendChoices(pokemon) {
 // We're a Team (Commander 15): the benefit may go to the targeted allied Pokémon instead.
 function allyTarget(pokemon) {
   const targets = [...game.user.targets].map(token => token.actor);
-  return commanderAt(trainerOf(pokemon), 15) && targets.length === 1 && isPokemonActor(targets[0]) && targets[0] !== pokemon ? targets[0] : null;
+  return commanderAt(trainerOf(pokemon), 15) &&
+    targets.length === 1 &&
+    isPokemonActor(targets[0]) &&
+    targets[0] !== pokemon
+    ? targets[0]
+    : null;
 }
 
 async function askSpend(pokemon) {
@@ -118,50 +145,84 @@ async function askSpend(pokemon) {
   return foundry.applications.api.DialogV2.prompt({
     window: { title: `Bond Point — ${pokemon.name}` },
     content: `<div class="form-group"><select name="use">${Object.entries(choices)
-      .map(([id, label]) => `<option value="${id}">${escape(label)}</option>`).join("")}</select></div>${allyField}`,
+      .map(([id, label]) => `<option value="${id}">${escape(label)}</option>`)
+      .join("")}</select></div>${allyField}`,
     rejectClose: false,
-    ok: { label: en() ? "Spend" : "Gastar",
-      callback: (_event, button) => ({ use: button.form.elements.use.value, ally: Boolean(button.form.elements.ally?.checked) }) }
-  }).then(result => (result && { ...result, ally: result.ally ? ally : null }));
+    ok: {
+      label: en() ? "Spend" : "Gastar",
+      callback: (_event, button) => ({
+        use: button.form.elements.use.value,
+        ally: Boolean(button.form.elements.ally?.checked),
+      }),
+    },
+  }).then(result => result && { ...result, ally: result.ally ? ally : null });
 }
 
 const USE_TEXT = {
-  advantage: { en: "will roll its next check, attack or save with advantage", es: "tirará con ventaja su próxima prueba, ataque o salvación" },
-  defend: { en: "imposes disadvantage on the next attack against it", es: "impone desventaja al próximo ataque en su contra" },
-  showMe: { en: "may use a Move one tier higher than its current tier", es: "puede usar un Move de un tier superior al suyo" }
+  advantage: {
+    en: "will roll its next check, attack or save with advantage",
+    es: "tirará con ventaja su próxima prueba, ataque o salvación",
+  },
+  defend: {
+    en: "imposes disadvantage on the next attack against it",
+    es: "impone desventaja al próximo ataque en su contra",
+  },
+  showMe: {
+    en: "may use a Move one tier higher than its current tier",
+    es: "puede usar un Move de un tier superior al suyo",
+  },
 };
 
 export async function spendBondPoint(pokemon) {
   if (!bondPointsLeft(pokemon)) {
-    ui.notifications.warn(en() ? "No Bond Points left until a long rest." : "No quedan Bond Points hasta un descanso largo.");
+    ui.notifications.warn(
+      en()
+        ? "No Bond Points left until a long rest."
+        : "No quedan Bond Points hasta un descanso largo.",
+    );
     return;
   }
   const answer = await askSpend(pokemon);
-  if (!answer?.use || !(answer.use in spendChoices(pokemon))) {return;}
+  if (!answer?.use || !(answer.use in spendChoices(pokemon))) {
+    return;
+  }
   const recipient = answer.ally ?? pokemon;
   if (answer.use !== "showMe" && !recipient.isOwner) {
     // shortcut: arming another player's Pokémon needs its owner or the GM; a socket relay would let anyone do it.
-    ui.notifications.warn(en() ? `Only ${recipient.name}'s owner or the GM can give it the benefit.` : `Solo el dueño de ${recipient.name} o el GM pueden darle el beneficio.`);
+    ui.notifications.warn(
+      en()
+        ? `Only ${recipient.name}'s owner or the GM can give it the benefit.`
+        : `Solo el dueño de ${recipient.name} o el GM pueden darle el beneficio.`,
+    );
     return;
   }
-  await setBond(pokemon, { spent: (Number(bondState(pokemon).spent) || 0) + 1, ...(answer.use === "showMe" ? { showMeUsed: true } : {}) });
-  if (answer.use !== "showMe") {await recipient.setFlag(MODULE_ID, ARMED_FLAG, { [answer.use]: true });}
+  await setBond(pokemon, {
+    spent: (Number(bondState(pokemon).spent) || 0) + 1,
+    ...(answer.use === "showMe" ? { showMeUsed: true } : {}),
+  });
+  if (answer.use !== "showMe") {
+    await recipient.setFlag(MODULE_ID, ARMED_FLAG, { [answer.use]: true });
+  }
   await announceSpend(pokemon, recipient, answer);
 }
 
 async function announceSpend(pokemon, recipient, answer) {
   const text = USE_TEXT[answer.use][en() ? "en" : "es"];
   const team = answer.ally ? ` (We're a Team → <strong>${escape(recipient.name)}</strong>)` : "";
-  await ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: pokemon }),
-    content: `<div class="poke5e-turn-message"><strong>${escape(pokemon.name)}</strong> ${en() ? "spends a Bond Point" : "gasta un Bond Point"}`
-      + `${team}: ${escape(recipient.name)} ${text}.</div>` });
+  await ChatMessage.implementation.create({
+    speaker: ChatMessage.implementation.getSpeaker({ actor: pokemon }),
+    content:
+      `<div class="poke5e-turn-message"><strong>${escape(pokemon.name)}</strong> ${en() ? "spends a Bond Point" : "gasta un Bond Point"}` +
+      `${team}: ${escape(recipient.name)} ${text}.</div>`,
+  });
 }
 
 /* ============================================================
  * ROLLS
  * ============================================================ */
 
-const rollSubject = data => (data?.subject?.documentName === "Actor" ? data.subject : data?.subject?.actor ?? null);
+const rollSubject = data =>
+  data?.subject?.documentName === "Actor" ? data.subject : (data?.subject?.actor ?? null);
 
 function markRolls(config, option, marker) {
   for (const rollConfig of config.rolls ?? []) {
@@ -173,26 +234,38 @@ function markRolls(config, option, marker) {
 
 function singleTargetActor() {
   const targets = [...(game.user?.targets ?? [])];
-  return targets.length === 1 ? targets[0].actor ?? null : null;
+  return targets.length === 1 ? (targets[0].actor ?? null) : null;
 }
 
 export function applyBondRollModifiers(config) {
   const actor = rollSubject(config);
-  if (actor?.getFlag?.(MODULE_ID, ARMED_FLAG)?.advantage) {markRolls(config, "advantage", { bondAdvantage: actor.uuid });}
-  if (config?.subject?.documentName === "Actor") {return;}
+  if (actor?.getFlag?.(MODULE_ID, ARMED_FLAG)?.advantage) {
+    markRolls(config, "advantage", { bondAdvantage: actor.uuid });
+  }
+  if (config?.subject?.documentName === "Actor") {
+    return;
+  }
   // Attacks: a defending Bond Point on the target, or a hesitating attacker at −2.
   const target = singleTargetActor();
-  if (target?.getFlag?.(MODULE_ID, ARMED_FLAG)?.defend) {markRolls(config, "disadvantage", { bondDefend: target.uuid });}
-  if (actor && hesitating.has(actor.uuid)) {markRolls(config, "disadvantage", { bondHesitation: actor.uuid });}
+  if (target?.getFlag?.(MODULE_ID, ARMED_FLAG)?.defend) {
+    markRolls(config, "disadvantage", { bondDefend: target.uuid });
+  }
+  if (actor && hesitating.has(actor.uuid)) {
+    markRolls(config, "disadvantage", { bondHesitation: actor.uuid });
+  }
 }
 
 function consumeArmed(uuid, key) {
   const actor = uuid ? fromUuidSync(uuid, { strict: false }) : null;
   const armed = actor?.getFlag?.(MODULE_ID, ARMED_FLAG);
-  if (!armed?.[key]) {return;}
+  if (!armed?.[key]) {
+    return;
+  }
   const rest = { ...armed };
   delete rest[key];
-  const done = Object.keys(rest).length ? actor.setFlag(MODULE_ID, ARMED_FLAG, rest) : actor.unsetFlag(MODULE_ID, ARMED_FLAG);
+  const done = Object.keys(rest).length
+    ? actor.setFlag(MODULE_ID, ARMED_FLAG, rest)
+    : actor.unsetFlag(MODULE_ID, ARMED_FLAG);
   void done.catch(error => console.error(`[${MODULE_ID}] Error consumiendo Bond Point`, error));
 }
 
@@ -200,7 +273,9 @@ export function consumeBondRollModifiers(rolls) {
   const marker = rolls?.[0]?.options?.[MODULE_ID] ?? {};
   consumeArmed(marker.bondAdvantage, "advantage");
   consumeArmed(marker.bondDefend, "defend");
-  if (marker.bondHesitation) {hesitating.delete(marker.bondHesitation);}
+  if (marker.bondHesitation) {
+    hesitating.delete(marker.bondHesitation);
+  }
 }
 
 /* ============================================================
@@ -212,25 +287,42 @@ export function consumeBondRollModifiers(rolls) {
 
 export function obedienceCheck(pokemon, roll) {
   const level = bondLevel(pokemon);
-  if (level > -2 || Number(roll) > 10) {return "obeys";}
+  if (level > -2 || Number(roll) > 10) {
+    return "obeys";
+  }
   return level === -2 ? "hesitates" : "disobeys";
 }
 
 const OBEDIENCE_TEXT = {
-  hesitates: { en: "hesitates, then follows the command with disadvantage", es: "duda y luego obedece con desventaja" },
-  disobeys: { en: "disobeys the command", es: "desobedece la orden" }
+  hesitates: {
+    en: "hesitates, then follows the command with disadvantage",
+    es: "duda y luego obedece con desventaja",
+  },
+  disobeys: { en: "disobeys the command", es: "desobedece la orden" },
 };
 
 export function onPreUseMove(activity) {
   const pokemon = activity?.actor;
-  if (!bondsEnabled() || activity?.item?.getFlag?.(MODULE_ID, "kind") !== "move" || !trainerOf(pokemon)) {return true;}
+  if (
+    !bondsEnabled() ||
+    activity?.item?.getFlag?.(MODULE_ID, "kind") !== "move" ||
+    !trainerOf(pokemon)
+  ) {
+    return true;
+  }
   hesitating.delete(pokemon.uuid);
-  if (bondLevel(pokemon) > -2) {return true;}
+  if (bondLevel(pokemon) > -2) {
+    return true;
+  }
   const roll = new Roll("1d20").evaluateSync();
   const result = obedienceCheck(pokemon, roll.total);
-  void roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor: pokemon }),
-    flavor: `Bond ${bondLevel(pokemon)} — ${escape(pokemon.name)}${result === "obeys" ? "" : `: ${OBEDIENCE_TEXT[result][en() ? "en" : "es"]}`}` });
-  if (result === "hesitates") {hesitating.add(pokemon.uuid);}
+  void roll.toMessage({
+    speaker: ChatMessage.implementation.getSpeaker({ actor: pokemon }),
+    flavor: `Bond ${bondLevel(pokemon)} — ${escape(pokemon.name)}${result === "obeys" ? "" : `: ${OBEDIENCE_TEXT[result][en() ? "en" : "es"]}`}`,
+  });
+  if (result === "hesitates") {
+    hesitating.add(pokemon.uuid);
+  }
   return result !== "disobeys";
 }
 
@@ -240,9 +332,13 @@ export function onPreUseMove(activity) {
 
 // A Pokémon a Commander 5 catches starts with one more Bond Level (max +2).
 export async function applyFollowMe(trainer, pokemon) {
-  if (!bondsEnabled() || !commanderAt(trainer, 5) || !isPokemonActor(pokemon)) {return;}
+  if (!bondsEnabled() || !commanderAt(trainer, 5) || !isPokemonActor(pokemon)) {
+    return;
+  }
   const level = bondLevel(pokemon);
-  if (level < 2) {await setBond(pokemon, { level: level + 1 });}
+  if (level < 2) {
+    await setBond(pokemon, { level: level + 1 });
+  }
 }
 
 /* ============================================================
@@ -251,15 +347,23 @@ export async function applyFollowMe(trainer, pokemon) {
 
 async function restoreBondPoints(pokemon) {
   const state = bondState(pokemon);
-  if (state.spent || state.showMeUsed) {await setBond(pokemon, { spent: 0, showMeUsed: false });}
+  if (state.spent || state.showMeUsed) {
+    await setBond(pokemon, { spent: 0, showMeUsed: false });
+  }
 }
 
 function onRestCompleted(actor, result, config) {
-  if (!bondsEnabled() || !(result?.longRest === true || config?.type === "long")) {return;}
+  if (!bondsEnabled() || !(result?.longRest === true || config?.type === "long")) {
+    return;
+  }
   const pokemon = isTrainerActor(actor)
-    ? game.actors.filter(entry => isPokemonActor(entry) && getPokemonTrainerUuid(entry) === actor.uuid)
+    ? game.actors.filter(
+        entry => isPokemonActor(entry) && getPokemonTrainerUuid(entry) === actor.uuid,
+      )
     : [actor].filter(isPokemonActor);
-  void Promise.all(pokemon.map(restoreBondPoints)).catch(error => console.error(`[${MODULE_ID}] Error restaurando Bond Points`, error));
+  void Promise.all(pokemon.map(restoreBondPoints)).catch(error =>
+    console.error(`[${MODULE_ID}] Error restaurando Bond Points`, error),
+  );
 }
 
 /* ============================================================
@@ -268,30 +372,52 @@ function onRestCompleted(actor, result, config) {
 
 function onDocumentChange(event) {
   const select = event.target?.closest?.("select[data-poke5e-bond-level]");
-  if (!select || !game.user.isGM) {return;}
+  if (!select || !game.user.isGM) {
+    return;
+  }
   const pokemon = fromUuidSync(select.dataset.actorUuid, { strict: false });
-  if (pokemon) {void setBond(pokemon, { level: Number(select.value) }).catch(error => console.error(`[${MODULE_ID}] Error guardando Bond Level`, error));}
+  if (pokemon) {
+    void setBond(pokemon, { level: Number(select.value) }).catch(error =>
+      console.error(`[${MODULE_ID}] Error guardando Bond Level`, error),
+    );
+  }
 }
 
 function onDocumentClick(event) {
   const button = event.target?.closest?.('[data-poke5e-bond-action="spend"]');
-  if (!button) {return;}
+  if (!button) {
+    return;
+  }
   event.preventDefault();
   event.stopPropagation();
   const pokemon = fromUuidSync(button.dataset.actorUuid, { strict: false });
-  if (pokemon) {void spendBondPoint(pokemon).catch(error => console.error(`[${MODULE_ID}] Error gastando Bond Point`, error));}
+  if (pokemon) {
+    void spendBondPoint(pokemon).catch(error =>
+      console.error(`[${MODULE_ID}] Error gastando Bond Point`, error),
+    );
+  }
 }
 
 export function registerPokemonBondService() {
-  if (registered) {return;}
+  if (registered) {
+    return;
+  }
   registered = true;
   game.settings.register(MODULE_ID, BONDS_SETTING, {
     name: "Poke5e - Bonds",
     hint: "Usa el suplemento Bonds: Bond Level y Bond Points en la hoja de cada Pokémon (necesario para el camino Commander).",
-    scope: "world", config: true, type: Boolean, default: false, requiresReload: true
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    requiresReload: true,
   });
   for (const kind of ROLL_KINDS) {
-    Hooks.on(`dnd5e.preRoll${kind}`, config => { if (bondsEnabled()) {applyBondRollModifiers(config);} });
+    Hooks.on(`dnd5e.preRoll${kind}`, config => {
+      if (bondsEnabled()) {
+        applyBondRollModifiers(config);
+      }
+    });
     Hooks.on(`dnd5e.roll${kind}`, consumeBondRollModifiers);
   }
   Hooks.on("dnd5e.preUseActivity", onPreUseMove);

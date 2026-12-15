@@ -4,7 +4,7 @@ import {
   createFlagDocument,
   createHooks,
   installFoundryUtils,
-  MockRoll
+  MockRoll,
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
@@ -15,8 +15,8 @@ globalThis.CONFIG = {
   Dice: {
     randomUniform() {
       return 0.5;
-    }
-  }
+    },
+  },
 };
 
 globalThis.game = {
@@ -25,29 +25,27 @@ globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
+    },
   },
-  combat: null
+  combat: null,
 };
 
 globalThis.ui = {
   notifications: {
     error(message) {
       throw new Error(`Unexpected notification: ${message}`);
-    }
-  }
+    },
+  },
 };
 
 globalThis.fromUuidSync = () => null;
 
 globalThis.ChatMessage = {
   create: async () => null,
-  getSpeaker: () => ({})
+  getSpeaker: () => ({}),
 };
 
-const {
-  registerDynamicDamageEngine
-} = await import("../scripts/combat/dynamic-damage-engine.mjs");
+const { registerDynamicDamageEngine } = await import("../scripts/combat/dynamic-damage-engine.mjs");
 
 registerDynamicDamageEngine();
 
@@ -58,8 +56,8 @@ function dynamicItem(kind, formula, actor = null) {
     dynamicDamage: {
       kind,
       implemented: true,
-      rejectedFormulas: [formula]
-    }
+      rejectedFormulas: [formula],
+    },
   };
 
   return {
@@ -67,9 +65,11 @@ function dynamicItem(kind, formula, actor = null) {
     documentName: "Item",
     actor,
     getFlag(moduleId, key) {
-      if (moduleId !== "poke5e-local") {return undefined;}
+      if (moduleId !== "poke5e-local") {
+        return undefined;
+      }
       return flags[key];
-    }
+    },
   };
 }
 
@@ -78,7 +78,7 @@ function runDamageHook(item) {
   const message = { data: {} };
   const config = {
     hookNames: new Set(["damage"]),
-    subject: { item }
+    subject: { item },
   };
 
   const handler = hooks.handler("dnd5e.postRollConfiguration");
@@ -87,29 +87,19 @@ function runDamageHook(item) {
 }
 
 test("Magnitude replaces placeholder using Foundry RNG without sync d100 evaluation", () => {
-  const result = runDamageHook(
-    dynamicItem("magnitude", "3×dice + 2")
-  );
+  const result = runDamageHook(dynamicItem("magnitude", "3×dice + 2"));
 
   assert.notEqual(result.result, false);
   assert.equal(result.rolls[0].formula, "3d12 + 2");
-  assert.equal(
-    result.message.data.flags["poke5e-local"].dynamicDamage.tableRoll,
-    51
-  );
+  assert.equal(result.message.data.flags["poke5e-local"].dynamicDamage.tableRoll, 51);
 });
 
 test("Rollout starts at stage 1 outside combat", () => {
   const actor = createFlagDocument({ uuid: "Actor.rollout" });
-  const result = runDamageHook(
-    dynamicItem("rollout", "Rd6 + 2", actor)
-  );
+  const result = runDamageHook(dynamicItem("rollout", "Rd6 + 2", actor));
 
   assert.equal(result.rolls[0].formula, "1d6 + 2");
-  assert.equal(
-    result.message.data.flags["poke5e-local"].dynamicDamage.stage,
-    1
-  );
+  assert.equal(result.message.data.flags["poke5e-local"].dynamicDamage.stage, 1);
 });
 
 test("Rollout advances when previous success belongs to preceding combat round", () => {
@@ -121,28 +111,23 @@ test("Rollout advances when previous success belongs to preceding combat round",
           rollout: {
             combatId: "Combat.one",
             lastSuccessRound: 1,
-            nextStage: 2
-          }
-        }
-      }
-    }
+            nextStage: 2,
+          },
+        },
+      },
+    },
   });
 
   game.combat = {
     id: "Combat.one",
     round: 2,
-    combatant: { actor }
+    combatant: { actor },
   };
 
-  const result = runDamageHook(
-    dynamicItem("rollout", "Rd6 + 2", actor)
-  );
+  const result = runDamageHook(dynamicItem("rollout", "Rd6 + 2", actor));
 
   assert.equal(result.rolls[0].formula, "2d6 + 2");
-  assert.equal(
-    result.message.data.flags["poke5e-local"].dynamicDamage.stage,
-    2
-  );
+  assert.equal(result.message.data.flags["poke5e-local"].dynamicDamage.stage, 2);
 
   game.combat = null;
 });

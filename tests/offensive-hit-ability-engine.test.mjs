@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createAbilityItem,
-  createFlagDocument,
-  createHooks
-} from "./helpers/foundry-mocks.mjs";
+import { createAbilityItem, createFlagDocument, createHooks } from "./helpers/foundry-mocks.mjs";
 
 const hooks = createHooks();
 const actors = new Map();
@@ -15,8 +11,8 @@ globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -25,7 +21,7 @@ globalThis.ChatMessage = {
   },
   async create() {
     return null;
-  }
+  },
 };
 
 class TriggerRoll {
@@ -48,12 +44,9 @@ class TriggerRoll {
 
 globalThis.Roll = TriggerRoll;
 
-const {
-  registerAttackOutcomeEngine
-} = await import("../scripts/combat/attack-outcome-engine.mjs");
-const {
-  registerPokemonOffensiveHitAbilityEngine
-} = await import("../scripts/abilities/offensive-hit-ability-engine.mjs");
+const { registerAttackOutcomeEngine } = await import("../scripts/combat/attack-outcome-engine.mjs");
+const { registerPokemonOffensiveHitAbilityEngine } =
+  await import("../scripts/abilities/offensive-hit-ability-engine.mjs");
 
 registerAttackOutcomeEngine();
 registerPokemonOffensiveHitAbilityEngine();
@@ -67,16 +60,11 @@ function flushAsyncSubscribers() {
 function actor({ uuid, ability = null } = {}) {
   const result = createFlagDocument({
     uuid,
-    items: ability
-      ? [createAbilityItem(ability)]
-      : []
+    items: ability ? [createAbilityItem(ability)] : [],
   });
 
   result.createdEffects = [];
-  result.createEmbeddedDocuments = async function createEmbeddedDocuments(
-    type,
-    sources
-  ) {
+  result.createEmbeddedDocuments = async function createEmbeddedDocuments(type, sources) {
     assert.equal(type, "ActiveEffect");
     this.createdEffects.push(...sources);
     return sources;
@@ -100,7 +88,7 @@ function activity(source, scope) {
         return "tackle";
       }
       return undefined;
-    }
+    },
   };
 
   return {
@@ -109,9 +97,9 @@ function activity(source, scope) {
     item,
     attack: {
       type: {
-        value: scope
-      }
-    }
+        value: scope,
+      },
+    },
   };
 }
 
@@ -122,9 +110,9 @@ function hitRoll(targetUuid) {
         {
           result: 14,
           active: true,
-          discarded: false
-        }
-      ]
+          discarded: false,
+        },
+      ],
     },
     total: 20,
     isCritical: false,
@@ -133,8 +121,8 @@ function hitRoll(targetUuid) {
     hasDisadvantage: false,
     options: {
       target: 12,
-      poke5eTargetActorUuid: targetUuid
-    }
+      poke5eTargetActorUuid: targetUuid,
+    },
   };
 }
 
@@ -143,12 +131,9 @@ async function dispatch(source, target, scope, triggerTotal) {
   actors.set(source.uuid, source);
   actors.set(target.uuid, target);
 
-  hooks.handler("dnd5e.rollAttack")(
-    [hitRoll(target.uuid)],
-    {
-      subject: activity(source, scope)
-    }
-  );
+  hooks.handler("dnd5e.rollAttack")([hitRoll(target.uuid)], {
+    subject: activity(source, scope),
+  });
 
   await flushAsyncSubscribers();
 }
@@ -156,32 +141,26 @@ async function dispatch(source, target, scope, triggerTotal) {
 test("Poison Touch applies Poisoned after a triggered melee hit", async () => {
   const source = actor({
     uuid: "Actor.poison-touch",
-    ability: "poison-touch"
+    ability: "poison-touch",
   });
   const target = actor({
-    uuid: "Actor.target"
+    uuid: "Actor.target",
   });
 
   await dispatch(source, target, "melee", 10);
 
   assert.equal(target.createdEffects.length, 1);
-  assert.deepEqual(
-    target.createdEffects[0].statuses,
-    ["poisoned"]
-  );
-  assert.equal(
-    target.createdEffects[0].flags["poke5e-local"].sourceAbility,
-    "poison-touch"
-  );
+  assert.deepEqual(target.createdEffects[0].statuses, ["poisoned"]);
+  assert.equal(target.createdEffects[0].flags["poke5e-local"].sourceAbility, "poison-touch");
 });
 
 test("Poison Touch ignores ranged hits", async () => {
   const source = actor({
     uuid: "Actor.poison-touch-ranged",
-    ability: "poison-touch"
+    ability: "poison-touch",
   });
   const target = actor({
-    uuid: "Actor.target-ranged"
+    uuid: "Actor.target-ranged",
   });
 
   await dispatch(source, target, "ranged", 10);

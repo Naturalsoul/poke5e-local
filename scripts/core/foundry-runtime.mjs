@@ -11,7 +11,7 @@ export function actorFromUuid(uuid) {
   }
   try {
     const document = fromUuidSync(uuid, { strict: false });
-    return document?.documentName === "Actor" ? document : document?.actor ?? null;
+    return document?.documentName === "Actor" ? document : (document?.actor ?? null);
   } catch {
     return null;
   }

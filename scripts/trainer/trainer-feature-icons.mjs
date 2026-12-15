@@ -88,7 +88,7 @@ const ICONS = {
   "trainers-resolve": "magic/holy/barrier-shield-winged-blue",
   "pokemon-tracker": "tools/navigation/spyglass-telescope-brass-blue",
   "epic-boon": "commodities/treasure/crown-gold-laurel-wreath",
-  "master-trainer": "commodities/treasure/medal-ribbon-star-gold-red"
+  "master-trainer": "commodities/treasure/medal-ribbon-star-gold-red",
 };
 
 export function trainerFeatureIcon(sourceId, key) {

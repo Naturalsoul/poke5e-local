@@ -6,24 +6,48 @@ installFoundryUtils();
 const hooks = createHooks();
 const MODULE_ID = "poke5e-local";
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
-globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, settings: { get: () => "es" }, combat: null };
+globalThis.game = {
+  user: { id: "gm", isGM: true },
+  users: { activeGM: { id: "gm" } },
+  settings: { get: () => "es" },
+  combat: null,
+};
 const documents = new Map();
 const chat = [];
-globalThis.ChatMessage = { getSpeaker: () => ({}), create: async data => { chat.push(data.content); } };
+globalThis.ChatMessage = {
+  getSpeaker: () => ({}),
+  create: async data => {
+    chat.push(data.content);
+  },
+};
 globalThis.fromUuidSync = uuid => documents.get(uuid) ?? null;
 const moves = await import("../scripts/moves/self-status-moves.mjs");
 moves.registerSelfStatusMoves();
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 function pokemon(statuses = []) {
-  const actor = createFlagDocument({ uuid: `Actor.${Math.random()}`, flags: { [MODULE_ID]: { kind: "pokemon" } } });
+  const actor = createFlagDocument({
+    uuid: `Actor.${Math.random()}`,
+    flags: { [MODULE_ID]: { kind: "pokemon" } },
+  });
   actor.isOwner = true;
-  actor.effects = statuses.map(status => ({ name: status, deleted: false, flags: { [MODULE_ID]: { status } }, async delete() { this.deleted = true; } }));
+  actor.effects = statuses.map(status => ({
+    name: status,
+    deleted: false,
+    flags: { [MODULE_ID]: { status } },
+    async delete() {
+      this.deleted = true;
+    },
+  }));
   return actor;
 }
 
 const move = id => {
-  const item = { uuid: `Item.${id}`, name: id, getFlag: (_module, key) => ({ kind: "move", sourceId: id })[key] };
+  const item = {
+    uuid: `Item.${id}`,
+    name: id,
+    getFlag: (_module, key) => ({ kind: "move", sourceId: id })[key],
+  };
   documents.set(item.uuid, item);
   return item;
 };
@@ -64,15 +88,25 @@ test("Rest and Thrash leave a status for the end of the turn; Petal Dance only o
 
 test("Raging Fury's concentration ending in combat confuses its user", async () => {
   const actor = pokemon();
-  const concentration = item => ({ parent: actor, statuses: new Set(["concentrating"]), origin: item.uuid,
-    getFlag: (scope, key) => (scope === "dnd5e" && key === "item" ? { uuid: item.uuid } : undefined) });
+  const concentration = item => ({
+    parent: actor,
+    statuses: new Set(["concentrating"]),
+    origin: item.uuid,
+    getFlag: (scope, key) =>
+      scope === "dnd5e" && key === "item" ? { uuid: item.uuid } : undefined,
+  });
   assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), null, "outside combat");
   game.combat = { started: true, round: 1 };
   assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), actor);
   assert.equal(moves.ragingFuryEnded(concentration(move("agility"))), null);
-  const { withPokemonRecoveryContext } = await import("../scripts/pokemon/pokemon-recovery-context.mjs");
+  const { withPokemonRecoveryContext } =
+    await import("../scripts/pokemon/pokemon-recovery-context.mjs");
   await withPokemonRecoveryContext(actor, async () => {
-    assert.equal(moves.ragingFuryEnded(concentration(move("raging-fury"))), null, "fainting or a switch ended it");
+    assert.equal(
+      moves.ragingFuryEnded(concentration(move("raging-fury"))),
+      null,
+      "fainting or a switch ended it",
+    );
   });
   game.combat = null;
 });
@@ -81,8 +115,12 @@ test("Yawn leaves sleep for the end of its target's next turn, and leaving the b
   const target = pokemon();
   documents.set(target.uuid, target);
   const yawn = move("yawn");
-  await moves.onCreateUsageMessage({ type: "usage", getAssociatedItem: () => yawn,
-    getFlag: (scope, key) => (scope === "dnd5e" && key === "targets" ? [{ uuid: target.uuid }] : undefined) });
+  await moves.onCreateUsageMessage({
+    type: "usage",
+    getAssociatedItem: () => yawn,
+    getFlag: (scope, key) =>
+      scope === "dnd5e" && key === "targets" ? [{ uuid: target.uuid }] : undefined,
+  });
   assert.equal(target.getFlag(MODULE_ID, "selfStatusAtEndOfTurn"), "asleep");
   hooks.handler("poke5ePokemonSwitched")({ outgoing: target });
   await tick();

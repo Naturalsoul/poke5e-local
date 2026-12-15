@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createFlagDocument,
-  createHooks,
-  installFoundryUtils
-} from "./helpers/foundry-mocks.mjs";
+import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();
@@ -17,7 +13,7 @@ globalThis.document = {
     const handlers = documentListeners.get(name) ?? [];
     handlers.push(handler);
     documentListeners.set(name, handlers);
-  }
+  },
 };
 
 globalThis.CONFIG = {
@@ -26,16 +22,16 @@ globalThis.CONFIG = {
       ADV_MODE: {
         NORMAL: 0,
         ADVANTAGE: 1,
-        DISADVANTAGE: -1
-      }
-    }
-  }
+        DISADVANTAGE: -1,
+      },
+    },
+  },
 };
 
 globalThis.canvas = {
   tokens: {
-    controlled: []
-  }
+    controlled: [],
+  },
 };
 
 globalThis.ui = {
@@ -48,20 +44,20 @@ globalThis.ui = {
     },
     error(message) {
       notifications.push({ type: "error", message });
-    }
-  }
+    },
+  },
 };
 
 globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
+    },
   },
   messages: new Map(),
   user: {
-    character: null
-  }
+    character: null,
+  },
 };
 
 class HealingRoll {
@@ -75,9 +71,7 @@ class HealingRoll {
   }
 
   async evaluate() {
-    const diceCount = Array.from(
-      this.formula.matchAll(/1d6/gi)
-    ).length;
+    const diceCount = Array.from(this.formula.matchAll(/1d6/gi)).length;
     this.total = diceCount * 4;
     return this;
   }
@@ -86,7 +80,7 @@ class HealingRoll {
     rollMessages.push({
       formula: this.formula,
       total: this.total,
-      data
+      data,
     });
     return null;
   }
@@ -97,7 +91,7 @@ globalThis.Roll = HealingRoll;
 globalThis.ChatMessage = {
   getSpeaker() {
     return {};
-  }
+  },
 };
 
 function moveItem(actorRef, sourceId) {
@@ -119,11 +113,11 @@ function moveItem(actorRef, sourceId) {
       if (key === "saveResult") {
         return {
           kind: "heal-per-failed-save",
-          formulaPerFailure: "1d6"
+          formulaPerFailure: "1d6",
         };
       }
       return undefined;
-    }
+    },
   };
 }
 
@@ -133,21 +127,21 @@ function saveActivity(item) {
     type: "save",
     item,
     activation: {
-      type: "action"
+      type: "action",
     },
     save: {
       ability: {
         first() {
           return "wis";
-        }
+        },
       },
       dc: {
-        value: 13
-      }
+        value: 13,
+      },
     },
     damage: {
-      onSave: "half"
-    }
+      onSave: "half",
+    },
   };
 }
 
@@ -176,20 +170,20 @@ function usageMessage({ id, item, activity }) {
       flags[moduleId][key] = structuredClone(value);
       return this;
     },
-    _flags: flags
+    _flags: flags,
   };
 }
 
 function saveButtonEvent(messageId) {
   const messageElement = {
     dataset: {
-      messageId
-    }
+      messageId,
+    },
   };
   const button = {
     dataset: {
       ability: "wis",
-      dc: "13"
+      dc: "13",
     },
     closest(selector) {
       if (selector === 'button[data-action="rollSave"]') {
@@ -199,7 +193,7 @@ function saveButtonEvent(messageId) {
         return messageElement;
       }
       return null;
-    }
+    },
   };
 
   return { target: button };
@@ -211,14 +205,14 @@ function resultButtonEvent(messageId) {
     innerHTML: "",
     dataset: {
       poke5eAction: "resolve-save-result",
-      messageId
+      messageId,
     },
     closest(selector) {
       if (selector === '[data-poke5e-action="resolve-save-result"]') {
         return this;
       }
       return null;
-    }
+    },
   };
 
   return {
@@ -226,8 +220,8 @@ function resultButtonEvent(messageId) {
     event: {
       target: button,
       preventDefault() {},
-      stopPropagation() {}
-    }
+      stopPropagation() {},
+    },
   };
 }
 
@@ -246,14 +240,14 @@ function recordSave(actor, success, total) {
         total,
         isSuccess: success,
         options: {
-          target: 13
-        }
-      }
+          target: 13,
+        },
+      },
     ],
     {
       subject: actor,
-      ability: "wis"
-    }
+      ability: "wis",
+    },
   );
 }
 
@@ -265,10 +259,7 @@ async function clickSaveResult(messageId) {
 
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const message = game.messages.get(messageId);
-    const resolution = message?.getFlag(
-      "poke5e-local",
-      "saveResultResolution"
-    );
+    const resolution = message?.getFlag("poke5e-local", "saveResultResolution");
     if (resolution?.resolved) {
       await new Promise(resolve => setImmediate(resolve));
       return { button, resolution };
@@ -287,10 +278,10 @@ function sourceActor(uuid, hpValue, hpMax) {
       attributes: {
         hp: {
           value: hpValue,
-          max: hpMax
-        }
-      }
-    }
+          max: hpMax,
+        },
+      },
+    },
   });
   actor.damageCalls = [];
   actor.applyDamage = async amount => {
@@ -313,12 +304,12 @@ test("SaveResult heals once per failed save and records a durable resolution", a
   const message = usageMessage({
     id: "Message.matcha-result",
     item,
-    activity
+    activity,
   });
   const targets = [
     createFlagDocument({ uuid: "Actor.matcha-a", name: "A" }),
     createFlagDocument({ uuid: "Actor.matcha-b", name: "B" }),
-    createFlagDocument({ uuid: "Actor.matcha-c", name: "C" })
+    createFlagDocument({ uuid: "Actor.matcha-c", name: "C" }),
   ];
 
   beginSaveBatch(message, targets);
@@ -349,11 +340,11 @@ test("SaveResult resolves to zero healing when every target succeeds", async () 
   const message = usageMessage({
     id: "Message.matcha-zero",
     item,
-    activity
+    activity,
   });
   const targets = [
     createFlagDocument({ uuid: "Actor.matcha-zero-a" }),
-    createFlagDocument({ uuid: "Actor.matcha-zero-b" })
+    createFlagDocument({ uuid: "Actor.matcha-zero-b" }),
   ];
 
   beginSaveBatch(message, targets);
@@ -376,10 +367,10 @@ test("SaveResult does not roll or heal a source already at full HP", async () =>
   const message = usageMessage({
     id: "Message.matcha-full",
     item,
-    activity
+    activity,
   });
   const target = createFlagDocument({
-    uuid: "Actor.matcha-full-target"
+    uuid: "Actor.matcha-full-target",
   });
 
   beginSaveBatch(message, [target]);

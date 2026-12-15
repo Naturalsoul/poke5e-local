@@ -1,320 +1,176 @@
 import { escapeHtml } from "../core/html.mjs";
 import { bondMarkup } from "./pokemon-bond-service.mjs";
 import { activeAbilityButton } from "../abilities/active-ability-service.mjs";
-import {
-  getPokemonExperienceState
-} from "./pokemon-experience-service.mjs";
+import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import {
   getPokemonMoveLimit,
   getPokemonKnownMoves,
-  getPokemonStruggleMove
+  getPokemonStruggleMove,
 } from "../moves/pokemon-move-service.mjs";
 import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
-import {
-  PokemonActorSheet
-} from "./pokemon-actor-sheet.mjs";
-import {
-  activatePokemonSheetActions
-} from "./pokemon-sheet-actions.mjs";
+import { PokemonActorSheet } from "./pokemon-actor-sheet.mjs";
+import { activatePokemonSheetActions } from "./pokemon-sheet-actions.mjs";
 import {
   canCurrentUserTransferPokemonHeldItem,
-  getPokemonHeldItem
+  getPokemonHeldItem,
 } from "../items/pokemon-held-item-service.mjs";
 import { canUsePokemonHeldItem } from "../items/pokemon-held-item-actions.mjs";
-import {
-  getPokemonNature
-} from "./nature-runtime.mjs";
-import {
-  getPokemonShinyState
-} from "./shiny-runtime.mjs";
+import { getPokemonNature } from "./nature-runtime.mjs";
+import { getPokemonShinyState } from "./shiny-runtime.mjs";
 import {
   canCurrentUserModifyPokemonStatuses,
   getPokemonAppliedStatuses,
-  getPokemonStatusOptions
+  getPokemonStatusOptions,
 } from "./pokemon-status-service.mjs";
 import { getPokemonGender } from "./gender-runtime.mjs";
-import {
-  getPokemonConcentrations
-} from "./pokemon-concentration-service.mjs";
+import { getPokemonConcentrations } from "./pokemon-concentration-service.mjs";
 import { pokemonMoveEffectsMarkup } from "../moves/pokemon-move-effects.mjs";
 import { getLanguage } from "../core/i18n.mjs";
 import { applyPcLayout, currentPokemonSheetDesign } from "./pokemon-sheet-pc.mjs";
-import { DEFAULT_IMAGE, LABELS, MODULE_ID, SIZE_LABELS, formatDexNumber, formatSr, hpPercent, htmlToText, pokemonActiveAbility, pokemonHp, pokemonInitiative, pokemonMovement, pokemonPrimaryType, pokemonTrainer, pokemonTypes, signedNumber } from "./pokemon-sheet-data.mjs";
-import { heldItemPanelMarkup, natureMarkup, pokemonGenderMarkup, pokemonNameMarkup, pokemonTypesMarkup, shinyMarkup, shinyStateId } from "./pokemon-sheet-identity-markup.mjs";
-import { experienceMarkup, initiativeMarkup, matchupGroupMarkup, movementMarkup, pokemonConcentrationMarkup, pokemonMatchups, pokemonSkills, pokemonStatusesMarkup, skillsPanelMarkup, statsMarkup, technicalDetailsMarkup } from "./pokemon-sheet-stats-markup.mjs";
+import {
+  DEFAULT_IMAGE,
+  LABELS,
+  MODULE_ID,
+  SIZE_LABELS,
+  formatDexNumber,
+  formatSr,
+  hpPercent,
+  htmlToText,
+  pokemonActiveAbility,
+  pokemonHp,
+  pokemonInitiative,
+  pokemonMovement,
+  pokemonPrimaryType,
+  pokemonTrainer,
+  pokemonTypes,
+  signedNumber,
+} from "./pokemon-sheet-data.mjs";
+import {
+  heldItemPanelMarkup,
+  natureMarkup,
+  pokemonGenderMarkup,
+  pokemonNameMarkup,
+  pokemonTypesMarkup,
+  shinyMarkup,
+  shinyStateId,
+} from "./pokemon-sheet-identity-markup.mjs";
+import {
+  experienceMarkup,
+  initiativeMarkup,
+  matchupGroupMarkup,
+  movementMarkup,
+  pokemonConcentrationMarkup,
+  pokemonMatchups,
+  pokemonSkills,
+  pokemonStatusesMarkup,
+  skillsPanelMarkup,
+  statsMarkup,
+  technicalDetailsMarkup,
+} from "./pokemon-sheet-stats-markup.mjs";
 import { moveCardMarkup, struggleMarkup } from "./pokemon-sheet-moves-markup.mjs";
 
-const SUMMARY_CLASS =
-  "poke5e-pokemon-summary";
+const SUMMARY_CLASS = "poke5e-pokemon-summary";
 
-const SUMMARY_HOST_SELECTOR =
-  "[data-poke5e-pokemon-summary-host]";
+const SUMMARY_HOST_SELECTOR = "[data-poke5e-pokemon-summary-host]";
 
-const SUMMARY_SCROLL_HOST_SELECTOR =
-  ".poke5e-pokemon-sheet__host";
+const SUMMARY_SCROLL_HOST_SELECTOR = ".poke5e-pokemon-sheet__host";
 
-const APPLICATION_SCROLL_STATE =
-  new WeakMap();
+const APPLICATION_SCROLL_STATE = new WeakMap();
 
-const TRACKED_SCROLL_HOSTS =
-  new WeakSet();
+const TRACKED_SCROLL_HOSTS = new WeakSet();
 
 /* ============================================================
  * SUMMARY
  * ============================================================ */
 
-function buildPokemonSummary(
-  pokemon,
-  {
-    technicalOpen =
-      false
-  } = {}
-) {
+function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
+  const language = getLanguage();
 
-  const language =
-    getLanguage();
+  const labels = LABELS[language];
 
+  const flags = pokemon.flags?.[MODULE_ID] ?? {};
 
-  const labels =
-    LABELS[
-      language
-    ];
+  const types = pokemonTypes(pokemon);
 
+  const primaryType = pokemonPrimaryType(pokemon);
 
-  const flags =
-    pokemon.flags
-      ?.[MODULE_ID] ??
-    {};
+  const hp = pokemonHp(pokemon);
 
+  const experience = getPokemonExperienceState(pokemon);
 
-  const types =
-    pokemonTypes(
-      pokemon
-    );
+  const trainer = pokemonTrainer(pokemon);
 
+  const ability = pokemonActiveAbility(pokemon);
 
-  const primaryType =
-    pokemonPrimaryType(
-      pokemon
-    );
+  const nature = getPokemonNature(pokemon);
 
+  const shinyState = getPokemonShinyState(pokemon);
 
-  const hp =
-    pokemonHp(
-      pokemon
-    );
+  const heldItem = getPokemonHeldItem(pokemon);
 
-  const experience =
-    getPokemonExperienceState(
-      pokemon
-    );
+  const canTransferHeldItem = Boolean(
+    heldItem && trainer && canCurrentUserTransferPokemonHeldItem(pokemon, trainer),
+  );
 
+  const gender = getPokemonGender(pokemon);
 
-  const trainer =
-    pokemonTrainer(
-      pokemon
-    );
+  const statuses = getPokemonAppliedStatuses(pokemon, language);
 
-  const ability =
-    pokemonActiveAbility(
-      pokemon
-    );
+  const statusOptions = getPokemonStatusOptions(language);
 
-  const nature =
-    getPokemonNature(
-      pokemon
-    );
+  const canModifyStatuses = canCurrentUserModifyPokemonStatuses(pokemon);
 
+  const concentrations = getPokemonConcentrations(pokemon);
 
-  const shinyState =
-    getPokemonShinyState(
-      pokemon
-    );
+  const movement = pokemonMovement(pokemon, labels);
 
+  const initiative = pokemonInitiative(pokemon);
 
-  const heldItem =
-    getPokemonHeldItem(
-      pokemon
-    );
+  const matchups = pokemonMatchups(pokemon);
 
-  const canTransferHeldItem =
-    Boolean(
-      heldItem &&
-      trainer &&
-      canCurrentUserTransferPokemonHeldItem(
-        pokemon,
-        trainer
-      )
-    );
+  const skills = pokemonSkills(pokemon, language);
 
-  const gender =
-    getPokemonGender(
-      pokemon
-    );
+  const knownMoves = getPokemonKnownMoves(pokemon);
 
-  const statuses =
-    getPokemonAppliedStatuses(
-      pokemon,
-      language
-    );
+  const struggle = getPokemonStruggleMove(pokemon);
 
+  const moveLimit = getPokemonMoveLimit(pokemon);
 
-  const statusOptions =
-    getPokemonStatusOptions(
-      language
-    );
+  const level = Number(flags.level ?? 1);
 
+  const ac = Number(
+    pokemon.system?.attributes?.ac?.value ?? pokemon.system?.attributes?.ac?.flat ?? 0,
+  );
 
-  const canModifyStatuses =
-    canCurrentUserModifyPokemonStatuses(
-      pokemon
-    );
+  const pb = Number(flags.proficiencyBonus ?? flags.proficiency ?? 0);
 
-  const concentrations =
-    getPokemonConcentrations(
-      pokemon
-    );
+  const size = String(pokemon.system?.traits?.size ?? "");
 
-  const movement =
-    pokemonMovement(
-      pokemon,
-      labels
-    );
+  const sizeLabel = (SIZE_LABELS[language]?.[size] ?? size) || "—";
 
-  const initiative =
-    pokemonInitiative(
-      pokemon
-    );
+  const abilityDescription = ability ? htmlToText(ability.system?.description?.value) : "";
 
-  const matchups =
-    pokemonMatchups(
-      pokemon
-    );
+  const root = document.createElement("section");
 
-  const skills =
-    pokemonSkills(
-      pokemon,
-      language
-    );
+  root.className = SUMMARY_CLASS;
 
+  root.dataset.pokemonId = pokemon.id;
 
-  const knownMoves =
-    getPokemonKnownMoves(
-      pokemon
-    );
+  root.dataset.pokemonUuid = pokemon.uuid;
 
+  root.dataset.pokemonType = primaryType;
 
-  const struggle =
-    getPokemonStruggleMove(
-      pokemon
-    );
+  root.dataset.shinyState = shinyStateId(shinyState, shinyState?.isShiny);
 
+  root.dataset.fainted = hp.value <= 0 ? "true" : "false";
 
-  const moveLimit =
-    getPokemonMoveLimit(
-      pokemon
-    );
-
-
-  const level =
-    Number(
-      flags.level ??
-      1
-    );
-
-
-  const ac =
-    Number(
-      pokemon.system
-        ?.attributes
-        ?.ac
-        ?.value ??
-      pokemon.system
-        ?.attributes
-        ?.ac
-        ?.flat ??
-      0
-    );
-
-
-  const pb =
-    Number(
-      flags.proficiencyBonus ??
-      flags.proficiency ??
-      0
-    );
-
-  const size =
-    String(
-      pokemon.system
-        ?.traits
-        ?.size ??
-      ""
-    );
-
-
-  const sizeLabel =
-  (
-    SIZE_LABELS[
-      language
-    ]?.[
-      size
-    ] ??
-    size
-  ) ||
-  "—";
-
-  const abilityDescription =
-    ability
-      ? htmlToText(
-          ability.system
-            ?.description
-            ?.value
-        )
-      : "";
-
-  const root =
-    document.createElement(
-      "section"
-    );
-
-
-  root.className =
-    SUMMARY_CLASS;
-
-
-  root.dataset.pokemonId =
-    pokemon.id;
-
-  root.dataset.pokemonUuid =
-    pokemon.uuid;
-
-
-  root.dataset.pokemonType =
-    primaryType;
-
-  root.dataset.shinyState =
-    shinyStateId(shinyState, shinyState?.isShiny);
-
-  root.dataset.fainted =
-    hp.value <= 0
-      ? "true"
-      : "false";
-
-  root.dataset.technicalOpen =
-    technicalOpen
-      ? "true"
-      : "false";
+  root.dataset.technicalOpen = technicalOpen ? "true" : "false";
 
   root.innerHTML = `
     <header class="poke5e-pokemon-summary__hero">
 
       <div class="poke5e-pokemon-summary__dex">
-        ${escapeHtml(
-          formatDexNumber(
-            flags.dexNumber
-          )
-        )}
+        ${escapeHtml(formatDexNumber(flags.dexNumber))}
       </div>
 
       <div class="poke5e-pokemon-summary__toolbar">
@@ -372,16 +228,8 @@ function buildPokemonSummary(
                 data-pokemon-sheet-action="technical-toggle"
                 title="${escapeHtml(labels.technicalDetails)}"
                 aria-label="${escapeHtml(labels.technicalDetails)}"
-                aria-expanded="${
-                  technicalOpen
-                    ? "true"
-                    : "false"
-                }"
-                class="${
-                  technicalOpen
-                    ? "is-active"
-                    : ""
-                }"
+                aria-expanded="${technicalOpen ? "true" : "false"}"
+                class="${technicalOpen ? "is-active" : ""}"
               >
 
                 <i
@@ -403,10 +251,7 @@ function buildPokemonSummary(
       <div class="poke5e-pokemon-summary__portrait">
 
         <img
-          src="${escapeHtml(
-            pokemon.img ||
-            DEFAULT_IMAGE
-          )}"
+          src="${escapeHtml(pokemon.img || DEFAULT_IMAGE)}"
           alt="${escapeHtml(pokemon.name)}"
         >
 
@@ -419,10 +264,7 @@ function buildPokemonSummary(
           ${escapeHtml(labels.data)}
         </small>
 
-        ${pokemonNameMarkup(
-          pokemon,
-          labels
-        )}
+        ${pokemonNameMarkup(pokemon, labels)}
 
         <div class="poke5e-pokemon-summary__identity-meta">
 
@@ -435,40 +277,22 @@ function buildPokemonSummary(
             ${escapeHtml(sizeLabel)}
           </span>
 
-          ${pokemonGenderMarkup(
-            pokemon,
-            gender,
-            labels,
-            language
-          )}
+          ${pokemonGenderMarkup(pokemon, gender, labels, language)}
 
-          ${shinyMarkup(
-            shinyState,
-            labels
-          )}
+          ${shinyMarkup(shinyState, labels)}
 
         </div>
 
 
         <div class="poke5e-pokemon-summary__types">
 
-          ${pokemonTypesMarkup(
-            types,
-            language,
-            labels
-          )}
+          ${pokemonTypesMarkup(types, language, labels)}
 
         </div>
 
-        ${natureMarkup(
-          nature,
-          labels,
-          language
-        )}
+        ${natureMarkup(nature, labels, language)}
 
-        ${bondMarkup(
-          pokemon
-        )}
+        ${bondMarkup(pokemon)}
 
       </div>
 
@@ -540,10 +364,7 @@ function buildPokemonSummary(
 
         </div>
 
-        ${experienceMarkup(
-          experience,
-          labels
-        )}
+        ${experienceMarkup(experience, labels)}
 
       </div>
 
@@ -557,29 +378,23 @@ function buildPokemonSummary(
       knownMoves,
       moveLimit,
       labels,
-      open:
-        technicalOpen
+      open: technicalOpen,
     })}
 
     <div class="poke5e-pokemon-summary__dashboard">
 
-      ${pokemonConcentrationMarkup(
-        concentrations,
-        labels
-      )}
+      ${pokemonConcentrationMarkup(concentrations, labels)}
 
       ${pokemonMoveEffectsMarkup(pokemon, language)}
 
       ${pokemonStatusesMarkup({
         statuses,
 
-        options:
-          statusOptions,
+        options: statusOptions,
 
         labels,
 
-        canModify:
-          canModifyStatuses
+        canModify: canModifyStatuses,
       })}
 
       <section class="poke5e-pokemon-panel">
@@ -596,10 +411,7 @@ function buildPokemonSummary(
         </header>
 
         <div class="poke5e-pokemon-stats">
-          ${statsMarkup(
-            pokemon,
-            labels
-          )}
+          ${statsMarkup(pokemon, labels)}
         </div>
 
       </section>
@@ -633,11 +445,7 @@ function buildPokemonSummary(
           <div>
             <span>SR</span>
             <strong>
-              ${escapeHtml(
-                formatSr(
-                  flags.sr
-                )
-              )}
+              ${escapeHtml(formatSr(flags.sr))}
             </strong>
           </div>
 
@@ -649,11 +457,7 @@ function buildPokemonSummary(
           <div>
             <span>${escapeHtml(labels.trainer)}</span>
             <strong>
-              ${escapeHtml(
-                trainer
-                  ?.name ??
-                labels.noTrainer
-              )}
+              ${escapeHtml(trainer?.name ?? labels.noTrainer)}
             </strong>
           </div>
 
@@ -663,17 +467,11 @@ function buildPokemonSummary(
               ${escapeHtml(labels.movement)}
             </span>
 
-            ${movementMarkup(
-              movement,
-              labels
-            )}
+            ${movementMarkup(movement, labels)}
 
           </div>
 
-          ${initiativeMarkup(
-            initiative,
-            labels
-          )}
+          ${initiativeMarkup(initiative, labels)}
 
         </div>
 
@@ -681,21 +479,13 @@ function buildPokemonSummary(
 
       <div class="poke5e-pokemon-utility-row">
 
-        ${skillsPanelMarkup(
-          skills,
-          labels
-        )}
+        ${skillsPanelMarkup(skills, labels)}
 
-        ${heldItemPanelMarkup(
-          heldItem,
-          labels,
-          {
-            canTransfer:
-              canTransferHeldItem,
-            canUse: canUsePokemonHeldItem(pokemon, trainer),
-            language
-          }
-        )}
+        ${heldItemPanelMarkup(heldItem, labels, {
+          canTransfer: canTransferHeldItem,
+          canUse: canUsePokemonHeldItem(pokemon, trainer),
+          language,
+        })}
 
       </div>
 
@@ -723,10 +513,7 @@ function buildPokemonSummary(
               <div class="poke5e-pokemon-ability">
 
                 <img
-                  src="${escapeHtml(
-                    ability.img ||
-                    DEFAULT_IMAGE
-                  )}"
+                  src="${escapeHtml(ability.img || DEFAULT_IMAGE)}"
                   alt=""
                 >
 
@@ -740,9 +527,7 @@ function buildPokemonSummary(
                       class="poke5e-pokemon-ability__details"
                       data-pokemon-sheet-action="item-open"
                       data-item-id="${escapeHtml(ability.id)}"
-                      title="${escapeHtml(
-                        `${labels.details}: ${ability.name}`
-                      )}"
+                      title="${escapeHtml(`${labels.details}: ${ability.name}`)}"
                     >
 
                       <span>
@@ -820,25 +605,13 @@ function buildPokemonSummary(
 
         <div class="poke5e-pokemon-matchups">
 
-          ${matchupGroupMarkup(
-            labels.resistances,
-            matchups.resistances,
-            language
-          )}
+          ${matchupGroupMarkup(labels.resistances, matchups.resistances, language)}
 
-          ${matchupGroupMarkup(
-            labels.weaknesses,
-            matchups.weaknesses,
-            language
-          )}
+          ${matchupGroupMarkup(labels.weaknesses, matchups.weaknesses, language)}
 
           ${
             matchups.immunities.length
-              ? matchupGroupMarkup(
-                  labels.immunities,
-                  matchups.immunities,
-                  language
-                )
+              ? matchupGroupMarkup(labels.immunities, matchups.immunities, language)
               : ""
           }
           ${
@@ -880,30 +653,12 @@ function buildPokemonSummary(
 
         <div class="poke5e-pokemon-moves">
 
-          ${
-            knownMoves
-              .map(
-                move =>
-                  moveCardMarkup(
-                    move,
-                    labels,
-                    language
-                  )
-              )
-              .join("")
-          }
+          ${knownMoves.map(move => moveCardMarkup(move, labels, language)).join("")}
 
         </div>
 
 
-        ${
-          struggle
-            ? struggleMarkup(
-                struggle,
-                labels
-              )
-            : ""
-        }
+        ${struggle ? struggleMarkup(struggle, labels) : ""}
 
       </section>
 
@@ -919,11 +674,7 @@ function buildPokemonSummary(
     pokemon,
     trainer,
 
-    refresh:
-      () =>
-        refreshRenderedPokemonSummaries(
-          pokemon
-        )
+    refresh: () => refreshRenderedPokemonSummaries(pokemon),
   });
 
   return root;
@@ -933,107 +684,43 @@ function buildPokemonSummary(
  * REFRESH
  * ============================================================ */
 
-function refreshRenderedPokemonSummaries(
-  pokemon
-) {
-
-  if (
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
+function refreshRenderedPokemonSummaries(pokemon) {
+  if (!isPokemonActor(pokemon)) {
     return;
   }
 
+  const roots = [...document.querySelectorAll(`.${SUMMARY_CLASS}`)];
 
-  const roots =
-    [
-      ...document.querySelectorAll(
-        `.${SUMMARY_CLASS}`
-      )
-    ];
+  const exactUuidMatches = roots.filter(root => root.dataset.pokemonUuid === pokemon.uuid);
 
+  const targets = exactUuidMatches.length
+    ? exactUuidMatches
+    : roots.filter(root => root.dataset.pokemonId === pokemon.id);
 
-  const exactUuidMatches =
-    roots.filter(
-      root =>
-        root.dataset
-          .pokemonUuid ===
-        pokemon.uuid
-    );
+  for (const root of targets) {
+    const technicalOpen = root.dataset.technicalOpen === "true";
 
+    const scrollHost = resolveSummaryScrollHost(root);
 
-  const targets =
-    exactUuidMatches.length
-      ? exactUuidMatches
-      : roots.filter(
-          root =>
-            root.dataset
-              .pokemonId ===
-            pokemon.id
-        );
-
-
-  for (
-    const root
-    of targets
-  ) {
-
-    const technicalOpen =
-      root.dataset
-        .technicalOpen ===
-      "true";
-
-
-    const scrollHost =
-      resolveSummaryScrollHost(
-        root
-      );
-
-
-    const scrollPosition =
-      captureScrollPosition(
-        scrollHost
-      );
-
+    const scrollPosition = captureScrollPosition(scrollHost);
 
     root.replaceWith(
-      buildPokemonSummary(
-        pokemon,
-        {
-          technicalOpen
-        }
-      )
+      buildPokemonSummary(pokemon, {
+        technicalOpen,
+      }),
     );
 
-
-    restoreScrollPosition(
-      scrollHost,
-      scrollPosition
-    );
+    restoreScrollPosition(scrollHost, scrollPosition);
   }
 }
 
-function actorFromOwnedDocument(
-  documentValue
-) {
-
-  let current =
-    documentValue ??
-    null;
-
+function actorFromOwnedDocument(documentValue) {
+  let current = documentValue ?? null;
 
   while (current) {
-
-    if (
-      current.documentName ===
-      "Actor"
-    ) {
-
+    if (current.documentName === "Actor") {
       return current;
     }
-
 
     /*
      * TokenDocument y otros documentos
@@ -1043,21 +730,12 @@ function actorFromOwnedDocument(
      * Esto es importante para ActiveEffects
      * aplicados desde Tokens.
      */
-    if (
-      current.actor
-        ?.documentName ===
-      "Actor"
-    ) {
-
+    if (current.actor?.documentName === "Actor") {
       return current.actor;
     }
 
-
-    current =
-      current.parent ??
-      null;
+    current = current.parent ?? null;
   }
-
 
   return null;
 }
@@ -1066,79 +744,46 @@ function actorFromOwnedDocument(
  * SCROLL STATE
  * ============================================================ */
 
-function resolveSummaryScrollHost(
-  element
-) {
-
+function resolveSummaryScrollHost(element) {
   return (
-    element.closest(
-      SUMMARY_SCROLL_HOST_SELECTOR
-    ) ??
-    element.closest(
-      SUMMARY_HOST_SELECTOR
-    ) ??
-    null
+    element.closest(SUMMARY_SCROLL_HOST_SELECTOR) ?? element.closest(SUMMARY_HOST_SELECTOR) ?? null
   );
 }
 
-function captureScrollPosition(
-  scrollHost
-) {
-
+function captureScrollPosition(scrollHost) {
   if (!scrollHost) {
-
     return {
       top: 0,
-      left: 0
+      left: 0,
     };
   }
 
-
   return {
-    top:
-      scrollHost.scrollTop,
+    top: scrollHost.scrollTop,
 
-    left:
-      scrollHost.scrollLeft
+    left: scrollHost.scrollLeft,
   };
 }
 
-function restoreScrollPosition(
-  scrollHost,
-  position
-) {
-
+function restoreScrollPosition(scrollHost, position) {
   if (!scrollHost) {
-
     return;
   }
 
+  const restore = () => {
+    if (!scrollHost.isConnected) {
+      return;
+    }
 
-  const restore =
-    () => {
+    scrollHost.scrollTop = position.top;
 
-      if (
-        !scrollHost.isConnected
-      ) {
-
-        return;
-      }
-
-
-      scrollHost.scrollTop =
-        position.top;
-
-
-      scrollHost.scrollLeft =
-        position.left;
-    };
-
+    scrollHost.scrollLeft = position.left;
+  };
 
   /*
    * Primera restauración inmediata.
    */
   restore();
-
 
   /*
    * Segunda restauración después del layout.
@@ -1147,144 +792,69 @@ function restoreScrollPosition(
    * el scroll cuando el Summary recién creado
    * termina de ocupar su altura definitiva.
    */
-  window.requestAnimationFrame(
-    restore
-  );
+  window.requestAnimationFrame(restore);
 }
 
-function trackApplicationScroll(
-  application,
-  scrollHost
-) {
-
-  if (
-    !application ||
-    !scrollHost ||
-    TRACKED_SCROLL_HOSTS.has(
-      scrollHost
-    )
-  ) {
-
+function trackApplicationScroll(application, scrollHost) {
+  if (!application || !scrollHost || TRACKED_SCROLL_HOSTS.has(scrollHost)) {
     return;
   }
-
 
   scrollHost.addEventListener(
     "scroll",
     () => {
-
-      if (
-        !scrollHost.isConnected
-      ) {
-
+      if (!scrollHost.isConnected) {
         return;
       }
 
-
-      APPLICATION_SCROLL_STATE.set(
-        application,
-        captureScrollPosition(
-          scrollHost
-        )
-      );
+      APPLICATION_SCROLL_STATE.set(application, captureScrollPosition(scrollHost));
     },
     {
-      passive:
-        true
-    }
+      passive: true,
+    },
   );
 
-
-  TRACKED_SCROLL_HOSTS.add(
-    scrollHost
-  );
+  TRACKED_SCROLL_HOSTS.add(scrollHost);
 }
 
-function restoreApplicationScroll(
-  application,
-  scrollHost
-) {
-
-  if (
-    !application ||
-    !scrollHost
-  ) {
-
+function restoreApplicationScroll(application, scrollHost) {
+  if (!application || !scrollHost) {
     return;
   }
 
-
-  const position =
-    APPLICATION_SCROLL_STATE.get(
-      application
-    );
-
+  const position = APPLICATION_SCROLL_STATE.get(application);
 
   if (!position) {
-
     return;
   }
 
-
-  restoreScrollPosition(
-    scrollHost,
-    position
-  );
+  restoreScrollPosition(scrollHost, position);
 }
 
 /* ============================================================
  * SHEET
  * ============================================================ */
 
-function onRenderApplicationV2(
-  application,
-  element
-) {
-
-  const pokemon =
-    application
-      ?.document;
-
+function onRenderApplicationV2(application, element) {
+  const pokemon = application?.document;
 
   if (
-    !(
-      application instanceof
-        PokemonActorSheet
-    ) ||
+    !(application instanceof PokemonActorSheet) ||
     !(element instanceof HTMLElement) ||
-    !isPokemonActor(
-      pokemon
-    )
+    !isPokemonActor(pokemon)
   ) {
-
     return;
   }
 
-
-  const host =
-    element.querySelector(
-      SUMMARY_HOST_SELECTOR
-    );
-
+  const host = element.querySelector(SUMMARY_HOST_SELECTOR);
 
   if (!host) {
-
     return;
   }
 
+  const scrollHost = resolveSummaryScrollHost(host);
 
-  const scrollHost =
-    resolveSummaryScrollHost(
-      host
-    );
-
-
-  host.replaceChildren(
-    buildPokemonSummary(
-      pokemon
-    )
-  );
-
+  host.replaceChildren(buildPokemonSummary(pokemon));
 
   /*
    * El scroll host puede ser un elemento completamente
@@ -1293,11 +863,7 @@ function onRenderApplicationV2(
    * Primero conectamos el nuevo elemento al estado
    * persistente de esta instancia de Sheet.
    */
-  trackApplicationScroll(
-    application,
-    scrollHost
-  );
-
+  trackApplicationScroll(application, scrollHost);
 
   /*
    * Después restauramos la última posición conocida.
@@ -1305,82 +871,39 @@ function onRenderApplicationV2(
    * restoreScrollPosition() ya realiza una restauración
    * inmediata y otra en requestAnimationFrame.
    */
-  restoreApplicationScroll(
-    application,
-    scrollHost
-  );
+  restoreApplicationScroll(application, scrollHost);
 }
 
-function onCloseApplicationV2(
-  application
-) {
-
-  if (
-    !(
-      application instanceof
-        PokemonActorSheet
-    )
-  ) {
-
+function onCloseApplicationV2(application) {
+  if (!(application instanceof PokemonActorSheet)) {
     return;
   }
 
-
-  APPLICATION_SCROLL_STATE.delete(
-    application
-  );
+  APPLICATION_SCROLL_STATE.delete(application);
 }
 
 /* ============================================================
  * LIVE REFRESH
  * ============================================================ */
 
-function schedulePokemonSummaryRefresh(
-  pokemon
-) {
-
-  if (
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
+function schedulePokemonSummaryRefresh(pokemon) {
+  if (!isPokemonActor(pokemon)) {
     return;
   }
 
-
-  window.requestAnimationFrame(
-    () => {
-
-      refreshRenderedPokemonSummaries(
-        pokemon
-      );
-    }
-  );
+  window.requestAnimationFrame(() => {
+    refreshRenderedPokemonSummaries(pokemon);
+  });
 }
 
-function onUpdateActor(
-  actor
-) {
-
-  schedulePokemonSummaryRefresh(
-    actor
-  );
+function onUpdateActor(actor) {
+  schedulePokemonSummaryRefresh(actor);
 }
 
-function onOwnedDocumentChange(
-  documentValue
-) {
+function onOwnedDocumentChange(documentValue) {
+  const pokemon = actorFromOwnedDocument(documentValue);
 
-  const pokemon =
-    actorFromOwnedDocument(
-      documentValue
-    );
-
-
-  schedulePokemonSummaryRefresh(
-    pokemon
-  );
+  schedulePokemonSummaryRefresh(pokemon);
 }
 
 /* ============================================================
@@ -1388,51 +911,21 @@ function onOwnedDocumentChange(
  * ============================================================ */
 
 export function registerPokemonSheetUi() {
+  Hooks.on("renderApplicationV2", onRenderApplicationV2);
 
-  Hooks.on(
-    "renderApplicationV2",
-    onRenderApplicationV2
-  );
+  Hooks.on("closeApplicationV2", onCloseApplicationV2);
 
-  Hooks.on(
-    "closeApplicationV2",
-    onCloseApplicationV2
-  );
+  Hooks.on("updateActor", onUpdateActor);
 
-  Hooks.on(
-    "updateActor",
-    onUpdateActor
-  );
+  Hooks.on("createItem", onOwnedDocumentChange);
 
+  Hooks.on("updateItem", onOwnedDocumentChange);
 
-  Hooks.on(
-    "createItem",
-    onOwnedDocumentChange
-  );
+  Hooks.on("deleteItem", onOwnedDocumentChange);
 
-  Hooks.on(
-    "updateItem",
-    onOwnedDocumentChange
-  );
+  Hooks.on("createActiveEffect", onOwnedDocumentChange);
 
-  Hooks.on(
-    "deleteItem",
-    onOwnedDocumentChange
-  );
+  Hooks.on("updateActiveEffect", onOwnedDocumentChange);
 
-
-  Hooks.on(
-    "createActiveEffect",
-    onOwnedDocumentChange
-  );
-
-  Hooks.on(
-    "updateActiveEffect",
-    onOwnedDocumentChange
-  );
-
-  Hooks.on(
-    "deleteActiveEffect",
-    onOwnedDocumentChange
-  );
+  Hooks.on("deleteActiveEffect", onOwnedDocumentChange);
 }

@@ -1,20 +1,17 @@
 import { escapeHtml } from "../core/html.mjs";
 import { MOVE_ROLES, aceOf } from "./encounter-move-selector.mjs";
-import {
-  RANDOM_BIOME_ROUTE,
-  RANDOM_REGION_ALL
-} from "./encounter-random-catalog.mjs";
+import { RANDOM_BIOME_ROUTE, RANDOM_REGION_ALL } from "./encounter-random-catalog.mjs";
 import {
   DIFFICULTIES,
   MAX_TRAINER_TEAM,
   TRAINER_RANKS,
-  BOSS_WIN_CHANCES
+  BOSS_WIN_CHANCES,
 } from "./encounter-difficulty.mjs";
 import {
   getTrainerArchetype,
   getTrainerArchetypeDescription,
   getTrainerArchetypeGroupLabel,
-  getTrainerArchetypeLabel
+  getTrainerArchetypeLabel,
 } from "./encounter-trainer-archetypes.mjs";
 import { clampInteger } from "../core/numbers.mjs";
 import { hasCombatResults } from "./encounter-xp-service.mjs";
@@ -34,28 +31,15 @@ import {
   normalizeSavedEncounterLocation,
   normalizeSearch,
   normalizeTrainerTeamSize,
-  savedEncounterLabel
+  savedEncounterLabel,
 } from "./encounter-planner-data.mjs";
 
-export function renderSearchResultsMarkup({
-  search,
-  searchResults,
-  language
-}) {
-
-  if (
-    !String(
-      search ??
-      ""
-    ).trim()
-  ) {
+export function renderSearchResultsMarkup({ search, searchResults, language }) {
+  if (!String(search ?? "").trim()) {
     return "";
   }
 
-
-  if (
-    !searchResults.length
-  ) {
+  if (!searchResults.length) {
     return `
       <div class="poke5e-encounter-planner__search-empty">
 
@@ -72,94 +56,44 @@ export function renderSearchResultsMarkup({
     `;
   }
 
+  return searchResults.map(pokemon => renderSearchResultCard(pokemon, language)).join("");
+}
 
-  return searchResults
-    .map(
-      pokemon =>
-        renderSearchResultCard(
-          pokemon,
-          language
-        )
-    )
+export function renderSavedEncounterLocationOptions(locations, selectedValue) {
+  const selectedKey = normalizeSavedEncounterLocation(selectedValue);
+
+  return (locations ?? [])
+    .map(location => {
+      const selected = location.key === selectedKey ? " selected" : "";
+
+      return (
+        `<option ` +
+        `value="${escapeHtml(location.key)}"` +
+        `${selected}>` +
+        `${escapeHtml(location.label)} (${location.count})` +
+        `</option>`
+      );
+    })
     .join("");
 }
 
-export function renderSavedEncounterLocationOptions(
-  locations,
-  selectedValue
-) {
-  const selectedKey =
-    normalizeSavedEncounterLocation(
-      selectedValue
-    );
+export function renderSavedEncounterOptions(encounters, selectedEncounterKey) {
+  const selectedKey = String(selectedEncounterKey ?? "");
 
+  return (encounters ?? [])
+    .map(encounter => {
+      const selected = String(encounter.key) === selectedKey ? " selected" : "";
 
-  return (
-    locations ??
-    []
-  )
-    .map(
-      location => {
-        const selected =
-          location.key ===
-            selectedKey
-            ? " selected"
-            : "";
-
-
-        return (
-          `<option ` +
-          `value="${escapeHtml(location.key)}"` +
-          `${selected}>` +
-          `${escapeHtml(location.label)} (${location.count})` +
-          `</option>`
-        );
-      }
-    )
-    .join(
-      ""
-    );
-}
-
-export function renderSavedEncounterOptions(
-  encounters,
-  selectedEncounterKey
-) {
-  const selectedKey =
-    String(
-      selectedEncounterKey ??
-      ""
-    );
-
-
-  return (
-    encounters ??
-    []
-  )
-    .map(
-      encounter => {
-        const selected =
-          String(
-            encounter.key
-          ) ===
-            selectedKey
-            ? " selected"
-            : "";
-
-
-        return (
-          `<option ` +
-          `value="${escapeHtml(encounter.key)}"` +
-          `${selected}>` +
-          `${escapeHtml(encounter.name)}` +
-          `${encounter.optional ? " (opcional)" : ""}` +
-          `</option>`
-        );
-      }
-    )
-    .join(
-      ""
-    );
+      return (
+        `<option ` +
+        `value="${escapeHtml(encounter.key)}"` +
+        `${selected}>` +
+        `${escapeHtml(encounter.name)}` +
+        `${encounter.optional ? " (opcional)" : ""}` +
+        `</option>`
+      );
+    })
+    .join("");
 }
 
 export function renderRandomEncounterControls({
@@ -177,35 +111,15 @@ export function renderRandomEncounterControls({
   party,
   candidateCount,
   lockedCount,
-  visible
+  visible,
 }) {
-  const regionOptions =
-    renderRandomSelectOptions(
-      regions,
-      region
-    );
+  const regionOptions = renderRandomSelectOptions(regions, region);
 
+  const biomeOptions = renderRandomSelectOptions(biomes, biome);
 
-  const biomeOptions =
-    renderRandomSelectOptions(
-      biomes,
-      biome
-    );
+  const minSrOptions = renderRandomSrOptions(srValues, minSr, "Sin mínimo");
 
-  const minSrOptions =
-    renderRandomSrOptions(
-      srValues,
-      minSr,
-      "Sin mínimo"
-    );
-
-
-  const maxSrOptions =
-    renderRandomSrOptions(
-      srValues,
-      maxSr,
-      "Sin máximo"
-    );
+  const maxSrOptions = renderRandomSrOptions(srValues, maxSr, "Sin máximo");
 
   return `
     <section
@@ -332,38 +246,24 @@ export function renderRandomEncounterControls({
           type="button"
           class="poke5e-encounter-planner__random-button"
           data-action="randomize-encounter"
-          ${
-            canGenerateRandomEncounter(
-              candidateCount,
-              size,
-              lockedCount
-            )
-              ? ""
-              : " disabled"
-          }
+          ${canGenerateRandomEncounter(candidateCount, size, lockedCount) ? "" : " disabled"}
         >
           <i
             class="fa-solid fa-dice-d20"
             aria-hidden="true"
           ></i>
 
-          ${
-            lockedCount > 0
-              ? "Sortear los no bloqueados"
-              : "Sortear encuentro"
-          }
+          ${lockedCount > 0 ? "Sortear los no bloqueados" : "Sortear encuentro"}
         </button>
 
       </div>
 
 
       ${renderDifficultyControls({
-        role:
-          "random-difficulty",
+        role: "random-difficulty",
         difficulty,
         party,
-        trainerBattle:
-          false
+        trainerBattle: false,
       })}
 
       <div class="poke5e-encounter-planner__random-hint">
@@ -379,16 +279,8 @@ export function renderRandomEncounterControls({
   `;
 }
 
-export function renderRandomSelectOptions(
-  values,
-  selectedValue
-) {
-  if (
-    !Array.isArray(
-      values
-    ) ||
-    !values.length
-  ) {
+export function renderRandomSelectOptions(values, selectedValue) {
+  if (!Array.isArray(values) || !values.length) {
     return `
       <option value="">
         Sin opciones
@@ -396,45 +288,24 @@ export function renderRandomSelectOptions(
     `;
   }
 
-
   return values
-    .map(
-      value => {
-        const selected =
-          value ===
-            selectedValue
-            ? " selected"
-            : "";
+    .map(value => {
+      const selected = value === selectedValue ? " selected" : "";
 
-
-        return `
+      return `
           <option
             value="${escapeHtml(value)}"
             ${selected}
           >
-            ${escapeHtml(
-              formatRandomCatalogLabel(
-                value
-              )
-            )}
+            ${escapeHtml(formatRandomCatalogLabel(value))}
           </option>
         `;
-      }
-    )
+    })
     .join("");
 }
 
-function renderRandomSrOptions(
-  values,
-  selectedValue,
-  emptyLabel
-) {
-  const normalizedSelected =
-    String(
-      selectedValue ??
-      ""
-    );
-
+function renderRandomSrOptions(values, selectedValue, emptyLabel) {
+  const normalizedSelected = String(selectedValue ?? "");
 
   const options = [
     `
@@ -444,27 +315,13 @@ function renderRandomSrOptions(
       >
         ${escapeHtml(emptyLabel)}
       </option>
-    `
+    `,
   ];
 
+  for (const value of values ?? []) {
+    const normalizedValue = String(value);
 
-  for (
-    const value
-    of values ??
-    []
-  ) {
-    const normalizedValue =
-      String(
-        value
-      );
-
-
-    const selected =
-      normalizedValue ===
-        normalizedSelected
-        ? " selected"
-        : "";
-
+    const selected = normalizedValue === normalizedSelected ? " selected" : "";
 
     options.push(
       `
@@ -472,74 +329,35 @@ function renderRandomSrOptions(
           value="${escapeHtml(normalizedValue)}"
           ${selected}
         >
-          ${escapeHtml(
-            formatRandomSrValue(
-              value
-            )
-          )}
+          ${escapeHtml(formatRandomSrValue(value))}
         </option>
-      `
+      `,
     );
   }
-
 
   return options.join("");
 }
 
-function formatRandomSrValue(
-  value
-) {
-  const numeric =
-    Number(
-      value
-    );
+function formatRandomSrValue(value) {
+  const numeric = Number(value);
 
+  const fractions = new Map([
+    [0.125, "1/8"],
+    [0.25, "1/4"],
+    [0.5, "1/2"],
+  ]);
 
-  const fractions =
-    new Map([
-      [
-        0.125,
-        "1/8"
-      ],
-      [
-        0.25,
-        "1/4"
-      ],
-      [
-        0.5,
-        "1/2"
-      ]
-    ]);
-
-
-  return (
-    fractions.get(
-      numeric
-    ) ??
-    String(
-      numeric
-    )
-  );
+  return fractions.get(numeric) ?? String(numeric);
 }
 
-function formatRandomCatalogLabel(
-  value
-) {
-  if (
-    value ===
-      RANDOM_REGION_ALL
-  ) {
+function formatRandomCatalogLabel(value) {
+  if (value === RANDOM_REGION_ALL) {
     return "Todas las regiones";
   }
 
-
-  if (
-    value ===
-      RANDOM_BIOME_ROUTE
-  ) {
+  if (value === RANDOM_BIOME_ROUTE) {
     return "Ruta (mixto)";
   }
-
 
   return catalogLabel(value, getLanguage());
 }
@@ -552,29 +370,29 @@ function renderDifficultyControls({
   trainerBattle,
   boosts = {},
   weakTo = [],
-  bossWinChance = "auto"
+  bossWinChance = "auto",
 }) {
   // Trainer battles pick the rival's rank (and show the difficulty it aims at); wild ones a difficulty.
   const targetLabel = entry => {
-    if (entry.winChance) {return ` · el rival gana el ${entry.winChance} %`;}
-    if (entry.id === "boss") {return " · el rival gana lo que elijas";}
+    if (entry.winChance) {
+      return ` · el rival gana el ${entry.winChance} %`;
+    }
+    if (entry.id === "boss") {
+      return " · el rival gana lo que elijas";
+    }
     return entry.target ? ` · ${DIFFICULTIES.find(tier => tier.id === entry.target)?.label}` : "";
   };
 
-  const options =
-    (
-      trainerBattle
-        ? TRAINER_RANKS
-        : DIFFICULTIES.filter(
-            entry =>
-              !["trivial", "extreme"].includes(entry.id)
-          )
+  const options = (
+    trainerBattle
+      ? TRAINER_RANKS
+      : DIFFICULTIES.filter(entry => !["trivial", "extreme"].includes(entry.id))
+  )
+    .map(
+      entry =>
+        `<option value="${entry.id}"${entry.id === difficulty ? " selected" : ""}>${entry.label}${targetLabel(entry)}</option>`,
     )
-      .map(
-        entry =>
-          `<option value="${entry.id}"${entry.id === difficulty ? " selected" : ""}>${entry.label}${targetLabel(entry)}</option>`
-      )
-      .join("");
+    .join("");
 
   return `
     <div
@@ -619,7 +437,9 @@ function renderDifficultyControls({
 // The tactics plan whispered at generation, kept with the encounter. It is HTML the planner built with escaped text.
 // The plan whispered to the GMs when the encounter was created, folded above the teams it talks about.
 function renderStrategyDetails(strategy) {
-  if (!strategy) {return "";}
+  if (!strategy) {
+    return "";
+  }
   return `
     <details class="poke5e-encounter-planner__strategy">
       <summary>
@@ -632,7 +452,8 @@ function renderStrategyDetails(strategy) {
 
 // The boss aims at its chance to win, read from simulated fights against the group.
 function renderBossWinChance(chance) {
-  const option = (value, label) => `<option value="${value}"${String(chance) === String(value) ? " selected" : ""}>${label}</option>`;
+  const option = (value, label) =>
+    `<option value="${value}"${String(chance) === String(value) ? " selected" : ""}>${label}</option>`;
   return `
       <label
         class="poke5e-encounter-planner__difficulty-select"
@@ -647,16 +468,8 @@ function renderBossWinChance(chance) {
 }
 
 // The trainer strip's second row: a special encounter and the rivals' extras.
-function renderTrainerExtras({
-  boosts,
-  weakTo
-}) {
-  const toggle = (
-    toggleRole,
-    checked,
-    label,
-    hint
-  ) => `
+function renderTrainerExtras({ boosts, weakTo }) {
+  const toggle = (toggleRole, checked, label, hint) => `
         <label class="poke5e-encounter-planner__toggle">
           <input
             type="checkbox"
@@ -688,21 +501,21 @@ function renderTrainerExtras({
           "Cobertura súper eficaz",
           weakTo.length
             ? "Un Move súper eficaz contra el equipo de los jugadores, si lo aprende."
-            : "Detecta el grupo para conocer los tipos de sus Pokémon."
+            : "Detecta el grupo para conocer los tipos de sus Pokémon.",
         )}
 
         ${toggle(
           "boost-items",
           boosts.items,
           "Objetos garantizados",
-          "Cada Pokémon lleva un objeto equipado o una baya."
+          "Cada Pokémon lleva un objeto equipado o una baya.",
         )}
 
         ${toggle(
           "boost-best-moves",
           boosts.bestMoves,
           "Moves de equipo",
-          "Cada Pokémon toma un rol en su equipo: Atacante, Preparador, Control o Presión."
+          "Cada Pokémon toma un rol en su equipo: Atacante, Preparador, Control o Presión.",
         )}
       </div>`;
 }
@@ -711,21 +524,16 @@ function renderTrainerExtras({
 // that apply; the rest wait under "Más pasos".
 const VISIBLE_STEPS = 3;
 
-export function renderStepPanel({
-  current,
-  previews = [],
-  climb = null,
-  expanded = false
-}) {
+export function renderStepPanel({ current, previews = [], climb = null, expanded = false }) {
   if (!current) {
     return "";
   }
 
-  const chips =
-    previews
-      .filter(({ state }) => state)
-      .sort((left, right) => left.ratio - right.ratio)
-      .map(({ step, tier, ratio }) => `
+  const chips = previews
+    .filter(({ state }) => state)
+    .sort((left, right) => left.ratio - right.ratio)
+    .map(
+      ({ step, tier, ratio }) => `
           <button
             type="button"
             class="poke5e-encounter-planner__step${step.creep ? " is-creep" : ""}"
@@ -736,12 +544,15 @@ export function renderStepPanel({
           >
             ${escapeHtml(step.label)}
             <small>+${Math.max(0, Math.round((ratio / current.ratio - 1) * 100))} % fuerza</small>
-          </button>`);
+          </button>`,
+    );
   const more = chips.slice(VISIBLE_STEPS);
 
   return `
     <div class="poke5e-encounter-planner__steps" role="group" aria-label="Ajustar la dificultad paso a paso">
-      ${climb ? `
+      ${
+        climb
+          ? `
         <button
           type="button"
           class="poke5e-encounter-planner__step is-primary"
@@ -752,13 +563,19 @@ export function renderStepPanel({
           <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
           Subir a ${escapeHtml(climb.tier.label)}
           <small>${climb.steps.length} cambio${climb.steps.length === 1 ? "" : "s"}</small>
-        </button>` : ""}
+        </button>`
+          : ""
+      }
       ${chips.slice(0, VISIBLE_STEPS).join("")}
-      ${more.length ? `
+      ${
+        more.length
+          ? `
         <details class="poke5e-encounter-planner__more-steps" data-role="more-steps"${expanded ? " open" : ""}>
           <summary>Más pasos (${more.length})</summary>
           <div class="poke5e-encounter-planner__steps">${more.join("")}</div>
-        </details>` : ""}
+        </details>`
+          : ""
+      }
     </div>`;
 }
 
@@ -780,56 +597,27 @@ export function renderTrainerRandomControls({
   weakTo,
   bossWinChance,
   visible,
-  currentTrainers = 0
+  currentTrainers = 0,
 }) {
-  const regionOptions =
-    renderTrainerRegionOptions(
-      regions,
-      region
-    );
+  const regionOptions = renderTrainerRegionOptions(regions, region);
 
+  const archetypeOptions = renderTrainerArchetypeOptions(archetypeGroups, archetypeId, language);
 
-  const archetypeOptions =
-    renderTrainerArchetypeOptions(
-      archetypeGroups,
-      archetypeId,
-      language
-    );
+  const pokemonCountOptions = renderTrainerPokemonCountOptions(pokemonCount);
 
+  const isMixed = archetypeId === MIXED_TRAINER_ARCHETYPE_ID;
 
-  const pokemonCountOptions =
-    renderTrainerPokemonCountOptions(
-      pokemonCount
-    );
+  const mixedOptions = renderTrainerMixedArchetypeOptions(
+    archetypeGroups,
+    mixedArchetypeIds,
+    language,
+  );
 
+  const mixedDescription = mixedArchetypeIds.length
+    ? "Cada Entrenador recibe uno de los arquetipos permitidos."
+    : "Selecciona al menos un arquetipo permitido.";
 
-  const isMixed =
-    archetypeId ===
-      MIXED_TRAINER_ARCHETYPE_ID;
-
-
-  const mixedOptions =
-    renderTrainerMixedArchetypeOptions(
-      archetypeGroups,
-      mixedArchetypeIds,
-      language
-    );
-
-
-  const mixedDescription =
-    mixedArchetypeIds.length
-      ? "Cada Entrenador recibe uno de los arquetipos permitidos."
-      : "Selecciona al menos un arquetipo permitido.";
-
-  const description =
-    isMixed ? mixedDescription : getTrainerArchetypeDescription(
-          archetype,
-          "es"
-        );
-
-
-
-
+  const description = isMixed ? mixedDescription : getTrainerArchetypeDescription(archetype, "es");
 
   return `
     <section
@@ -915,7 +703,7 @@ export function renderTrainerRandomControls({
               candidateCount,
               pokemonCount,
               archetypeId,
-              mixedArchetypeIds
+              mixedArchetypeIds,
             )
               ? ""
               : " disabled"
@@ -934,16 +722,13 @@ export function renderTrainerRandomControls({
       </div>
 
       ${renderDifficultyControls({
-        role:
-          "trainer-random-rank",
-        difficulty:
-          rank,
+        role: "trainer-random-rank",
+        difficulty: rank,
         party,
-        trainerBattle:
-          true,
+        trainerBattle: true,
         boosts,
         weakTo,
-        bossWinChance
+        bossWinChance,
       })}
 
       <div
@@ -1026,25 +811,21 @@ export function renderTrainerRandomControls({
         </span>
       </div>
 
-      ${currentTrainers > 0 ? `
+      ${
+        currentTrainers > 0
+          ? `
         <div class="poke5e-encounter-planner__random-hint">
           El resultado reemplaza ${currentTrainers === 1 ? "al entrenador actual y su equipo" : `a los ${currentTrainers} entrenadores actuales y sus equipos`}. Se puede deshacer.
-        </div>` : ""}
+        </div>`
+          : ""
+      }
 
     </section>
   `;
 }
 
-function renderTrainerRegionOptions(
-  regions,
-  selectedValue
-) {
-  const selectedRegion =
-    String(
-      selectedValue ??
-      ""
-    );
-
+function renderTrainerRegionOptions(regions, selectedValue) {
+  const selectedRegion = String(selectedValue ?? "");
 
   const options = [
     `
@@ -1054,33 +835,17 @@ function renderTrainerRegionOptions(
       >
         Todas las regiones
       </option>
-    `
+    `,
   ];
 
-
-  for (
-    const region
-    of regions ??
-    []
-  ) {
-    const value =
-      String(
-        region ??
-        ""
-      );
-
+  for (const region of regions ?? []) {
+    const value = String(region ?? "");
 
     if (!value) {
       continue;
     }
 
-
-    const selected =
-      value ===
-        selectedRegion
-        ? " selected"
-        : "";
-
+    const selected = value === selectedRegion ? " selected" : "";
 
     options.push(
       `
@@ -1088,65 +853,35 @@ function renderTrainerRegionOptions(
           value="${escapeHtml(value)}"
           ${selected}
         >
-          ${escapeHtml(
-            formatRandomCatalogLabel(
-              value
-            )
-          )}
+          ${escapeHtml(formatRandomCatalogLabel(value))}
         </option>
-      `
+      `,
     );
   }
 
-
-  return options.join(
-    ""
-  );
+  return options.join("");
 }
 
-function renderTrainerArchetypeOptions(
-  archetypeGroups,
-  selectedValue,
-  language
-) {
-  const groupedOptions =
-    renderTrainerArchetypeGroupOptions(
-      archetypeGroups,
-      selectedValue,
-      language
-    );
+function renderTrainerArchetypeOptions(archetypeGroups, selectedValue, language) {
+  const groupedOptions = renderTrainerArchetypeGroupOptions(
+    archetypeGroups,
+    selectedValue,
+    language,
+  );
 
+  const specialLabel = language === "en" ? "Special" : "Especial";
 
-  const specialLabel =
-    language ===
-      "en"
-      ? "Special"
-      : "Especial";
-
-
-  const mixedLabel =
-    language ===
-      "en"
-      ? "Mixed"
-      : "Mixto";
-
+  const mixedLabel = language === "en" ? "Mixed" : "Mixto";
 
   return (
     groupedOptions +
     `
       <optgroup
-        label="${escapeHtml(
-          specialLabel
-        )}"
+        label="${escapeHtml(specialLabel)}"
       >
         <option
           value="${MIXED_TRAINER_ARCHETYPE_ID}"
-          ${
-            selectedValue ===
-              MIXED_TRAINER_ARCHETYPE_ID
-              ? " selected"
-              : ""
-          }
+          ${selectedValue === MIXED_TRAINER_ARCHETYPE_ID ? " selected" : ""}
         >
           ${escapeHtml(mixedLabel)}
         </option>
@@ -1155,133 +890,63 @@ function renderTrainerArchetypeOptions(
   );
 }
 
-function renderTrainerArchetypeGroupOptions(
-  archetypeGroups,
-  selectedValue,
-  language
-) {
-  return (
-    archetypeGroups ??
-    []
-  )
-    .map(
-      group => {
-        const options =
-          (
-            group.archetypes ??
-            []
-          )
-            .map(
-              archetype => {
-                const selected =
-                  archetype.id ===
-                    selectedValue
-                    ? " selected"
-                    : "";
+function renderTrainerArchetypeGroupOptions(archetypeGroups, selectedValue, language) {
+  return (archetypeGroups ?? [])
+    .map(group => {
+      const options = (group.archetypes ?? [])
+        .map(archetype => {
+          const selected = archetype.id === selectedValue ? " selected" : "";
 
-
-                return `
+          return `
                   <option
-                    value="${escapeHtml(
-                      archetype.id
-                    )}"
+                    value="${escapeHtml(archetype.id)}"
                     ${selected}
                   >
-                    ${escapeHtml(
-                      getTrainerArchetypeLabel(
-                        archetype,
-                        language
-                      )
-                    )}
+                    ${escapeHtml(getTrainerArchetypeLabel(archetype, language))}
                   </option>
                 `;
-              }
-            )
-            .join("");
+        })
+        .join("");
 
+      if (!options) {
+        return "";
+      }
 
-        if (!options) {
-          return "";
-        }
-
-
-        return `
+      return `
           <optgroup
-            label="${escapeHtml(
-              getTrainerArchetypeGroupLabel(
-                group,
-                language
-              )
-            )}"
+            label="${escapeHtml(getTrainerArchetypeGroupLabel(group, language))}"
           >
             ${options}
           </optgroup>
         `;
-      }
-    )
+    })
     .join("");
 }
 
-function renderTrainerMixedArchetypeOptions(
-  archetypeGroups,
-  selectedIds,
-  language
-) {
-  const selected =
-    new Set(
-      selectedIds ??
-      []
-    );
+function renderTrainerMixedArchetypeOptions(archetypeGroups, selectedIds, language) {
+  const selected = new Set(selectedIds ?? []);
 
+  return (archetypeGroups ?? [])
+    .map(group => {
+      const groupLabel = getTrainerArchetypeGroupLabel(group, language);
 
-  return (
-    archetypeGroups ??
-    []
-  )
-    .map(
-      group => {
-        const groupLabel =
-          getTrainerArchetypeGroupLabel(
-            group,
-            language
-          );
+      const options = (group.archetypes ?? [])
+        .map(archetype => {
+          const label = getTrainerArchetypeLabel(archetype, language);
 
+          const searchText = normalizeSearch(`${label} ${archetype.id} ${groupLabel}`);
 
-        const options =
-          (
-            group.archetypes ??
-            []
-          )
-            .map(
-              archetype => {
-                const label =
-                  getTrainerArchetypeLabel(
-                    archetype,
-                    language
-                  );
-
-
-                const searchText =
-                  normalizeSearch(
-                    `${label} ${archetype.id} ${groupLabel}`
-                  );
-
-
-                return `
+          return `
                   <label
                     class="poke5e-encounter-planner__trainer-mixed-option"
                     data-role="trainer-mixed-option"
-                    data-search="${escapeHtml(
-                      searchText
-                    )}"
+                    data-search="${escapeHtml(searchText)}"
                   >
 
                     <input
                       type="checkbox"
                       data-role="trainer-mixed-archetype"
-                      value="${escapeHtml(
-                        archetype.id
-                      )}"
+                      value="${escapeHtml(archetype.id)}"
                       ${selected.has(archetype.id) ? " checked" : ""}
                     >
 
@@ -1291,17 +956,14 @@ function renderTrainerMixedArchetypeOptions(
 
                   </label>
                 `;
-              }
-            )
-            .join("");
+        })
+        .join("");
 
+      if (!options) {
+        return "";
+      }
 
-        if (!options) {
-          return "";
-        }
-
-
-        return `
+      return `
           <section
             class="poke5e-encounter-planner__trainer-mixed-group"
             data-role="trainer-mixed-group"
@@ -1326,20 +988,12 @@ function renderTrainerMixedArchetypeOptions(
 
           </section>
         `;
-      }
-    )
+    })
     .join("");
 }
 
-function renderTrainerPokemonCountOptions(
-  selectedValue
-) {
-  const value =
-    String(
-      selectedValue ??
-      "auto"
-    );
-
+function renderTrainerPokemonCountOptions(selectedValue) {
+  const value = String(selectedValue ?? "auto");
 
   const options = [
     `
@@ -1349,22 +1003,11 @@ function renderTrainerPokemonCountOptions(
       >
         Automático
       </option>
-    `
+    `,
   ];
 
-
-  for (
-    let count =
-      1;
-    count <=
-      MAX_TRAINER_TEAM;
-    count += 1
-  ) {
-    const normalized =
-      String(
-        count
-      );
-
+  for (let count = 1; count <= MAX_TRAINER_TEAM; count += 1) {
+    const normalized = String(count);
 
     options.push(
       `
@@ -1374,10 +1017,9 @@ function renderTrainerPokemonCountOptions(
         >
           ${normalized}
         </option>
-      `
+      `,
     );
   }
-
 
   return options.join("");
 }
@@ -1389,92 +1031,44 @@ export function renderTrainerControls({
   archetypeGroups,
   candidateCount,
   language,
-  visible
+  visible,
 }) {
+  const cards = trainers.length
+    ? trainers
+        .map(trainer => {
+          const pokemonCount = rows
+            .filter(row => row.trainerId === trainer.id)
+            .reduce((total, row) => total + clampInteger(row.quantity, 1, 999, 1), 0);
 
-  const cards =
-    trainers.length
+          const lockedCount = countTrainerRowQuantity(
+            rows.filter(row => row.trainerId === trainer.id && row.locked === true),
+          );
 
-      ? trainers
-          .map(
-            trainer => {
+          const trainerArchetype = getTrainerArchetype(trainer.archetypeId);
 
-              const pokemonCount =
-                rows
-                  .filter(
-                    row =>
-                      row.trainerId ===
-                      trainer.id
-                  )
-                  .reduce(
-                    (
-                      total,
-                      row
-                    ) =>
-                      total +
-                      clampInteger(
-                        row.quantity,
-                        1,
-                        999,
-                        1
-                      ),
-                    0
-                  );
+          const teamSize = normalizeTrainerTeamSize(trainer.teamSize);
 
-              const lockedCount =
-                countTrainerRowQuantity(
-                  rows.filter(
-                    row =>
-                      row.trainerId ===
-                        trainer.id &&
-                      row.locked ===
-                        true
-                  )
-                );
+          const archetypeOptions = renderTrainerCardArchetypeOptions(
+            archetypeGroups,
+            trainerArchetype.id,
+            language,
+          );
 
-              const trainerArchetype =
-                getTrainerArchetype(
-                  trainer.archetypeId
-                );
+          const teamSizeOptions = renderTrainerPokemonCountOptions(teamSize);
 
+          const rerollState = getTrainerRerollUiState({
+            candidateCount,
+            pokemonCount,
+            lockedCount,
+            teamSize,
 
-              const teamSize =
-                normalizeTrainerTeamSize(
-                  trainer.teamSize
-                );
+            archetype: trainerArchetype,
+          });
 
-
-              const archetypeOptions =
-                renderTrainerCardArchetypeOptions(
-                  archetypeGroups,
-                  trainerArchetype.id,
-                  language
-                );
-
-              const teamSizeOptions =
-                renderTrainerPokemonCountOptions(
-                  teamSize
-                );
-
-
-              const rerollState =
-                getTrainerRerollUiState({
-                  candidateCount,
-                  pokemonCount,
-                  lockedCount,
-                  teamSize,
-
-                  archetype:
-                    trainerArchetype
-                });
-
-
-              return `
+          return `
                 <article
                   class="poke5e-encounter-planner__trainer-card"
-                  data-trainer-id="${escapeHtml(
-                    trainer.id
-                  )}"
+                  data-trainer-id="${escapeHtml(trainer.id)}"
                 >
 
                   <div class="poke5e-encounter-planner__trainer-icon">
@@ -1495,12 +1089,8 @@ export function renderTrainerControls({
                       <input
                         type="text"
                         data-role="trainer-name"
-                        data-trainer-id="${escapeHtml(
-                          trainer.id
-                        )}"
-                        value="${escapeHtml(
-                          trainer.name
-                        )}"
+                        data-trainer-id="${escapeHtml(trainer.id)}"
+                        value="${escapeHtml(trainer.name)}"
                       >
                     </label>
 
@@ -1512,9 +1102,7 @@ export function renderTrainerControls({
 
                         <select
                           data-role="trainer-archetype"
-                          data-trainer-id="${escapeHtml(
-                            trainer.id
-                          )}"
+                          data-trainer-id="${escapeHtml(trainer.id)}"
                         >
                           ${archetypeOptions}
                         </select>
@@ -1526,9 +1114,7 @@ export function renderTrainerControls({
 
                         <select
                           data-role="trainer-team-size"
-                          data-trainer-id="${escapeHtml(
-                            trainer.id
-                          )}"
+                          data-trainer-id="${escapeHtml(trainer.id)}"
                         >
                           ${teamSizeOptions}
                         </select>
@@ -1540,18 +1126,14 @@ export function renderTrainerControls({
 
                         <select
                           data-role="trainer-on-field"
-                          data-trainer-id="${escapeHtml(
-                            trainer.id
-                          )}"
+                          data-trainer-id="${escapeHtml(trainer.id)}"
                         >
-                          ${
-                            [1, 2, 3, 4, 5, 6]
-                              .map(
-                                count =>
-                                  `<option value="${count}"${count === (trainer.onField ?? 1) ? " selected" : ""}>${count}</option>`
-                              )
-                              .join("")
-                          }
+                          ${[1, 2, 3, 4, 5, 6]
+                            .map(
+                              count =>
+                                `<option value="${count}"${count === (trainer.onField ?? 1) ? " selected" : ""}>${count}</option>`,
+                            )
+                            .join("")}
                         </select>
                       </label>
 
@@ -1560,18 +1142,14 @@ export function renderTrainerControls({
 
                         <select
                           data-role="trainer-actions"
-                          data-trainer-id="${escapeHtml(
-                            trainer.id
-                          )}"
+                          data-trainer-id="${escapeHtml(trainer.id)}"
                         >
-                          ${
-                            [1, 2, 3]
-                              .map(
-                                count =>
-                                  `<option value="${count}"${count === (trainer.actions ?? 1) ? " selected" : ""}>${count}</option>`
-                              )
-                              .join("")
-                          }
+                          ${[1, 2, 3]
+                            .map(
+                              count =>
+                                `<option value="${count}"${count === (trainer.actions ?? 1) ? " selected" : ""}>${count}</option>`,
+                            )
+                            .join("")}
                         </select>
                       </label>
 
@@ -1581,12 +1159,8 @@ export function renderTrainerControls({
                         type="button"
                         class="poke5e-encounter-planner__trainer-reroll"
                         data-action="reroll-trainer-team"
-                        data-trainer-id="${escapeHtml(
-                          trainer.id
-                        )}"
-                        title="${escapeHtml(
-                          rerollState.title
-                        )}"
+                        data-trainer-id="${escapeHtml(trainer.id)}"
+                        title="${escapeHtml(rerollState.title)}"
                         ${rerollState.canReroll ? "" : " disabled"}
                       >
 
@@ -1596,9 +1170,7 @@ export function renderTrainerControls({
                         ></i>
 
                         <span data-role="trainer-reroll-label">
-                          ${escapeHtml(
-                            rerollState.label
-                          )}
+                          ${escapeHtml(rerollState.label)}
                         </span>
 
                       </button>
@@ -1631,9 +1203,7 @@ export function renderTrainerControls({
                     type="button"
                     class="poke5e-encounter-planner__trainer-remove"
                     data-action="remove-trainer"
-                    data-trainer-id="${escapeHtml(
-                      trainer.id
-                    )}"
+                    data-trainer-id="${escapeHtml(trainer.id)}"
                     title="Eliminar entrenador"
                     aria-label="Eliminar entrenador"
                   >
@@ -1647,11 +1217,9 @@ export function renderTrainerControls({
 
                 </article>
               `;
-            }
-          )
-          .join("")
-
-      : `
+        })
+        .join("")
+    : `
         <div class="poke5e-encounter-planner__trainer-empty">
 
           <i
@@ -1666,35 +1234,20 @@ export function renderTrainerControls({
         </div>
       `;
 
+  const options = trainers
+    .map(trainer => {
+      const selected = trainer.id === selectedTrainerId ? " selected" : "";
 
-  const options =
-    trainers
-      .map(
-        trainer => {
-
-          const selected =
-            trainer.id ===
-              selectedTrainerId
-              ? " selected"
-              : "";
-
-
-          return `
+      return `
             <option
-              value="${escapeHtml(
-                trainer.id
-              )}"
+              value="${escapeHtml(trainer.id)}"
               ${selected}
             >
-              ${escapeHtml(
-                trainer.name
-              )}
+              ${escapeHtml(trainer.name)}
             </option>
           `;
-        }
-      )
-      .join("");
-
+    })
+    .join("");
 
   return `
     <section
@@ -1751,11 +1304,7 @@ export function renderTrainerControls({
 
           <select
             data-role="trainer-target"
-            ${
-              trainers.length
-                ? ""
-                : " disabled"
-            }
+            ${trainers.length ? "" : " disabled"}
           >
 
             ${
@@ -1781,41 +1330,18 @@ export function renderTrainerControls({
   `;
 }
 
-function renderTrainerCardArchetypeOptions(
-  archetypeGroups,
-  selectedValue,
-  language
-) {
-  return renderTrainerArchetypeGroupOptions(
-    archetypeGroups,
-    selectedValue,
-    language
-  );
+function renderTrainerCardArchetypeOptions(archetypeGroups, selectedValue, language) {
+  return renderTrainerArchetypeGroupOptions(archetypeGroups, selectedValue, language);
 }
 
-function renderSearchResultCard(
-  pokemon,
-  language
-) {
-
-  const name =
-    localized(
-      pokemon.name,
-      language,
-      pokemon.id
-    );
-
+function renderSearchResultCard(pokemon, language) {
+  const name = localized(pokemon.name, language, pokemon.id);
 
   return `
     <article class="poke5e-encounter-planner__search-result">
 
       <span class="poke5e-encounter-planner__search-dex">
-        #${escapeHtml(
-          String(
-            pokemon.dexNumber ??
-            "—"
-          )
-        )}
+        #${escapeHtml(String(pokemon.dexNumber ?? "—"))}
       </span>
 
 
@@ -1826,34 +1352,22 @@ function renderSearchResultCard(
         </strong>
 
         <span>
-          ${escapeHtml(
-            String(
-              pokemon.id
-            )
-          )}
+          ${escapeHtml(String(pokemon.id))}
         </span>
 
       </div>
 
-      ${renderTypeChips(
-        pokemon.types
-      )}
+      ${renderTypeChips(pokemon.types)}
 
       <span class="poke5e-encounter-planner__sr">
-        ${escapeHtml(
-          formatSr(
-            pokemon.sr
-          )
-        )}
+        ${escapeHtml(formatSr(pokemon.sr))}
       </span>
 
 
       <button
         type="button"
         data-action="add-pokemon"
-        data-pokemon-id="${escapeHtml(
-          pokemon.id
-        )}"
+        data-pokemon-id="${escapeHtml(pokemon.id)}"
       >
 
         <i
@@ -1869,28 +1383,15 @@ function renderSearchResultCard(
   `;
 }
 
-export function buildCompositionSummary({
-  encounterType,
-  rowCount,
-  trainerCount,
-  tokens
-}) {
-
-  if (
-    encounterType ===
-      "trainer"
-  ) {
+export function buildCompositionSummary({ encounterType, rowCount, trainerCount, tokens }) {
+  if (encounterType === "trainer") {
     return (
       `${countLabel(trainerCount, "Entrenador", "Entrenadores")} · ` +
       `${formatNumber(tokens)} Pokémon`
     );
   }
 
-
-  return (
-    `${countLabel(rowCount, "entrada", "entradas")} · ` +
-    `${formatNumber(tokens)} Pokémon`
-  );
+  return `${countLabel(rowCount, "entrada", "entradas")} · ` + `${formatNumber(tokens)} Pokémon`;
 }
 
 // Compacta reads as a table: the column names go once on top instead of on every row.
@@ -1899,7 +1400,8 @@ function renderCompactTableHead(view) {
   if (view !== "compact") {
     return "";
   }
-  const cell = (label, extra = "") => `<span class="poke5e-encounter-planner__table-cell${extra}">${label}</span>`;
+  const cell = (label, extra = "") =>
+    `<span class="poke5e-encounter-planner__table-cell${extra}">${label}</span>`;
   return `
     <div class="poke5e-encounter-planner__table-head" aria-hidden="true">
       <span>Pokémon</span>
@@ -1922,39 +1424,25 @@ export function renderEncounterComposition({
   compositionView,
   collapsedTrainerIds,
   boosts = {},
-  changedBoosts = []
+  changedBoosts = [],
 }) {
+  const view = normalizeEncounterCompositionView(compositionView);
 
-  const view =
-    normalizeEncounterCompositionView(
-      compositionView
+  if (encounterType === "trainer") {
+    return (
+      renderTrainerBoosts(boosts, changedBoosts) +
+      renderTrainerEncounterComposition({
+        rows,
+        trainers,
+        compositionView: view,
+        collapsedTrainerIds,
+      })
     );
-
-
-  if (
-    encounterType ===
-      "trainer"
-  ) {
-    return renderTrainerBoosts(
-      boosts,
-      changedBoosts
-    ) +
-    renderTrainerEncounterComposition({
-      rows,
-      trainers,
-      compositionView:
-        view,
-      collapsedTrainerIds
-    });
   }
 
-
-  if (
-    !rows.length
-  ) {
+  if (!rows.length) {
     return renderCompositionEmptyState();
   }
-
 
   return `
     <div
@@ -1964,28 +1452,15 @@ export function renderEncounterComposition({
       "
     >
       ${renderCompactTableHead(view)}
-      ${
-        rows
-          .map(
-            row =>
-              renderEncounterCard(
-                row,
-                encounterType,
-                view
-              )
-          )
-          .join("")
-      }
+      ${rows.map(row => renderEncounterCard(row, encounterType, view)).join("")}
     </div>
   `;
 }
 
 // The rivals' extras that only show on the sheets (applied when they're created), as tags over the composition.
-function renderTrainerBoosts(
-  boosts,
-  changedBoosts = []
-) {
-  const mark = (...keys) => (keys.some(key => changedBoosts.includes(key)) ? renderChangeTag("changed") : "");
+function renderTrainerBoosts(boosts, changedBoosts = []) {
+  const mark = (...keys) =>
+    keys.some(key => changedBoosts.includes(key)) ? renderChangeTag("changed") : "";
   const tags = [
     boosts.statBonus
       ? `<span><i class="fa-solid fa-dumbbell" aria-hidden="true"></i> Características +${boosts.statBonus}${mark("statBonus")}</span>`
@@ -1998,7 +1473,7 @@ function renderTrainerBoosts(
       : "",
     boosts.bestMoves
       ? `<span><i class="fa-solid fa-hand-fist" aria-hidden="true"></i> ${boosts.tmMoves ? "Moves de equipo con MT" : "Moves de equipo"}${mark("bestMoves", "tmMoves")}</span>`
-      : ""
+      : "",
   ].filter(Boolean);
 
   return tags.length
@@ -2017,142 +1492,64 @@ function renderTrainerEncounterComposition({
   rows,
   trainers,
   compositionView,
-  collapsedTrainerIds
+  collapsedTrainerIds,
 }) {
-  const trainerList =
-    Array.isArray(
-      trainers
-    )
-      ? trainers
-      : [];
+  const trainerList = Array.isArray(trainers) ? trainers : [];
 
-  const rowsByTrainer =
-    new Map();
+  const rowsByTrainer = new Map();
 
+  for (const row of rows) {
+    const trainerId = String(row.trainerId ?? "");
 
-  for (
-    const row
-    of rows
-  ) {
-    const trainerId =
-      String(
-        row.trainerId ??
-        ""
-      );
-
-
-    const trainerRows =
-      rowsByTrainer.get(
-        trainerId
-      ) ??
-      [];
-
+    const trainerRows = rowsByTrainer.get(trainerId) ?? [];
 
     trainerRows.push(row);
 
-
-    rowsByTrainer.set(
-      trainerId,
-      trainerRows
-    );
+    rowsByTrainer.set(trainerId, trainerRows);
   }
 
+  const knownTrainerIds = new Set(trainerList.map(trainer => String(trainer.id)));
 
-  const knownTrainerIds =
-    new Set(
-      trainerList.map(
-        trainer =>
-          String(
-            trainer.id
-          )
-      )
-    );
+  const collapsedIds = collapsedTrainerIds instanceof Set ? collapsedTrainerIds : new Set();
 
-  const collapsedIds =
-  collapsedTrainerIds instanceof
-    Set
+  const groups = trainerList.map(trainer => {
+    const trainerId = String(trainer.id);
 
-    ? collapsedTrainerIds
+    return renderTrainerCompositionGroup({
+      trainerId,
 
-    : new Set();
+      trainerName: String(trainer.name ?? "").trim() || "Entrenador sin nombre",
 
-  const groups =
-    trainerList.map(
-      trainer => {
-        const trainerId =
-          String(
-            trainer.id
-          );
+      rows: rowsByTrainer.get(trainerId) ?? [],
+      onField: trainer.onField ?? 1,
+      change: trainer.change,
+      compositionView,
 
+      collapsed: collapsedIds.has(trainerId),
+    });
+  });
 
-        return renderTrainerCompositionGroup({
-          trainerId,
+  const unassignedRows = rows.filter(row => !knownTrainerIds.has(String(row.trainerId ?? "")));
 
-          trainerName:
-            String(
-              trainer.name ??
-              ""
-            ).trim() ||
-            "Entrenador sin nombre",
-
-          rows:
-            rowsByTrainer.get(
-              trainerId
-            ) ??
-            [],
-          onField: trainer.onField ?? 1,
-          change: trainer.change,
-          compositionView,
-
-          collapsed:
-            collapsedIds.has(
-              trainerId
-            )
-        });
-      }
-    );
-
-  const unassignedRows =
-    rows.filter(
-      row =>
-        !knownTrainerIds.has(
-          String(
-            row.trainerId ??
-            ""
-          )
-        )
-    );
-
-
-  if (
-    unassignedRows.length
-  ) {
+  if (unassignedRows.length) {
     groups.push(
       renderTrainerCompositionGroup({
-        trainerId:
-          "",
+        trainerId: "",
 
-        trainerName:
-          "Sin entrenador asignado",
+        trainerName: "Sin entrenador asignado",
 
-        rows:
-          unassignedRows,
+        rows: unassignedRows,
 
         compositionView,
 
-        unassigned:
-          true
-      })
+        unassigned: true,
+      }),
     );
   }
 
-
-  if (
-    !groups.length
-  ) {
+  if (!groups.length) {
     return renderCompositionEmptyState();
   }
-
 
   return `
     <div class="poke5e-encounter-planner__trainer-composition-groups">
@@ -2162,19 +1559,21 @@ function renderTrainerEncounterComposition({
 }
 
 // The team's plan from its Moves' roles, in the order to play them: who opens, controls, presses and finishes.
-function renderTrainerPlan(
-  rows,
-  trainerId
-) {
+function renderTrainerPlan(rows, trainerId) {
   const chips = ["setter", "control", "sweeper", "pressure", "attacker"]
     .map(id => MOVE_ROLES[id])
     .map(role => [role, rows.filter(row => row.moveRole === role.es).map(row => row.localizedName)])
     .filter(([, names]) => names.length)
-    .map(([role, names]) => `<span title="${escapeHtml(role.hint)}">${escapeHtml(role.es)}: ${escapeHtml(names.join(", "))}</span>`);
+    .map(
+      ([role, names]) =>
+        `<span title="${escapeHtml(role.hint)}">${escapeHtml(role.es)}: ${escapeHtml(names.join(", "))}</span>`,
+    );
   // The ace goes out last: the one the archetype marked, or the highest level.
   const ace = aceOf(rows);
   if (chips.length && ace) {
-    chips.push(`<span title="Sale al final del combate.">As: ${escapeHtml(ace.localizedName)}</span>`);
+    chips.push(
+      `<span title="Sale al final del combate.">As: ${escapeHtml(ace.localizedName)}</span>`,
+    );
   }
 
   return `
@@ -2194,10 +1593,7 @@ function renderTrainerPlan(
 }
 
 // "3 entradas · 2 en campo": how many it brings and sends out at once.
-function trainerCompositionCount(
-  count,
-  onField
-) {
+function trainerCompositionCount(count, onField) {
   return onField
     ? `${countLabel(count, "entrada", "entradas")} · ${Math.min(onField, count)} en campo`
     : `${countLabel(count, "entrada", "entradas")}`;
@@ -2211,12 +1607,10 @@ function renderTrainerCompositionGroup({
   compositionView,
   unassigned = false,
   collapsed = false,
-  change
+  change,
 }) {
-
-  const groupBody =
-    rows.length
-      ? `
+  const groupBody = rows.length
+    ? `
         <div
           class="
             poke5e-encounter-planner__encounter-list
@@ -2224,41 +1618,21 @@ function renderTrainerCompositionGroup({
           "
         >
           ${renderCompactTableHead(compositionView)}
-          ${
-            rows
-              .map(
-                row =>
-                  renderEncounterCard(
-                    row,
-                    "trainer",
-                    compositionView
-                  )
-              )
-              .join("")
-          }
+          ${rows.map(row => renderEncounterCard(row, "trainer", compositionView)).join("")}
         </div>
       `
-      : `
+    : `
         <div class="poke5e-encounter-planner__trainer-composition-empty">
           Este Entrenador aún no tiene Pokémon.
         </div>
       `;
 
-
   return `
     <section
       class="poke5e-encounter-planner__trainer-composition-group${
-        unassigned
-          ? " is-unassigned"
-          : ""
-      }${
-        collapsed
-          ? " is-collapsed"
-          : ""
-      }"
-      data-trainer-group-id="${escapeHtml(
-        trainerId
-      )}"
+        unassigned ? " is-unassigned" : ""
+      }${collapsed ? " is-collapsed" : ""}"
+      data-trainer-group-id="${escapeHtml(trainerId)}"
     >
 
       <header class="poke5e-encounter-planner__trainer-composition-header">
@@ -2267,11 +1641,7 @@ function renderTrainerCompositionGroup({
 
           <span class="poke5e-encounter-planner__trainer-composition-icon">
             <i
-              class="${
-                unassigned
-                  ? "fa-solid fa-triangle-exclamation"
-                  : "fa-solid fa-user"
-              }"
+              class="${unassigned ? "fa-solid fa-triangle-exclamation" : "fa-solid fa-user"}"
               aria-hidden="true"
             ></i>
           </span>
@@ -2280,18 +1650,12 @@ function renderTrainerCompositionGroup({
           <div>
 
             <small>
-              ${
-                unassigned
-                  ? "Asignación pendiente"
-                  : "Entrenador"
-              }
+              ${unassigned ? "Asignación pendiente" : "Entrenador"}
             </small>
 
             <strong
               data-role="composition-trainer-name"
-              data-trainer-id="${escapeHtml(
-                trainerId
-              )}"
+              data-trainer-id="${escapeHtml(trainerId)}"
             >
               ${escapeHtml(trainerName)}
             </strong>
@@ -2316,31 +1680,13 @@ function renderTrainerCompositionGroup({
                   type="button"
                   class="poke5e-encounter-planner__trainer-collapse"
                   data-action="toggle-trainer-composition"
-                  data-trainer-id="${escapeHtml(
-                    trainerId
-                  )}"
-                  aria-expanded="${
-                    collapsed
-                      ? "false"
-                      : "true"
-                  }"
-                  title="${
-                    collapsed
-                      ? "Expandir Entrenador"
-                      : "Minimizar Entrenador"
-                  }"
-                  aria-label="${
-                    collapsed
-                      ? "Expandir Entrenador"
-                      : "Minimizar Entrenador"
-                  }"
+                  data-trainer-id="${escapeHtml(trainerId)}"
+                  aria-expanded="${collapsed ? "false" : "true"}"
+                  title="${collapsed ? "Expandir Entrenador" : "Minimizar Entrenador"}"
+                  aria-label="${collapsed ? "Expandir Entrenador" : "Minimizar Entrenador"}"
                 >
                   <i
-                    class="${
-                      collapsed
-                        ? "fa-solid fa-chevron-right"
-                        : "fa-solid fa-chevron-down"
-                    }"
+                    class="${collapsed ? "fa-solid fa-chevron-right" : "fa-solid fa-chevron-down"}"
                     aria-hidden="true"
                   ></i>
                 </button>
@@ -2421,24 +1767,34 @@ function renderPartyPanel(party, trainerBattle) {
           Detectar grupo
         </button>
       </div>
-      ${roster.length ? `
+      ${
+        roster.length
+          ? `
         <h3>Leído de los entrenadores de los jugadores</h3>
         <ul class="poke5e-encounter-planner__roster">
-          ${roster.map(player => `
+          ${roster
+            .map(
+              player => `
             <li>
               <strong>${escapeHtml(player.name)}</strong>
               <span>${player.pokemon.map(each => escapeHtml(/\b(lv|nv)\.?\s*\d/i.test(each.name) ? each.name : `${each.name} · Nv. ${each.level}`)).join(", ") || "Sin Pokémon"}</span>
-            </li>`).join("")}
-        </ul>` : `
+            </li>`,
+            )
+            .join("")}
+        </ul>`
+          : `
         <p class="poke5e-encounter-planner__party-empty">
           No hay entrenadores de jugadores con Pokémon. Ajusta los números a mano, o pulsa «Detectar grupo» cuando los tengan.
-        </p>`}
+        </p>`
+      }
     </section>`;
 }
 
 // Eliminar says which saved encounter goes: the one picked in the list, which may not be the one loaded.
 export function deleteLabel(encounters, key) {
-  const name = (encounters ?? []).find(encounter => String(encounter.key) === String(key ?? ""))?.name;
+  const name = (encounters ?? []).find(
+    encounter => String(encounter.key) === String(key ?? ""),
+  )?.name;
   return name ? `Eliminar «${name}»` : "Eliminar";
 }
 
@@ -2450,8 +1806,21 @@ function renderChangeTag(change) {
   return `<span class="poke5e-encounter-planner__change-tag">${change === "new" ? "Nuevo" : "Cambió"}</span>`;
 }
 
-const ABILITY_SCORE_LABELS = [["str", "FUE"], ["dex", "DES"], ["con", "CON"], ["int", "INT"], ["wis", "SAB"], ["cha", "CAR"]];
-const SPEED_LABELS = { walking: "andar", swimming: "nadar", flying: "volar", climbing: "trepar", burrowing: "excavar" };
+const ABILITY_SCORE_LABELS = [
+  ["str", "FUE"],
+  ["dex", "DES"],
+  ["con", "CON"],
+  ["int", "INT"],
+  ["wis", "SAB"],
+  ["cha", "CAR"],
+];
+const SPEED_LABELS = {
+  walking: "andar",
+  swimming: "nadar",
+  flying: "volar",
+  climbing: "trepar",
+  burrowing: "excavar",
+};
 
 // The Compacta inspector: the species' base sheet plus the row's Habilidad, Objeto and Moves.
 // Read-only: no data-role or data-row-id that the row refreshers could match.
@@ -2481,12 +1850,16 @@ export function renderRowInspector(row) {
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </header>
-      ${combat.ac || combat.hp ? `
+      ${
+        combat.ac || combat.hp
+          ? `
         <dl class="poke5e-encounter-planner__inspector-stats" title="Valores base de la especie; la hoja los ajusta al nivel al crearla.">
           <div><dt>CA</dt><dd>${formatNumber(combat.ac ?? 0)}</dd></div>
           <div><dt>PG base</dt><dd>${formatNumber(combat.hp ?? 0)}</dd></div>
           ${ABILITY_SCORE_LABELS.map(([key, label]) => `<div><dt>${label}</dt><dd>${formatNumber(combat.attributes?.[key] ?? 0)}</dd></div>`).join("")}
-        </dl>` : ""}
+        </dl>`
+          : ""
+      }
       ${speeds ? `<p class="poke5e-encounter-planner__inspector-speed">Velocidad: ${speeds} pies</p>` : ""}
       ${renderRowDetails(row, { full: true })}
     </aside>`;
@@ -2510,13 +1883,7 @@ function renderRowDetails(row, { full = false } = {}) {
           </span>
 
           <strong>
-            ${
-              row.abilityName
-                ? escapeHtml(
-                    row.abilityName
-                  )
-                : "Se genera al crear"
-            }
+            ${row.abilityName ? escapeHtml(row.abilityName) : "Se genera al crear"}
           </strong>
 
           ${
@@ -2546,26 +1913,17 @@ function renderRowDetails(row, { full = false } = {}) {
 
           <strong>
             ${
-              row.itemResolved ===
-                true
-                ? (
-                    escapeHtml(row.itemName) ||
-                    "Sin objeto"
-                  )
+              row.itemResolved === true
+                ? escapeHtml(row.itemName) || "Sin objeto"
                 : "Se genera al crear"
             }
           </strong>
 
           ${
-            row.itemResolved ===
-              true &&
-            row.itemName &&
-            row.itemTypeLabel
+            row.itemResolved === true && row.itemName && row.itemTypeLabel
               ? `
                 <small>
-                  ${escapeHtml(
-                    row.itemTypeLabel
-                  )}
+                  ${escapeHtml(row.itemTypeLabel)}
                 </small>
               `
               : ""
@@ -2592,11 +1950,15 @@ function renderRowDetails(row, { full = false } = {}) {
 
           ${
             full && row.moveDetails?.length
-              ? `<ul class="poke5e-encounter-planner__inspector-moves">${row.moveDetails.map(move => `
+              ? `<ul class="poke5e-encounter-planner__inspector-moves">${row.moveDetails
+                  .map(
+                    move => `
                   <li title="${escapeHtml(move.description)}">
                     <strong>${escapeHtml(move.name)}</strong>
                     <small>${escapeHtml(move.line)}</small>
-                  </li>`).join("")}
+                  </li>`,
+                  )
+                  .join("")}
                 </ul>`
               : `<strong>${row.moveNames.length ? escapeHtml(row.moveNames.join(" · ")) : "Se generan al crear"}</strong>`
           }
@@ -2607,23 +1969,10 @@ function renderRowDetails(row, { full = false } = {}) {
   `;
 }
 
-function renderEncounterCard(
-  row,
-  encounterType,
-  compositionView = "cards"
-) {
-  const compact =
-    normalizeEncounterCompositionView(
-      compositionView
-    ) ===
-      "compact";
+function renderEncounterCard(row, encounterType, compositionView = "cards") {
+  const compact = normalizeEncounterCompositionView(compositionView) === "compact";
 
-
-  const minimumLevel =
-    getPokemonMinimumLevel(
-      row.pokemon
-    );
-
+  const minimumLevel = getPokemonMinimumLevel(row.pokemon);
 
   const lockScope = encounterType === "trainer" ? " de este entrenador" : "";
   const lockTitle =
@@ -2631,26 +1980,13 @@ function renderEncounterCard(
       ? `Desbloquear para el próximo sorteo${lockScope}`
       : `Conservar en el próximo sorteo${lockScope}`;
 
-
   return `
     <article
-      class="poke5e-encounter-planner__encounter-card${
-        row.locked ===
-          true
-          ? " is-locked"
-          : ""
-      }${
-        compact
-          ? " is-compact"
-          : ""
+      class="poke5e-encounter-planner__encounter-card${row.locked === true ? " is-locked" : ""}${
+        compact ? " is-compact" : ""
       }${row.change ? " is-changed" : ""}${row.inspected ? " is-inspected" : ""}"
-      data-encounter-row-id="${escapeHtml(
-        row.id
-      )}"
-      data-trainer-id="${escapeHtml(
-        row.trainerId ??
-        ""
-      )}"
+      data-encounter-row-id="${escapeHtml(row.id)}"
+      data-trainer-id="${escapeHtml(row.trainerId ?? "")}"
     >
 
       <header class="poke5e-encounter-planner__encounter-card-header">
@@ -2677,16 +2013,10 @@ function renderEncounterCard(
 
 
         <div class="poke5e-encounter-planner__encounter-badges">
-          ${renderTypeChips(
-            row.pokemon.types
-          )}
+          ${renderTypeChips(row.pokemon.types)}
 
           <span class="poke5e-encounter-planner__sr">
-            ${escapeHtml(
-              formatSr(
-                row.pokemon.sr
-              )
-            )}
+            ${escapeHtml(formatSr(row.pokemon.sr))}
           </span>
 
         </div>
@@ -2696,35 +2026,17 @@ function renderEncounterCard(
 
           <button
             type="button"
-            class="poke5e-encounter-planner__random-lock${
-              row.locked ===
-                true
-                ? " is-locked"
-                : ""
-            }"
+            class="poke5e-encounter-planner__random-lock${row.locked === true ? " is-locked" : ""}"
             data-action="toggle-random-lock"
             data-row-id="${escapeHtml(row.id)}"
-            data-trainer-id="${escapeHtml(
-              row.trainerId ??
-              ""
-            )}"
+            data-trainer-id="${escapeHtml(row.trainerId ?? "")}"
             title="${escapeHtml(lockTitle)}"
             aria-label="${escapeHtml(lockTitle)}"
-            aria-pressed="${
-              row.locked ===
-                true
-                ? "true"
-                : "false"
-            }"
+            aria-pressed="${row.locked === true ? "true" : "false"}"
           >
 
             <i
-              class="${
-                row.locked ===
-                  true
-                  ? "fa-solid fa-lock"
-                  : "fa-solid fa-lock-open"
-              }"
+              class="${row.locked === true ? "fa-solid fa-lock" : "fa-solid fa-lock-open"}"
               aria-hidden="true"
             ></i>
 
@@ -2802,12 +2114,7 @@ function renderEncounterCard(
             class="poke5e-encounter-planner__xp"
             data-role="row-xp-captured"
           >
-            ${formatNumber(
-              encounterType ===
-                "trainer"
-                ? 0
-                : row.xp.captured
-            )}
+            ${formatNumber(encounterType === "trainer" ? 0 : row.xp.captured)}
           </strong>
         </div>
 
@@ -2835,19 +2142,10 @@ function renderEncounterCard(
             data-role="encounter-captured"
             data-row-id="${escapeHtml(row.id)}"
             min="0"
-            max="${Math.max(
-              0,
-              row.quantity -
-                row.defeated
-            )}"
+            max="${Math.max(0, row.quantity - row.defeated)}"
             step="1"
             value="${row.captured}"
-            ${
-              encounterType ===
-                "trainer"
-                ? " disabled"
-                : ""
-            }
+            ${encounterType === "trainer" ? " disabled" : ""}
           >
         </label>
 
@@ -2877,32 +2175,16 @@ function renderEncounterCard(
   `;
 }
 
-function renderTypeChips(
-  types
-) {
-  const normalizedTypes =
-    (
-      Array.isArray(
-        types
-      )
-        ? types
-        : []
+function renderTypeChips(types) {
+  const normalizedTypes = (Array.isArray(types) ? types : [])
+    .map(type =>
+      String(type ?? "")
+        .trim()
+        .toLowerCase(),
     )
-      .map(
-        type =>
-          String(
-            type ??
-            ""
-          )
-            .trim()
-            .toLowerCase()
-      )
-      .filter(Boolean);
+    .filter(Boolean);
 
-
-  if (
-    !normalizedTypes.length
-  ) {
+  if (!normalizedTypes.length) {
     return `
       <span class="poke5e-encounter-planner__type-chips">
         <span
@@ -2915,36 +2197,26 @@ function renderTypeChips(
     `;
   }
 
-
   return `
     <span class="poke5e-encounter-planner__type-chips">
-      ${
-        normalizedTypes
-          .map(
-            type => `
+      ${normalizedTypes
+        .map(
+          type => `
               <span
                 class="poke5e-encounter-planner__type-chip"
                 data-type="${escapeHtml(type)}"
               >
                 ${escapeHtml(pokemonTypeLabel(type, getLanguage()))}
               </span>
-            `
-          )
-          .join("")
-      }
+            `,
+        )
+        .join("")}
     </span>
   `;
 }
 
-function formatSr(
-  sr
-) {
-  return (
-    `SR ${String(
-      sr ??
-      "—"
-    )}`
-  );
+function formatSr(sr) {
+  return `SR ${String(sr ?? "—")}`;
 }
 
 // "1 entrada" / "3 entradas": the count with the word in the right number.
@@ -2952,19 +2224,8 @@ export function countLabel(count, one, many) {
   return `${formatNumber(count)} ${Number(count) === 1 ? one : many}`;
 }
 
-export function formatNumber(
-  value
-) {
-  return new Intl
-    .NumberFormat(
-      "es-CL"
-    )
-    .format(
-      Number(
-        value
-      ) ||
-      0
-    );
+export function formatNumber(value) {
+  return new Intl.NumberFormat("es-CL").format(Number(value) || 0);
 }
 
 // The planner window's whole body. `view` carries what only the window can compute (party, boosts, panels).
@@ -2975,9 +2236,10 @@ export function describeParty(party, encounterType) {
   }
   return {
     summary: `${formatNumber(party.size)} × Nv ${formatNumber(party.level ?? 0)}`,
-    caption: encounterType === "trainer"
-      ? `${formatNumber(party.team ?? 0)} Pokémon por jugador`
-      : `${formatNumber(party.participants ?? 0)} Pokémon participan`
+    caption:
+      encounterType === "trainer"
+        ? `${formatNumber(party.team ?? 0)} Pokémon por jugador`
+        : `${formatNumber(party.participants ?? 0)} Pokémon participan`,
   };
 }
 
@@ -3000,20 +2262,12 @@ function renderPlannerStudioTabs({ view, activeStudioTab }) {
               <button
                 type="button"
                 class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "composition"
-                    ? " is-active"
-                    : ""
+                  activeStudioTab === "composition" ? " is-active" : ""
                 }"
                 data-action="switch-studio-tab"
                 data-tab="composition"
                 role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "composition"
-                    ? "true"
-                    : "false"
-                }"
+                aria-selected="${activeStudioTab === "composition" ? "true" : "false"}"
               >
                 <i
                   class="fa-solid fa-paw"
@@ -3027,20 +2281,12 @@ function renderPlannerStudioTabs({ view, activeStudioTab }) {
               <button
                 type="button"
                 class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "generator"
-                    ? " is-active"
-                    : ""
+                  activeStudioTab === "generator" ? " is-active" : ""
                 }"
                 data-action="switch-studio-tab"
                 data-tab="generator"
                 role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "generator"
-                    ? "true"
-                    : "false"
-                }"
+                aria-selected="${activeStudioTab === "generator" ? "true" : "false"}"
               >
                 <i
                   class="fa-solid fa-dice-d20"
@@ -3067,20 +2313,12 @@ function renderPlannerStudioTabs({ view, activeStudioTab }) {
               <button
                 type="button"
                 class="poke5e-encounter-planner__studio-tab${
-                  activeStudioTab ===
-                    "options"
-                    ? " is-active"
-                    : ""
+                  activeStudioTab === "options" ? " is-active" : ""
                 }"
                 data-action="switch-studio-tab"
                 data-tab="options"
                 role="tab"
-                aria-selected="${
-                  activeStudioTab ===
-                    "options"
-                    ? "true"
-                    : "false"
-                }"
+                aria-selected="${activeStudioTab === "options" ? "true" : "false"}"
               >
                 <i
                   class="fa-solid fa-sliders"
@@ -3113,11 +2351,16 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
               <div>
 
                 <span class="poke5e-encounter-planner__places-label">Lugares</span>
-                ${context.savedEncounterLocations?.length ? `
+                ${
+                  context.savedEncounterLocations?.length
+                    ? `
                   <ul class="poke5e-encounter-planner__places">
-                    ${context.savedEncounterLocations.map(location => {
-                      const active = location.key === normalizeSavedEncounterLocation(state.selectedEncounterLocation);
-                      return `
+                    ${context.savedEncounterLocations
+                      .map(location => {
+                        const active =
+                          location.key ===
+                          normalizeSavedEncounterLocation(state.selectedEncounterLocation);
+                        return `
                         <li>
                           <button
                             type="button"
@@ -3130,9 +2373,12 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
                             <small>${location.count}</small>
                           </button>
                         </li>`;
-                    }).join("")}
-                  </ul>` : `
-                  <p class="poke5e-encounter-planner__library-empty">Aún no hay encuentros guardados. Al crear uno, aparece aquí bajo su lugar.</p>`}
+                      })
+                      .join("")}
+                  </ul>`
+                    : `
+                  <p class="poke5e-encounter-planner__library-empty">Aún no hay encuentros guardados. Al crear uno, aparece aquí bajo su lugar.</p>`
+                }
 
 
                 <label>
@@ -3140,11 +2386,7 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
 
                   <select
                     data-role="existing-encounter"
-                    ${
-                      state.selectedEncounterLocation
-                        ? ""
-                        : " disabled"
-                    }
+                    ${state.selectedEncounterLocation ? "" : " disabled"}
                   >
 
                     <option value="">
@@ -3163,11 +2405,7 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
               <button
                 type="button"
                 data-action="load-encounter"
-                ${
-                  state.selectedEncounterKey
-                    ? ""
-                    : " disabled"
-                }
+                ${state.selectedEncounterKey ? "" : " disabled"}
               >
 
                 <i
@@ -3198,11 +2436,7 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
                 class="poke5e-encounter-planner__delete-encounter"
                 data-action="delete-encounter"
                 title="Borra el encuentro elegido en la lista, aunque no sea el que tienes cargado."
-                ${
-                  state.selectedEncounterKey
-                    ? ""
-                    : " disabled"
-                }
+                ${state.selectedEncounterKey ? "" : " disabled"}
               >
 
                 <i
@@ -3224,7 +2458,15 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
           </section>`;
 }
 
-function renderPlannerConsoleHead({ state, context, view, trainerEncounter, generateBlocked, publishHint, actionHint }) {
+function renderPlannerConsoleHead({
+  state,
+  context,
+  view,
+  trainerEncounter,
+  generateBlocked,
+  publishHint,
+  actionHint,
+}) {
   const submitLabel = state.encounterKey ? "Guardar cambios" : "Crear encuentro";
   return `<header class="poke5e-encounter-planner__console-head">
             <div class="poke5e-encounter-planner__crumbs">
@@ -3236,9 +2478,7 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
                   type="text"
                   data-role="encounter-location"
                   placeholder="Ej. Ruta 3"
-                  value="${escapeHtml(
-                    state.location
-                  )}"
+                  value="${escapeHtml(state.location)}"
                 >
               </label>
               <span class="poke5e-encounter-planner__crumb-actions">
@@ -3263,23 +2503,14 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
 
                   <option
                     value="wild"
-                    ${
-                      state.type ===
-                        "wild"
-                        ? " selected"
-                        : ""
-                    }
+                    ${state.type === "wild" ? " selected" : ""}
                   >
                     Pokémon salvajes
                   </option>
 
                   <option
                     value="trainer"
-                    ${
-                      trainerEncounter
-                        ? " selected"
-                        : ""
-                    }
+                    ${trainerEncounter ? " selected" : ""}
                   >
                     Entrenador
                   </option>
@@ -3307,16 +2538,17 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
                   type="text"
                   data-role="encounter-name"
                   placeholder="Ej. Emboscada al atardecer"
-                  value="${escapeHtml(
-                    state.name
-                  )}"
+                  value="${escapeHtml(state.name)}"
                 >
               </label>
 
 
               <span class="poke5e-encounter-planner__head-actions">
                   <span class="poke5e-encounter-planner__unsaved" data-role="unsaved"${view.dirty ? "" : " hidden"}>Sin guardar</span>
-                  ${state.stepHistory?.length || (view.redoLabel !== null && view.redoLabel !== undefined) ? `
+                  ${
+                    state.stepHistory?.length ||
+                    (view.redoLabel !== null && view.redoLabel !== undefined)
+                      ? `
                     <button
                       type="button"
                       class="poke5e-encounter-planner__composition-view-button poke5e-encounter-planner__history-button"
@@ -3336,14 +2568,18 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
                     >
                       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                       <span>Rehacer</span>
-                    </button>` : ""}
+                    </button>`
+                      : ""
+                  }
             <button
               type="button"
               class="poke5e-encounter-planner__after-combat"
               data-action="publish-reward"
-              title="${view.rewardPublishedAt
-                ? `Ya publicada a las ${escapeHtml(view.rewardPublishedAt)}; otra paga el combate dos veces.`
-                : "Publica en el chat la XP de los Pokémon derrotados y capturados; antes eliges qué Pokémon de los jugadores participaron."}"
+              title="${
+                view.rewardPublishedAt
+                  ? `Ya publicada a las ${escapeHtml(view.rewardPublishedAt)}; otra paga el combate dos veces.`
+                  : "Publica en el chat la XP de los Pokémon derrotados y capturados; antes eliges qué Pokémon de los jugadores participaron."
+              }"
               ${hasCombatResults(context.rows) ? "" : " disabled"}
             >
               <i
@@ -3355,12 +2591,7 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
             <button
               type="button"
               data-action="generate"
-              ${
-                state.busy ||
-                generateBlocked
-                  ? " disabled"
-                  : ""
-              }
+              ${state.busy || generateBlocked ? " disabled" : ""}
             >
 
               <i
@@ -3368,9 +2599,7 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
                 aria-hidden="true"
               ></i>
 
-              ${
-                state.busy ? "Guardando…" : submitLabel
-              }
+              ${state.busy ? "Guardando…" : submitLabel}
 
             </button>
               </span>
@@ -3552,149 +2781,99 @@ function renderGeneratorPanel({ state, context, view, trainerEncounter, activeSt
             ${activeStudioTab === "generator" ? "" : "hidden"}
           >
             ${renderRandomEncounterControls({
-              regions:
-                context.wildRandomRegions,
+              regions: context.wildRandomRegions,
 
-              biomes:
-                context.randomBiomes,
+              biomes: context.randomBiomes,
 
-              region:
-                state
-                  .randomRegion,
+              region: state.randomRegion,
 
-              biome:
-                state
-                  .randomBiome,
+              biome: state.randomBiome,
 
-              minLevel:
-                state
-                  .randomMinLevel,
+              minLevel: state.randomMinLevel,
 
-              maxLevel:
-                state
-                  .randomMaxLevel,
+              maxLevel: state.randomMaxLevel,
 
-              size:
-                state
-                  .randomSize,
+              size: state.randomSize,
 
-              srValues:
-                context.randomSrValues,
+              srValues: context.randomSrValues,
 
-              minSr:
-                state
-                  .randomMinSr,
+              minSr: state.randomMinSr,
 
-              maxSr:
-                state
-                  .randomMaxSr,
+              maxSr: state.randomMaxSr,
 
-              difficulty:
-                state
-                  .randomDifficulty,
+              difficulty: state.randomDifficulty,
 
-              party:
-                view.party,
+              party: view.party,
 
-              candidateCount:
-                context.randomCandidateCount,
+              candidateCount: context.randomCandidateCount,
 
-              lockedCount:
-                context.randomLockedCount,
+              lockedCount: context.randomLockedCount,
 
-              visible:
-                !trainerEncounter
+              visible: !trainerEncounter,
             })}
 
             ${renderTrainerRandomControls({
-              currentTrainers:
-                state.trainers?.length ?? 0,
+              currentTrainers: state.trainers?.length ?? 0,
 
-              regions:
-                context.randomRegions,
+              regions: context.randomRegions,
 
-              region:
-                state
-                  .trainerRandomRegion,
+              region: state.trainerRandomRegion,
 
-              trainerCount:
-                state
-                  .trainerRandomCount,
+              trainerCount: state.trainerRandomCount,
 
-              onField:
-                state
-                  .trainerRandomOnField,
+              onField: state.trainerRandomOnField,
 
-              bossWinChance:
-                state
-                  .bossWinChance,
+              bossWinChance: state.bossWinChance,
 
-              pokemonCount:
-                state
-                  .trainerRandomPokemonCount,
+              pokemonCount: state.trainerRandomPokemonCount,
 
-              candidateCount:
-                context.trainerRandomCandidateCount,
+              candidateCount: context.trainerRandomCandidateCount,
 
-              visible:
-                trainerEncounter,
+              visible: trainerEncounter,
 
-              archetypeGroups:
-                context.trainerArchetypeGroups,
+              archetypeGroups: context.trainerArchetypeGroups,
 
-              archetype:
-                context.selectedTrainerArchetype,
+              archetype: context.selectedTrainerArchetype,
 
-              archetypeId:
-                state
-                  .trainerRandomArchetype,
+              archetypeId: state.trainerRandomArchetype,
 
-              mixedArchetypeIds:
-                context.trainerRandomMixedArchetypes,
+              mixedArchetypeIds: context.trainerRandomMixedArchetypes,
 
-              language:
-                context.language,
-              rank:
-                state
-                  .trainerRandomRank,
-              party:
-                view.party,
-              boosts:
-                view.boosts,
-              weakTo:
-                state
-                  .partyWeakTo ??
-                []
+              language: context.language,
+              rank: state.trainerRandomRank,
+              party: view.party,
+              boosts: view.boosts,
+              weakTo: state.partyWeakTo ?? [],
             })}
 
             ${renderTrainerControls({
-              trainers:
-                state.trainers,
+              trainers: state.trainers,
 
-              selectedTrainerId:
-                state
-                  .selectedTrainerId,
+              selectedTrainerId: state.selectedTrainerId,
 
-              rows:
-                state.rows,
+              rows: state.rows,
 
-              archetypes:
-                context.trainerArchetypes,
+              archetypes: context.trainerArchetypes,
 
-              candidateCount:
-                context.trainerRandomCandidateCount,
+              candidateCount: context.trainerRandomCandidateCount,
 
-              language:
-                context.language,
+              language: context.language,
 
-              visible:
-                trainerEncounter
+              visible: trainerEncounter,
             })}
 
           </section>`;
 }
 
-function renderCompositionPanel({ state, context, trainerEncounter, activeStudioTab, compositionView, searchResultsMarkup, encounterCompositionMarkup }) {
+function renderCompositionPanel({
+  state,
+  context,
+  trainerEncounter,
+  activeStudioTab,
+  compositionView,
+  searchResultsMarkup,
+  encounterCompositionMarkup,
+}) {
   return `<section
             class="
               poke5e-encounter-planner__studio-panel
@@ -3715,7 +2894,10 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
 
 
                 <div class="poke5e-encounter-planner__composition-tools">
-                  ${state.combatPhase === "after" || !context.rows.length ? "" : `
+                  ${
+                    state.combatPhase === "after" || !context.rows.length
+                      ? ""
+                      : `
                     <button
                       type="button"
                       class="poke5e-encounter-planner__random-button"
@@ -3724,7 +2906,8 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                     >
                       <i class="fa-solid fa-dice" aria-hidden="true"></i>
                       Sortear otra vez
-                    </button>`}
+                    </button>`
+                  }
                   <div
                     class="poke5e-encounter-planner__composition-view-switch"
                     role="group"
@@ -3734,20 +2917,12 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                     <button
                       type="button"
                       class="poke5e-encounter-planner__composition-view-button${
-                        compositionView ===
-                          "cards"
-                          ? " is-active"
-                          : ""
+                        compositionView === "cards" ? " is-active" : ""
                       }"
                       data-action="switch-composition-view"
                       data-role="composition-view-cards"
                       data-view="cards"
-                      aria-pressed="${
-                        compositionView ===
-                          "cards"
-                          ? "true"
-                          : "false"
-                      }"
+                      aria-pressed="${compositionView === "cards" ? "true" : "false"}"
                       title="Vista detallada"
                     >
                       <i
@@ -3762,20 +2937,12 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                     <button
                       type="button"
                       class="poke5e-encounter-planner__composition-view-button${
-                        compositionView ===
-                          "compact"
-                          ? " is-active"
-                          : ""
+                        compositionView === "compact" ? " is-active" : ""
                       }"
                       data-action="switch-composition-view"
                       data-role="composition-view-compact"
                       data-view="compact"
-                      aria-pressed="${
-                        compositionView ===
-                          "compact"
-                          ? "true"
-                          : "false"
-                      }"
+                      aria-pressed="${compositionView === "compact" ? "true" : "false"}"
                       title="Vista compacta"
                     >
                       <i
@@ -3793,9 +2960,24 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                     role="group"
                     aria-label="Momento del encuentro"
                   >
-                    ${[["prepare", "Preparar", "fa-pen-ruler", "Nivel y cantidad, antes de jugarlo."], ["after", "Tras el combate", "fa-flag-checkered", "Derrotados, capturados, XP obtenida y la recompensa."]].map(([phase, label, icon, title]) => {
-                      const active = (state.combatPhase === "after" ? "after" : "prepare") === phase;
-                      return `
+                    ${[
+                      [
+                        "prepare",
+                        "Preparar",
+                        "fa-pen-ruler",
+                        "Nivel y cantidad, antes de jugarlo.",
+                      ],
+                      [
+                        "after",
+                        "Tras el combate",
+                        "fa-flag-checkered",
+                        "Derrotados, capturados, XP obtenida y la recompensa.",
+                      ],
+                    ]
+                      .map(([phase, label, icon, title]) => {
+                        const active =
+                          (state.combatPhase === "after" ? "after" : "prepare") === phase;
+                        return `
                         <button
                           type="button"
                           class="poke5e-encounter-planner__composition-view-button${active ? " is-active" : ""}"
@@ -3808,7 +2990,8 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                           ${label}
                         </button>
                       `;
-                    }).join("")}
+                      })
+                      .join("")}
                   </div>
 
                 </div>
@@ -3829,9 +3012,7 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                     type="search"
                     data-role="pokemon-search"
                     placeholder="Buscar Pokémon para agregar por nombre, ID o Pokédex"
-                    value="${escapeHtml(
-                      state.search
-                    )}"
+                    value="${escapeHtml(state.search)}"
                   >
 
                   <span class="poke5e-encounter-planner__search-limit">
@@ -3844,11 +3025,7 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
                 <div
                   class="poke5e-encounter-planner__search-results"
                   data-role="pokemon-search-results"
-                  ${
-                    state.search.trim()
-                      ? ""
-                      : "hidden"
-                  }
+                  ${state.search.trim() ? "" : "hidden"}
                 >
                   ${searchResultsMarkup}
                 </div>
@@ -3887,11 +3064,7 @@ function renderRerollOptions({ state }) {
                       <input
                         type="checkbox"
                         data-role="reroll-moves"
-                        ${
-                          state.rerollMoves
-                            ? " checked"
-                            : ""
-                        }
+                        ${state.rerollMoves ? " checked" : ""}
                       >
 
                       <span>
@@ -3907,11 +3080,7 @@ function renderRerollOptions({ state }) {
                       <input
                         type="checkbox"
                         data-role="reroll-abilities"
-                        ${
-                          state.rerollAbilities
-                            ? " checked"
-                            : ""
-                        }
+                        ${state.rerollAbilities ? " checked" : ""}
                       >
 
                       <span>
@@ -3927,11 +3096,7 @@ function renderRerollOptions({ state }) {
                       <input
                         type="checkbox"
                         data-role="reroll-items"
-                        ${
-                          state.rerollItems
-                            ? " checked"
-                            : ""
-                        }
+                        ${state.rerollItems ? " checked" : ""}
                       >
 
                       <span>
@@ -3945,7 +3110,6 @@ function renderRerollOptions({ state }) {
 
                 </fieldset>`;
 }
-
 
 function renderItemOptions({ itemPolicy }) {
   return `<fieldset
@@ -3972,11 +3136,7 @@ function renderItemOptions({ itemPolicy }) {
                       <input
                         type="checkbox"
                         data-role="allow-encounter-items"
-                        ${
-                          itemPolicy.enabled
-                            ? " checked"
-                            : ""
-                        }
+                        ${itemPolicy.enabled ? " checked" : ""}
                       >
 
                       <span>
@@ -4000,11 +3160,7 @@ function renderItemOptions({ itemPolicy }) {
                           max="100"
                           step="1"
                           value="${itemPolicy.chancePercent}"
-                          ${
-                            itemPolicy.enabled
-                              ? ""
-                              : " disabled"
-                          }
+                          ${itemPolicy.enabled ? "" : " disabled"}
                         >
 
                         <span>%</span>
@@ -4030,11 +3186,7 @@ function renderItemOptions({ itemPolicy }) {
                         max="100"
                         step="1"
                         value="${itemPolicy.categoryWeights.berry}"
-                        ${
-                          itemPolicy.enabled
-                            ? ""
-                            : " disabled"
-                        }
+                        ${itemPolicy.enabled ? "" : " disabled"}
                       >
                     </label>
 
@@ -4049,11 +3201,7 @@ function renderItemOptions({ itemPolicy }) {
                         max="100"
                         step="1"
                         value="${itemPolicy.categoryWeights.medicine}"
-                        ${
-                          itemPolicy.enabled
-                            ? ""
-                            : " disabled"
-                        }
+                        ${itemPolicy.enabled ? "" : " disabled"}
                       >
                     </label>
 
@@ -4068,11 +3216,7 @@ function renderItemOptions({ itemPolicy }) {
                         max="100"
                         step="1"
                         value="${itemPolicy.categoryWeights.pokeball}"
-                        ${
-                          itemPolicy.enabled
-                            ? ""
-                            : " disabled"
-                        }
+                        ${itemPolicy.enabled ? "" : " disabled"}
                       >
                     </label>
 
@@ -4087,11 +3231,7 @@ function renderItemOptions({ itemPolicy }) {
                         max="100"
                         step="1"
                         value="${itemPolicy.categoryWeights["held-item"]}"
-                        ${
-                          itemPolicy.enabled
-                            ? ""
-                            : " disabled"
-                        }
+                        ${itemPolicy.enabled ? "" : " disabled"}
                       >
                     </label>
 
@@ -4099,7 +3239,6 @@ function renderItemOptions({ itemPolicy }) {
 
                 </fieldset>`;
 }
-
 
 function renderAbilityOptions({ state }) {
   return `<fieldset
@@ -4126,11 +3265,7 @@ function renderAbilityOptions({ state }) {
                       <input
                         type="checkbox"
                         data-role="allow-hidden-abilities"
-                        ${
-                          state.allowHiddenAbilities
-                            ? " checked"
-                            : ""
-                        }
+                        ${state.allowHiddenAbilities ? " checked" : ""}
                       >
 
                       <span>
@@ -4154,11 +3289,7 @@ function renderAbilityOptions({ state }) {
                           max="100"
                           step="1"
                           value="${state.hiddenAbilityChancePercent}"
-                          ${
-                            state.allowHiddenAbilities
-                              ? ""
-                              : " disabled"
-                          }
+                          ${state.allowHiddenAbilities ? "" : " disabled"}
                         >
 
                         <span>%</span>
@@ -4171,7 +3302,6 @@ function renderAbilityOptions({ state }) {
 
                 </fieldset>`;
 }
-
 
 function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
   return `<section
@@ -4222,125 +3352,89 @@ function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
           </section>`;
 }
 
-export function renderPlannerContent(
-  state,
-  context,
-  view
-) {
-    const trainerEncounter =
-      state.type === "trainer";
+export function renderPlannerContent(state, context, view) {
+  const trainerEncounter = state.type === "trainer";
 
-    // Rows whose trainer is gone: creating the encounter would leave them without a team.
-    const trainerIds =
-      new Set((state.trainers ?? []).map(trainer => String(trainer.id)));
+  // Rows whose trainer is gone: creating the encounter would leave them without a team.
+  const trainerIds = new Set((state.trainers ?? []).map(trainer => String(trainer.id)));
 
-    const unassignedCount =
-      trainerEncounter
-        ? context.rows.filter(row => !trainerIds.has(String(row.trainerId ?? ""))).length
-        : 0;
+  const unassignedCount = trainerEncounter
+    ? context.rows.filter(row => !trainerIds.has(String(row.trainerId ?? ""))).length
+    : 0;
 
-    const { itemPolicy } = view;
+  const { itemPolicy } = view;
 
-    // Why «Crear encuentro» / «Guardar cambios» (or, after the combat, «Publicar recompensa») is off, in words.
-    let generateBlocked = "";
-    if (!context.rows.length) {
-      generateBlocked = "Añade Pokémon para crear el encuentro.";
-    } else if (unassignedCount) {
-      generateBlocked = `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`;
-    } else if (state.encounterKey && !view.dirty) {
-      generateBlocked = "Sin cambios que guardar.";
-    }
-    // After the combat the hint is kept, hidden, so marking a result by hand (no render) can switch it off and on.
-    const publishHint = state.combatPhase === "after" && context.rows.length > 0;
-    const actionHint = publishHint && !hasCombatResults(context.rows) ? "" : generateBlocked;
+  // Why «Crear encuentro» / «Guardar cambios» (or, after the combat, «Publicar recompensa») is off, in words.
+  let generateBlocked = "";
+  if (!context.rows.length) {
+    generateBlocked = "Añade Pokémon para crear el encuentro.";
+  } else if (unassignedCount) {
+    generateBlocked = `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`;
+  } else if (state.encounterKey && !view.dirty) {
+    generateBlocked = "Sin cambios que guardar.";
+  }
+  // After the combat the hint is kept, hidden, so marking a result by hand (no render) can switch it off and on.
+  const publishHint = state.combatPhase === "after" && context.rows.length > 0;
+  const actionHint = publishHint && !hasCombatResults(context.rows) ? "" : generateBlocked;
 
-    const activeStudioTab =
-      state.activeTab;
+  const activeStudioTab = state.activeTab;
 
-    const compositionView =
-      state.compositionView;
+  const compositionView = state.compositionView;
 
-    const searchResultsMarkup =
-      renderSearchResultsMarkup({
-        search:
-          state.search,
+  const searchResultsMarkup = renderSearchResultsMarkup({
+    search: state.search,
 
-        searchResults:
-          context.searchResults,
+    searchResults: context.searchResults,
 
-        language:
-          context.language
-      });
+    language: context.language,
+  });
 
-    const existingOptions =
-      renderSavedEncounterOptions(
-        context.savedEncountersForLocation,
-        state
-          .selectedEncounterKey
-      );
+  const existingOptions = renderSavedEncounterOptions(
+    context.savedEncountersForLocation,
+    state.selectedEncounterKey,
+  );
 
-    const editingLabel =
-      state.encounterKey
+  const editingLabel = state.encounterKey
+    ? `Abierto: ` + `${state.location} — ` + `${state.name}`
+    : "Abierto: un encuentro nuevo";
 
-        ? (
-            `Abierto: ` +
-            `${state.location} — ` +
-            `${state.name}`
-          )
+  const compositionSummary = buildCompositionSummary({
+    encounterType: state.type,
 
-        : "Abierto: un encuentro nuevo";
+    rowCount: context.rows.length,
 
-    const compositionSummary =
-      buildCompositionSummary({
-        encounterType:
-          state.type,
+    trainerCount: state.trainers.length,
 
-        rowCount:
-          context.rows.length,
+    tokens: context.totals.tokens,
+  });
 
-        trainerCount:
-          state
-            .trainers
-            .length,
+  const encounterCompositionMarkup = renderEncounterComposition({
+    rows: context.rows.map(row => ({
+      ...row,
+      change: view.changes?.rows[row.id],
+      inspected: row.id === view.inspectedRow?.id,
+    })),
 
-        tokens:
-          context.totals.tokens
-      });
+    encounterType: state.type,
 
-    const encounterCompositionMarkup =
-      renderEncounterComposition({
-        rows:
-          context.rows.map(row => ({
-            ...row,
-            change: view.changes?.rows[row.id],
-            inspected: row.id === view.inspectedRow?.id
-          })),
+    trainers: state.trainers.map(trainer => ({
+      ...trainer,
+      change: view.changes?.trainers[trainer.id],
+    })),
 
-        encounterType:
-          state.type,
+    changedBoosts: view.changes?.boosts ?? [],
 
-        trainers:
-          state.trainers.map(trainer => ({ ...trainer, change: view.changes?.trainers[trainer.id] })),
+    compositionView,
 
-        changedBoosts:
-          view.changes?.boosts ?? [],
+    collapsedTrainerIds: state.collapsedTrainerIds,
 
-        compositionView,
+    boosts: view.boosts,
+  });
 
-        collapsedTrainerIds:
-          state
-            .collapsedTrainerIds,
-
-        boosts:
-          view.boosts
-      });
-
-    return `
+  return `
       <section
         class="poke5e-encounter-planner__content"
-        data-encounter-type="${escapeHtml(
-          state.type
-        )}"
+        data-encounter-type="${escapeHtml(state.type)}"
         data-phase="${state.combatPhase === "after" ? "after" : "prepare"}"
       >
 

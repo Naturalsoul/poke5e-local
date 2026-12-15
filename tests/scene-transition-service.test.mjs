@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BALL_TYPES, pickBallType, resolveSceneTransitionEffect, SCENE_TRANSITION_EFFECTS } from "../scripts/ui/scene-transition-service.mjs";
+import {
+  BALL_TYPES,
+  pickBallType,
+  resolveSceneTransitionEffect,
+  SCENE_TRANSITION_EFFECTS,
+} from "../scripts/ui/scene-transition-service.mjs";
 
 test("the scene flag wins over the world default", () => {
   assert.equal(resolveSceneTransitionEffect("rain", "grow"), "rain");
@@ -14,8 +19,14 @@ test("an empty flag falls back to the world default", () => {
 });
 
 test("random picks one of the real effects", () => {
-  assert.equal(resolveSceneTransitionEffect("random", "none", () => 0), SCENE_TRANSITION_EFFECTS[0]);
-  assert.equal(resolveSceneTransitionEffect("random", "none", () => 0.999), SCENE_TRANSITION_EFFECTS.at(-1));
+  assert.equal(
+    resolveSceneTransitionEffect("random", "none", () => 0),
+    SCENE_TRANSITION_EFFECTS[0],
+  );
+  assert.equal(
+    resolveSceneTransitionEffect("random", "none", () => 0.999),
+    SCENE_TRANSITION_EFFECTS.at(-1),
+  );
 });
 
 test("the Team Rocket R is chosen on purpose, never by random", () => {
@@ -36,6 +47,12 @@ test("unknown values mean no transition", () => {
 
 test("ball types cover every ball and the random pick stays in range", () => {
   assert.deepEqual([...BALL_TYPES], ["poke", "great", "ultra", "master", "premier"]);
-  assert.equal(pickBallType(() => 0), "poke");
-  assert.equal(pickBallType(() => 0.999), "premier");
+  assert.equal(
+    pickBallType(() => 0),
+    "poke",
+  );
+  assert.equal(
+    pickBallType(() => 0.999),
+    "premier",
+  );
 });

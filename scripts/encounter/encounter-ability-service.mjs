@@ -1,51 +1,20 @@
-import {
-  buildAbilityItem
-} from "../import/builder.mjs";
+import { buildAbilityItem } from "../import/builder.mjs";
 
-import {
-  selectEncounterAbility
-} from "./encounter-ability-selector.mjs";
+import { selectEncounterAbility } from "./encounter-ability-selector.mjs";
 import { normalizeId } from "../core/ids.mjs";
 
-
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 export class EncounterAbilityService {
+  constructor(abilities, language = "es") {
+    this.language = language === "en" ? "en" : "es";
 
-  constructor(
-    abilities,
-    language = "es"
-  ) {
-    this.language =
-      language ===
-        "en"
-        ? "en"
-        : "es";
-
-
-    this.abilitiesById =
-      new Map(
-        (
-          abilities ??
-          []
-        )
-          .filter(
-            ability =>
-              ability?.id
-          )
-          .map(
-            ability => [
-              normalizeId(
-                ability.id
-              ),
-              ability
-            ]
-          )
-      );
+    this.abilitiesById = new Map(
+      (abilities ?? [])
+        .filter(ability => ability?.id)
+        .map(ability => [normalizeId(ability.id), ability]),
+    );
   }
-
 
   async prepare({
     actor,
@@ -55,107 +24,34 @@ export class EncounterAbilityService {
     requestedAbilityId = null,
     reroll = false,
     allowHiddenAbilities = false,
-    hiddenAbilityChancePercent = 5
+    hiddenAbilityChancePercent = 5,
   }) {
-    const abilityReferences =
-      getPokemonAbilityReferences(
-        pokemon
-      );
+    const abilityReferences = getPokemonAbilityReferences(pokemon);
 
+    const availableById = new Map(
+      [...abilityReferences.keys()]
+        .map(abilityId => [abilityId, this.abilitiesById.get(abilityId)])
+        .filter(([, ability]) => Boolean(ability)),
+    );
 
-    const availableById =
-      new Map(
-        [
-          ...abilityReferences.keys()
-        ]
-          .map(
-            abilityId => [
-              abilityId,
-              this.abilitiesById.get(
-                abilityId
-              )
-            ]
-          )
-          .filter(
-            (
-              [
-                ,
-                ability
-              ]
-            ) =>
-              Boolean(
-                ability
-              )
-          )
-      );
+    const stored = actor.getFlag(MODULE_ID, "encounter");
 
-    const stored =
-      actor.getFlag(
-        MODULE_ID,
-        "encounter"
-      );
+    const requestedId = normalizeId(requestedAbilityId);
 
+    const storedId = normalizeId(stored?.abilityId);
 
-    const requestedId =
-      normalizeId(
-        requestedAbilityId
-      );
+    const activeId = normalizeId(actor.getFlag(MODULE_ID, "activeAbilityId"));
 
+    const actorAbilityIds = getActorAbilityIds(actor);
 
-    const storedId =
-      normalizeId(
-        stored?.abilityId
-      );
+    const requestedValidId = availableById.has(requestedId) ? requestedId : null;
 
-
-    const activeId =
-      normalizeId(
-        actor.getFlag(
-          MODULE_ID,
-          "activeAbilityId"
-        )
-      );
-
-
-    const actorAbilityIds =
-      getActorAbilityIds(
-        actor
-      );
-
-
-    const requestedValidId =
-      availableById.has(
-        requestedId
-      )
-        ? requestedId
-        : null;
-
-
-    const storedValidId =
-      availableById.has(
-        storedId
-      )
-        ? storedId
-        : null;
-
+    const storedValidId = availableById.has(storedId) ? storedId : null;
 
     const activeValidId =
-      availableById.has(
-        activeId
-      ) &&
-      actorAbilityIds.has(
-        activeId
-      )
-        ? activeId
-        : null;
+      availableById.has(activeId) && actorAbilityIds.has(activeId) ? activeId : null;
 
-
-    const singleExistingId =
-      getSingleValidActorAbilityId(
-        actorAbilityIds,
-        availableById
-      );
-
+    const singleExistingId = getSingleValidActorAbilityId(actorAbilityIds, availableById);
 
     /*
      * El Actor actual es la autoridad si
@@ -165,418 +61,205 @@ export class EncounterAbilityService {
      * una Ability existente al reparar
      * encuentros antiguos.
      */
-    const preservedId =
-      activeValidId ??
-      requestedValidId ??
-      storedValidId ??
-      singleExistingId;
+    const preservedId = activeValidId ?? requestedValidId ?? storedValidId ?? singleExistingId;
 
     const selectedAbility =
-      reroll ||
-      !preservedId
+      reroll || !preservedId
         ? selectEncounterAbility({
             pokemon,
 
-            abilities:
-              this.abilitiesById,
+            abilities: this.abilitiesById,
 
-            currentAbilityId:
-              preservedId,
+            currentAbilityId: preservedId,
 
             allowHiddenAbilities,
-            hiddenAbilityChancePercent
+            hiddenAbilityChancePercent,
           })
-        : availableById.get(
-            preservedId
-          );
+        : availableById.get(preservedId);
 
+    const abilityId = normalizeId(selectedAbility.id);
 
-    const abilityId =
-      normalizeId(
-        selectedAbility.id
-      );
+    const syncResult = await synchronizeEncounterAbility({
+      actor,
+      ability: selectedAbility,
+      abilityId,
 
+      hiddenAbility: abilityReferences.get(abilityId)?.hidden === true,
 
-    const syncResult =
-      await synchronizeEncounterAbility({
-        actor,
-        ability:
-          selectedAbility,
-        abilityId,
+      language: this.language,
 
-        hiddenAbility:
-          abilityReferences.get(
-            abilityId
-          )?.hidden ===
-            true,
-
-        language:
-          this.language,
-
-        encounterKey,
-        entryKey
-      });
-
+      encounterKey,
+      entryKey,
+    });
 
     return {
       abilityId,
 
-      createdItem:
-        syncResult.createdItem
+      createdItem: syncResult.createdItem,
     };
   }
-
 
   async repairMissingAbilities({
     actors,
     pokemonById,
     allowHiddenAbilities = false,
-    hiddenAbilityChancePercent = 5
+    hiddenAbilityChancePercent = 5,
   }) {
-    if (
-      !game.user.isGM
-    ) {
+    if (!game.user.isGM) {
       return emptyRepairResult();
     }
 
+    const candidates = (actors ?? []).filter(isActiveEncounterActor);
 
-    const candidates =
-      (
-        actors ??
-        []
-      ).filter(
-        isActiveEncounterActor
-      );
+    let affected = 0;
 
+    let repaired = 0;
 
-    let affected =
-      0;
+    let adopted = 0;
 
-    let repaired =
-      0;
+    let failed = 0;
 
-    let adopted =
-      0;
+    for (const actor of candidates) {
+      const encounter = actor.getFlag(MODULE_ID, "encounter");
 
-    let failed =
-      0;
-
-
-    for (
-      const actor
-      of candidates
-    ) {
-      const encounter =
-        actor.getFlag(
-          MODULE_ID,
-          "encounter"
-        );
-
-
-      const pokemon =
-        pokemonById.get(
-          String(
-            encounter.pokemonId
-          )
-        );
-
+      const pokemon = pokemonById.get(String(encounter.pokemonId));
 
       if (!pokemon) {
-        failed +=
-          1;
-
+        failed += 1;
 
         console.warn(
           `[${MODULE_ID}] ${actor.name}: ` +
-          `no se encontró Pokémon normalizado ` +
-          `${String(encounter.pokemonId)} ` +
-          "para reparar Ability de encuentro."
+            `no se encontró Pokémon normalizado ` +
+            `${String(encounter.pokemonId)} ` +
+            "para reparar Ability de encuentro.",
         );
-
 
         continue;
       }
 
+      const beforeAbilityId = normalizeId(encounter.abilityId);
 
-      const beforeAbilityId =
-        normalizeId(
-          encounter.abilityId
-        );
-
-
-      const beforeActiveAbilityId =
-        normalizeId(
-          actor.getFlag(
-            MODULE_ID,
-            "activeAbilityId"
-          )
-        );
-
+      const beforeActiveAbilityId = normalizeId(actor.getFlag(MODULE_ID, "activeAbilityId"));
 
       try {
-        const result =
-          await this.prepare({
-            actor,
-            pokemon,
+        const result = await this.prepare({
+          actor,
+          pokemon,
 
-            encounterKey:
-              String(
-                encounter.key
-              ),
+          encounterKey: String(encounter.key),
 
-            entryKey:
-              String(
-                encounter.entryKey
-              ),
+          entryKey: String(encounter.entryKey),
 
-            requestedAbilityId:
-              encounter.abilityId,
+          requestedAbilityId: encounter.abilityId,
 
-            reroll:
-              false,
+          reroll: false,
 
-            allowHiddenAbilities,
-            hiddenAbilityChancePercent
-          });
+          allowHiddenAbilities,
+          hiddenAbilityChancePercent,
+        });
 
+        const metadataChanged = beforeAbilityId !== result.abilityId;
 
-        const metadataChanged =
-          beforeAbilityId !==
-          result.abilityId;
+        if (metadataChanged) {
+          const updatedMetadata = foundry.utils.deepClone(encounter);
 
+          updatedMetadata.abilityId = result.abilityId;
 
-        if (
-          metadataChanged
-        ) {
-          const updatedMetadata =
-            foundry.utils.deepClone(
-              encounter
-            );
-
-
-          updatedMetadata.abilityId =
-            result.abilityId;
-
-
-          await actor.setFlag(
-            MODULE_ID,
-            "encounter",
-            updatedMetadata
-          );
+          await actor.setFlag(MODULE_ID, "encounter", updatedMetadata);
         }
 
-
-        const afterActiveAbilityId =
-          normalizeId(
-            actor.getFlag(
-              MODULE_ID,
-              "activeAbilityId"
-            )
-          );
-
+        const afterActiveAbilityId = normalizeId(actor.getFlag(MODULE_ID, "activeAbilityId"));
 
         const changed =
-          metadataChanged ||
-          beforeActiveAbilityId !==
-            afterActiveAbilityId ||
-          result.createdItem;
-
+          metadataChanged || beforeActiveAbilityId !== afterActiveAbilityId || result.createdItem;
 
         if (!changed) {
           continue;
         }
 
+        affected += 1;
 
-        affected +=
-          1;
-
-
-        if (
-          result.createdItem
-        ) {
-          repaired +=
-            1;
-
+        if (result.createdItem) {
+          repaired += 1;
         } else {
-          adopted +=
-            1;
+          adopted += 1;
         }
-
-      } catch (
-        error
-      ) {
-        failed +=
-          1;
-
+      } catch (error) {
+        failed += 1;
 
         console.error(
           `[${MODULE_ID}] Error reparando Ability de encuentro para ${actor.name}`,
-          error
+          error,
         );
       }
     }
-
 
     return {
       affected,
       repaired,
       adopted,
-      failed
+      failed,
     };
   }
 }
 
-
-function isActiveEncounterActor(
-  actor
-) {
-  const encounter =
-    actor?.getFlag(
-      MODULE_ID,
-      "encounter"
-    );
-
+function isActiveEncounterActor(actor) {
+  const encounter = actor?.getFlag(MODULE_ID, "encounter");
 
   return Boolean(
     encounter &&
-    typeof encounter ===
-      "object" &&
-
-    encounter.stale !==
-      true &&
-
-    String(
-      encounter.key ??
-      ""
-    ).trim() &&
-
-    String(
-      encounter.entryKey ??
-      ""
-    ).trim() &&
-
-    String(
-      encounter.pokemonId ??
-      ""
-    ).trim()
+    typeof encounter === "object" &&
+    encounter.stale !== true &&
+    String(encounter.key ?? "").trim() &&
+    String(encounter.entryKey ?? "").trim() &&
+    String(encounter.pokemonId ?? "").trim(),
   );
 }
 
-
 function emptyRepairResult() {
   return {
-    affected:
-      0,
+    affected: 0,
 
-    repaired:
-      0,
+    repaired: 0,
 
-    adopted:
-      0,
+    adopted: 0,
 
-    failed:
-      0
+    failed: 0,
   };
 }
 
+function getPokemonAbilityReferences(pokemon) {
+  const result = new Map();
 
-function getPokemonAbilityReferences(
-  pokemon
-) {
-  const result =
-    new Map();
-
-
-  for (
-    const entry
-    of Array.isArray(
-      pokemon?.abilities
-    )
-      ? pokemon.abilities
-      : []
-  ) {
-    const id =
-      normalizeId(
-        typeof entry ===
-          "string"
-          ? entry
-          : entry?.id
-      );
-
+  for (const entry of Array.isArray(pokemon?.abilities) ? pokemon.abilities : []) {
+    const id = normalizeId(typeof entry === "string" ? entry : entry?.id);
 
     if (!id) {
       continue;
     }
 
-
-    result.set(
-      id,
-      {
-        hidden:
-          typeof entry ===
-            "object" &&
-          entry !==
-            null
-            ? entry.hidden ===
-              true
-            : false
-      }
-    );
+    result.set(id, {
+      hidden: typeof entry === "object" && entry !== null ? entry.hidden === true : false,
+    });
   }
-
 
   return result;
 }
 
-
-function getActorAbilityIds(
-  actor
-) {
+function getActorAbilityIds(actor) {
   return new Set(
     actor.items
-      .filter(
-        item =>
-          item.getFlag(
-            MODULE_ID,
-            "kind"
-          ) ===
-            "ability"
-      )
-      .map(
-        item =>
-          normalizeId(
-            item.getFlag(
-              MODULE_ID,
-              "sourceId"
-            )
-          )
-      )
-      .filter(Boolean)
+      .filter(item => item.getFlag(MODULE_ID, "kind") === "ability")
+      .map(item => normalizeId(item.getFlag(MODULE_ID, "sourceId")))
+      .filter(Boolean),
   );
 }
 
+function getSingleValidActorAbilityId(actorAbilityIds, validById) {
+  const validIds = [...actorAbilityIds].filter(abilityId => validById.has(abilityId));
 
-function getSingleValidActorAbilityId(
-  actorAbilityIds,
-  validById
-) {
-  const validIds =
-    [
-      ...actorAbilityIds
-    ].filter(
-      abilityId =>
-        validById.has(
-          abilityId
-        )
-    );
-
-
-  return validIds.length ===
-    1
-    ? validIds[0]
-    : null;
+  return validIds.length === 1 ? validIds[0] : null;
 }
-
 
 async function synchronizeEncounterAbility({
   actor,
@@ -585,103 +268,41 @@ async function synchronizeEncounterAbility({
   hiddenAbility,
   language,
   encounterKey,
-  entryKey
+  entryKey,
 }) {
-  const managedItems =
-    actor.items.filter(
-      item =>
-        item.getFlag(
-          MODULE_ID,
-          "encounterAbilityManaged"
-        ) ===
-          true &&
+  const managedItems = actor.items.filter(
+    item =>
+      item.getFlag(MODULE_ID, "encounterAbilityManaged") === true &&
+      item.getFlag(MODULE_ID, "encounterEntryKey") === entryKey,
+  );
 
-        item.getFlag(
-          MODULE_ID,
-          "encounterEntryKey"
-        ) ===
-          entryKey
-    );
+  const selectedManagedItem = managedItems.find(
+    item => normalizeId(item.getFlag(MODULE_ID, "sourceId")) === abilityId,
+  );
 
+  const selectedExistingItem = actor.items.find(
+    item =>
+      item.getFlag(MODULE_ID, "kind") === "ability" &&
+      normalizeId(item.getFlag(MODULE_ID, "sourceId")) === abilityId,
+  );
 
-  const selectedManagedItem =
-    managedItems.find(
-      item =>
-        normalizeId(
-          item.getFlag(
-            MODULE_ID,
-            "sourceId"
-          )
-        ) ===
-          abilityId
-    );
+  const obsoleteIds = managedItems
+    .filter(item => item.id !== selectedManagedItem?.id)
+    .map(item => item.id)
+    .filter(Boolean);
 
-
-  const selectedExistingItem =
-    actor.items.find(
-      item =>
-        item.getFlag(
-          MODULE_ID,
-          "kind"
-        ) ===
-          "ability" &&
-
-        normalizeId(
-          item.getFlag(
-            MODULE_ID,
-            "sourceId"
-          )
-        ) ===
-          abilityId
-    );
-
-
-  const obsoleteIds =
-    managedItems
-      .filter(
-        item =>
-          item.id !==
-          selectedManagedItem?.id
-      )
-      .map(
-        item =>
-          item.id
-      )
-      .filter(Boolean);
-
-
-  if (
-    obsoleteIds.length
-  ) {
-    await actor
-      .deleteEmbeddedDocuments(
-        "Item",
-        obsoleteIds
-      );
+  if (obsoleteIds.length) {
+    await actor.deleteEmbeddedDocuments("Item", obsoleteIds);
   }
 
+  let createdItem = false;
 
-  let createdItem =
-    false;
+  if (!selectedExistingItem) {
+    const source = buildAbilityItem(ability, language, {
+      hiddenAbility,
+    });
 
-
-  if (
-    !selectedExistingItem
-  ) {
-    const source =
-      buildAbilityItem(
-        ability,
-        language,
-        {
-          hiddenAbility
-        }
-      );
-
-
-    source.flags[
-      MODULE_ID
-    ] ??= {};
-
+    source.flags[MODULE_ID] ??= {};
 
     /*
      * Distinto de encounterManaged.
@@ -690,60 +311,24 @@ async function synchronizeEncounterAbility({
      * replaceEncounterMoves() elimina todos
      * esos Items durante un reroll.
      */
-    source.flags[
-      MODULE_ID
-    ].encounterAbilityManaged =
-      true;
+    source.flags[MODULE_ID].encounterAbilityManaged = true;
 
+    source.flags[MODULE_ID].encounterKey = encounterKey;
 
-    source.flags[
-      MODULE_ID
-    ].encounterKey =
-      encounterKey;
+    source.flags[MODULE_ID].encounterEntryKey = entryKey;
 
+    await actor.createEmbeddedDocuments("Item", [source]);
 
-    source.flags[
-      MODULE_ID
-    ].encounterEntryKey =
-      entryKey;
-
-
-    await actor
-      .createEmbeddedDocuments(
-        "Item",
-        [
-          source
-        ]
-      );
-
-
-    createdItem =
-      true;
+    createdItem = true;
   }
 
+  const activeAbilityId = normalizeId(actor.getFlag(MODULE_ID, "activeAbilityId"));
 
-  const activeAbilityId =
-    normalizeId(
-      actor.getFlag(
-        MODULE_ID,
-        "activeAbilityId"
-      )
-    );
-
-
-  if (
-    activeAbilityId !==
-      abilityId
-  ) {
-    await actor.setFlag(
-      MODULE_ID,
-      "activeAbilityId",
-      abilityId
-    );
+  if (activeAbilityId !== abilityId) {
+    await actor.setFlag(MODULE_ID, "activeAbilityId", abilityId);
   }
-
 
   return {
-    createdItem
+    createdItem,
   };
 }

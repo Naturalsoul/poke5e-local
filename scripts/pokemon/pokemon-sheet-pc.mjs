@@ -16,22 +16,40 @@ const FALLBACK_SPRITE = "icons/svg/mystery-man.svg";
 export const POKEMON_SHEET_DESIGNS = Object.freeze({
   classic: { es: "Clásica", en: "Classic", size: { width: 900, height: 780 } },
   pc: { es: "Pixel Base", en: "Pixel Base", size: { width: 860, height: 620 } },
-  rocket: { es: "Pixel Team Rocket", en: "Pixel Team Rocket", size: { width: 860, height: 620 } }
+  rocket: { es: "Pixel Team Rocket", en: "Pixel Team Rocket", size: { width: 860, height: 620 } },
 });
 
 const PC_TABS = Object.freeze([
   {
-    id: "combat", es: "Combate", en: "Combat",
-    panels: [".poke5e-pokemon-panel--concentration", ".poke5e-pokemon-panel--statuses", ".poke5e-pokemon-panel--moves"]
+    id: "combat",
+    es: "Combate",
+    en: "Combat",
+    panels: [
+      ".poke5e-pokemon-panel--concentration",
+      ".poke5e-pokemon-panel--statuses",
+      ".poke5e-pokemon-panel--moves",
+    ],
   },
   {
-    id: "stats", es: "Estadísticas", en: "Stats",
-    panels: [".poke5e-pokemon-panel:has(.poke5e-pokemon-stats)", ".poke5e-pokemon-panel:has(.poke5e-pokemon-battle-grid)", ".poke5e-pokemon-panel--skills"]
+    id: "stats",
+    es: "Estadísticas",
+    en: "Stats",
+    panels: [
+      ".poke5e-pokemon-panel:has(.poke5e-pokemon-stats)",
+      ".poke5e-pokemon-panel:has(.poke5e-pokemon-battle-grid)",
+      ".poke5e-pokemon-panel--skills",
+    ],
   },
   {
-    id: "info", es: "Datos", en: "Info",
-    panels: [".poke5e-pokemon-panel--ability", ".poke5e-pokemon-panel--held-item", ".poke5e-pokemon-panel--matchups"]
-  }
+    id: "info",
+    es: "Datos",
+    en: "Info",
+    panels: [
+      ".poke5e-pokemon-panel--ability",
+      ".poke5e-pokemon-panel--held-item",
+      ".poke5e-pokemon-panel--matchups",
+    ],
+  },
 ]);
 
 // The sheet rebuilds on every actor change, so the open tab has to outlive the DOM.
@@ -47,23 +65,32 @@ export function pokemonSheetSize() {
 }
 
 function openPokemonSheets() {
-  return [...foundry.applications.instances.values()].filter(app => app.options?.classes?.includes("poke5e-pokemon-sheet"));
+  return [...foundry.applications.instances.values()].filter(app =>
+    app.options?.classes?.includes("poke5e-pokemon-sheet"),
+  );
 }
 
 export function registerPokemonSheetDesign() {
   const lang = game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es";
   game.settings.register(MODULE_ID, SETTING, {
     name: lang === "en" ? "Poke5e - Pokémon sheet" : "Poke5e - Hoja de Pokémon",
-    hint: lang === "en" ? "Classic shows everything at once. The Pixel ones are smaller and group the panels in tabs. Applies to everyone."
-      : "La clásica muestra todo a la vez. Las Pixel son más pequeñas y agrupan los paneles en pestañas. Se aplica a todos.",
-    scope: "world", config: true, type: String, default: "classic",
-    choices: Object.fromEntries(Object.entries(POKEMON_SHEET_DESIGNS).map(([id, design]) => [id, design[lang]])),
+    hint:
+      lang === "en"
+        ? "Classic shows everything at once. The Pixel ones are smaller and group the panels in tabs. Applies to everyone."
+        : "La clásica muestra todo a la vez. Las Pixel son más pequeñas y agrupan los paneles en pestañas. Se aplica a todos.",
+    scope: "world",
+    config: true,
+    type: String,
+    default: "classic",
+    choices: Object.fromEntries(
+      Object.entries(POKEMON_SHEET_DESIGNS).map(([id, design]) => [id, design[lang]]),
+    ),
     onChange: () => {
       for (const sheet of openPokemonSheets()) {
         sheet.setPosition(pokemonSheetSize());
         sheet.render();
       }
-    }
+    },
   });
 }
 
@@ -78,12 +105,16 @@ function selectTab(root, id) {
 
 function usePcSprite(root, pokemon) {
   const image = root.querySelector(".poke5e-pokemon-summary__portrait img");
-  if (!image) {return;}
+  if (!image) {
+    return;
+  }
   const fallback = pokemon.img && !/\.webm$/i.test(pokemon.img) ? pokemon.img : FALLBACK_SPRITE;
   image.addEventListener("load", () => groundSprite(image));
   image.addEventListener("error", () => {
     const next = image.getAttribute("src") === fallback ? FALLBACK_SPRITE : fallback;
-    if (next !== image.getAttribute("src")) {image.src = next;}
+    if (next !== image.getAttribute("src")) {
+      image.src = next;
+    }
   });
   image.src = staticSpriteSource(pokemon) ?? fallback;
 }
@@ -109,7 +140,9 @@ export function applyPcLayout(root, pokemon, language) {
   dashboard.replaceChildren(nav, ...panels);
   nav.addEventListener("click", event => {
     const id = event.target.closest("[data-pc-tab-button]")?.dataset.pcTabButton;
-    if (!id) {return;}
+    if (!id) {
+      return;
+    }
     openTabs.set(pokemon.uuid, id);
     selectTab(root, id);
   });

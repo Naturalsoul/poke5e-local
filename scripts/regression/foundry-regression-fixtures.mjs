@@ -1,275 +1,115 @@
-import {
-  calculatePokemonDefenses
-} from "../pokemon/types.mjs";
+import { calculatePokemonDefenses } from "../pokemon/types.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const FIXTURE_FLAG =
-  "regressionFixture";
+const FIXTURE_FLAG = "regressionFixture";
 
-const FIXTURE_KIND =
-  "foundry-fixture";
+const FIXTURE_KIND = "foundry-fixture";
 
-const FIXTURE_PREFIX =
-  "[Poke5e Regression]";
+const FIXTURE_PREFIX = "[Poke5e Regression]";
 
-const BASE_TEST_DAMAGE =
-  2;
-
+const BASE_TEST_DAMAGE = 2;
 
 /* ============================================================
  * RESULT
  * ============================================================ */
 
-function result(
-  status,
-  id,
-  message,
-  details = null
-) {
-
+function result(status, id, message, details = null) {
   return {
     status,
     id,
     message,
-    details
+    details,
   };
 }
 
-
-function pass(
-  id,
-  message,
-  details = null
-) {
-
-  return result(
-    "pass",
-    id,
-    message,
-    details
-  );
+function pass(id, message, details = null) {
+  return result("pass", id, message, details);
 }
 
-
-function fail(
-  id,
-  message,
-  details = null
-) {
-
-  return result(
-    "fail",
-    id,
-    message,
-    details
-  );
+function fail(id, message, details = null) {
+  return result("fail", id, message, details);
 }
 
-
-function skip(
-  id,
-  message,
-  details = null
-) {
-
-  return result(
-    "skip",
-    id,
-    message,
-    details
-  );
+function skip(id, message, details = null) {
+  return result("skip", id, message, details);
 }
 
-
-function summarize(
-  checks
-) {
-
+function summarize(checks) {
   const summary = {
-    total:
-      checks.length,
+    total: checks.length,
 
-    pass:
-      0,
+    pass: 0,
 
-    fail:
-      0,
+    fail: 0,
 
-    skip:
-      0
+    skip: 0,
   };
 
-
-  for (
-    const check
-    of checks
-  ) {
-
-    if (
-      Object.hasOwn(
-        summary,
-        check.status
-      )
-    ) {
-
-      summary[check.status] +=
-        1;
+  for (const check of checks) {
+    if (Object.hasOwn(summary, check.status)) {
+      summary[check.status] += 1;
     }
   }
-
 
   return summary;
 }
 
-
-function notifySummary(
-  summary
-) {
-
+function notifySummary(summary) {
   const text =
-    `Poke5e Fixtures: ${summary.pass} PASS · ` +
-    `${summary.fail} FAIL · ${summary.skip} SKIP.`;
+    `Poke5e Fixtures: ${summary.pass} PASS · ` + `${summary.fail} FAIL · ${summary.skip} SKIP.`;
 
-
-  if (
-    summary.fail > 0
-  ) {
-
-    ui.notifications.error(
-      text
-    );
+  if (summary.fail > 0) {
+    ui.notifications.error(text);
 
     return;
   }
 
-
-  ui.notifications.info(
-    text
-  );
+  ui.notifications.info(text);
 }
-
 
 /* ============================================================
  * FIXTURE IDENTIFICATION
  * ============================================================ */
 
-function fixtureMetadata(
-  document
-) {
-
-  return (
-    document?.getFlag?.(
-      MODULE_ID,
-      FIXTURE_FLAG
-    ) ??
-    null
-  );
+function fixtureMetadata(document) {
+  return document?.getFlag?.(MODULE_ID, FIXTURE_FLAG) ?? null;
 }
 
-
-function isRegressionFixture(
-  document
-) {
-
-  return (
-    fixtureMetadata(
-      document
-    )?.kind ===
-      FIXTURE_KIND
-  );
+function isRegressionFixture(document) {
+  return fixtureMetadata(document)?.kind === FIXTURE_KIND;
 }
 
-
-function sourceActor(
-  actorUuid
-) {
-
-  if (
-    actorUuid
-  ) {
-
+function sourceActor(actorUuid) {
+  if (actorUuid) {
     try {
+      const document = fromUuidSync(actorUuid, {
+        strict: false,
+      });
 
-      const document =
-        fromUuidSync(
-          actorUuid,
-          {
-            strict:
-              false
-          }
-        );
+      const actor = document?.documentName === "Actor" ? document : (document?.actor ?? null);
 
-
-      const actor =
-        document?.documentName ===
-          "Actor"
-
-          ? document
-
-          : document?.actor ??
-            null;
-
-
-      return isPokemonActor(
-        actor
-      )
-
-        ? actor
-
-        : null;
-
+      return isPokemonActor(actor) ? actor : null;
     } catch {
-
       return null;
     }
   }
 
-
-  return (
-    game.actors.find(
-      actor =>
-        isPokemonActor(
-          actor
-        ) &&
-        !isRegressionFixture(
-          actor
-        )
-    ) ??
-    null
-  );
+  return game.actors.find(actor => isPokemonActor(actor) && !isRegressionFixture(actor)) ?? null;
 }
-
 
 /* ============================================================
  * FIXTURE SOURCE
  * ============================================================ */
 
-function clearRuntimeState(
-  source
-) {
+function clearRuntimeState(source) {
+  const flags = foundry.utils.getProperty(source, `flags.${MODULE_ID}`);
 
-  const flags =
-    foundry.utils.getProperty(
-      source,
-      `flags.${MODULE_ID}`
-    );
-
-
-  if (
-    !flags ||
-    typeof flags !==
-      "object"
-  ) {
-
+  if (!flags || typeof flags !== "object") {
     return;
   }
-
 
   delete flags.dynamicDamageState;
   delete flags.statusGrace;
@@ -277,1116 +117,588 @@ function clearRuntimeState(
   delete flags.pendingAttackModifier;
 }
 
-
-function fixtureActorSource(
-  actor
-) {
-
-  const source =
-    foundry.utils.deepClone(
-      actor.toObject()
-    );
-
+function fixtureActorSource(actor) {
+  const source = foundry.utils.deepClone(actor.toObject());
 
   delete source._id;
 
+  source.name = `${FIXTURE_PREFIX} ${actor.name}`;
 
-  source.name =
-    `${FIXTURE_PREFIX} ${actor.name}`;
+  source.folder = null;
 
+  source.effects = [];
 
-  source.folder =
-    null;
+  clearRuntimeState(source);
 
+  foundry.utils.setProperty(source, `flags.${MODULE_ID}.${FIXTURE_FLAG}`, {
+    kind: FIXTURE_KIND,
 
-  source.effects =
-    [];
+    sourceActorUuid: actor.uuid,
 
+    createdAt: Date.now(),
+  });
 
-  clearRuntimeState(
-    source
-  );
+  const maximum = Number(foundry.utils.getProperty(source, "system.attributes.hp.max"));
 
+  if (Number.isFinite(maximum) && maximum > 0) {
+    foundry.utils.setProperty(source, "system.attributes.hp.value", maximum);
 
-  foundry.utils.setProperty(
-    source,
-    `flags.${MODULE_ID}.${FIXTURE_FLAG}`,
-    {
-      kind:
-        FIXTURE_KIND,
-
-      sourceActorUuid:
-        actor.uuid,
-
-      createdAt:
-        Date.now()
-    }
-  );
-
-
-  const maximum =
-    Number(
-      foundry.utils.getProperty(
-        source,
-        "system.attributes.hp.max"
-      )
-    );
-
-
-  if (
-    Number.isFinite(
-      maximum
-    ) &&
-    maximum > 0
-  ) {
-
-    foundry.utils.setProperty(
-      source,
-      "system.attributes.hp.value",
-      maximum
-    );
-
-    foundry.utils.setProperty(
-      source,
-      "system.attributes.hp.temp",
-      0
-    );
+    foundry.utils.setProperty(source, "system.attributes.hp.temp", 0);
   }
-
 
   return source;
 }
 
-
-async function createFixtureActor(
-  actor
-) {
-
-  return Actor.implementation.create(
-    fixtureActorSource(
-      actor
-    ),
-    {
-      renderSheet:
-        false
-    }
-  );
+async function createFixtureActor(actor) {
+  return Actor.implementation.create(fixtureActorSource(actor), {
+    renderSheet: false,
+  });
 }
-
 
 /* ============================================================
  * HP
  * ============================================================ */
 
-function hpState(
-  actor
-) {
-
-  const hp =
-    actor?.system
-      ?.attributes
-      ?.hp;
-
+function hpState(actor) {
+  const hp = actor?.system?.attributes?.hp;
 
   if (!hp) {
-
     return null;
   }
 
+  const value = Number(hp.value);
 
-  const value =
-    Number(
-      hp.value
-    );
+  const maximum = Number(hp.max);
 
-
-  const maximum =
-    Number(
-      hp.max
-    );
-
-
-  const temp =
-    Number(
-      hp.temp ??
-      0
-    );
-
+  const temp = Number(hp.temp ?? 0);
 
   if (
-    !Number.isFinite(
-      value
-    ) ||
-    !Number.isFinite(
-      maximum
-    ) ||
+    !Number.isFinite(value) ||
+    !Number.isFinite(maximum) ||
     maximum <= 0 ||
-    !Number.isFinite(
-      temp
-    )
+    !Number.isFinite(temp)
   ) {
-
     return null;
   }
-
 
   return {
     value,
     maximum,
     temp,
-    total:
-      value +
-      temp
+    total: value + temp,
   };
 }
 
-
-async function resetHp(
-  actor
-) {
-
-  const state =
-    hpState(
-      actor
-    );
-
+async function resetHp(actor) {
+  const state = hpState(actor);
 
   if (!state) {
-
     return null;
   }
-
 
   await actor.update({
-    "system.attributes.hp.value":
-      state.maximum,
+    "system.attributes.hp.value": state.maximum,
 
-    "system.attributes.hp.temp":
-      0
+    "system.attributes.hp.temp": 0,
   });
 
-
-  return hpState(
-    actor
-  );
+  return hpState(actor);
 }
 
-
-function actualDamage(
-  before,
-  after
-) {
-
-  if (
-    !before ||
-    !after
-  ) {
-
+function actualDamage(before, after) {
+  if (!before || !after) {
     return null;
   }
 
-
-  return Math.max(
-    0,
-    before.total -
-    after.total
-  );
+  return Math.max(0, before.total - after.total);
 }
-
 
 /* ============================================================
  * DAMAGE CASES
  * ============================================================ */
 
-function actorTypes(
-  actor
-) {
+function actorTypes(actor) {
+  const types = actor?.getFlag?.(MODULE_ID, "types");
 
-  const types =
-    actor?.getFlag?.(
-      MODULE_ID,
-      "types"
-    );
-
-
-  return Array.isArray(
-    types
-  )
-
-    ? types
-
-    : [];
+  return Array.isArray(types) ? types : [];
 }
 
-
-function damageCases(
-  actor
-) {
-
-  const defenses =
-    calculatePokemonDefenses(
-      actorTypes(
-        actor
-      )
-    );
-
+function damageCases(actor) {
+  const defenses = calculatePokemonDefenses(actorTypes(actor));
 
   return [
     {
-      id:
-        "resistance",
+      id: "resistance",
 
-      type:
-        defenses.resistances[0] ??
-        null,
+      type: defenses.resistances[0] ?? null,
 
-      multiplier:
-        0.5
+      multiplier: 0.5,
     },
     {
-      id:
-        "vulnerability",
+      id: "vulnerability",
 
-      type:
-        defenses.vulnerabilities[0] ??
-        null,
+      type: defenses.vulnerabilities[0] ?? null,
 
-      multiplier:
-        2
+      multiplier: 2,
     },
     {
-      id:
-        "immunity",
+      id: "immunity",
 
-      type:
-        defenses.immunities[0] ??
-        null,
+      type: defenses.immunities[0] ?? null,
 
-      multiplier:
-        0
+      multiplier: 0,
     },
     {
-      id:
-        "neutral",
+      id: "neutral",
 
-      type:
-        defenses.neutral[0] ??
-        null,
+      type: defenses.neutral[0] ?? null,
 
-      multiplier:
-        1
-    }
+      multiplier: 1,
+    },
   ];
 }
 
-
-async function runTypedDamageCase(
-  actor,
-  definition
-) {
-
-  if (
-    !definition.type
-  ) {
-
+async function runTypedDamageCase(actor, definition) {
+  if (!definition.type) {
     return skip(
       `fixture.damage.${definition.id}`,
-      `${actor.name}: no posee un tipo de daño ${definition.id} para comprobar.`
+      `${actor.name}: no posee un tipo de daño ${definition.id} para comprobar.`,
     );
   }
 
-
-  const before =
-    await resetHp(
-      actor
-    );
-
+  const before = await resetHp(actor);
 
   if (!before) {
-
     return skip(
       `fixture.damage.${definition.id}`,
-      `${actor.name}: HP no resoluble para prueba de daño.`
+      `${actor.name}: HP no resoluble para prueba de daño.`,
     );
   }
 
+  const expected = BASE_TEST_DAMAGE * definition.multiplier;
 
-  const expected =
-    BASE_TEST_DAMAGE *
-    definition.multiplier;
-
-
-  if (
-    before.maximum <
-      expected
-  ) {
-
+  if (before.maximum < expected) {
     return skip(
       `fixture.damage.${definition.id}`,
       `${actor.name}: HP máximo insuficiente para distinguir el resultado esperado.`,
       {
-        maximum:
-          before.maximum,
+        maximum: before.maximum,
 
-        expected
-      }
+        expected,
+      },
     );
   }
 
-
   await actor.applyDamage([
     {
-      value:
-        BASE_TEST_DAMAGE,
+      value: BASE_TEST_DAMAGE,
 
-      type:
-        definition.type
-    }
+      type: definition.type,
+    },
   ]);
 
+  const after = hpState(actor);
 
-  const after =
-    hpState(
-      actor
-    );
+  const observed = actualDamage(before, after);
 
-
-  const observed =
-    actualDamage(
-      before,
-      after
-    );
-
-
-  return observed ===
-    expected
-
+  return observed === expected
     ? pass(
         `fixture.damage.${definition.id}`,
         `${actor.name}: ${definition.type} aplica ${observed} de daño efectivo.`,
         {
-          baseDamage:
-            BASE_TEST_DAMAGE,
+          baseDamage: BASE_TEST_DAMAGE,
 
           expected,
 
-          observed
-        }
+          observed,
+        },
       )
-
     : fail(
         `fixture.damage.${definition.id}`,
         `${actor.name}: D&D5e resolvió incorrectamente ${definition.id} para ${definition.type}.`,
         {
-          baseDamage:
-            BASE_TEST_DAMAGE,
+          baseDamage: BASE_TEST_DAMAGE,
 
           expected,
 
-          observed
-        }
+          observed,
+        },
       );
 }
 
-
-async function runDirectDamageCase(
-  actor
-) {
-
-  const before =
-    await resetHp(
-      actor
-    );
-
+async function runDirectDamageCase(actor) {
+  const before = await resetHp(actor);
 
   if (!before) {
+    return skip("fixture.damage.direct", `${actor.name}: HP no resoluble para daño directo.`);
+  }
 
+  if (before.maximum < BASE_TEST_DAMAGE) {
     return skip(
       "fixture.damage.direct",
-      `${actor.name}: HP no resoluble para daño directo.`
+      `${actor.name}: HP máximo insuficiente para daño directo.`,
     );
   }
 
+  await actor.applyDamage(BASE_TEST_DAMAGE);
 
-  if (
-    before.maximum <
-      BASE_TEST_DAMAGE
-  ) {
+  const after = hpState(actor);
 
-    return skip(
-      "fixture.damage.direct",
-      `${actor.name}: HP máximo insuficiente para daño directo.`
-    );
-  }
+  const observed = actualDamage(before, after);
 
-
-  await actor.applyDamage(
-    BASE_TEST_DAMAGE
-  );
-
-
-  const after =
-    hpState(
-      actor
-    );
-
-
-  const observed =
-    actualDamage(
-      before,
-      after
-    );
-
-
-  return observed ===
-    BASE_TEST_DAMAGE
-
+  return observed === BASE_TEST_DAMAGE
     ? pass(
         "fixture.damage.direct",
         `${actor.name}: applyDamage(number) conserva daño directo sin tipo.`,
         {
-          expected:
-            BASE_TEST_DAMAGE,
+          expected: BASE_TEST_DAMAGE,
 
-          observed
-        }
+          observed,
+        },
       )
+    : fail("fixture.damage.direct", `${actor.name}: daño directo inesperado.`, {
+        expected: BASE_TEST_DAMAGE,
 
-    : fail(
-        "fixture.damage.direct",
-        `${actor.name}: daño directo inesperado.`,
-        {
-          expected:
-            BASE_TEST_DAMAGE,
-
-          observed
-        }
-      );
+        observed,
+      });
 }
-
 
 /* ============================================================
  * SYNTHETIC TOKEN ACTOR
  * ============================================================ */
 
-function fixtureSceneSource(
-  actor
-) {
-
+function fixtureSceneSource(actor) {
   return {
-    name:
-      `${FIXTURE_PREFIX} Synthetic Actor`,
+    name: `${FIXTURE_PREFIX} Synthetic Actor`,
 
-    active:
-      false,
+    active: false,
 
-    navigation:
-      false,
+    navigation: false,
 
-    width:
-      1000,
+    width: 1000,
 
-    height:
-      1000,
+    height: 1000,
 
-    padding:
-      0,
+    padding: 0,
 
     grid: {
-      type:
-        1,
+      type: 1,
 
-      size:
-        100,
+      size: 100,
 
-      distance:
-        5,
+      distance: 5,
 
-      units:
-        "ft"
+      units: "ft",
     },
 
     flags: {
       [MODULE_ID]: {
         [FIXTURE_FLAG]: {
-          kind:
-            FIXTURE_KIND,
+          kind: FIXTURE_KIND,
 
-          sourceActorUuid:
-            actor.uuid,
+          sourceActorUuid: actor.uuid,
 
-          createdAt:
-            Date.now()
-        }
-      }
-    }
+          createdAt: Date.now(),
+        },
+      },
+    },
   };
 }
 
-
-async function createFixtureScene(
-  actor
-) {
-
-  return Scene.implementation.create(
-    fixtureSceneSource(
-      actor
-    )
-  );
+async function createFixtureScene(actor) {
+  return Scene.implementation.create(fixtureSceneSource(actor));
 }
 
+async function syntheticActorCheck(actor, scene) {
+  const tokenDocument = await actor.getTokenDocument({
+    x: 100,
 
-async function syntheticActorCheck(
-  actor,
-  scene
-) {
+    y: 100,
 
-  const tokenDocument =
-    await actor.getTokenDocument({
-      x:
-        100,
+    hidden: true,
 
-      y:
-        100,
+    actorLink: false,
+  });
 
-      hidden:
-        true,
-
-      actorLink:
-        false
-    });
-
-
-  const source =
-    tokenDocument.toObject();
-
+  const source = tokenDocument.toObject();
 
   delete source._id;
 
+  source.actorId = actor.id;
 
-  source.actorId =
-    actor.id;
+  source.actorLink = false;
 
-  source.actorLink =
-    false;
+  const created = await scene.createEmbeddedDocuments("Token", [source]);
 
-
-  const created =
-    await scene.createEmbeddedDocuments(
-      "Token",
-      [
-        source
-      ]
-    );
-
-
-  const synthetic =
-    created[0]?.actor ??
-    null;
-
+  const synthetic = created[0]?.actor ?? null;
 
   if (!synthetic) {
-
-    return fail(
-      "fixture.synthetic-token",
-      "El Token temporal no produjo un Actor resoluble."
-    );
+    return fail("fixture.synthetic-token", "El Token temporal no produjo un Actor resoluble.");
   }
 
+  const sourceId = synthetic.getFlag?.(MODULE_ID, "sourceId");
 
-  const sourceId =
-    synthetic.getFlag?.(
-      MODULE_ID,
-      "sourceId"
-    );
-
-
-  const valid =
-    synthetic.isToken ===
-      true &&
-    sourceId ===
-      actor.getFlag(
-        MODULE_ID,
-        "sourceId"
-      );
-
+  const valid = synthetic.isToken === true && sourceId === actor.getFlag(MODULE_ID, "sourceId");
 
   return valid
-
     ? pass(
         "fixture.synthetic-token",
         `${synthetic.name}: Actor sintético válido y conserva contrato Poke5e.`,
         {
-          actorUuid:
-            synthetic.uuid,
+          actorUuid: synthetic.uuid,
 
-          sourceId
-        }
+          sourceId,
+        },
       )
+    : fail("fixture.synthetic-token", "El Actor sintético no conserva el contrato esperado.", {
+        isToken: synthetic.isToken,
 
-    : fail(
-        "fixture.synthetic-token",
-        "El Actor sintético no conserva el contrato esperado.",
-        {
-          isToken:
-            synthetic.isToken,
-
-          sourceId
-        }
-      );
+        sourceId,
+      });
 }
-
 
 /* ============================================================
  * CLEANUP
  * ============================================================ */
 
-async function deleteFixtureDocuments(
-  documents
-) {
-
+async function deleteFixtureDocuments(documents) {
   const failures = [];
 
-
-  for (
-    const document
-    of documents
-  ) {
-
+  for (const document of documents) {
     try {
-
       await document.delete();
-
-    } catch (
-      error
-    ) {
-
+    } catch (error) {
       failures.push({
-        uuid:
-          document.uuid ??
-          document.id ??
-          null,
+        uuid: document.uuid ?? document.id ?? null,
 
-        message:
-          error.message
+        message: error.message,
       });
     }
   }
 
-
   return failures;
 }
 
-
-export async function cleanupFoundryRegressionFixtures({
-  notify = true
-} = {}) {
-
-  if (
-    !game.user.isGM
-  ) {
-
-    throw new Error(
-      "Foundry Regression Fixtures requiere un usuario GM."
-    );
+export async function cleanupFoundryRegressionFixtures({ notify = true } = {}) {
+  if (!game.user.isGM) {
+    throw new Error("Foundry Regression Fixtures requiere un usuario GM.");
   }
 
+  const scenes = game.scenes.filter(isRegressionFixture);
 
-  const scenes =
-    game.scenes.filter(
-      isRegressionFixture
-    );
+  const actors = game.actors.filter(isRegressionFixture);
 
+  const sceneFailures = await deleteFixtureDocuments(scenes);
 
-  const actors =
-    game.actors.filter(
-      isRegressionFixture
-    );
+  const actorFailures = await deleteFixtureDocuments(actors);
 
-
-  const sceneFailures =
-    await deleteFixtureDocuments(
-      scenes
-    );
-
-
-  const actorFailures =
-    await deleteFixtureDocuments(
-      actors
-    );
-
-
-  const failures = [
-    ...sceneFailures,
-    ...actorFailures
-  ];
-
+  const failures = [...sceneFailures, ...actorFailures];
 
   const resultData = {
-    scenes:
-      scenes.length,
+    scenes: scenes.length,
 
-    actors:
-      actors.length,
+    actors: actors.length,
 
-    failures
+    failures,
   };
 
-
-  if (
-    notify
-  ) {
-
-    if (
-      failures.length
-    ) {
-
+  if (notify) {
+    if (failures.length) {
       ui.notifications.error(
-        `Poke5e Regression: cleanup incompleto (${failures.length} error/es).`
+        `Poke5e Regression: cleanup incompleto (${failures.length} error/es).`,
       );
-
     } else {
-
       ui.notifications.info(
-        `Poke5e Regression: cleanup completo (${scenes.length} escena/s, ${actors.length} actor/es).`
+        `Poke5e Regression: cleanup completo (${scenes.length} escena/s, ${actors.length} actor/es).`,
       );
     }
   }
 
-
   return resultData;
 }
-
 
 /* ============================================================
  * PUBLIC: FIXTURES
  * ============================================================ */
 
-export async function runFoundryRegressionFixtures({
-  actorUuid = null,
-  notify = true
-} = {}) {
-
-  if (
-    !game.user.isGM
-  ) {
-
-    throw new Error(
-      "Foundry Regression Fixtures requiere un usuario GM."
-    );
+export async function runFoundryRegressionFixtures({ actorUuid = null, notify = true } = {}) {
+  if (!game.user.isGM) {
+    throw new Error("Foundry Regression Fixtures requiere un usuario GM.");
   }
 
-
   await cleanupFoundryRegressionFixtures({
-    notify:
-      false
+    notify: false,
   });
 
-
-  const source =
-    sourceActor(
-      actorUuid
-    );
-
+  const source = sourceActor(actorUuid);
 
   if (!source) {
-
     const checks = [
       skip(
         "fixture.source-actor",
         actorUuid
           ? "El Actor indicado no es un Pokémon Poke5e resoluble."
-          : "No existe un Pokémon importado que pueda utilizarse como fixture."
-      )
+          : "No existe un Pokémon importado que pueda utilizarse como fixture.",
+      ),
     ];
 
+    const summary = summarize(checks);
 
-    const summary =
-      summarize(
-        checks
-      );
-
-
-    if (
-      notify
-    ) {
-
-      notifySummary(
-        summary
-      );
+    if (notify) {
+      notifySummary(summary);
     }
 
-
     return {
-      kind:
-        "poke5e-foundry-regression-fixtures",
+      kind: "poke5e-foundry-regression-fixtures",
 
-      sourceActorUuid:
-        null,
+      sourceActorUuid: null,
 
       summary,
       checks,
 
       cleanup: {
-        scenes:
-          0,
+        scenes: 0,
 
-        actors:
-          0,
+        actors: 0,
 
-        failures:
-          []
-      }
+        failures: [],
+      },
     };
   }
-
 
   const checks = [];
   let fixtureActor = null;
   let fixtureScene = null;
   let cleanup = null;
 
-
   try {
-
-    fixtureActor =
-      await createFixtureActor(
-        source
-      );
-
+    fixtureActor = await createFixtureActor(source);
 
     if (!fixtureActor) {
-
       checks.push(
-        fail(
-          "fixture.actor-created",
-          "Actor.implementation.create no devolvió un fixture."
-        )
+        fail("fixture.actor-created", "Actor.implementation.create no devolvió un fixture."),
       );
 
       return {
-        kind:
-          "poke5e-foundry-regression-fixtures",
+        kind: "poke5e-foundry-regression-fixtures",
 
-        sourceActorUuid:
-          source.uuid,
+        sourceActorUuid: source.uuid,
 
-        summary:
-          summarize(
-            checks
-          ),
+        summary: summarize(checks),
 
         checks,
-        cleanup:
-          null
+        cleanup: null,
       };
     }
 
-
     checks.push(
-      pass(
-        "fixture.actor-created",
-        `${fixtureActor.name}: clon temporal creado.`,
-        {
-          uuid:
-            fixtureActor.uuid,
+      pass("fixture.actor-created", `${fixtureActor.name}: clon temporal creado.`, {
+        uuid: fixtureActor.uuid,
 
-          sourceActorUuid:
-            source.uuid
-        }
-      )
+        sourceActorUuid: source.uuid,
+      }),
     );
 
-
     try {
-
       fixtureActor.validate({
-        strict:
-          true
+        strict: true,
       });
 
-
-      checks.push(
-        pass(
-          "fixture.actor-datamodel",
-          `${fixtureActor.name}: Actor DataModel válido.`
-        )
-      );
-
-    } catch (
-      error
-    ) {
-
+      checks.push(pass("fixture.actor-datamodel", `${fixtureActor.name}: Actor DataModel válido.`));
+    } catch (error) {
       checks.push(
         fail(
           "fixture.actor-datamodel",
           `${fixtureActor.name}: Actor DataModel inválido.`,
-          error.message
-        )
+          error.message,
+        ),
       );
     }
 
-
     checks.push(
-      fixtureActor.items.size ===
-        source.items.size
-
+      fixtureActor.items.size === source.items.size
         ? pass(
             "fixture.embedded-items",
             `${fixtureActor.name}: Items embebidos clonados correctamente.`,
             {
-              count:
-                fixtureActor.items.size
-            }
+              count: fixtureActor.items.size,
+            },
           )
-
         : fail(
             "fixture.embedded-items",
             `${fixtureActor.name}: cantidad de Items distinta del Actor fuente.`,
             {
-              source:
-                source.items.size,
+              source: source.items.size,
 
-              fixture:
-                fixtureActor.items.size
-            }
-          )
+              fixture: fixtureActor.items.size,
+            },
+          ),
     );
 
-
-    for (
-      const damageCase
-      of damageCases(
-        fixtureActor
-      )
-    ) {
-
-      checks.push(
-        await runTypedDamageCase(
-          fixtureActor,
-          damageCase
-        )
-      );
+    for (const damageCase of damageCases(fixtureActor)) {
+      checks.push(await runTypedDamageCase(fixtureActor, damageCase));
     }
 
+    checks.push(await runDirectDamageCase(fixtureActor));
 
-    checks.push(
-      await runDirectDamageCase(
-        fixtureActor
-      )
-    );
+    fixtureScene = await createFixtureScene(fixtureActor);
 
-
-    fixtureScene =
-      await createFixtureScene(
-        fixtureActor
-      );
-
-
-    if (
-      fixtureScene
-    ) {
-
+    if (fixtureScene) {
       checks.push(
         pass(
           "fixture.scene-created",
-          `${fixtureScene.name}: escena temporal creada sin activarla.`
-        )
+          `${fixtureScene.name}: escena temporal creada sin activarla.`,
+        ),
       );
 
-
-      checks.push(
-        await syntheticActorCheck(
-          fixtureActor,
-          fixtureScene
-        )
-      );
-
+      checks.push(await syntheticActorCheck(fixtureActor, fixtureScene));
     } else {
-
       checks.push(
         fail(
           "fixture.scene-created",
-          "Scene.implementation.create no devolvió una escena temporal."
-        )
+          "Scene.implementation.create no devolvió una escena temporal.",
+        ),
       );
     }
-
-  } catch (
-    error
-  ) {
-
+  } catch (error) {
     checks.push(
-      fail(
-        "fixture.runtime",
-        "La ejecución de fixtures lanzó una excepción.",
-        {
-          name:
-            error.name,
+      fail("fixture.runtime", "La ejecución de fixtures lanzó una excepción.", {
+        name: error.name,
 
-          message:
-            error.message,
+        message: error.message,
 
-          stack:
-            error.stack ??
-            null
-        }
-      )
+        stack: error.stack ?? null,
+      }),
     );
-
   } finally {
-
-    cleanup =
-      await cleanupFoundryRegressionFixtures({
-        notify:
-          false
-      });
+    cleanup = await cleanupFoundryRegressionFixtures({
+      notify: false,
+    });
   }
 
-
   checks.push(
-    cleanup.failures.length ===
-      0
-
+    cleanup.failures.length === 0
       ? pass(
           "fixture.cleanup",
           "Los documentos temporales fueron eliminados correctamente.",
-          cleanup
+          cleanup,
         )
-
-      : fail(
-          "fixture.cleanup",
-          "Quedaron documentos temporales sin eliminar.",
-          cleanup
-        )
+      : fail("fixture.cleanup", "Quedaron documentos temporales sin eliminar.", cleanup),
   );
 
+  const summary = summarize(checks);
 
-  const summary =
-    summarize(
-      checks
-    );
-
-
-  if (
-    notify
-  ) {
-
-    notifySummary(
-      summary
-    );
+  if (notify) {
+    notifySummary(summary);
   }
 
-
   return {
-    kind:
-      "poke5e-foundry-regression-fixtures",
+    kind: "poke5e-foundry-regression-fixtures",
 
-    sourceActorUuid:
-      source.uuid,
+    sourceActorUuid: source.uuid,
 
     summary,
     checks,
-    cleanup
+    cleanup,
   };
 }

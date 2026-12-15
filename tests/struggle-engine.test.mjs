@@ -1,15 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  createFlagDocument,
-  createHooks,
-  installFoundryUtils
-} from "./helpers/foundry-mocks.mjs";
+import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
-import {
-  STRUGGLE_ACTIVITY_IDS
-} from "../scripts/moves/struggle-rules.mjs";
+import { STRUGGLE_ACTIVITY_IDS } from "../scripts/moves/struggle-rules.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();
@@ -20,17 +14,17 @@ globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
+    },
   },
-  combat: null
+  combat: null,
 };
 
 globalThis.ui = {
   notifications: {
     error(message) {
       throw new Error(`Unexpected notification: ${message}`);
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -40,28 +34,26 @@ globalThis.ChatMessage = {
   async create(data) {
     messages.push(data);
     return data;
-  }
+  },
 };
 
 globalThis.canvas = {
   tokens: {
     get() {
       return null;
-    }
+    },
   },
   grid: {
     measurePath() {
       return { distance: Infinity };
-    }
-  }
+    },
+  },
 };
 
 globalThis.fromUuidSync = () => null;
 
-const {
-  registerPokemonStruggleEngine,
-  resolveConfusionStruggle
-} = await import("../scripts/moves/struggle-engine.mjs");
+const { registerPokemonStruggleEngine, resolveConfusionStruggle } =
+  await import("../scripts/moves/struggle-engine.mjs");
 
 registerPokemonStruggleEngine();
 
@@ -73,25 +65,18 @@ class DamageRollMock {
   }
 }
 
-function struggleItem(actor, {
-  damageFormula = "2 + 3",
-  meleeActivity = null,
-  rangedActivity = null
-} = {}) {
+function struggleItem(
+  actor,
+  { damageFormula = "2 + 3", meleeActivity = null, rangedActivity = null } = {},
+) {
   const activities = new Map();
 
   if (meleeActivity) {
-    activities.set(
-      STRUGGLE_ACTIVITY_IDS.melee,
-      meleeActivity
-    );
+    activities.set(STRUGGLE_ACTIVITY_IDS.melee, meleeActivity);
   }
 
   if (rangedActivity) {
-    activities.set(
-      STRUGGLE_ACTIVITY_IDS.ranged,
-      rangedActivity
-    );
+    activities.set(STRUGGLE_ACTIVITY_IDS.ranged, rangedActivity);
   }
 
   return {
@@ -100,7 +85,7 @@ function struggleItem(actor, {
     documentName: "Item",
     actor,
     system: {
-      activities
+      activities,
     },
     getFlag(moduleId, key) {
       if (moduleId !== "poke5e-local") {
@@ -115,12 +100,12 @@ function struggleItem(actor, {
         return {
           kind: "struggle",
           damageFormula,
-          noAmplification: true
+          noAmplification: true,
         };
       }
 
       return undefined;
-    }
+    },
   };
 }
 
@@ -131,20 +116,20 @@ function pokemonActor(uuid, name = uuid) {
     flags: {
       "poke5e-local": {
         kind: "pokemon",
-        sourceId: name.toLowerCase()
-      }
+        sourceId: name.toLowerCase(),
+      },
     },
     system: {
       attributes: {
         hp: {
           value: 20,
-          max: 20
+          max: 20,
         },
         ac: {
-          value: 12
-        }
-      }
-    }
+          value: 12,
+        },
+      },
+    },
   });
 
   actor.damageApplications = [];
@@ -156,14 +141,11 @@ function pokemonActor(uuid, name = uuid) {
   return actor;
 }
 
-function activityStub({
-  damage = 4,
-  hit = true
-} = {}) {
+function activityStub({ damage = 4, hit = true } = {}) {
   const calls = {
     use: 0,
     attack: 0,
-    damage: 0
+    damage: 0,
   };
 
   return {
@@ -180,8 +162,8 @@ function activityStub({
         {
           isCritical: false,
           isFumble: false,
-          isSuccess: hit
-        }
+          isSuccess: hit,
+        },
       ];
     },
 
@@ -189,35 +171,36 @@ function activityStub({
       calls.damage += 1;
       return [
         {
-          total: damage
-        }
+          total: damage,
+        },
       ];
-    }
+    },
   };
 }
 
 test("Struggle replaces the configured damage roll with the exact metadata formula", () => {
   const actor = pokemonActor("Actor.struggle-hook", "Hookmon");
   const item = struggleItem(actor, {
-    damageFormula: "2 + 5"
+    damageFormula: "2 + 5",
   });
 
   const rolls = [
-    new DamageRollMock("99d99", {}, {
-      type: "fire",
-      marker: "keep"
-    }),
-    new DamageRollMock("1d4")
+    new DamageRollMock(
+      "99d99",
+      {},
+      {
+        type: "fire",
+        marker: "keep",
+      },
+    ),
+    new DamageRollMock("1d4"),
   ];
 
-  hooks.handler("dnd5e.postDamageRollConfiguration")(
-    rolls,
-    {
-      subject: {
-        item
-      }
-    }
-  );
+  hooks.handler("dnd5e.postDamageRollConfiguration")(rolls, {
+    subject: {
+      item,
+    },
+  });
 
   assert.equal(rolls.length, 1);
   assert.equal(rolls[0].formula, "2 + 5");
@@ -233,15 +216,12 @@ test("Confusion self Struggle automatically damages the source without an attack
   const ranged = activityStub({ damage: 7 });
   const item = struggleItem(actor, {
     meleeActivity: melee,
-    rangedActivity: ranged
+    rangedActivity: ranged,
   });
 
   actor.items = [item];
 
-  await resolveConfusionStruggle(
-    actor,
-    "self"
-  );
+  await resolveConfusionStruggle(actor, "self");
 
   assert.equal(melee.calls.use, 1);
   assert.equal(melee.calls.attack, 0);
@@ -261,7 +241,7 @@ test("Confusion nearest Struggle selects the closest valid Pokémon and chooses 
   const ranged = activityStub({ damage: 6, hit: true });
   const item = struggleItem(source, {
     meleeActivity: melee,
-    rangedActivity: ranged
+    rangedActivity: ranged,
   });
 
   source.items = [item];
@@ -269,15 +249,12 @@ test("Confusion nearest Struggle selects the closest valid Pokémon and chooses 
   const tokens = new Map([
     ["Token.source", { center: { x: 0, y: 0 } }],
     ["Token.near", { center: { x: 20, y: 0 } }],
-    ["Token.far", { center: { x: 40, y: 0 } }]
+    ["Token.far", { center: { x: 40, y: 0 } }],
   ]);
 
   canvas.tokens.get = id => tokens.get(id) ?? null;
   canvas.grid.measurePath = points => ({
-    distance: Math.abs(
-      Number(points[1]?.x ?? 0) -
-      Number(points[0]?.x ?? 0)
-    )
+    distance: Math.abs(Number(points[1]?.x ?? 0) - Number(points[0]?.x ?? 0)),
   });
 
   game.combat = {
@@ -286,27 +263,24 @@ test("Confusion nearest Struggle selects the closest valid Pokémon and chooses 
         id: "Combatant.source",
         tokenId: "Token.source",
         actor: source,
-        isDefeated: false
+        isDefeated: false,
       },
       {
         id: "Combatant.near",
         tokenId: "Token.near",
         actor: near,
-        isDefeated: false
+        isDefeated: false,
       },
       {
         id: "Combatant.far",
         tokenId: "Token.far",
         actor: far,
-        isDefeated: false
-      }
-    ]
+        isDefeated: false,
+      },
+    ],
   };
 
-  await resolveConfusionStruggle(
-    source,
-    "nearest"
-  );
+  await resolveConfusionStruggle(source, "nearest");
 
   assert.equal(melee.calls.use, 0);
   assert.equal(ranged.calls.use, 1);
@@ -324,7 +298,7 @@ test("Confusion nearest Struggle falls back to self when no valid target exists"
   const ranged = activityStub({ damage: 9 });
   const item = struggleItem(source, {
     meleeActivity: melee,
-    rangedActivity: ranged
+    rangedActivity: ranged,
   });
 
   source.items = [item];
@@ -336,15 +310,12 @@ test("Confusion nearest Struggle falls back to self when no valid target exists"
         id: "Combatant.fallback",
         tokenId: "Token.fallback",
         actor: source,
-        isDefeated: false
-      }
-    ]
+        isDefeated: false,
+      },
+    ],
   };
 
-  await resolveConfusionStruggle(
-    source,
-    "nearest"
-  );
+  await resolveConfusionStruggle(source, "nearest");
 
   assert.equal(melee.calls.damage, 1);
   assert.equal(ranged.calls.damage, 0);

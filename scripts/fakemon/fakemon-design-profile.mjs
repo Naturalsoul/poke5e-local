@@ -1,715 +1,366 @@
-import {
-  POKEMON_TYPE_IDS
-} from "../pokemon/types.mjs";
+import { POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
 import { normalizeId } from "../core/ids.mjs";
 
+const FAKEMON_ARCHETYPE_IDS = Object.freeze([
+  "tank",
+  "offensive-tank",
+  "physical-attacker",
+  "special-attacker",
+  "mixed-attacker",
+  "fast-striker",
+  "support-controller",
+  "glass-cannon",
+]);
 
-const FAKEMON_ARCHETYPE_IDS =
-  Object.freeze([
-    "tank",
-    "offensive-tank",
-    "physical-attacker",
-    "special-attacker",
-    "mixed-attacker",
-    "fast-striker",
-    "support-controller",
-    "glass-cannon"
-  ]);
+const FAKEMON_EVOLUTION_STAGE_IDS = Object.freeze([
+  "base",
+  "intermediate",
+  "final",
+  "standalone",
+  "any",
+]);
 
+const DIMENSION_IDS = Object.freeze(["durability", "offense", "speed", "control"]);
 
-const FAKEMON_EVOLUTION_STAGE_IDS =
-  Object.freeze([
-    "base",
-    "intermediate",
-    "final",
-    "standalone",
-    "any"
-  ]);
+const OFFENSE_MODES = new Set(["physical", "special", "mixed"]);
 
+const SECONDARY_ARCHETYPE_WEIGHT = 0.35;
 
-const DIMENSION_IDS =
-  Object.freeze([
-    "durability",
-    "offense",
-    "speed",
-    "control"
-  ]);
+const ARCHETYPES = Object.freeze({
+  tank: createArchetype({
+    id: "tank",
 
+    es: "Tank",
 
-const OFFENSE_MODES =
-  new Set([
-    "physical",
-    "special",
-    "mixed"
-  ]);
+    en: "Tank",
 
+    descriptionEs: "Prioriza supervivencia, AC, HP y CON por sobre el daño.",
 
-const SECONDARY_ARCHETYPE_WEIGHT =
-  0.35;
+    offenseMode: "mixed",
 
+    dimensions: {
+      durability: 0.9,
 
-const ARCHETYPES =
-  Object.freeze({
+      offense: 0.35,
 
-    tank:
-      createArchetype({
-        id:
-          "tank",
+      speed: 0.25,
 
-        es:
-          "Tank",
+      control: 0.45,
+    },
+  }),
 
-        en:
-          "Tank",
+  "offensive-tank": createArchetype({
+    id: "offensive-tank",
 
-        descriptionEs:
-          "Prioriza supervivencia, AC, HP y CON por sobre el daño.",
+    es: "Tank ofensivo",
 
-        offenseMode:
-          "mixed",
+    en: "Offensive Tank",
 
-        dimensions: {
-          durability:
-            0.90,
+    descriptionEs: "Combina alta supervivencia con presión ofensiva consistente.",
 
-          offense:
-            0.35,
+    offenseMode: "mixed",
 
-          speed:
-            0.25,
+    dimensions: {
+      durability: 0.8,
 
-          control:
-            0.45
-        }
-      }),
+      offense: 0.78,
 
+      speed: 0.35,
 
-    "offensive-tank":
-      createArchetype({
-        id:
-          "offensive-tank",
+      control: 0.35,
+    },
+  }),
 
-        es:
-          "Tank ofensivo",
+  "physical-attacker": createArchetype({
+    id: "physical-attacker",
 
-        en:
-          "Offensive Tank",
+    es: "Atacante físico",
 
-        descriptionEs:
-          "Combina alta supervivencia con presión ofensiva consistente.",
+    en: "Physical Attacker",
 
-        offenseMode:
-          "mixed",
+    descriptionEs: "Busca alto rendimiento ofensivo mediante STR y/o DEX.",
 
-        dimensions: {
-          durability:
-            0.80,
+    offenseMode: "physical",
 
-          offense:
-            0.78,
+    dimensions: {
+      durability: 0.45,
 
-          speed:
-            0.35,
+      offense: 0.86,
 
-          control:
-            0.35
-        }
-      }),
+      speed: 0.62,
 
+      control: 0.22,
+    },
+  }),
 
-    "physical-attacker":
-      createArchetype({
-        id:
-          "physical-attacker",
+  "special-attacker": createArchetype({
+    id: "special-attacker",
 
-        es:
-          "Atacante físico",
+    es: "Atacante especial",
 
-        en:
-          "Physical Attacker",
+    en: "Special Attacker",
 
-        descriptionEs:
-          "Busca alto rendimiento ofensivo mediante STR y/o DEX.",
+    descriptionEs: "Busca alto rendimiento ofensivo mediante INT, WIS y/o CHA.",
 
-        offenseMode:
-          "physical",
+    offenseMode: "special",
 
-        dimensions: {
-          durability:
-            0.45,
+    dimensions: {
+      durability: 0.4,
 
-          offense:
-            0.86,
+      offense: 0.86,
 
-          speed:
-            0.62,
+      speed: 0.6,
 
-          control:
-            0.22
-        }
-      }),
+      control: 0.42,
+    },
+  }),
 
+  "mixed-attacker": createArchetype({
+    id: "mixed-attacker",
 
-    "special-attacker":
-      createArchetype({
-        id:
-          "special-attacker",
+    es: "Atacante mixto",
 
-        es:
-          "Atacante especial",
+    en: "Mixed Attacker",
 
-        en:
-          "Special Attacker",
+    descriptionEs: "Mantiene opciones ofensivas físicas y especiales.",
 
-        descriptionEs:
-          "Busca alto rendimiento ofensivo mediante INT, WIS y/o CHA.",
+    offenseMode: "mixed",
 
-        offenseMode:
-          "special",
+    dimensions: {
+      durability: 0.45,
 
-        dimensions: {
-          durability:
-            0.40,
+      offense: 0.82,
 
-          offense:
-            0.86,
+      speed: 0.55,
 
-          speed:
-            0.60,
+      control: 0.3,
+    },
+  }),
 
-          control:
-            0.42
-        }
-      }),
+  "fast-striker": createArchetype({
+    id: "fast-striker",
 
+    es: "Atacante veloz",
 
-    "mixed-attacker":
-      createArchetype({
-        id:
-          "mixed-attacker",
+    en: "Fast Striker",
 
-        es:
-          "Atacante mixto",
+    descriptionEs: "Prioriza movilidad y ofensiva sacrificando durabilidad.",
 
-        en:
-          "Mixed Attacker",
+    offenseMode: "mixed",
 
-        descriptionEs:
-          "Mantiene opciones ofensivas físicas y especiales.",
+    dimensions: {
+      durability: 0.3,
 
-        offenseMode:
-          "mixed",
+      offense: 0.84,
 
-        dimensions: {
-          durability:
-            0.45,
+      speed: 0.9,
 
-          offense:
-            0.82,
+      control: 0.2,
+    },
+  }),
 
-          speed:
-            0.55,
+  "support-controller": createArchetype({
+    id: "support-controller",
 
-          control:
-            0.30
-        }
-      }),
+    es: "Support / Controller",
 
+    en: "Support / Controller",
 
-    "fast-striker":
-      createArchetype({
-        id:
-          "fast-striker",
+    descriptionEs: "Prioriza utilidad, control y atributos mentales.",
 
-        es:
-          "Atacante veloz",
+    offenseMode: "special",
 
-        en:
-          "Fast Striker",
+    dimensions: {
+      durability: 0.55,
 
-        descriptionEs:
-          "Prioriza movilidad y ofensiva sacrificando durabilidad.",
+      offense: 0.35,
 
-        offenseMode:
-          "mixed",
+      speed: 0.5,
 
-        dimensions: {
-          durability:
-            0.30,
+      control: 0.9,
+    },
+  }),
 
-          offense:
-            0.84,
+  "glass-cannon": createArchetype({
+    id: "glass-cannon",
 
-          speed:
-            0.90,
+    es: "Glass Cannon",
 
-          control:
-            0.20
-        }
-      }),
+    en: "Glass Cannon",
 
+    descriptionEs: "Maximiza ofensiva y velocidad a cambio de supervivencia.",
 
-    "support-controller":
-      createArchetype({
-        id:
-          "support-controller",
+    offenseMode: "mixed",
 
-        es:
-          "Support / Controller",
+    dimensions: {
+      durability: 0.2,
 
-        en:
-          "Support / Controller",
+      offense: 0.95,
 
-        descriptionEs:
-          "Prioriza utilidad, control y atributos mentales.",
+      speed: 0.82,
 
-        offenseMode:
-          "special",
-
-        dimensions: {
-          durability:
-            0.55,
-
-          offense:
-            0.35,
-
-          speed:
-            0.50,
-
-          control:
-            0.90
-        }
-      }),
-
-
-    "glass-cannon":
-      createArchetype({
-        id:
-          "glass-cannon",
-
-        es:
-          "Glass Cannon",
-
-        en:
-          "Glass Cannon",
-
-        descriptionEs:
-          "Maximiza ofensiva y velocidad a cambio de supervivencia.",
-
-        offenseMode:
-          "mixed",
-
-        dimensions: {
-          durability:
-            0.20,
-
-          offense:
-            0.95,
-
-          speed:
-            0.82,
-
-          control:
-            0.18
-        }
-      })
-  });
-
+      control: 0.18,
+    },
+  }),
+});
 
 export function listFakemonArchetypes() {
-
-  return FAKEMON_ARCHETYPE_IDS
-    .map(
-      id =>
-        ARCHETYPES[
-          id
-        ]
-    );
+  return FAKEMON_ARCHETYPE_IDS.map(id => ARCHETYPES[id]);
 }
 
+export function createFakemonDesignIntent(value = {}) {
+  const source = isObject(value) ? value : {};
 
+  const primaryArchetype = requireArchetypeId(source.primaryArchetype);
 
-export function createFakemonDesignIntent(
-  value = {}
-) {
+  const requestedSecondary = optionalArchetypeId(source.secondaryArchetype);
 
-  const source =
-    isObject(
-      value
-    )
-      ? value
-      : {};
+  const secondaryArchetype = requestedSecondary === primaryArchetype ? null : requestedSecondary;
 
+  const primary = ARCHETYPES[primaryArchetype];
 
-  const primaryArchetype =
-    requireArchetypeId(
-      source.primaryArchetype
-    );
+  const secondary = secondaryArchetype ? ARCHETYPES[secondaryArchetype] : null;
 
+  const dimensions = resolveDimensions({
+    primary: primary.dimensions,
 
-  const requestedSecondary =
-    optionalArchetypeId(
-      source.secondaryArchetype
-    );
+    secondary: secondary?.dimensions,
 
+    overrides: source.dimensions,
+  });
 
-  const secondaryArchetype =
-    requestedSecondary ===
-      primaryArchetype
-      ? null
-      : requestedSecondary;
+  const requestedMode = normalizeId(source.offenseMode);
 
+  const offenseMode = OFFENSE_MODES.has(requestedMode) ? requestedMode : primary.offenseMode;
 
-  const primary =
-    ARCHETYPES[
-      primaryArchetype
-    ];
-
-
-  const secondary =
-    secondaryArchetype
-      ? ARCHETYPES[
-          secondaryArchetype
-        ]
-      : null;
-
-
-  const dimensions =
-    resolveDimensions({
-      primary:
-        primary.dimensions,
-
-      secondary:
-        secondary
-          ?.dimensions,
-
-      overrides:
-        source.dimensions
-    });
-
-
-  const requestedMode =
-    normalizeId(
-      source.offenseMode
-    );
-
-
-  const offenseMode =
-    OFFENSE_MODES.has(
-      requestedMode
-    )
-      ? requestedMode
-      : primary.offenseMode;
-
-
-  const types =
-    normalizeTypes(
-      source.types
-    );
-
+  const types = normalizeTypes(source.types);
 
   return {
     primaryArchetype,
     secondaryArchetype,
     offenseMode,
 
-    stage:
-      normalizeStage(
-        source.stage
-      ),
+    stage: normalizeStage(source.stage),
 
     types,
-    dimensions
+    dimensions,
   };
 }
 
-
-function createArchetype({
-  id,
-  es,
-  en,
-  descriptionEs,
-  offenseMode,
-  dimensions
-}) {
-
+function createArchetype({ id, es, en, descriptionEs, offenseMode, dimensions }) {
   return Object.freeze({
     id,
 
-    labels:
-      Object.freeze({
-        es,
-        en
-      }),
+    labels: Object.freeze({
+      es,
+      en,
+    }),
 
-    descriptions:
-      Object.freeze({
-        es:
-          descriptionEs,
+    descriptions: Object.freeze({
+      es: descriptionEs,
 
-        en:
-          descriptionEs
-      }),
+      en: descriptionEs,
+    }),
 
     offenseMode,
 
-    dimensions:
-      Object.freeze({
-        ...dimensions
-      })
+    dimensions: Object.freeze({
+      ...dimensions,
+    }),
   });
 }
 
+function resolveDimensions({ primary, secondary, overrides }) {
+  const defaults = secondary
+    ? Object.fromEntries(
+        DIMENSION_IDS.map(dimensionId => [
+          dimensionId,
 
-function resolveDimensions({
-  primary,
-  secondary,
-  overrides
-}) {
-
-  const defaults =
-    secondary
-
-      ? Object.fromEntries(
-          DIMENSION_IDS.map(
-            dimensionId => [
-              dimensionId,
-
-              primary[
-                dimensionId
-              ] *
-                (
-                  1 -
-                  SECONDARY_ARCHETYPE_WEIGHT
-                ) +
-
-              secondary[
-                dimensionId
-              ] *
-                SECONDARY_ARCHETYPE_WEIGHT
-            ]
-          )
-        )
-
-      : {
-          ...primary
-        };
-
+          primary[dimensionId] * (1 - SECONDARY_ARCHETYPE_WEIGHT) +
+            secondary[dimensionId] * SECONDARY_ARCHETYPE_WEIGHT,
+        ]),
+      )
+    : {
+        ...primary,
+      };
 
   return Object.fromEntries(
-    DIMENSION_IDS.map(
-      dimensionId => [
-        dimensionId,
+    DIMENSION_IDS.map(dimensionId => [
+      dimensionId,
 
-        normalizeDimension(
-          overrides
-            ?.[dimensionId],
+      normalizeDimension(
+        overrides?.[dimensionId],
 
-          defaults[
-            dimensionId
-          ]
-        )
-      ]
-    )
+        defaults[dimensionId],
+      ),
+    ]),
   );
 }
 
+function normalizeTypes(value) {
+  const types = [...new Set((Array.isArray(value) ? value : []).map(normalizeId).filter(Boolean))];
 
-function normalizeTypes(
-  value
-) {
-
-  const types = [
-    ...new Set(
-      (
-        Array.isArray(
-          value
-        )
-          ? value
-          : []
-      )
-        .map(
-          normalizeId
-        )
-        .filter(
-          Boolean
-        )
-    )
-  ];
-
-
-  const invalid =
-    types.find(
-      type =>
-        !POKEMON_TYPE_IDS.includes(
-          type
-        )
-    );
-
+  const invalid = types.find(type => !POKEMON_TYPE_IDS.includes(type));
 
   if (invalid) {
-
-    throw new Error(
-      `Tipo Pokémon no válido en el Wizard: ${invalid}.`
-    );
+    throw new Error(`Tipo Pokémon no válido en el Wizard: ${invalid}.`);
   }
 
-
-  if (
-    types.length < 1 ||
-    types.length > 2
-  ) {
-
-    throw new Error(
-      "El Wizard requiere uno o dos tipos Pokémon."
-    );
+  if (types.length < 1 || types.length > 2) {
+    throw new Error("El Wizard requiere uno o dos tipos Pokémon.");
   }
-
 
   return types;
 }
 
+function normalizeStage(value) {
+  const stage = normalizeId(value) || "any";
 
-function normalizeStage(
-  value
-) {
-
-  const stage =
-    normalizeId(
-      value
-    ) ||
-    "any";
-
-
-  if (
-    !FAKEMON_EVOLUTION_STAGE_IDS
-      .includes(
-        stage
-      )
-  ) {
-
-    throw new Error(
-      `Etapa evolutiva no válida: ${stage}.`
-    );
+  if (!FAKEMON_EVOLUTION_STAGE_IDS.includes(stage)) {
+    throw new Error(`Etapa evolutiva no válida: ${stage}.`);
   }
-
 
   return stage;
 }
 
+function requireArchetypeId(value) {
+  const id = normalizeId(value);
 
-function requireArchetypeId(
-  value
-) {
-
-  const id =
-    normalizeId(
-      value
-    );
-
-
-  if (
-    !FAKEMON_ARCHETYPE_IDS
-      .includes(
-        id
-      )
-  ) {
-
-    throw new Error(
-      `Arquetipo Fakemon no válido: ${id || "vacío"}.`
-    );
+  if (!FAKEMON_ARCHETYPE_IDS.includes(id)) {
+    throw new Error(`Arquetipo Fakemon no válido: ${id || "vacío"}.`);
   }
-
 
   return id;
 }
 
-
-function optionalArchetypeId(
-  value
-) {
-
-  const id =
-    normalizeId(
-      value
-    );
-
+function optionalArchetypeId(value) {
+  const id = normalizeId(value);
 
   if (!id) {
     return null;
   }
 
-
-  if (
-    !FAKEMON_ARCHETYPE_IDS
-      .includes(
-        id
-      )
-  ) {
-
-    throw new Error(
-      `Arquetipo secundario no válido: ${id}.`
-    );
+  if (!FAKEMON_ARCHETYPE_IDS.includes(id)) {
+    throw new Error(`Arquetipo secundario no válido: ${id}.`);
   }
-
 
   return id;
 }
 
-
-function normalizeDimension(
-  value,
-  fallback
-) {
-
-  if (
-    value == null ||
-    value ===
-      ""
-  ) {
-
+function normalizeDimension(value, fallback) {
+  if (value == null || value === "") {
     return fallback;
   }
 
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
-    throw new Error(
-      "Las prioridades del Wizard deben ser números válidos."
-    );
+  if (!Number.isFinite(numeric)) {
+    throw new Error("Las prioridades del Wizard deben ser números válidos.");
   }
 
-
-  return Math.min(
-    1,
-    Math.max(
-      0,
-      numeric
-    )
-  );
+  return Math.min(1, Math.max(0, numeric));
 }
 
-
-function isObject(
-  value
-) {
-
-  return Boolean(
-    value &&
-    typeof value ===
-      "object" &&
-    !Array.isArray(
-      value
-    )
-  );
+function isObject(value) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }

@@ -2,7 +2,6 @@ import { normalizeId } from "../core/ids.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-
 /* ============================================================
  * STATUS IDS
  *
@@ -11,32 +10,22 @@ const MODULE_ID = "poke5e-local";
  * ============================================================ */
 
 const STATUS_IDS = Object.freeze({
+  poisoned: "poisoned",
 
-  poisoned:
-    "poisoned",
+  paralysis: "poke5e-paralysis",
 
-  paralysis:
-    "poke5e-paralysis",
+  asleep: "poke5e-asleep",
 
-  asleep:
-    "poke5e-asleep",
+  burned: "poke5e-burned",
 
-  burned:
-    "poke5e-burned",
+  frozen: "poke5e-frozen",
 
-  frozen:
-    "poke5e-frozen",
+  confused: "poke5e-confused",
 
-  confused:
-    "poke5e-confused",
+  flinched: "poke5e-flinched",
 
-  flinched:
-    "poke5e-flinched",
-
-  "badly-poisoned":
-    "poke5e-badly-poisoned"
+  "badly-poisoned": "poke5e-badly-poisoned",
 });
-
 
 /* ============================================================
  * EFFECTIVE STATUS
@@ -50,13 +39,8 @@ const STATUS_IDS = Object.freeze({
  * ============================================================ */
 
 const EFFECTIVE_STATUS_ABILITIES = Object.freeze({
-
-  asleep:
-    new Set([
-      "comatose"
-    ])
+  asleep: new Set(["comatose"]),
 });
-
 
 /* ============================================================
  * STATUS IMMUNITY ABILITIES
@@ -75,35 +59,26 @@ const STATUS_IMMUNITY_ABILITIES = Object.freeze({
   paralysis: new Set(["limber", "good-as-gold", "purifying-salt"]),
   poisoned: new Set(["immunity", "pastel-veil", "good-as-gold", "purifying-salt"]),
   frozen: new Set(["magma-armor", "good-as-gold", "purifying-salt"]),
-  burned: new Set(["water-veil", "heatproof", "water-bubble", "thermal-exchange", "good-as-gold", "purifying-salt"]),
-  confused: new Set(["own-tempo", "good-as-gold"])
+  burned: new Set([
+    "water-veil",
+    "heatproof",
+    "water-bubble",
+    "thermal-exchange",
+    "good-as-gold",
+    "purifying-salt",
+  ]),
+  confused: new Set(["own-tempo", "good-as-gold"]),
 });
-
 
 /* ============================================================
  * EFFECT STATUSES
  * ============================================================ */
 
-function effectStatuses(
-  effect
-) {
+function effectStatuses(effect) {
+  const statuses = effect?.statuses ?? new Set();
 
-  const statuses =
-    effect?.statuses ??
-    new Set();
-
-
-  return new Set(
-    Array.from(
-      statuses
-    )
-      .map(
-        normalizeId
-      )
-      .filter(Boolean)
-  );
+  return new Set(Array.from(statuses).map(normalizeId).filter(Boolean));
 }
-
 
 /* ============================================================
  * POKEMON TYPES
@@ -113,182 +88,90 @@ function effectStatuses(
  * flags.poke5e-local.types
  * ============================================================ */
 
-export function pokemonTypes(
-  actor
-) {
+export function pokemonTypes(actor) {
+  const types = actor?.getFlag?.(MODULE_ID, "types");
 
-  const types =
-    actor?.getFlag?.(
-      MODULE_ID,
-      "types"
-    );
-
-
-  if (
-    !Array.isArray(
-      types
-    )
-  ) {
-
+  if (!Array.isArray(types)) {
     return [];
   }
 
-
-  return [
-    ...new Set(
-      types
-        .map(
-          normalizeId
-        )
-        .filter(Boolean)
-    )
-  ];
+  return [...new Set(types.map(normalizeId).filter(Boolean))];
 }
-
 
 /* ============================================================
  * STATUS DE ACTIVE EFFECT
  * ============================================================ */
 
-export function pokemonStatus(
-  effect
-) {
-
+export function pokemonStatus(effect) {
   if (!effect) {
-
     return null;
   }
-
 
   /*
    * El flag Poke5e es la autoridad
    * cuando existe.
    */
 
-  const flagged =
-    effect.flags
-      ?.[MODULE_ID]
-      ?.status ??
-    effect.getFlag?.(
-      MODULE_ID,
-      "status"
-    );
+  const flagged = effect.flags?.[MODULE_ID]?.status ?? effect.getFlag?.(MODULE_ID, "status");
 
-
-  const normalizedFlag =
-    normalizeId(
-      flagged
-    );
-
+  const normalizedFlag = normalizeId(flagged);
 
   if (normalizedFlag) {
-
     return normalizedFlag;
   }
-
 
   /*
    * Fallback para efectos nativos/custom
    * sin flag explícito.
    */
 
-  const statuses =
-    effectStatuses(
-      effect
-    );
+  const statuses = effectStatuses(effect);
 
-
-  for (
-    const [
-      status,
-      id
-    ]
-    of Object.entries(
-      STATUS_IDS
-    )
-  ) {
-
-    if (
-      statuses.has(
-        id
-      )
-    ) {
-
+  for (const [status, id] of Object.entries(STATUS_IDS)) {
+    if (statuses.has(id)) {
       return status;
     }
   }
 
-
   return null;
 }
-
 
 /* ============================================================
  * FIND STATUS EFFECT
  * ============================================================ */
 
-export function findStatusEffect(
-  actor,
-  status
-) {
+export function findStatusEffect(actor, status) {
+  const normalized = normalizeId(status);
 
-  const normalized =
-    normalizeId(
-      status
-    );
-
-
-  if (
-    !actor ||
-    !normalized
-  ) {
-
+  if (!actor || !normalized) {
     return null;
   }
 
-
   return (
-    actor.effects.find(
-      effect =>
-
-        !effect.disabled &&
-
-        pokemonStatus(
-          effect
-        ) ===
-          normalized
-    ) ??
-    null
+    actor.effects.find(effect => !effect.disabled && pokemonStatus(effect) === normalized) ?? null
   );
 }
 
 // Quita el estado y lo dice en el chat: sin el mensaje, solo desaparecía el icono del token.
 export async function removeStatusWithNotice(actor, effect, cause) {
-  if (!effect) {return;}
+  if (!effect) {
+    return;
+  }
   await effect.delete();
   const cured = game.settings.get(MODULE_ID, "language") === "en" ? "is cured of" : "se cura de";
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<div class="poke5e-turn-message"><strong>${actor.name}</strong> (${cause}) ${cured} ${effect.name}.</div>` });
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="poke5e-turn-message"><strong>${actor.name}</strong> (${cause}) ${cured} ${effect.name}.</div>`,
+  });
 }
-
 
 /* ============================================================
  * HAS ACTUAL STATUS
  * ============================================================ */
 
-export function hasPokemonStatus(
-  actor,
-  status
-) {
-
-  return Boolean(
-    findStatusEffect(
-      actor,
-      status
-    )
-  );
+export function hasPokemonStatus(actor, status) {
+  return Boolean(findStatusEffect(actor, status));
 }
-
 
 /* ============================================================
  * ABILITY ITEMS
@@ -297,42 +180,20 @@ export function hasPokemonStatus(
  * pero Poke5e permite una sola Ability activa.
  * ============================================================ */
 
-function pokemonAbilityIds(
-  actor
-) {
-
+function pokemonAbilityIds(actor) {
   if (!actor) {
-
     return [];
   }
-
 
   return [
     ...new Set(
       actor.items
-        .filter(
-          item =>
-
-            item.getFlag?.(
-              MODULE_ID,
-              "kind"
-            ) ===
-              "ability"
-        )
-        .map(
-          item =>
-            normalizeId(
-              item.getFlag?.(
-                MODULE_ID,
-                "sourceId"
-              )
-            )
-        )
-        .filter(Boolean)
-    )
+        .filter(item => item.getFlag?.(MODULE_ID, "kind") === "ability")
+        .map(item => normalizeId(item.getFlag?.(MODULE_ID, "sourceId")))
+        .filter(Boolean),
+    ),
   ];
 }
-
 
 /* ============================================================
  * ACTIVE ABILITY
@@ -348,131 +209,88 @@ function pokemonAbilityIds(
  * - varias opciones sin flag explícito = estado ambiguo.
  * ============================================================ */
 
-export function activePokemonAbilityId(
-  actor
-) {
-
+export function activePokemonAbilityId(actor) {
   if (!actor) {
-
     return null;
   }
 
-
-  const available =
-    pokemonAbilityIds(
-      actor
-    );
-
+  const available = pokemonAbilityIds(actor);
 
   if (!available.length) {
-
     return null;
   }
 
+  const configured = normalizeId(actor.getFlag?.(MODULE_ID, "activeAbilityId"));
 
-  const configured =
-    normalizeId(
-      actor.getFlag?.(
-        MODULE_ID,
-        "activeAbilityId"
-      )
-    );
-
-
-  if (
-    configured &&
-    available.includes(
-      configured
-    )
-  ) {
-
+  if (configured && available.includes(configured)) {
     return configured;
   }
 
+  const grantedHidden = actor.getFlag?.(MODULE_ID, "grantedHiddenAbilities");
 
-  const grantedHidden =
-    actor.getFlag?.(
-      MODULE_ID,
-      "grantedHiddenAbilities"
-    );
+  if (Array.isArray(grantedHidden)) {
+    const legacyHidden = [
+      ...new Set(grantedHidden.map(normalizeId).filter(abilityId => available.includes(abilityId))),
+    ];
 
-
-  if (
-    Array.isArray(
-      grantedHidden
-    )
-  ) {
-
-    const legacyHidden =
-      [
-        ...new Set(
-          grantedHidden
-            .map(
-              normalizeId
-            )
-            .filter(
-              abilityId =>
-                available.includes(
-                  abilityId
-                )
-            )
-        )
-      ];
-
-
-    if (
-      legacyHidden.length ===
-      1
-    ) {
-
+    if (legacyHidden.length === 1) {
       return legacyHidden[0];
     }
   }
 
-
-  return available.length === 1
-
-    ? available[0]
-
-    : null;
+  return available.length === 1 ? available[0] : null;
 }
-
 
 /* ============================================================
  * HAS ACTIVE ABILITY
  * ============================================================ */
 
 // Neutralizing Gas does not silence itself or the Abilities that change forms.
-const GAS_EXEMPT = new Set(["neutralizing-gas", "schooling", "zen-mode", "zen-mode-galarian", "shields-down", "power-construct-10",
-  "power-construct-50", "power-construct-100", "ice-face", "disguise", "stance-change", "multitype", "rks-system", "hunger-switch",
-  "forecast", "mimicry"]);
+const GAS_EXEMPT = new Set([
+  "neutralizing-gas",
+  "schooling",
+  "zen-mode",
+  "zen-mode-galarian",
+  "shields-down",
+  "power-construct-10",
+  "power-construct-50",
+  "power-construct-100",
+  "ice-face",
+  "disguise",
+  "stance-change",
+  "multitype",
+  "rks-system",
+  "hunger-switch",
+  "forecast",
+  "mimicry",
+]);
 
 // Another living Pokémon with Neutralizing Gas in the same combat (the whole combat counts, like the weather).
 function neutralizedByGas(actor, abilityId) {
-  const combatants = [...globalThis.game?.combat?.combatants ?? []];
-  if (GAS_EXEMPT.has(abilityId) || !combatants.some(combatant => combatant.actor === actor)) {return false;}
-  return combatants.some(({ actor: other }) => other && other !== actor && Number(other.system?.attributes?.hp?.value) > 0 &&
-    ownsPokemonAbility(other, "neutralizing-gas"));
+  const combatants = [...(globalThis.game?.combat?.combatants ?? [])];
+  if (GAS_EXEMPT.has(abilityId) || !combatants.some(combatant => combatant.actor === actor)) {
+    return false;
+  }
+  return combatants.some(
+    ({ actor: other }) =>
+      other &&
+      other !== actor &&
+      Number(other.system?.attributes?.hp?.value) > 0 &&
+      ownsPokemonAbility(other, "neutralizing-gas"),
+  );
 }
 
-export function hasPokemonAbility(
-  actor,
-  abilityId
-) {
-  const normalized =
-    normalizeId(
-      abilityId
-    );
+export function hasPokemonAbility(actor, abilityId) {
+  const normalized = normalizeId(abilityId);
 
-  return Boolean(normalized) && ownsPokemonAbility(actor, normalized) && !neutralizedByGas(actor, normalized);
+  return (
+    Boolean(normalized) &&
+    ownsPokemonAbility(actor, normalized) &&
+    !neutralizedByGas(actor, normalized)
+  );
 }
 
-function ownsPokemonAbility(
-  actor,
-  normalized
-) {
-
-
+function ownsPokemonAbility(actor, normalized) {
   /*
    * Guru L9, Body: la segunda Ability elegida
    * también está activa.
@@ -481,78 +299,28 @@ function ownsPokemonAbility(
    */
 
   return (
-    activePokemonAbilityId(
-      actor
-    ) ===
-    normalized ||
-
-    normalizeId(
-      actor?.getFlag?.(
-        MODULE_ID,
-        "copiedAbilityId"
-      )
-    ) ===
-    normalized ||
-
-    (
-      normalizeId(
-        actor?.getFlag?.(
-          MODULE_ID,
-          "bodyAbilityId"
-        )
-      ) ===
-      normalized &&
-
-      pokemonAbilityIds(
-        actor
-      ).includes(
-        normalized
-      )
-    )
+    activePokemonAbilityId(actor) === normalized ||
+    normalizeId(actor?.getFlag?.(MODULE_ID, "copiedAbilityId")) === normalized ||
+    (normalizeId(actor?.getFlag?.(MODULE_ID, "bodyAbilityId")) === normalized &&
+      pokemonAbilityIds(actor).includes(normalized))
   );
 }
-
 
 /* ============================================================
  * MAPPED ABILITY
  * ============================================================ */
 
-function hasMappedAbility(
-  actor,
-  status,
-  mapping
-) {
+function hasMappedAbility(actor, status, mapping) {
+  const normalized = normalizeId(status);
 
-  const normalized =
-    normalizeId(
-      status
-    );
-
-
-  const abilities =
-    mapping[
-      normalized
-    ];
-
+  const abilities = mapping[normalized];
 
   if (!abilities) {
-
     return false;
   }
 
-
-  return Array.from(
-    abilities
-  ).some(
-    abilityId =>
-
-      hasPokemonAbility(
-        actor,
-        abilityId
-      )
-  );
+  return Array.from(abilities).some(abilityId => hasPokemonAbility(actor, abilityId));
 }
-
 
 /* ============================================================
  * EFFECTIVE STATUS
@@ -571,42 +339,18 @@ function hasMappedAbility(
  * effective Asleep = true
  * ============================================================ */
 
-export function hasEffectiveStatus(
-  actor,
-  status
-) {
-
-  if (
-    hasPokemonStatus(
-      actor,
-      status
-    )
-  ) {
-
+export function hasEffectiveStatus(actor, status) {
+  if (hasPokemonStatus(actor, status)) {
     return true;
   }
 
-
-  return hasMappedAbility(
-    actor,
-    status,
-    EFFECTIVE_STATUS_ABILITIES
-  );
+  return hasMappedAbility(actor, status, EFFECTIVE_STATUS_ABILITIES);
 }
-
 
 /* ============================================================
  * ABILITY STATUS IMMUNITY
  * ============================================================ */
 
-export function hasStatusImmunityAbility(
-  actor,
-  status
-) {
-
-  return hasMappedAbility(
-    actor,
-    status,
-    STATUS_IMMUNITY_ABILITIES
-  );
+export function hasStatusImmunityAbility(actor, status) {
+  return hasMappedAbility(actor, status, STATUS_IMMUNITY_ABILITIES);
 }

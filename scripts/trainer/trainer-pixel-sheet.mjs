@@ -23,7 +23,7 @@ const SIZE = Object.freeze({ width: 900, height: 720 });
 
 const TEXT = {
   es: { bag: "Mochila", pc: "PC Pokémon", pokedex: "Pokédex", noEffects: "Sin efectos activos." },
-  en: { bag: "Bag", pc: "Pokémon PC", pokedex: "Pokédex", noEffects: "No active effects." }
+  en: { bag: "Bag", pc: "Pokémon PC", pokedex: "Pokédex", noEffects: "No active effects." },
 };
 
 const CharacterActorSheet = globalThis.dnd5e.applications.actor.CharacterActorSheet;
@@ -36,9 +36,12 @@ function effectRows(actor) {
     name: effect.name,
     img: effect.img,
     disabled: effect.disabled,
-    source: effect.parent === actor ? null : effect.parent?.name
+    source: effect.parent === actor ? null : effect.parent?.name,
   }));
-  return rows.sort((left, right) => Number(left.disabled) - Number(right.disabled) || left.name.localeCompare(right.name));
+  return rows.sort(
+    (left, right) =>
+      Number(left.disabled) - Number(right.disabled) || left.name.localeCompare(right.name),
+  );
 }
 
 export class TrainerPixelSheet extends CharacterActorSheet {
@@ -49,31 +52,31 @@ export class TrainerPixelSheet extends CharacterActorSheet {
       openBag: TrainerPixelSheet.#openBag,
       openPc: TrainerPixelSheet.#openPc,
       openPokedex: TrainerPixelSheet.#openPokedex,
-      toggleEffect: TrainerPixelSheet.#toggleEffect
-    }
+      toggleEffect: TrainerPixelSheet.#toggleEffect,
+    },
   };
 
   static PARTS = {
     header: { template: `${TEMPLATES}/trainer-pixel-header.hbs` },
     sidebar: {
       container: { classes: ["main-content"], id: "main" },
-      template: `${TEMPLATES}/trainer-pixel-sidebar.hbs`
+      template: `${TEMPLATES}/trainer-pixel-sidebar.hbs`,
     },
     pokemon: {
       container: { classes: ["tab-body"], id: "tabs" },
       template: `${TEMPLATES}/trainer-pokemon-tab.hbs`,
-      scrollable: [""]
+      scrollable: [""],
     },
     details,
     features,
     abilityScores,
     warnings,
-    tabs
+    tabs,
   };
 
   static TABS = [
     { tab: "pokemon", label: "Pokémon", icon: "poke5e-icon-pokeball" },
-    ...CharacterActorSheet.TABS.filter(({ tab }) => tab === "details" || tab === "features")
+    ...CharacterActorSheet.TABS.filter(({ tab }) => tab === "details" || tab === "features"),
   ];
 
   tabGroups = { primary: "pokemon" };
@@ -96,7 +99,9 @@ export class TrainerPixelSheet extends CharacterActorSheet {
     }
     const column = result.details?.querySelector(".right");
     if (column) {
-      column.append(result.abilityScores ?? content.querySelector("[data-application-part='abilityScores']"));
+      column.append(
+        result.abilityScores ?? content.querySelector("[data-application-part='abilityScores']"),
+      );
       delete result.abilityScores;
     }
     super._replaceHTML(result, content, options);
@@ -109,7 +114,11 @@ export class TrainerPixelSheet extends CharacterActorSheet {
   }
 
   async _prepareContext(options) {
-    return { ...await super._prepareContext(options), pixelText: TEXT[getLanguage()], trainerLevel: getTrainerLevel(this.actor) };
+    return {
+      ...(await super._prepareContext(options)),
+      pixelText: TEXT[getLanguage()],
+      trainerLevel: getTrainerLevel(this.actor),
+    };
   }
 
   async _prepareSidebarContext(context, options) {

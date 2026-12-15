@@ -21,30 +21,42 @@ const party = ["vulpix", "numel", "eevee", "pidgey"];
 const fainted = uuid => uuid === "eevee";
 
 test("a deployed Pokémon is recalled or switched for an able one in reserve", () => {
-  assert.deepEqual(partyHudActions({ uuid: "vulpix", active: ["vulpix"], party, maxActive: 1, fainted }), [
-    { action: "recall" },
-    { action: "switch", outgoing: "vulpix", incoming: "numel" },
-    { action: "switch", outgoing: "vulpix", incoming: "pidgey" }
-  ]);
+  assert.deepEqual(
+    partyHudActions({ uuid: "vulpix", active: ["vulpix"], party, maxActive: 1, fainted }),
+    [
+      { action: "recall" },
+      { action: "switch", outgoing: "vulpix", incoming: "numel" },
+      { action: "switch", outgoing: "vulpix", incoming: "pidgey" },
+    ],
+  );
 });
 
 test("one in reserve is deployed while a slot is free, and switched in for each deployed one", () => {
-  assert.deepEqual(partyHudActions({ uuid: "pidgey", active: ["vulpix"], party, maxActive: 2, fainted }), [
-    { action: "deploy" },
-    { action: "switch", outgoing: "vulpix", incoming: "pidgey" }
-  ]);
-  assert.deepEqual(partyHudActions({ uuid: "pidgey", active: ["vulpix", "numel"], party, maxActive: 2, fainted }), [
-    { action: "switch", outgoing: "vulpix", incoming: "pidgey" },
-    { action: "switch", outgoing: "numel", incoming: "pidgey" }
-  ]);
+  assert.deepEqual(
+    partyHudActions({ uuid: "pidgey", active: ["vulpix"], party, maxActive: 2, fainted }),
+    [{ action: "deploy" }, { action: "switch", outgoing: "vulpix", incoming: "pidgey" }],
+  );
+  assert.deepEqual(
+    partyHudActions({ uuid: "pidgey", active: ["vulpix", "numel"], party, maxActive: 2, fainted }),
+    [
+      { action: "switch", outgoing: "vulpix", incoming: "pidgey" },
+      { action: "switch", outgoing: "numel", incoming: "pidgey" },
+    ],
+  );
 });
 
 test("a fainted Pokémon in reserve offers nothing, but a fainted deployed one can still be recalled", () => {
-  assert.deepEqual(partyHudActions({ uuid: "eevee", active: ["vulpix"], party, maxActive: 2, fainted }), []);
-  assert.deepEqual(partyHudActions({ uuid: "eevee", active: ["eevee"], party, maxActive: 1, fainted }), [
-    { action: "recall" },
-    { action: "switch", outgoing: "eevee", incoming: "vulpix" },
-    { action: "switch", outgoing: "eevee", incoming: "numel" },
-    { action: "switch", outgoing: "eevee", incoming: "pidgey" }
-  ]);
+  assert.deepEqual(
+    partyHudActions({ uuid: "eevee", active: ["vulpix"], party, maxActive: 2, fainted }),
+    [],
+  );
+  assert.deepEqual(
+    partyHudActions({ uuid: "eevee", active: ["eevee"], party, maxActive: 1, fainted }),
+    [
+      { action: "recall" },
+      { action: "switch", outgoing: "eevee", incoming: "vulpix" },
+      { action: "switch", outgoing: "eevee", incoming: "numel" },
+      { action: "switch", outgoing: "eevee", incoming: "pidgey" },
+    ],
+  );
 });

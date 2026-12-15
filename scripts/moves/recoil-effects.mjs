@@ -1,96 +1,76 @@
 const RECOIL_MOVES = {
-
   "brave-bird": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "double-edge": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "flare-blitz": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "head-charge": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "head-smash": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
-  "submission": {
+  submission: {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "take-down": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "volt-tackle": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "wave-crash": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "wild-charge": {
     fraction: 0.25,
-    round: "floor"
+    round: "floor",
   },
 
   "wood-hammer": {
     fraction: 0.25,
-    round: "floor"
-  }
+    round: "floor",
+  },
 };
 
-
-export function buildMoveRecoilData(
-  move
-) {
-
-  const definition =
-    RECOIL_MOVES[
-      move?.id
-    ];
-
+export function buildMoveRecoilData(move) {
+  const definition = RECOIL_MOVES[move?.id];
 
   if (!definition) {
-
     return null;
   }
 
-
   return {
+    kind: "instant-recoil",
 
-    kind:
-      "instant-recoil",
+    fraction: Number(definition.fraction),
 
-    fraction:
-      Number(
-        definition.fraction
-      ),
+    round: definition.round ?? "floor",
 
-    round:
-      definition.round ??
-      "floor",
+    basedOn: "actual-damage",
 
-    basedOn:
-      "actual-damage",
-
-    damageType:
-      "typeless"
+    damageType: "typeless",
   };
 }

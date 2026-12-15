@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createHooks
-} from "./helpers/foundry-mocks.mjs";
+import { createHooks } from "./helpers/foundry-mocks.mjs";
 
 const hooks = createHooks();
 
@@ -12,23 +10,21 @@ globalThis.CONFIG = {
       ADV_MODE: {
         NORMAL: 0,
         ADVANTAGE: 1,
-        DISADVANTAGE: -1
-      }
-    }
-  }
+        DISADVANTAGE: -1,
+      },
+    },
+  },
 };
 
 globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
-  }
+    },
+  },
 };
 
-const {
-  registerPokemonFlinchEngine
-} = await import("../scripts/combat/flinch-engine.mjs");
+const { registerPokemonFlinchEngine } = await import("../scripts/combat/flinch-engine.mjs");
 
 registerPokemonFlinchEngine();
 
@@ -38,33 +34,31 @@ function flinchedEffect() {
     statuses: new Set(["poke5e-flinched"]),
     flags: {
       "poke5e-local": {
-        status: "flinched"
-      }
+        status: "flinched",
+      },
     },
     getFlag(moduleId, key) {
       return this.flags[moduleId]?.[key];
-    }
+    },
   };
 }
 
 function flinchedActor() {
   return {
-    effects: [flinchedEffect()]
+    effects: [flinchedEffect()],
   };
 }
 
 function prepareRoll({ advantage = false } = {}) {
   const rollConfig = {
-    options: advantage
-      ? { advantage: true }
-      : {}
+    options: advantage ? { advantage: true } : {},
   };
 
   hooks.handler("dnd5e.preRollAttack")({
     subject: {
-      actor: flinchedActor()
+      actor: flinchedActor(),
     },
-    rolls: [rollConfig]
+    rolls: [rollConfig],
   });
 
   const roll = {
@@ -72,12 +66,12 @@ function prepareRoll({ advantage = false } = {}) {
       ...rollConfig.options,
       advantageMode: advantage
         ? CONFIG.Dice.D20Roll.ADV_MODE.ADVANTAGE
-        : CONFIG.Dice.D20Roll.ADV_MODE.NORMAL
+        : CONFIG.Dice.D20Roll.ADV_MODE.NORMAL,
     },
     configured: false,
     configureModifiers() {
       this.configured = true;
-    }
+    },
   };
 
   hooks.handler("dnd5e.postRollConfiguration")([roll]);
@@ -89,21 +83,15 @@ test("Flinched forces Disadvantage on an attack roll", () => {
   const roll = prepareRoll();
 
   assert.equal(roll.options.disadvantage, true);
-  assert.equal(
-    roll.options.advantageMode,
-    CONFIG.Dice.D20Roll.ADV_MODE.DISADVANTAGE
-  );
+  assert.equal(roll.options.advantageMode, CONFIG.Dice.D20Roll.ADV_MODE.DISADVANTAGE);
   assert.equal(roll.configured, true);
 });
 
 test("Flinched cancels existing Advantage to Normal", () => {
   const roll = prepareRoll({
-    advantage: true
+    advantage: true,
   });
 
   assert.equal(roll.options.disadvantage, true);
-  assert.equal(
-    roll.options.advantageMode,
-    CONFIG.Dice.D20Roll.ADV_MODE.NORMAL
-  );
+  assert.equal(roll.options.advantageMode, CONFIG.Dice.D20Roll.ADV_MODE.NORMAL);
 });

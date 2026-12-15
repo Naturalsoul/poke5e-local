@@ -5,11 +5,14 @@
     "test": "node --test tests/",
     "test:regression": "node --test tests/",
     "media:animated": "node scripts/media/download-animated-pokemon.mjs",
-    "media:animated:dry": "node scripts/media/download-animated-pokemon.mjs --dry-run"
+    "media:animated:dry": "node scripts/media/download-animated-pokemon.mjs --dry-run",
+    "format": "prettier --write \"scripts/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs",
+    "format:check": "prettier --check \"scripts/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
-    "globals": "^17.11.0"
+    "globals": "^17.11.0",
+    "prettier": "3.10.3"
   }
 }

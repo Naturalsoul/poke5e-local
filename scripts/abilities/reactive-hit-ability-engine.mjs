@@ -2,38 +2,34 @@ import { escapeHtml } from "../core/html.mjs";
 import {
   isAttackHit,
   isMeleeAttack,
-  subscribeAttackOutcome
+  subscribeAttackOutcome,
 } from "../combat/attack-outcome-engine.mjs";
 
-import {
-  hasPokemonAbility
-} from "../combat/status-runtime.mjs";
+import { hasPokemonAbility } from "../combat/status-runtime.mjs";
 
-import {
-  buildPokemonStatusEffect
-} from "../combat/status-effects.mjs";
+import { buildPokemonStatusEffect } from "../combat/status-effects.mjs";
 
-import {
-  applyMovementLockUntilEndOfNextTurn
-} from "../combat/temporary-modifier-runtime.mjs";
+import { applyMovementLockUntilEndOfNextTurn } from "../combat/temporary-modifier-runtime.mjs";
 
-import {
-  applyFlinched
-} from "../combat/flinch-engine.mjs";
+import { applyFlinched } from "../combat/flinch-engine.mjs";
 
-import {
-  applyMoveLockUntilEndOfNextTurn
-} from "../moves/move-lock-runtime.mjs";
+import { applyMoveLockUntilEndOfNextTurn } from "../moves/move-lock-runtime.mjs";
 
 import { heldItemPreventsContactReactions } from "../items/held-item-engine.mjs";
 import { actorFromUuid } from "../core/foundry-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 
-const CONTACT_REACTIVE_ABILITIES = new Set(["static", "poison-point", "effect-spore", "flame-body", "gooey", "rough-skin", "iron-barbs"]);
+const CONTACT_REACTIVE_ABILITIES = new Set([
+  "static",
+  "poison-point",
+  "effect-spore",
+  "flame-body",
+  "gooey",
+  "rough-skin",
+  "iron-barbs",
+]);
 
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * DEFINITIONS
@@ -48,171 +44,146 @@ const MODULE_ID =
  * nunca acumulamos varias definiciones simultáneamente.
  * ============================================================ */
 
-const REACTIVE_HIT_ABILITY_DEFINITIONS =
-  new Map([
-    [
-      "static",
-      Object.freeze({
-        rollFormula:
-          "1d4",
+const REACTIVE_HIT_ABILITY_DEFINITIONS = new Map([
+  [
+    "static",
+    Object.freeze({
+      rollFormula: "1d4",
 
-        triggerTotal:
-          4,
+      triggerTotal: 4,
 
-        effect:
-          Object.freeze({
-            kind:
-              "damage",
+      effect: Object.freeze({
+        kind: "damage",
 
-            amount:
-              "source-proficiency",
+        amount: "source-proficiency",
 
-            damageType:
-              "electric"
-          })
-      })
-    ],
+        damageType: "electric",
+      }),
+    }),
+  ],
 
-    [
-      "poison-point",
-      Object.freeze({
-        rollFormula:
-          "1d4",
+  [
+    "poison-point",
+    Object.freeze({
+      rollFormula: "1d4",
 
-        triggerTotal:
-          4,
+      triggerTotal: 4,
 
-        effect:
-          Object.freeze({
-            kind:
-              "damage",
+      effect: Object.freeze({
+        kind: "damage",
 
-            amount:
-              "source-proficiency",
+        amount: "source-proficiency",
 
-            damageType:
-              "poison"
-          })
-      })
-    ],
+        damageType: "poison",
+      }),
+    }),
+  ],
 
-    [
-      "effect-spore",
-      Object.freeze({
-        rollFormula:
-          "1d4",
+  [
+    "effect-spore",
+    Object.freeze({
+      rollFormula: "1d4",
 
-        triggerTotal:
-          4,
+      triggerTotal: 4,
 
-        effect:
-          Object.freeze({
-            kind:
-              "damage",
+      effect: Object.freeze({
+        kind: "damage",
 
-            amount:
-              "source-proficiency",
+        amount: "source-proficiency",
 
-            damageType:
-              "grass"
-          })
-      })
-    ],
+        damageType: "grass",
+      }),
+    }),
+  ],
 
-    [
-      "flame-body",
-      Object.freeze({
-        rollFormula:
-          "1d10",
+  [
+    "flame-body",
+    Object.freeze({
+      rollFormula: "1d10",
 
-        triggerTotal:
-          10,
+      triggerTotal: 10,
 
-        effect:
-          Object.freeze({
-            kind:
-              "status",
+      effect: Object.freeze({
+        kind: "status",
 
-            status:
-              "burned"
-          })
-      })
-    ],
+        status: "burned",
+      }),
+    }),
+  ],
 
-    [
-      "gooey",
-      Object.freeze({
-        rollFormula:
-          "1d4",
+  [
+    "gooey",
+    Object.freeze({
+      rollFormula: "1d4",
 
-        triggerRange:
-          Object.freeze({
-            min:
-              3,
+      triggerRange: Object.freeze({
+        min: 3,
 
-            max:
-              4
-          }),
+        max: 4,
+      }),
 
-        effect:
-          Object.freeze({
-            kind:
-              "movement-lock",
+      effect: Object.freeze({
+        kind: "movement-lock",
 
-            speed:
-              0,
+        speed: 0,
 
-            duration:
-              "end-of-next-turn"
-          })
-      })
-    ],
+        duration: "end-of-next-turn",
+      }),
+    }),
+  ],
 
-    [
-      "stench",
-      Object.freeze({
-        rollFormula:
-          "1d10",
+  [
+    "stench",
+    Object.freeze({
+      rollFormula: "1d10",
 
-        triggerTotal:
-          10,
+      triggerTotal: 10,
 
-        effect:
-          Object.freeze({
-            kind:
-              "flinch"
-          })
-      })
-    ],
+      effect: Object.freeze({
+        kind: "flinch",
+      }),
+    }),
+  ],
 
-    ["rough-skin", Object.freeze({ optional: true, rollFormula: "1d4", triggerTotal: 4,
-      effect: Object.freeze({ kind: "damage", amount: "source-proficiency", damageType: "typeless" }) })],
-    ["iron-barbs", Object.freeze({ optional: true, rollFormula: "1d4", triggerTotal: 4,
-      effect: Object.freeze({ kind: "damage", amount: "source-proficiency", damageType: "steel" }) })],
-    [
-      "cursed-body",
-      Object.freeze({
-        optional:
-          true,
+  [
+    "rough-skin",
+    Object.freeze({
+      optional: true,
+      rollFormula: "1d4",
+      triggerTotal: 4,
+      effect: Object.freeze({
+        kind: "damage",
+        amount: "source-proficiency",
+        damageType: "typeless",
+      }),
+    }),
+  ],
+  [
+    "iron-barbs",
+    Object.freeze({
+      optional: true,
+      rollFormula: "1d4",
+      triggerTotal: 4,
+      effect: Object.freeze({ kind: "damage", amount: "source-proficiency", damageType: "steel" }),
+    }),
+  ],
+  [
+    "cursed-body",
+    Object.freeze({
+      optional: true,
 
-        rollFormula:
-          "1d4",
+      rollFormula: "1d4",
 
-        triggerTotal:
-          4,
+      triggerTotal: 4,
 
-        effect:
-          Object.freeze({
-            kind:
-              "move-lock",
+      effect: Object.freeze({
+        kind: "move-lock",
 
-            duration:
-              "next-turn"
-          })
-      })
-    ]
-  ]);
-
+        duration: "next-turn",
+      }),
+    }),
+  ],
+]);
 
 /* ============================================================
  * EFFECT HANDLERS
@@ -227,146 +198,69 @@ const REACTIVE_HIT_ABILITY_DEFINITIONS =
  * sin convertir onAttackOutcome() en un switch gigante.
  * ============================================================ */
 
-const REACTIVE_EFFECT_HANDLERS =
-  new Map([
-    [
-      "damage",
-      applyReactiveDamage
-    ],
+const REACTIVE_EFFECT_HANDLERS = new Map([
+  ["damage", applyReactiveDamage],
 
-    [
-      "status",
-      applyReactiveStatus
-    ],
+  ["status", applyReactiveStatus],
 
-    [
-      "movement-lock",
-      applyReactiveMovementLock
-    ],
+  ["movement-lock", applyReactiveMovementLock],
 
-    [
-      "flinch",
-      applyReactiveFlinch
-    ],
+  ["flinch", applyReactiveFlinch],
 
-    [
-      "move-lock",
-      applyReactiveMoveLock
-    ]
-  ]);
+  ["move-lock", applyReactiveMoveLock],
+]);
 
-
-function damageTypeLabel(
-  damageType
-) {
-
+function damageTypeLabel(damageType) {
   const labels = {
-
     es: {
-      electric:
-        "Eléctrico",
+      electric: "Eléctrico",
 
-      poison:
-        "Veneno",
+      poison: "Veneno",
 
-      grass:
-        "Planta",
-      steel:
-        "Acero",
-      typeless:
-        "sin tipo"
+      grass: "Planta",
+      steel: "Acero",
+      typeless: "sin tipo",
     },
 
     en: {
-      electric:
-        "Electric",
+      electric: "Electric",
 
-      poison:
-        "Poison",
+      poison: "Poison",
 
-      grass:
-        "Grass",
-      steel:
-        "Steel",
-      typeless:
-        "typeless"
-    }
+      grass: "Grass",
+      steel: "Steel",
+      typeless: "typeless",
+    },
   };
 
-
-  return (
-    labels[
-      language()
-    ]?.[
-      damageType
-    ] ??
-    damageType
-  );
+  return labels[language()]?.[damageType] ?? damageType;
 }
-
 
 /* ============================================================
  * ACTIVE REACTIVE ABILITY
  * ============================================================ */
 
-function activeReactiveDefinition(
-  actor
-) {
-
-  for (
-    const [
-      abilityId,
-      definition
-    ]
-    of REACTIVE_HIT_ABILITY_DEFINITIONS
-  ) {
-
-    if (
-      hasPokemonAbility(
-        actor,
-        abilityId
-      )
-    ) {
-
+function activeReactiveDefinition(actor) {
+  for (const [abilityId, definition] of REACTIVE_HIT_ABILITY_DEFINITIONS) {
+    if (hasPokemonAbility(actor, abilityId)) {
       return {
         abilityId,
-        definition
+        definition,
       };
     }
   }
 
-
   return null;
 }
 
-
-function abilityDisplayName(
-  actor,
-  abilityId
-) {
-
-  const item =
-    actor?.items.find(
-      candidate =>
-
-        candidate.getFlag?.(
-          MODULE_ID,
-          "kind"
-        ) ===
-          "ability" &&
-
-        candidate.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        ) ===
-          abilityId
-    );
-
-
-  return (
-    item?.name ??
-    abilityId
+function abilityDisplayName(actor, abilityId) {
+  const item = actor?.items.find(
+    candidate =>
+      candidate.getFlag?.(MODULE_ID, "kind") === "ability" &&
+      candidate.getFlag?.(MODULE_ID, "sourceId") === abilityId,
   );
+
+  return item?.name ?? abilityId;
 }
 
 /* ============================================================
@@ -381,71 +275,32 @@ function abilityDisplayName(
  * del Pokémon antes de tirar.
  * ============================================================ */
 
+function reactiveDecisionUser(actor) {
+  const users = Array.from(game.users ?? []);
 
-function reactiveDecisionUser(
-  actor
-) {
+  const playerOwners = users.filter(
+    user =>
+      user.active === true &&
+      user.isGM !== true &&
+      actor.testUserPermission?.(user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER) === true,
+  );
 
-  const users =
-    Array.from(
-      game.users ??
-      []
-    );
-
-
-  const playerOwners =
-    users.filter(
-      user =>
-
-        user.active ===
-          true &&
-
-        user.isGM !==
-          true &&
-
-        actor.testUserPermission?.(
-          user,
-          CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER
-        ) ===
-          true
-    );
-
-
-  const currentOwner =
-    playerOwners.find(
-      user =>
-        user.id ===
-          game.user.id
-    );
-
+  const currentOwner = playerOwners.find(user => user.id === game.user.id);
 
   if (currentOwner) {
-
     return currentOwner;
   }
 
-
-  if (
-    playerOwners.length
-  ) {
-
+  if (playerOwners.length) {
     return playerOwners[0];
   }
 
-
   return (
     game.users.activeGM ??
-    users.find(
-      user =>
-        user.active ===
-          true &&
-        user.isGM ===
-          true
-    ) ??
+    users.find(user => user.active === true && user.isGM === true) ??
     game.user
   );
 }
-
 
 async function confirmOptionalReactiveTrigger({
   sourceActor,
@@ -453,132 +308,64 @@ async function confirmOptionalReactiveTrigger({
   abilityId,
   definition,
   outcome,
-  context
+  context,
 }) {
-
-  const decisionUser =
-    reactiveDecisionUser(
-      sourceActor
-    );
-
+  const decisionUser = reactiveDecisionUser(sourceActor);
 
   if (!decisionUser) {
-
     return false;
   }
 
+  const abilityName = abilityDisplayName(sourceActor, abilityId);
 
-  const abilityName =
-    abilityDisplayName(
-      sourceActor,
-      abilityId
-    );
+  const moveName = context?.activity?.item?.name ?? outcome.moveId ?? "Move";
 
+  const lang = language();
 
-  const moveName =
-    context?.activity
-      ?.item
-      ?.name ??
-    outcome.moveId ??
-    "Move";
-
-
-  const lang =
-    language();
-
-
-  const rollFormula =
-    String(
-      definition?.rollFormula ??
-      ""
-    ).trim() ||
-    "1d4";
-
+  const rollFormula = String(definition?.rollFormula ?? "").trim() || "1d4";
 
   const content =
     lang === "en"
-
-      ? (
-          `<p><strong>${escapeHtml(sourceActor.name)}</strong> was hit by ` +
-          `<strong>${escapeHtml(attacker.name)}</strong> using ` +
-          `<strong>${escapeHtml(moveName)}</strong>.</p>` +
-          `<p>Use <strong>${escapeHtml(abilityName)}</strong> and roll ${escapeHtml(rollFormula)}?</p>`
-        )
-
-      : (
-          `<p><strong>${escapeHtml(sourceActor.name)}</strong> fue golpeado por ` +
-          `<strong>${escapeHtml(attacker.name)}</strong> usando ` +
-          `<strong>${escapeHtml(moveName)}</strong>.</p>` +
-          `<p>¿Usar <strong>${escapeHtml(abilityName)}</strong> y tirar ${escapeHtml(rollFormula)}?</p>`
-        );
-
+      ? `<p><strong>${escapeHtml(sourceActor.name)}</strong> was hit by ` +
+        `<strong>${escapeHtml(attacker.name)}</strong> using ` +
+        `<strong>${escapeHtml(moveName)}</strong>.</p>` +
+        `<p>Use <strong>${escapeHtml(abilityName)}</strong> and roll ${escapeHtml(rollFormula)}?</p>`
+      : `<p><strong>${escapeHtml(sourceActor.name)}</strong> fue golpeado por ` +
+        `<strong>${escapeHtml(attacker.name)}</strong> usando ` +
+        `<strong>${escapeHtml(moveName)}</strong>.</p>` +
+        `<p>¿Usar <strong>${escapeHtml(abilityName)}</strong> y tirar ${escapeHtml(rollFormula)}?</p>`;
 
   const config = {
-
     window: {
-      title:
-        abilityName
+      title: abilityName,
     },
 
     content,
 
     yes: {
-      label:
-        lang === "en"
-          ? `Roll ${rollFormula}`
-          : `Tirar ${rollFormula}`
+      label: lang === "en" ? `Roll ${rollFormula}` : `Tirar ${rollFormula}`,
     },
 
     no: {
-      label:
-        lang === "en"
-          ? "Do not use"
-          : "No usar"
+      label: lang === "en" ? "Do not use" : "No usar",
     },
 
-    rejectClose:
-      false,
+    rejectClose: false,
 
-    modal:
-      true
+    modal: true,
   };
 
-
   try {
-
-    const DialogV2 =
-      foundry.applications
-        .api
-        .DialogV2;
-
+    const DialogV2 = foundry.applications.api.DialogV2;
 
     const response =
-      decisionUser.id ===
-        game.user.id
+      decisionUser.id === game.user.id
+        ? await DialogV2.confirm(config)
+        : await DialogV2.query(decisionUser, "confirm", config);
 
-        ? await DialogV2.confirm(
-            config
-          )
-
-        : await DialogV2.query(
-            decisionUser,
-            "confirm",
-            config
-          );
-
-
-    return response ===
-      true;
-
-  } catch (
-    error
-  ) {
-
-    console.warn(
-      `[${MODULE_ID}] No se pudo solicitar la decisión de ${abilityName}.`,
-      error
-    );
-
+    return response === true;
+  } catch (error) {
+    console.warn(`[${MODULE_ID}] No se pudo solicitar la decisión de ${abilityName}.`, error);
 
     return false;
   }
@@ -591,172 +378,73 @@ async function confirmOptionalReactiveTrigger({
  * no al atacante.
  * ============================================================ */
 
-function sourceProficiencyBonus(
-  actor
-) {
-
+function sourceProficiencyBonus(actor) {
   const candidates = [
+    actor?.getFlag?.(MODULE_ID, "proficiencyBonus"),
 
-    actor?.getFlag?.(
-      MODULE_ID,
-      "proficiencyBonus"
-    ),
+    actor?.getFlag?.(MODULE_ID, "proficiency"),
 
-    actor?.getFlag?.(
-      MODULE_ID,
-      "proficiency"
-    ),
-
-    actor?.system
-      ?.attributes
-      ?.prof
+    actor?.system?.attributes?.prof,
   ];
 
+  for (const candidate of candidates) {
+    const value = Number(candidate);
 
-  for (
-    const candidate
-    of candidates
-  ) {
-
-    const value =
-      Number(
-        candidate
-      );
-
-
-    if (
-      Number.isFinite(
-        value
-      ) &&
-      value >= 0
-    ) {
-
+    if (Number.isFinite(value) && value >= 0) {
       return value;
     }
   }
 
-
   return 0;
 }
-
 
 /* ============================================================
  * TRIGGER ROLL
  * ============================================================ */
 
-async function rollReactiveTrigger(
-  formula
-) {
-
-  const roll =
-    Roll.create(
-      formula
-    );
-
+async function rollReactiveTrigger(formula) {
+  const roll = Roll.create(formula);
 
   await roll.evaluate();
-
 
   return roll;
 }
 
-function matchesReactiveTrigger(
-  definition,
-  roll
-) {
+function matchesReactiveTrigger(definition, roll) {
+  const total = Number(roll?.total);
 
-  const total =
-    Number(
-      roll?.total
-    );
-
-
-  if (
-    !Number.isFinite(
-      total
-    )
-  ) {
-
+  if (!Number.isFinite(total)) {
     return false;
   }
 
+  const exact = Number(definition?.triggerTotal);
 
-  const exact =
-    Number(
-      definition
-        ?.triggerTotal
-    );
-
-
-  if (
-    Number.isFinite(
-      exact
-    )
-  ) {
-
-    return total ===
-      exact;
+  if (Number.isFinite(exact)) {
+    return total === exact;
   }
 
+  const minimum = Number(definition?.triggerRange?.min);
 
-  const minimum =
-    Number(
-      definition
-        ?.triggerRange
-        ?.min
-    );
+  const maximum = Number(definition?.triggerRange?.max);
 
+  const hasMinimum = Number.isFinite(minimum);
 
-  const maximum =
-    Number(
-      definition
-        ?.triggerRange
-        ?.max
-    );
+  const hasMaximum = Number.isFinite(maximum);
 
-
-  const hasMinimum =
-    Number.isFinite(
-      minimum
-    );
-
-
-  const hasMaximum =
-    Number.isFinite(
-      maximum
-    );
-
-
-  if (
-    !hasMinimum &&
-    !hasMaximum
-  ) {
-
+  if (!hasMinimum && !hasMaximum) {
     return false;
   }
 
-
-  if (
-    hasMinimum &&
-    total < minimum
-  ) {
-
+  if (hasMinimum && total < minimum) {
     return false;
   }
 
-
-  if (
-    hasMaximum &&
-    total > maximum
-  ) {
-
+  if (hasMaximum && total > maximum) {
     return false;
   }
-
 
   return true;
 }
-
 
 /* ============================================================
  * DAMAGE EFFECT
@@ -780,65 +468,38 @@ function matchesReactiveTrigger(
  * - inmunidades
  * ============================================================ */
 
-async function applyReactiveDamage({
-  sourceActor,
-  attacker,
-  definition
-}) {
-
-  if (
-    definition.effect.amount !==
-      "source-proficiency"
-  ) {
-
+async function applyReactiveDamage({ sourceActor, attacker, definition }) {
+  if (definition.effect.amount !== "source-proficiency") {
     return null;
   }
 
+  const amount = sourceProficiencyBonus(sourceActor);
 
-  const amount =
-    sourceProficiencyBonus(
-      sourceActor
-    );
+  const damageType = definition.effect.damageType;
 
-
-  const damageType =
-    definition.effect
-      .damageType;
-
-
-  if (
-    amount <= 0
-  ) {
-
+  if (amount <= 0) {
     return {
-      kind:
-        "damage",
+      kind: "damage",
 
-      amount:
-        0,
+      amount: 0,
 
-      damageType
+      damageType,
     };
   }
 
-
   await attacker.applyDamage([
     {
-      value:
-        amount,
+      value: amount,
 
-      type:
-        damageType
-    }
+      type: damageType,
+    },
   ]);
 
-
   return {
-    kind:
-      "damage",
+    kind: "damage",
 
     amount,
-    damageType
+    damageType,
   };
 }
 
@@ -853,72 +514,35 @@ async function applyReactiveDamage({
  * - exclusividad no-volátil.
  * ============================================================ */
 
-async function applyReactiveStatus({
-  sourceActor,
-  attacker,
-  abilityId,
-  definition
-}) {
-
-  const status =
-    definition.effect
-      .status;
-
+async function applyReactiveStatus({ sourceActor, attacker, abilityId, definition }) {
+  const status = definition.effect.status;
 
   if (!status) {
-
     return null;
   }
 
+  const effect = buildPokemonStatusEffect(status, language(), {
+    sourceAbility: abilityId,
 
-  const effect =
-    buildPokemonStatusEffect(
-      status,
-      language(),
-      {
-        sourceAbility:
-          abilityId,
+    sourceReason: "reactive-hit",
 
-        sourceReason:
-          "reactive-hit",
-
-        sourceProficiency:
-          sourceProficiencyBonus(
-            sourceActor
-          )
-      }
-    );
-
+    sourceProficiency: sourceProficiencyBonus(sourceActor),
+  });
 
   if (!effect) {
-
     return null;
   }
 
-
-  const created =
-    await attacker.createEmbeddedDocuments(
-      "ActiveEffect",
-      [
-        effect
-      ]
-    );
-
+  const created = await attacker.createEmbeddedDocuments("ActiveEffect", [effect]);
 
   return {
-    kind:
-      "status",
+    kind: "status",
 
     status,
 
-    statusName:
-      effect.name,
+    statusName: effect.name,
 
-    applied:
-      Array.isArray(
-        created
-      ) &&
-      created.length > 0
+    applied: Array.isArray(created) && created.length > 0,
   };
 }
 
@@ -931,75 +555,34 @@ async function applyReactiveStatus({
  * hasta el final del siguiente turno del atacante.
  * ============================================================ */
 
-async function applyReactiveMovementLock({
-  sourceActor,
-  attacker,
-  abilityId,
-  definition
-}) {
-
-  if (
-    definition.effect
-      ?.speed !== 0 ||
-
-    definition.effect
-      ?.duration !==
-        "end-of-next-turn"
-  ) {
-
+async function applyReactiveMovementLock({ sourceActor, attacker, abilityId, definition }) {
+  if (definition.effect?.speed !== 0 || definition.effect?.duration !== "end-of-next-turn") {
     return null;
   }
 
-
-  const abilityName =
-    abilityDisplayName(
-      sourceActor,
-      abilityId
-    );
-
+  const abilityName = abilityDisplayName(sourceActor, abilityId);
 
   const effectName =
-    language() === "en"
+    language() === "en" ? `${abilityName} — Speed 0` : `${abilityName} — Velocidad 0`;
 
-      ? `${abilityName} — Speed 0`
+  const application = await applyMovementLockUntilEndOfNextTurn(attacker, {
+    name: effectName,
 
-      : `${abilityName} — Velocidad 0`;
+    sourceAbility: abilityId,
 
-
-  const application =
-    await applyMovementLockUntilEndOfNextTurn(
-      attacker,
-      {
-        name:
-          effectName,
-
-        sourceAbility:
-          abilityId,
-
-        sourceReason:
-          "reactive-hit"
-      }
-    );
-
+    sourceReason: "reactive-hit",
+  });
 
   return {
-    kind:
-      "movement-lock",
+    kind: "movement-lock",
 
-    speed:
-      0,
+    speed: 0,
 
-    duration:
-      "end-of-next-turn",
+    duration: "end-of-next-turn",
 
-    applied:
-      Boolean(
-        application.effect
-      ),
+    applied: Boolean(application.effect),
 
-    refreshed:
-      application.status ===
-        "refreshed"
+    refreshed: application.status === "refreshed",
   };
 }
 
@@ -1007,36 +590,19 @@ async function applyReactiveMovementLock({
  * FLINCH
  * ============================================================ */
 
-async function applyReactiveFlinch({
-  attacker,
-  abilityId
-}) {
+async function applyReactiveFlinch({ attacker, abilityId }) {
+  const application = await applyFlinched(attacker, {
+    sourceAbility: abilityId,
 
-  const application =
-    await applyFlinched(
-      attacker,
-      {
-        sourceAbility:
-          abilityId,
-
-        sourceReason:
-          "reactive-hit"
-      }
-    );
-
+    sourceReason: "reactive-hit",
+  });
 
   return {
-    kind:
-      "flinch",
+    kind: "flinch",
 
-    applied:
-      Boolean(
-        application.effect
-      ),
+    applied: Boolean(application.effect),
 
-    refreshed:
-      application.status ===
-        "refreshed"
+    refreshed: application.status === "refreshed",
   };
 }
 
@@ -1055,113 +621,56 @@ async function applyReactiveMoveLock({
   abilityId,
   definition,
   outcome,
-  context
+  context,
 }) {
-
-  if (
-    definition.effect
-      ?.duration !==
-        "next-turn"
-  ) {
-
+  if (definition.effect?.duration !== "next-turn") {
     return null;
   }
 
+  const item = context?.activity?.item ?? null;
 
-  const item =
-    context?.activity
-      ?.item ??
-    null;
+  const itemUuid = outcome?.itemUuid ?? item?.uuid ?? null;
 
+  const moveId = outcome?.moveId ?? item?.getFlag?.(MODULE_ID, "sourceId") ?? null;
 
-  const itemUuid =
-    outcome?.itemUuid ??
-    item?.uuid ??
-    null;
-
-
-  const moveId =
-    outcome?.moveId ??
-    item?.getFlag?.(
-      MODULE_ID,
-      "sourceId"
-    ) ??
-    null;
-
-
-  if (
-    !itemUuid &&
-    !moveId
-  ) {
-
+  if (!itemUuid && !moveId) {
     return null;
   }
 
+  const moveName = item?.name ?? moveId ?? "Move";
 
-  const moveName =
-    item?.name ??
-    moveId ??
-    "Move";
-
-
-  const abilityName =
-    abilityDisplayName(
-      sourceActor,
-      abilityId
-    );
-
+  const abilityName = abilityDisplayName(sourceActor, abilityId);
 
   const effectName =
     language() === "en"
-
       ? `${abilityName} — ${moveName} locked`
-
       : `${abilityName} — ${moveName} bloqueado`;
 
+  const application = await applyMoveLockUntilEndOfNextTurn(attacker, {
+    name: effectName,
 
-  const application =
-    await applyMoveLockUntilEndOfNextTurn(
-      attacker,
-      {
-        name:
-          effectName,
+    img: item?.img ?? "icons/svg/aura.svg",
 
-        img:
-          item?.img ??
-          "icons/svg/aura.svg",
+    itemUuid,
+    moveId,
 
-        itemUuid,
-        moveId,
+    itemName: moveName,
 
-        itemName:
-          moveName,
+    sourceAbility: abilityId,
 
-        sourceAbility:
-          abilityId,
-
-        sourceActorUuid:
-          sourceActor.uuid
-      }
-    );
-
+    sourceActorUuid: sourceActor.uuid,
+  });
 
   return {
-    kind:
-      "move-lock",
+    kind: "move-lock",
 
     moveName,
 
-    duration:
-      "next-turn",
+    duration: "next-turn",
 
-    applied:
-      Boolean(
-        application.effect
-      ),
+    applied: Boolean(application.effect),
 
-    refreshed:
-      application.status ===
-        "refreshed"
+    refreshed: application.status === "refreshed",
   };
 }
 
@@ -1169,60 +678,27 @@ async function applyReactiveMoveLock({
  * CHAT
  * ============================================================ */
 
-function reactiveResultText(
-  result,
-  attacker
-) {
-
+function reactiveResultText(result, attacker) {
   if (!result) {
-
     return "";
   }
 
-
-  if (
-    result.kind ===
-      "damage"
-  ) {
-
+  if (result.kind === "damage") {
     return language() === "en"
-
-      ? (
-          `<strong>${result.amount} ${damageTypeLabel(result.damageType)} damage</strong> ` +
+      ? `<strong>${result.amount} ${damageTypeLabel(result.damageType)} damage</strong> ` +
           `is applied to <strong>${attacker.name}</strong> ` +
           "before its resistances or vulnerabilities."
-        )
-
-      : (
-          `Se aplican <strong>${result.amount} de daño ${damageTypeLabel(result.damageType)}</strong> ` +
+      : `Se aplican <strong>${result.amount} de daño ${damageTypeLabel(result.damageType)}</strong> ` +
           `a <strong>${attacker.name}</strong> ` +
-          "antes de sus resistencias o vulnerabilidades."
-        );
+          "antes de sus resistencias o vulnerabilidades.";
   }
 
-
-  if (
-    result.kind ===
-      "status"
-  ) {
-
-    if (
-      result.applied
-    ) {
-
+  if (result.kind === "status") {
+    if (result.applied) {
       return language() === "en"
-
-        ? (
-            `<strong>${attacker.name}</strong> becomes ` +
-            `<strong>${result.statusName}</strong>.`
-          )
-
-        : (
-            `<strong>${attacker.name}</strong> queda ` +
-            `<strong>${result.statusName}</strong>.`
-          );
+        ? `<strong>${attacker.name}</strong> becomes ` + `<strong>${result.statusName}</strong>.`
+        : `<strong>${attacker.name}</strong> queda ` + `<strong>${result.statusName}</strong>.`;
     }
-
 
     /*
      * Turn Engine ya mostrará el motivo exacto:
@@ -1233,194 +709,95 @@ function reactiveResultText(
      */
 
     return language() === "en"
-
-      ? (
-          `<strong>${result.statusName}</strong> could not be applied ` +
+      ? `<strong>${result.statusName}</strong> could not be applied ` +
           `to <strong>${attacker.name}</strong>.`
-        )
-
-      : (
-          `No se pudo aplicar <strong>${result.statusName}</strong> ` +
-          `a <strong>${attacker.name}</strong>.`
-        );
+      : `No se pudo aplicar <strong>${result.statusName}</strong> ` +
+          `a <strong>${attacker.name}</strong>.`;
   }
 
-  if (
-    result.kind ===
-      "movement-lock"
-  ) {
-
+  if (result.kind === "movement-lock") {
     if (!result.applied) {
-
       return language() === "en"
-
-        ? (
-            `The movement restriction could not be applied ` +
-            `to <strong>${attacker.name}</strong>.`
-          )
-
-        : (
-            `No se pudo aplicar la restricción de movimiento ` +
-            `a <strong>${attacker.name}</strong>.`
-          );
+        ? `The movement restriction could not be applied ` + `to <strong>${attacker.name}</strong>.`
+        : `No se pudo aplicar la restricción de movimiento ` +
+            `a <strong>${attacker.name}</strong>.`;
     }
 
-
     return language() === "en"
-
-      ? (
-          `<strong>${attacker.name}</strong>'s speed is reduced ` +
+      ? `<strong>${attacker.name}</strong>'s speed is reduced ` +
           `to <strong>0</strong> until the end of its next turn.`
-        )
-
-      : (
-          `La velocidad de <strong>${attacker.name}</strong> ` +
-          `se reduce a <strong>0</strong> hasta el final de su siguiente turno.`
-        );
+      : `La velocidad de <strong>${attacker.name}</strong> ` +
+          `se reduce a <strong>0</strong> hasta el final de su siguiente turno.`;
   }
 
-
-  if (
-    result.kind ===
-      "flinch"
-  ) {
-
+  if (result.kind === "flinch") {
     if (!result.applied) {
-
       return language() === "en"
-
-        ? (
-            `Flinched could not be applied to ` +
-            `<strong>${attacker.name}</strong>.`
-          )
-
-        : (
-            `No se pudo aplicar Retroceso a ` +
-            `<strong>${attacker.name}</strong>.`
-          );
+        ? `Flinched could not be applied to ` + `<strong>${attacker.name}</strong>.`
+        : `No se pudo aplicar Retroceso a ` + `<strong>${attacker.name}</strong>.`;
     }
 
-
     return language() === "en"
-
-      ? (
-          `<strong>${attacker.name}</strong> is ` +
+      ? `<strong>${attacker.name}</strong> is ` +
           `<strong>Flinched</strong> until the end of its next turn.`
-        )
-
-      : (
-          `<strong>${attacker.name}</strong> sufre ` +
-          `<strong>Retroceso</strong> hasta el final de su siguiente turno.`
-        );
+      : `<strong>${attacker.name}</strong> sufre ` +
+          `<strong>Retroceso</strong> hasta el final de su siguiente turno.`;
   }
 
-  if (
-    result.kind ===
-      "move-lock"
-  ) {
-
+  if (result.kind === "move-lock") {
     if (!result.applied) {
-
       return language() === "en"
-
-        ? (
-            `<strong>${result.moveName}</strong> could not be locked ` +
+        ? `<strong>${result.moveName}</strong> could not be locked ` +
             `for <strong>${attacker.name}</strong>.`
-          )
-
-        : (
-            `No se pudo bloquear <strong>${result.moveName}</strong> ` +
-            `para <strong>${attacker.name}</strong>.`
-          );
+        : `No se pudo bloquear <strong>${result.moveName}</strong> ` +
+            `para <strong>${attacker.name}</strong>.`;
     }
 
-
     return language() === "en"
-
-      ? (
-          `<strong>${attacker.name}</strong> cannot use ` +
+      ? `<strong>${attacker.name}</strong> cannot use ` +
           `<strong>${result.moveName}</strong> during its next turn.`
-        )
-
-      : (
-          `<strong>${attacker.name}</strong> no podrá usar ` +
-          `<strong>${result.moveName}</strong> durante su siguiente turno.`
-        );
+      : `<strong>${attacker.name}</strong> no podrá usar ` +
+          `<strong>${result.moveName}</strong> durante su siguiente turno.`;
   }
 
   return "";
 }
 
-async function postReactiveResult({
-  sourceActor,
-  attacker,
-  abilityId,
-  roll,
-  triggered,
-  result
-}) {
+async function postReactiveResult({ sourceActor, attacker, abilityId, roll, triggered, result }) {
+  const abilityName = abilityDisplayName(sourceActor, abilityId);
 
-  const abilityName =
-    abilityDisplayName(
-      sourceActor,
-      abilityId
-    );
+  const rollTotal = Number(roll.total);
 
-
-  const rollTotal =
-    Number(
-      roll.total
-    );
-
-
-  const rollFormula =
-    String(
-      roll.formula ??
-      ""
-    ).trim();
-
+  const rollFormula = String(roll.formula ?? "").trim();
 
   let content;
 
-
   if (triggered) {
-
-    const effectText =
-      reactiveResultText(
-        result,
-        attacker
-      );
-
+    const effectText = reactiveResultText(result, attacker);
 
     content =
       language() === "en"
-
         ? `
           <strong>${sourceActor.name}</strong>
           triggers <strong>${abilityName}</strong>:
           ${rollFormula} = <strong>${rollTotal}</strong>.
           ${effectText}
         `
-
         : `
           <strong>${sourceActor.name}</strong>
           activa <strong>${abilityName}</strong>:
           ${rollFormula} = <strong>${rollTotal}</strong>.
           ${effectText}
         `;
-
   } else {
-
     content =
       language() === "en"
-
         ? `
           <strong>${sourceActor.name}</strong>
           rolls <strong>${abilityName}</strong>:
           ${rollFormula} = <strong>${rollTotal}</strong>.
           The effect does not trigger.
         `
-
         : `
           <strong>${sourceActor.name}</strong>
           tira por <strong>${abilityName}</strong>:
@@ -1429,82 +806,49 @@ async function postReactiveResult({
         `;
   }
 
-
   await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({
+      actor: sourceActor,
+    }),
 
-    speaker:
-      ChatMessage.getSpeaker({
-        actor:
-          sourceActor
-      }),
-
-    content:
-      `<div class="poke5e-turn-message">${content}</div>`
+    content: `<div class="poke5e-turn-message">${content}</div>`,
   });
 }
-
 
 /* ============================================================
  * ATTACK OUTCOME
  * ============================================================ */
 
-async function onAttackOutcome(
-  outcome,
-  context
-) {
-
+async function onAttackOutcome(outcome, context) {
   if (
-    !isAttackHit(
-      outcome
-    ) ||
-    !isMeleeAttack(
-      outcome
-    ) ||
+    !isAttackHit(outcome) ||
+    !isMeleeAttack(outcome) ||
     !outcome.actorUuid ||
     !outcome.targetActorUuid
   ) {
-
     return;
   }
 
+  const attacker = actorFromUuid(outcome.actorUuid);
 
-  const attacker =
-    actorFromUuid(
-      outcome.actorUuid
-    );
+  const sourceActor = actorFromUuid(outcome.targetActorUuid);
 
-
-  const sourceActor =
-    actorFromUuid(
-      outcome.targetActorUuid
-    );
-
-
-  if (
-    !attacker ||
-    !sourceActor
-  ) {
-
+  if (!attacker || !sourceActor) {
     return;
   }
 
-
-  const reactive =
-    activeReactiveDefinition(
-      sourceActor
-    );
-
+  const reactive = activeReactiveDefinition(sourceActor);
 
   if (!reactive) {
-
     return;
   }
 
-  if (CONTACT_REACTIVE_ABILITIES.has(reactive.abilityId) &&
-    heldItemPreventsContactReactions(attacker, outcome.moveId)) {
+  if (
+    CONTACT_REACTIVE_ABILITIES.has(reactive.abilityId) &&
+    heldItemPreventsContactReactions(attacker, outcome.moveId)
+  ) {
     return;
   }
-
 
   /*
    * Abilities con "may".
@@ -1513,150 +857,93 @@ async function onAttackOutcome(
    * el propietario acepta utilizarla.
    */
 
-  if (
-    reactive.definition
-      .optional ===
-        true
-  ) {
+  if (reactive.definition.optional === true) {
+    const accepted = await confirmOptionalReactiveTrigger({
+      sourceActor,
+      attacker,
 
-    const accepted =
-      await confirmOptionalReactiveTrigger({
-        sourceActor,
-        attacker,
+      abilityId: reactive.abilityId,
 
-        abilityId:
-          reactive.abilityId,
+      definition: reactive.definition,
 
-        definition:
-          reactive.definition,
-
-        outcome,
-        context
-      });
-
+      outcome,
+      context,
+    });
 
     if (!accepted) {
-
       return;
     }
   }
 
+  const roll = await rollReactiveTrigger(reactive.definition.rollFormula);
 
-  const roll =
-    await rollReactiveTrigger(
-      reactive.definition
-        .rollFormula
-    );
-
-
-  const triggered =
-    matchesReactiveTrigger(
-      reactive.definition,
-      roll
-    );
-
+  const triggered = matchesReactiveTrigger(reactive.definition, roll);
 
   if (!triggered) {
-
     await postReactiveResult({
       sourceActor,
       attacker,
 
-      abilityId:
-        reactive.abilityId,
+      abilityId: reactive.abilityId,
 
       roll,
 
-      triggered:
-        false,
+      triggered: false,
 
-      result:
-        null
+      result: null,
     });
-
 
     return;
   }
 
-
-  const handler =
-    REACTIVE_EFFECT_HANDLERS.get(
-      reactive.definition
-        .effect
-        .kind
-    );
-
+  const handler = REACTIVE_EFFECT_HANDLERS.get(reactive.definition.effect.kind);
 
   if (!handler) {
-
     throw new Error(
-      `Reactive Hit effect no implementado: ` +
-      `${reactive.definition.effect.kind}.`
+      `Reactive Hit effect no implementado: ` + `${reactive.definition.effect.kind}.`,
     );
   }
 
+  const result = await handler({
+    sourceActor,
+    attacker,
 
-  const result =
-    await handler({
-      sourceActor,
-      attacker,
+    abilityId: reactive.abilityId,
 
-      abilityId:
-        reactive.abilityId,
+    definition: reactive.definition,
 
-      definition:
-        reactive.definition,
-
-      outcome,
-      context
-    });
-
+    outcome,
+    context,
+  });
 
   await postReactiveResult({
     sourceActor,
     attacker,
 
-    abilityId:
-      reactive.abilityId,
+    abilityId: reactive.abilityId,
 
     roll,
 
-    triggered:
-      true,
+    triggered: true,
 
-    result
+    result,
   });
 }
-
 
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonReactiveHitAbilityEngine() {
-
-  if (
-    registered
-  ) {
-
+  if (registered) {
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
+  subscribeAttackOutcome(onAttackOutcome);
 
-
-  subscribeAttackOutcome(
-    onAttackOutcome
-  );
-
-
-  console.log(
-    `[${MODULE_ID}] Reactive Hit Ability Engine registrado.`
-  );
+  console.log(`[${MODULE_ID}] Reactive Hit Ability Engine registrado.`);
 }

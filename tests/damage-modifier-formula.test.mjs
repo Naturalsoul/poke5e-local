@@ -9,14 +9,26 @@ Math.clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 globalThis.Roll = MockRoll;
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 
-const { moves } = JSON.parse(readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"));
-const pokemon = { id: "test", name: { en: "Test" }, types: ["normal"],
-  combat: { attributes: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } } };
+const { moves } = JSON.parse(
+  readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"),
+);
+const pokemon = {
+  id: "test",
+  name: { en: "Test" },
+  types: ["normal"],
+  combat: { attributes: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } },
+};
 
 function formulas(id, level = 7) {
-  const item = buildMoveItem(moves.find(move => move.id === id), pokemon, level, "en");
+  const item = buildMoveItem(
+    moves.find(move => move.id === id),
+    pokemon,
+    level,
+    "en",
+  );
   return Object.values(item.system.activities).flatMap(activity =>
-    (activity.damage?.parts ?? []).map(part => part.custom?.formula).filter(Boolean));
+    (activity.damage?.parts ?? []).map(part => part.custom?.formula).filter(Boolean),
+  );
 }
 
 test("LEVEL damage modifier resolves to the Pokémon level", () => {

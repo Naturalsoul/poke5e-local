@@ -18,7 +18,7 @@ export const POKEMON_TYPES = [
   "dragon",
   "dark",
   "steel",
-  "fairy"
+  "fairy",
 ];
 
 export const TYPE_LABELS = {
@@ -40,7 +40,7 @@ export const TYPE_LABELS = {
     dragon: "Dragón",
     dark: "Siniestro",
     steel: "Acero",
-    fairy: "Hada"
+    fairy: "Hada",
   },
   en: {
     normal: "Normal",
@@ -60,8 +60,8 @@ export const TYPE_LABELS = {
     dragon: "Dragon",
     dark: "Dark",
     steel: "Steel",
-    fairy: "Fairy"
-  }
+    fairy: "Fairy",
+  },
 };
 
 export const TYPE_COLORS = {
@@ -82,38 +82,19 @@ export const TYPE_COLORS = {
   dragon: "#6F35FC",
   dark: "#705746",
   steel: "#B7B7CE",
-  fairy: "#D685AD"
+  fairy: "#D685AD",
 };
 
-export function isPoke5eActor(
-  actor
-) {
-  return Boolean(
-    getDocumentFlag(
-      actor,
-      "sourceId"
-    )
-  );
+export function isPoke5eActor(actor) {
+  return Boolean(getDocumentFlag(actor, "sourceId"));
 }
 
-export function getDocumentFlag(
-  document,
-  key
-) {
-  if (
-    typeof document?.getFlag ===
-    "function"
-  ) {
-    return document.getFlag(
-      MODULE_ID,
-      key
-    );
+export function getDocumentFlag(document, key) {
+  if (typeof document?.getFlag === "function") {
+    return document.getFlag(MODULE_ID, key);
   }
 
-  return document
-    ?.flags
-    ?.[MODULE_ID]
-    ?.[key];
+  return document?.flags?.[MODULE_ID]?.[key];
 }
 
 /* ============================================================
@@ -122,33 +103,17 @@ export function getDocumentFlag(
 
 export function getWorldLanguage() {
   try {
-    return normalizeLanguage(
-      game.settings.get(
-        MODULE_ID,
-        "language"
-      )
-    );
+    return normalizeLanguage(game.settings.get(MODULE_ID, "language"));
   } catch {
     return "es";
   }
 }
 
-export async function setWorldLanguage(
-  language
-) {
+export async function setWorldLanguage(language) {
   try {
-    await game.settings.set(
-      MODULE_ID,
-      "language",
-      normalizeLanguage(
-        language
-      )
-    );
+    await game.settings.set(MODULE_ID, "language", normalizeLanguage(language));
   } catch (error) {
-    console.debug(
-      `[${MODULE_ID}] No se pudo guardar el idioma del mundo.`,
-      error
-    );
+    console.debug(`[${MODULE_ID}] No se pudo guardar el idioma del mundo.`, error);
   }
 }
 
@@ -156,169 +121,76 @@ export async function setWorldLanguage(
  * STRING / VALUE HELPERS
  * ============================================================ */
 
-export function localized(
-  value,
-  language,
-  fallback = ""
-) {
-  if (
-    typeof value ===
-    "string"
-  ) {
+export function localized(value, language, fallback = "") {
+  if (typeof value === "string") {
     return value;
   }
 
-  if (
-    Array.isArray(value)
-  ) {
-    return value
-      .filter(Boolean)
-      .join(" ");
+  if (Array.isArray(value)) {
+    return value.filter(Boolean).join(" ");
   }
 
-  if (
-    value &&
-    typeof value ===
-    "object"
-  ) {
-    return String(
-      value[language] ??
-      value.en ??
-      value.es ??
-      fallback
-    );
+  if (value && typeof value === "object") {
+    return String(value[language] ?? value.en ?? value.es ?? fallback);
   }
 
-  return String(
-    fallback ??
-    ""
-  );
+  return String(fallback ?? "");
 }
 
-export function normalizeLanguage(
-  value
-) {
-  return value === "en"
-    ? "en"
-    : "es";
+export function normalizeLanguage(value) {
+  return value === "en" ? "en" : "es";
 }
 
-export function normalizeType(
-  value
-) {
-  return String(
-    value ??
-    "normal"
-  )
+export function normalizeType(value) {
+  return String(value ?? "normal")
     .trim()
     .toLowerCase();
 }
 
-export function normalizeSr(
-  value
-) {
-  if (
-    value == null ||
-    value === ""
-  ) {
+export function normalizeSr(value) {
+  if (value == null || value === "") {
     return "0";
   }
 
-  const numeric =
-    Number(value);
+  const numeric = Number(value);
 
-  return Number.isFinite(
-    numeric
-  )
-    ? String(numeric)
-    : String(value);
+  return Number.isFinite(numeric) ? String(numeric) : String(value);
 }
 
-export function normalizeSearch(
-  value
-) {
-  return String(
-    value ??
-    ""
-  )
+export function normalizeSearch(value) {
+  return String(value ?? "")
     .normalize("NFD")
-    .replace(
-      /[\u0300-\u036f]/g,
-      ""
-    )
+    .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
 }
 
-export function comparePokemon(
-  a,
-  b
-) {
-  const dexA =
-    finiteNumber(
-      a?.dexNumber,
-      Number.MAX_SAFE_INTEGER
-    );
+export function comparePokemon(a, b) {
+  const dexA = finiteNumber(a?.dexNumber, Number.MAX_SAFE_INTEGER);
 
-  const dexB =
-    finiteNumber(
-      b?.dexNumber,
-      Number.MAX_SAFE_INTEGER
-    );
+  const dexB = finiteNumber(b?.dexNumber, Number.MAX_SAFE_INTEGER);
 
-  if (
-    dexA !== dexB
-  ) {
+  if (dexA !== dexB) {
     return dexA - dexB;
   }
 
-  return String(
-    a?.id ??
-    ""
-  ).localeCompare(
-    String(
-      b?.id ??
-      ""
-    )
-  );
+  return String(a?.id ?? "").localeCompare(String(b?.id ?? ""));
 }
 
-export function compareNumericLike(
-  a,
-  b
-) {
-  const numberA =
-    Number(a);
+export function compareNumericLike(a, b) {
+  const numberA = Number(a);
 
-  const numberB =
-    Number(b);
+  const numberB = Number(b);
 
-  if (
-    Number.isFinite(numberA) &&
-    Number.isFinite(numberB)
-  ) {
-    return (
-      numberA -
-      numberB
-    );
+  if (Number.isFinite(numberA) && Number.isFinite(numberB)) {
+    return numberA - numberB;
   }
 
-  return String(a)
-    .localeCompare(
-      String(b)
-    );
+  return String(a).localeCompare(String(b));
 }
 
-export function finiteNumber(
-  value,
-  fallback = 0
-) {
-  const numeric =
-    Number(value);
+export function finiteNumber(value, fallback = 0) {
+  const numeric = Number(value);
 
-  return Number.isFinite(
-    numeric
-  )
-    ? numeric
-    : fallback;
+  return Number.isFinite(numeric) ? numeric : fallback;
 }

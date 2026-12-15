@@ -11,7 +11,7 @@ const SETTING = "trainerSheetDesign";
 
 const TRAINER_SHEET_DESIGNS = Object.freeze({
   pc: { es: "Pixel Base", en: "Pixel Base", sheet: "TrainerPixelSheet" },
-  rocket: { es: "Pixel Team Rocket", en: "Pixel Team Rocket", sheet: "TrainerPixelSheet" }
+  rocket: { es: "Pixel Team Rocket", en: "Pixel Team Rocket", sheet: "TrainerPixelSheet" },
 });
 
 export function currentTrainerSheetDesign() {
@@ -27,9 +27,17 @@ export function registerTrainerSheetDesign() {
   const lang = game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es";
   game.settings.register(MODULE_ID, SETTING, {
     name: lang === "en" ? "Poke5e - Trainer sheet" : "Poke5e - Hoja de entrenador",
-    hint: lang === "en" ? "Both designs are the same sheet with Pokémon, Details and Features; only the look changes. Items are in the Bag. Applies to everyone and reloads the world."
-      : "Los dos diseños son la misma hoja con Pokémon, Detalles y Rasgos; solo cambia el aspecto. Los objetos están en la Mochila. Se aplica a todos y recarga el mundo.",
-    scope: "world", config: true, type: String, default: "pc", requiresReload: true,
-    choices: Object.fromEntries(Object.entries(TRAINER_SHEET_DESIGNS).map(([id, design]) => [id, design[lang]]))
+    hint:
+      lang === "en"
+        ? "Both designs are the same sheet with Pokémon, Details and Features; only the look changes. Items are in the Bag. Applies to everyone and reloads the world."
+        : "Los dos diseños son la misma hoja con Pokémon, Detalles y Rasgos; solo cambia el aspecto. Los objetos están en la Mochila. Se aplica a todos y recarga el mundo.",
+    scope: "world",
+    config: true,
+    type: String,
+    default: "pc",
+    requiresReload: true,
+    choices: Object.fromEntries(
+      Object.entries(TRAINER_SHEET_DESIGNS).map(([id, design]) => [id, design[lang]]),
+    ),
   });
 }

@@ -1,251 +1,110 @@
-import {
-  calculatePokemonDefenses
-} from "../pokemon/types.mjs";
+import { calculatePokemonDefenses } from "../pokemon/types.mjs";
 
-import {
-  cleanupFoundryRegressionFixtures
-} from "./foundry-regression-fixtures.mjs";
+import { cleanupFoundryRegressionFixtures } from "./foundry-regression-fixtures.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const FIXTURE_FLAG =
-  "regressionFixture";
+const FIXTURE_FLAG = "regressionFixture";
 
-const FIXTURE_KIND =
-  "foundry-fixture";
+const FIXTURE_KIND = "foundry-fixture";
 
-const FIXTURE_PREFIX =
-  "[Poke5e Regression Activity]";
+const FIXTURE_PREFIX = "[Poke5e Regression Activity]";
 
-const TEMP_HP_BUFFER =
-  1000;
-
+const TEMP_HP_BUFFER = 1000;
 
 /* ============================================================
  * RESULT
  * ============================================================ */
 
-function result(
-  status,
-  id,
-  message,
-  details = null
-) {
-
+function result(status, id, message, details = null) {
   return {
     status,
     id,
     message,
-    details
+    details,
   };
 }
 
-
-function pass(
-  id,
-  message,
-  details = null
-) {
-
-  return result(
-    "pass",
-    id,
-    message,
-    details
-  );
+function pass(id, message, details = null) {
+  return result("pass", id, message, details);
 }
 
-
-function fail(
-  id,
-  message,
-  details = null
-) {
-
-  return result(
-    "fail",
-    id,
-    message,
-    details
-  );
+function fail(id, message, details = null) {
+  return result("fail", id, message, details);
 }
 
-
-function skip(
-  id,
-  message,
-  details = null
-) {
-
-  return result(
-    "skip",
-    id,
-    message,
-    details
-  );
+function skip(id, message, details = null) {
+  return result("skip", id, message, details);
 }
 
-
-function summarize(
-  checks
-) {
-
+function summarize(checks) {
   const summary = {
-    total:
-      checks.length,
+    total: checks.length,
 
-    pass:
-      0,
+    pass: 0,
 
-    fail:
-      0,
+    fail: 0,
 
-    skip:
-      0
+    skip: 0,
   };
 
-
-  for (
-    const check
-    of checks
-  ) {
-
-    if (
-      Object.hasOwn(
-        summary,
-        check.status
-      )
-    ) {
-
-      summary[check.status] +=
-        1;
+  for (const check of checks) {
+    if (Object.hasOwn(summary, check.status)) {
+      summary[check.status] += 1;
     }
   }
-
 
   return summary;
 }
 
-
-function notifySummary(
-  summary
-) {
-
+function notifySummary(summary) {
   const text =
     `Poke5e Activity Fixtures: ${summary.pass} PASS · ` +
     `${summary.fail} FAIL · ${summary.skip} SKIP.`;
 
-
-  if (
-    summary.fail > 0
-  ) {
-
-    ui.notifications.error(
-      text
-    );
+  if (summary.fail > 0) {
+    ui.notifications.error(text);
 
     return;
   }
 
-
-  ui.notifications.info(
-    text
-  );
+  ui.notifications.info(text);
 }
-
 
 /* ============================================================
  * SOURCE ACTOR
  * ============================================================ */
 
-function isRegressionFixture(
-  actor
-) {
-
-  return (
-    actor?.getFlag?.(
-      MODULE_ID,
-      FIXTURE_FLAG
-    )?.kind ===
-      FIXTURE_KIND
-  );
+function isRegressionFixture(actor) {
+  return actor?.getFlag?.(MODULE_ID, FIXTURE_FLAG)?.kind === FIXTURE_KIND;
 }
 
-
-function sourceActor(
-  actorUuid
-) {
-
-  if (
-    actorUuid
-  ) {
-
+function sourceActor(actorUuid) {
+  if (actorUuid) {
     try {
+      const document = fromUuidSync(actorUuid, {
+        strict: false,
+      });
 
-      const document =
-        fromUuidSync(
-          actorUuid,
-          {
-            strict:
-              false
-          }
-        );
+      const actor = document?.documentName === "Actor" ? document : (document?.actor ?? null);
 
-
-      const actor =
-        document?.documentName ===
-          "Actor"
-
-          ? document
-
-          : document?.actor ??
-            null;
-
-
-      return (
-        isPokemonActor(
-          actor
-        ) &&
-        !isRegressionFixture(
-          actor
-        )
-      )
-
-        ? actor
-
-        : null;
-
+      return isPokemonActor(actor) && !isRegressionFixture(actor) ? actor : null;
     } catch {
-
       return null;
     }
   }
 
-
   return (
     game.actors.find(
       actor =>
-        isPokemonActor(
-          actor
-        ) &&
-        !isRegressionFixture(
-          actor
-        ) &&
-        Boolean(
-          plainAttackCandidate(
-            actor
-          )
-        )
-    ) ??
-    null
+        isPokemonActor(actor) &&
+        !isRegressionFixture(actor) &&
+        Boolean(plainAttackCandidate(actor)),
+    ) ?? null
   );
 }
-
 
 /* ============================================================
  * PLAIN ATTACK CANDIDATE
@@ -263,215 +122,89 @@ function sourceActor(
  * simultáneamente otra mecánica Poke5e en la observación.
  * ============================================================ */
 
-function itemActivities(
-  item
-) {
+function itemActivities(item) {
+  return Array.from(item?.system?.activities ?? []);
+}
 
-  return Array.from(
-    item?.system
-      ?.activities ??
-    []
+function damageParts(activity) {
+  return Array.from(activity?.damage?.parts ?? []);
+}
+
+function hasTriggeredStatusTemplate(item) {
+  return Array.from(item?.effects ?? []).some(effect =>
+    Boolean(effect.getFlag?.(MODULE_ID, "trigger")),
   );
 }
 
-
-function damageParts(
-  activity
-) {
-
-  return Array.from(
-    activity?.damage
-      ?.parts ??
-    []
-  );
-}
-
-
-function hasTriggeredStatusTemplate(
-  item
-) {
-
-  return Array.from(
-    item?.effects ??
-    []
-  ).some(
-    effect =>
-      Boolean(
-        effect.getFlag?.(
-          MODULE_ID,
-          "trigger"
-        )
-      )
-  );
-}
-
-
-function isPlainAttackItem(
-  item
-) {
-
-  if (
-    item?.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "move"
-  ) {
-
+function isPlainAttackItem(item) {
+  if (item?.getFlag?.(MODULE_ID, "kind") !== "move") {
     return false;
   }
 
-
-  if (
-    item.getFlag?.(
-      MODULE_ID,
-      "sourceId"
-    ) ===
-      "struggle"
-  ) {
-
+  if (item.getFlag?.(MODULE_ID, "sourceId") === "struggle") {
     return false;
   }
-
 
   const excludedFlags = [
     "dynamicDamage",
     "instantDrain",
     "instantRecoil",
     "multiTarget",
-    "saveResult"
+    "saveResult",
   ];
 
-
-  if (
-    excludedFlags.some(
-      flag =>
-        Boolean(
-          item.getFlag?.(
-            MODULE_ID,
-            flag
-          )
-        )
-    )
-  ) {
-
+  if (excludedFlags.some(flag => Boolean(item.getFlag?.(MODULE_ID, flag)))) {
     return false;
   }
 
-
-  return !hasTriggeredStatusTemplate(
-    item
-  );
+  return !hasTriggeredStatusTemplate(item);
 }
 
-
-function plainAttackCandidate(
-  actor
-) {
-
-  for (
-    const item
-    of actor?.items ??
-      []
-  ) {
-
-    if (
-      !isPlainAttackItem(
-        item
-      )
-    ) {
-
+function plainAttackCandidate(actor) {
+  for (const item of actor?.items ?? []) {
+    if (!isPlainAttackItem(item)) {
       continue;
     }
 
-
-    for (
-      const activity
-      of itemActivities(
-        item
-      )
-    ) {
-
+    for (const activity of itemActivities(item)) {
       if (
-        activity?.type !==
-          "attack" ||
-        damageParts(
-          activity
-        ).length !==
-          1 ||
-        typeof activity.rollAttack !==
-          "function" ||
-        typeof activity.rollDamage !==
-          "function"
+        activity?.type !== "attack" ||
+        damageParts(activity).length !== 1 ||
+        typeof activity.rollAttack !== "function" ||
+        typeof activity.rollDamage !== "function"
       ) {
-
         continue;
       }
 
-
-      const part =
-        damageParts(
-          activity
-        )[0];
-
+      const part = damageParts(activity)[0];
 
       const formula =
-        part?.custom?.enabled ===
-          true
+        part?.custom?.enabled === true ? String(part.custom.formula ?? "").trim() : null;
 
-          ? String(
-              part.custom.formula ??
-              ""
-            ).trim()
-
-          : null;
-
-
-      if (
-        formula ===
-          "0"
-      ) {
-
+      if (formula === "0") {
         continue;
       }
-
 
       return {
         item,
-        activity
+        activity,
       };
     }
   }
 
-
   return null;
 }
-
 
 /* ============================================================
  * FIXTURE ACTOR SOURCE
  * ============================================================ */
 
-function clearRuntimeFlags(
-  source
-) {
+function clearRuntimeFlags(source) {
+  const flags = foundry.utils.getProperty(source, `flags.${MODULE_ID}`);
 
-  const flags =
-    foundry.utils.getProperty(
-      source,
-      `flags.${MODULE_ID}`
-    );
-
-
-  if (
-    !flags ||
-    typeof flags !==
-      "object"
-  ) {
-
+  if (!flags || typeof flags !== "object") {
     return;
   }
-
 
   delete flags.dynamicDamageState;
   delete flags.statusGrace;
@@ -481,769 +214,355 @@ function clearRuntimeFlags(
   delete flags.grantedHiddenAbilities;
 }
 
-
-function fixtureActorSource(
-  actor,
-  {
-    nameSuffix,
-    itemId = null
-  }
-) {
-
-  const source =
-    foundry.utils.deepClone(
-      actor.toObject()
-    );
-
+function fixtureActorSource(actor, { nameSuffix, itemId = null }) {
+  const source = foundry.utils.deepClone(actor.toObject());
 
   delete source._id;
 
+  source.name = `${FIXTURE_PREFIX} ${nameSuffix} — ${actor.name}`;
 
-  source.name =
-    `${FIXTURE_PREFIX} ${nameSuffix} — ${actor.name}`;
+  source.folder = null;
 
+  source.effects = [];
 
-  source.folder =
-    null;
+  const embeddedItems = Array.isArray(source.items) ? source.items : [];
 
+  source.items = itemId ? embeddedItems.filter(item => item._id === itemId) : [];
 
-  source.effects =
-    [];
+  clearRuntimeFlags(source);
 
+  foundry.utils.setProperty(source, `flags.${MODULE_ID}.${FIXTURE_FLAG}`, {
+    kind: FIXTURE_KIND,
 
-  const embeddedItems =
-    Array.isArray(
-      source.items
-    )
+    sourceActorUuid: actor.uuid,
 
-      ? source.items
+    activityFixture: true,
 
-      : [];
-
-
-  source.items =
-    itemId
-
-      ? embeddedItems.filter(
-          item =>
-            item._id ===
-              itemId
-        )
-
-      : [];
-
-
-  clearRuntimeFlags(
-    source
-  );
-
-
-  foundry.utils.setProperty(
-    source,
-    `flags.${MODULE_ID}.${FIXTURE_FLAG}`,
-    {
-      kind:
-        FIXTURE_KIND,
-
-      sourceActorUuid:
-        actor.uuid,
-
-      activityFixture:
-        true,
-
-      createdAt:
-        Date.now()
-    }
-  );
-
+    createdAt: Date.now(),
+  });
 
   return source;
 }
 
-
-async function createFixtureActor(
-  actor,
-  options
-) {
-
-  return Actor.implementation.create(
-    fixtureActorSource(
-      actor,
-      options
-    ),
-    {
-      renderSheet:
-        false
-    }
-  );
+async function createFixtureActor(actor, options) {
+  return Actor.implementation.create(fixtureActorSource(actor, options), {
+    renderSheet: false,
+  });
 }
-
 
 /* ============================================================
  * HP
  * ============================================================ */
 
-function hpState(
-  actor
-) {
-
-  const hp =
-    actor?.system
-      ?.attributes
-      ?.hp;
-
+function hpState(actor) {
+  const hp = actor?.system?.attributes?.hp;
 
   if (!hp) {
-
     return null;
   }
 
+  const value = Number(hp.value);
 
-  const value =
-    Number(
-      hp.value
-    );
+  const maximum = Number(hp.max);
 
-
-  const maximum =
-    Number(
-      hp.max
-    );
-
-
-  const temp =
-    Number(
-      hp.temp ??
-      0
-    );
-
+  const temp = Number(hp.temp ?? 0);
 
   if (
-    !Number.isFinite(
-      value
-    ) ||
-    !Number.isFinite(
-      maximum
-    ) ||
+    !Number.isFinite(value) ||
+    !Number.isFinite(maximum) ||
     maximum <= 0 ||
-    !Number.isFinite(
-      temp
-    )
+    !Number.isFinite(temp)
   ) {
-
     return null;
   }
-
 
   return {
     value,
     maximum,
     temp,
-    total:
-      value +
-      temp
+    total: value + temp,
   };
 }
 
-
-async function prepareTargetHp(
-  actor
-) {
-
-  const state =
-    hpState(
-      actor
-    );
-
+async function prepareTargetHp(actor) {
+  const state = hpState(actor);
 
   if (!state) {
-
     return null;
   }
-
 
   await actor.update({
-    "system.attributes.hp.value":
-      state.maximum,
+    "system.attributes.hp.value": state.maximum,
 
-    "system.attributes.hp.temp":
-      TEMP_HP_BUFFER
+    "system.attributes.hp.temp": TEMP_HP_BUFFER,
   });
 
-
-  return hpState(
-    actor
-  );
+  return hpState(actor);
 }
 
-
-function actualDamage(
-  before,
-  after
-) {
-
-  if (
-    !before ||
-    !after
-  ) {
-
+function actualDamage(before, after) {
+  if (!before || !after) {
     return null;
   }
 
-
-  return Math.max(
-    0,
-    before.total -
-    after.total
-  );
+  return Math.max(0, before.total - after.total);
 }
-
 
 /* ============================================================
  * DAMAGE EXPECTATION
  * ============================================================ */
 
-function actorTypes(
-  actor
-) {
+function actorTypes(actor) {
+  const types = actor?.getFlag?.(MODULE_ID, "types");
 
-  const types =
-    actor?.getFlag?.(
-      MODULE_ID,
-      "types"
-    );
-
-
-  return Array.isArray(
-    types
-  )
-
-    ? types
-
-    : [];
+  return Array.isArray(types) ? types : [];
 }
 
+function foundryTypeMultiplier(actor, damageType) {
+  const defenses = calculatePokemonDefenses(actorTypes(actor));
 
-function foundryTypeMultiplier(
-  actor,
-  damageType
-) {
+  const raw = Number(defenses.multipliers?.[damageType] ?? 1);
 
-  const defenses =
-    calculatePokemonDefenses(
-      actorTypes(
-        actor
-      )
-    );
-
-
-  const raw =
-    Number(
-      defenses.multipliers?.[
-        damageType
-      ] ??
-      1
-    );
-
-
-  if (
-    raw === 0
-  ) {
-
+  if (raw === 0) {
     return 0;
   }
 
-
-  if (
-    raw > 1
-  ) {
-
+  if (raw > 1) {
     return 2;
   }
 
-
-  if (
-    raw < 1
-  ) {
-
+  if (raw < 1) {
     return 0.5;
   }
-
 
   return 1;
 }
 
+function expectedTypedDamage(amount, multiplier) {
+  const value = Math.max(0, Number(amount));
 
-function expectedTypedDamage(
-  amount,
-  multiplier
-) {
-
-  const value =
-    Math.max(
-      0,
-      Number(
-        amount
-      )
-    );
-
-
-  if (
-    multiplier ===
-      0.5
-  ) {
-
-    return Math.floor(
-      value /
-      2
-    );
+  if (multiplier === 0.5) {
+    return Math.floor(value / 2);
   }
 
-
-  return value *
-    multiplier;
+  return value * multiplier;
 }
 
+function damageRollType(roll) {
+  const type = String(roll?.options?.type ?? "")
+    .trim()
+    .toLowerCase();
 
-function damageRollType(
-  roll
-) {
-
-  const type =
-    String(
-      roll?.options?.type ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return type ||
-    null;
+  return type || null;
 }
-
 
 /* ============================================================
  * CHAT MESSAGE CLEANUP
  * ============================================================ */
 
 function currentMessageIds() {
-
   return new Set(
-    Array.from(
-      game.messages ??
-      []
-    )
-      .map(
-        message =>
-          message?.id ??
-          null
-      )
-      .filter(Boolean)
+    Array.from(game.messages ?? [])
+      .map(message => message?.id ?? null)
+      .filter(Boolean),
   );
 }
 
-
-async function deleteMessagesCreatedAfter(
-  snapshot
-) {
-
+async function deleteMessagesCreatedAfter(snapshot) {
   const failures = [];
 
+  const created = Array.from(game.messages ?? []).filter(
+    message => message?.id && !snapshot.has(message.id),
+  );
 
-  const created =
-    Array.from(
-      game.messages ??
-      []
-    ).filter(
-      message =>
-        message?.id &&
-        !snapshot.has(
-          message.id
-        )
-    );
-
-
-  for (
-    const message
-    of created
-  ) {
-
+  for (const message of created) {
     try {
-
       await message.delete();
-
-    } catch (
-      error
-    ) {
-
+    } catch (error) {
       failures.push({
-        id:
-          message.id,
+        id: message.id,
 
-        message:
-          error.message
+        message: error.message,
       });
     }
   }
 
-
   return {
-    deleted:
-      created.length -
-      failures.length,
+    deleted: created.length - failures.length,
 
-    failures
+    failures,
   };
 }
-
 
 /* ============================================================
  * EXECUTE ATTACK ACTIVITY
  * ============================================================ */
 
-function finiteRollTotal(
-  roll
-) {
+function finiteRollTotal(roll) {
+  const total = Number(roll?.total);
 
-  const total =
-    Number(
-      roll?.total
-    );
-
-
-  return Number.isFinite(
-    total
-  )
-
-    ? total
-
-    : null;
+  return Number.isFinite(total) ? total : null;
 }
 
-
-async function executeAttackPipeline(
-  source,
-  target,
-  sourceCandidate
-) {
-
+async function executeAttackPipeline(source, target, sourceCandidate) {
   const item =
+    source.items.find(candidate => candidate.id === sourceCandidate.item.id) ??
     source.items.find(
       candidate =>
-        candidate.id ===
-          sourceCandidate.item.id
-    ) ??
-    source.items.find(
-      candidate =>
-        candidate.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        ) ===
-          sourceCandidate.item.getFlag?.(
-            MODULE_ID,
-            "sourceId"
-          )
+        candidate.getFlag?.(MODULE_ID, "sourceId") ===
+        sourceCandidate.item.getFlag?.(MODULE_ID, "sourceId"),
     );
 
-
   if (!item) {
-
-    return [
-      fail(
-        "activity.item-cloned",
-        "El Move candidato no existe dentro del Actor fixture."
-      )
-    ];
+    return [fail("activity.item-cloned", "El Move candidato no existe dentro del Actor fixture.")];
   }
 
-
   const activity =
-    Array.from(
-      item.system
-        ?.activities ??
-      []
-    ).find(
-      candidate =>
-        candidate.id ===
-          sourceCandidate.activity.id
-    ) ??
-    null;
-
+    Array.from(item.system?.activities ?? []).find(
+      candidate => candidate.id === sourceCandidate.activity.id,
+    ) ?? null;
 
   if (!activity) {
-
     return [
       fail(
         "activity.activity-cloned",
-        `${item.name}: la Activity candidata no existe en el fixture.`
-      )
+        `${item.name}: la Activity candidata no existe en el fixture.`,
+      ),
     ];
   }
 
-
   const checks = [
-    pass(
-      "activity.candidate",
-      `${item.name}: Activity attack sencilla seleccionada.`,
-      {
-        itemSourceId:
-          item.getFlag?.(
-            MODULE_ID,
-            "sourceId"
-          ) ??
-          null,
+    pass("activity.candidate", `${item.name}: Activity attack sencilla seleccionada.`, {
+      itemSourceId: item.getFlag?.(MODULE_ID, "sourceId") ?? null,
 
-        activityId:
-          activity.id
-      }
-    )
+      activityId: activity.id,
+    }),
   ];
 
+  const targetAc = Number(target.system?.attributes?.ac?.value);
 
-  const targetAc =
-    Number(
-      target.system
-        ?.attributes
-        ?.ac
-        ?.value
-    );
+  const attackRolls = await activity.rollAttack(
+    {
+      target: Number.isFinite(targetAc) ? targetAc : 10,
+    },
+    {
+      configure: false,
+    },
+  );
 
+  const attackRoll = Array.isArray(attackRolls) ? attackRolls[0] : null;
 
-  const attackRolls =
-    await activity.rollAttack(
-      {
-        target:
-          Number.isFinite(
-            targetAc
-          )
-
-            ? targetAc
-
-            : 10
-      },
-      {
-        configure:
-          false
-      }
-    );
-
-
-  const attackRoll =
-    Array.isArray(
-      attackRolls
-    )
-
-      ? attackRolls[0]
-
-      : null;
-
-
-  const attackTotal =
-    finiteRollTotal(
-      attackRoll
-    );
-
+  const attackTotal = finiteRollTotal(attackRoll);
 
   checks.push(
-    attackRoll &&
-    attackTotal !==
-      null
-
+    attackRoll && attackTotal !== null
       ? pass(
           "activity.attack-roll",
           `${item.name}: AttackActivity.rollAttack produjo un D20Roll evaluado.`,
           {
-            formula:
-              attackRoll.formula ??
-              null,
+            formula: attackRoll.formula ?? null,
 
-            total:
-              attackTotal
-          }
+            total: attackTotal,
+          },
         )
-
       : fail(
           "activity.attack-roll",
-          `${item.name}: AttackActivity.rollAttack no produjo una tirada evaluada.`
-        )
+          `${item.name}: AttackActivity.rollAttack no produjo una tirada evaluada.`,
+        ),
   );
 
+  const damageRolls = await activity.rollDamage(
+    {
+      isCritical: false,
+    },
+    {
+      configure: false,
+    },
+  );
 
-  const damageRolls =
-    await activity.rollDamage(
-      {
-        isCritical:
-          false
-      },
-      {
-        configure:
-          false
-      }
-    );
+  const rolls = Array.from(damageRolls ?? []);
 
-
-  const rolls =
-    Array.from(
-      damageRolls ??
-      []
-    );
-
-
-  if (
-    rolls.length !==
-      1
-  ) {
-
+  if (rolls.length !== 1) {
     checks.push(
       fail(
         "activity.damage-roll-count",
         `${item.name}: se esperaba exactamente un DamageRoll para el fixture sencillo.`,
         {
-          count:
-            rolls.length
-        }
-      )
+          count: rolls.length,
+        },
+      ),
     );
-
 
     return checks;
   }
 
+  const damageRoll = rolls[0];
 
-  const damageRoll =
-    rolls[0];
+  const damageTotal = finiteRollTotal(damageRoll);
 
+  const damageType = damageRollType(damageRoll);
 
-  const damageTotal =
-    finiteRollTotal(
-      damageRoll
-    );
-
-
-  const damageType =
-    damageRollType(
-      damageRoll
-    );
-
-
-  if (
-    damageTotal ===
-      null ||
-    !damageType
-  ) {
-
+  if (damageTotal === null || !damageType) {
     checks.push(
-      fail(
-        "activity.damage-roll",
-        `${item.name}: DamageRoll sin total o tipo resoluble.`,
-        {
-          formula:
-            damageRoll?.formula ??
-            null,
+      fail("activity.damage-roll", `${item.name}: DamageRoll sin total o tipo resoluble.`, {
+        formula: damageRoll?.formula ?? null,
 
-          total:
-            damageRoll?.total ??
-            null,
+        total: damageRoll?.total ?? null,
 
-          type:
-            damageType
-        }
-      )
+        type: damageType,
+      }),
     );
-
 
     return checks;
   }
-
 
   checks.push(
     pass(
       "activity.damage-roll",
       `${item.name}: AttackActivity.rollDamage produjo daño ${damageType}.`,
       {
-        formula:
-          damageRoll.formula ??
-          null,
+        formula: damageRoll.formula ?? null,
 
-        total:
-          damageTotal,
+        total: damageTotal,
 
-        type:
-          damageType
-      }
-    )
+        type: damageType,
+      },
+    ),
   );
 
-
-  const before =
-    await prepareTargetHp(
-      target
-    );
-
+  const before = await prepareTargetHp(target);
 
   if (!before) {
-
     checks.push(
-      skip(
-        "activity.apply-damage",
-        `${target.name}: HP no resoluble para aplicar el DamageRoll.`
-      )
+      skip("activity.apply-damage", `${target.name}: HP no resoluble para aplicar el DamageRoll.`),
     );
-
 
     return checks;
   }
 
+  const multiplier = foundryTypeMultiplier(target, damageType);
 
-  const multiplier =
-    foundryTypeMultiplier(
-      target,
-      damageType
-    );
-
-
-  const expected =
-    expectedTypedDamage(
-      damageTotal,
-      multiplier
-    );
-
+  const expected = expectedTypedDamage(damageTotal, multiplier);
 
   await target.applyDamage([
     {
-      value:
-        damageTotal,
+      value: damageTotal,
 
-      type:
-        damageType
-    }
+      type: damageType,
+    },
   ]);
 
+  const after = hpState(target);
 
-  const after =
-    hpState(
-      target
-    );
-
-
-  const observed =
-    actualDamage(
-      before,
-      after
-    );
-
+  const observed = actualDamage(before, after);
 
   checks.push(
-    observed ===
-      expected
-
+    observed === expected
       ? pass(
           "activity.apply-damage",
           `${item.name}: DamageRoll → Actor5e.applyDamage resolvió ${observed} de daño efectivo.`,
           {
-            rolledDamage:
-              damageTotal,
+            rolledDamage: damageTotal,
 
             damageType,
 
@@ -1251,16 +570,14 @@ async function executeAttackPipeline(
 
             expected,
 
-            observed
-          }
+            observed,
+          },
         )
-
       : fail(
           "activity.apply-damage",
           `${item.name}: el daño aplicado por D&D5e no coincide con la defensa Pokémon esperada.`,
           {
-            rolledDamage:
-              damageTotal,
+            rolledDamage: damageTotal,
 
             damageType,
 
@@ -1268,147 +585,84 @@ async function executeAttackPipeline(
 
             expected,
 
-            observed
-          }
-        )
+            observed,
+          },
+        ),
   );
-
 
   return checks;
 }
-
 
 /* ============================================================
  * PUBLIC
  * ============================================================ */
 
-export async function runFoundryActivityFixtures({
-  actorUuid = null,
-  notify = true
-} = {}) {
-
-  if (
-    !game.user.isGM
-  ) {
-
-    throw new Error(
-      "Foundry Activity Fixtures requiere un usuario GM."
-    );
+export async function runFoundryActivityFixtures({ actorUuid = null, notify = true } = {}) {
+  if (!game.user.isGM) {
+    throw new Error("Foundry Activity Fixtures requiere un usuario GM.");
   }
 
-
-  if (
-    Number(
-      game.user.targets?.size ??
-      0
-    ) > 0
-  ) {
-
+  if (Number(game.user.targets?.size ?? 0) > 0) {
     const checks = [
       skip(
         "activity.precondition.targets-clear",
-        "Deselecciona todos los targets reales antes de ejecutar Activity Fixtures. No se modificaron objetivos automáticamente."
-      )
+        "Deselecciona todos los targets reales antes de ejecutar Activity Fixtures. No se modificaron objetivos automáticamente.",
+      ),
     ];
 
+    const summary = summarize(checks);
 
-    const summary =
-      summarize(
-        checks
-      );
-
-
-    if (
-      notify
-    ) {
-
-      notifySummary(
-        summary
-      );
+    if (notify) {
+      notifySummary(summary);
     }
 
-
     return {
-      kind:
-        "poke5e-foundry-activity-fixtures",
+      kind: "poke5e-foundry-activity-fixtures",
 
-      sourceActorUuid:
-        null,
+      sourceActorUuid: null,
 
       summary,
       checks,
 
-      cleanup:
-        null
+      cleanup: null,
     };
   }
 
-
   await cleanupFoundryRegressionFixtures({
-    notify:
-      false
+    notify: false,
   });
 
+  const source = sourceActor(actorUuid);
 
-  const source =
-    sourceActor(
-      actorUuid
-    );
+  const sourceCandidate = plainAttackCandidate(source);
 
-
-  const sourceCandidate =
-    plainAttackCandidate(
-      source
-    );
-
-
-  if (
-    !source ||
-    !sourceCandidate
-  ) {
-
+  if (!source || !sourceCandidate) {
     const checks = [
       skip(
         "activity.candidate",
         actorUuid
           ? "El Pokémon indicado no posee una Activity attack sencilla apta para este fixture."
-          : "No se encontró un Pokémon importado con una Activity attack sencilla apta para este fixture."
-      )
+          : "No se encontró un Pokémon importado con una Activity attack sencilla apta para este fixture.",
+      ),
     ];
 
+    const summary = summarize(checks);
 
-    const summary =
-      summarize(
-        checks
-      );
-
-
-    if (
-      notify
-    ) {
-
-      notifySummary(
-        summary
-      );
+    if (notify) {
+      notifySummary(summary);
     }
 
-
     return {
-      kind:
-        "poke5e-foundry-activity-fixtures",
+      kind: "poke5e-foundry-activity-fixtures",
 
-      sourceActorUuid:
-        source?.uuid ??
-        null,
+      sourceActorUuid: source?.uuid ?? null,
 
       summary,
       checks,
 
-      cleanup:
-        null
+      cleanup: null,
     };
   }
-
 
   const checks = [];
   let attacker = null;
@@ -1416,201 +670,117 @@ export async function runFoundryActivityFixtures({
   let messageCleanup = null;
   let fixtureCleanup = null;
 
-
-  const messageSnapshot =
-    currentMessageIds();
-
+  const messageSnapshot = currentMessageIds();
 
   try {
+    attacker = await createFixtureActor(source, {
+      nameSuffix: "Attacker",
 
-    attacker =
-      await createFixtureActor(
-        source,
-        {
-          nameSuffix:
-            "Attacker",
+      itemId: sourceCandidate.item.id,
+    });
 
-          itemId:
-            sourceCandidate.item.id
-        }
-      );
+    target = await createFixtureActor(source, {
+      nameSuffix: "Target",
 
+      itemId: null,
+    });
 
-    target =
-      await createFixtureActor(
-        source,
-        {
-          nameSuffix:
-            "Target",
-
-          itemId:
-            null
-        }
-      );
-
-
-    if (
-      !attacker ||
-      !target
-    ) {
-
+    if (!attacker || !target) {
       checks.push(
         fail(
           "activity.fixture-actors",
-          "No se pudieron crear ambos Actors temporales para Activity Fixtures."
-        )
+          "No se pudieron crear ambos Actors temporales para Activity Fixtures.",
+        ),
       );
-
     } else {
-
       checks.push(
         pass(
           "activity.fixture-actors",
           "Attacker y Target temporales creados sin modificar Actors originales.",
           {
-            attackerUuid:
-              attacker.uuid,
+            attackerUuid: attacker.uuid,
 
-            targetUuid:
-              target.uuid
-          }
-        )
+            targetUuid: target.uuid,
+          },
+        ),
       );
 
-
-      checks.push(
-        ...await executeAttackPipeline(
-          attacker,
-          target,
-          sourceCandidate
-        )
-      );
+      checks.push(...(await executeAttackPipeline(attacker, target, sourceCandidate)));
     }
-
-  } catch (
-    error
-  ) {
-
+  } catch (error) {
     checks.push(
-      fail(
-        "activity.runtime",
-        "La ejecución del Activity Fixture lanzó una excepción.",
-        {
-          name:
-            error.name,
+      fail("activity.runtime", "La ejecución del Activity Fixture lanzó una excepción.", {
+        name: error.name,
 
-          message:
-            error.message,
+        message: error.message,
 
-          stack:
-            error.stack ??
-            null
-        }
-      )
+        stack: error.stack ?? null,
+      }),
     );
-
   } finally {
+    messageCleanup = await deleteMessagesCreatedAfter(messageSnapshot);
 
-    messageCleanup =
-      await deleteMessagesCreatedAfter(
-        messageSnapshot
-      );
-
-
-    fixtureCleanup =
-      await cleanupFoundryRegressionFixtures({
-        notify:
-          false
-      });
+    fixtureCleanup = await cleanupFoundryRegressionFixtures({
+      notify: false,
+    });
   }
 
-
   checks.push(
-    messageCleanup.failures.length ===
-      0
-
+    messageCleanup.failures.length === 0
       ? pass(
           "activity.chat-cleanup",
           "Los ChatMessages creados por las tiradas del fixture fueron eliminados.",
-          messageCleanup
+          messageCleanup,
         )
-
       : fail(
           "activity.chat-cleanup",
           "No se pudieron eliminar todos los ChatMessages del fixture.",
-          messageCleanup
-        )
+          messageCleanup,
+        ),
   );
 
-
   checks.push(
-    fixtureCleanup.failures.length ===
-      0
-
+    fixtureCleanup.failures.length === 0
       ? pass(
           "activity.fixture-cleanup",
           "Los Actors temporales del Activity Fixture fueron eliminados.",
-          fixtureCleanup
+          fixtureCleanup,
         )
-
       : fail(
           "activity.fixture-cleanup",
           "Quedaron documentos temporales del Activity Fixture sin eliminar.",
-          fixtureCleanup
-        )
+          fixtureCleanup,
+        ),
   );
 
+  const summary = summarize(checks);
 
-  const summary =
-    summarize(
-      checks
-    );
-
-
-  if (
-    notify
-  ) {
-
-    notifySummary(
-      summary
-    );
+  if (notify) {
+    notifySummary(summary);
   }
 
-
   return {
-    kind:
-      "poke5e-foundry-activity-fixtures",
+    kind: "poke5e-foundry-activity-fixtures",
 
-    sourceActorUuid:
-      source.uuid,
+    sourceActorUuid: source.uuid,
 
     candidate: {
-      itemUuid:
-        sourceCandidate.item.uuid,
+      itemUuid: sourceCandidate.item.uuid,
 
-      itemName:
-        sourceCandidate.item.name,
+      itemName: sourceCandidate.item.name,
 
-      itemSourceId:
-        sourceCandidate.item.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        ) ??
-        null,
+      itemSourceId: sourceCandidate.item.getFlag?.(MODULE_ID, "sourceId") ?? null,
 
-      activityId:
-        sourceCandidate.activity.id
+      activityId: sourceCandidate.activity.id,
     },
 
     summary,
     checks,
 
     cleanup: {
-      messages:
-        messageCleanup,
+      messages: messageCleanup,
 
-      fixtures:
-        fixtureCleanup
-    }
+      fixtures: fixtureCleanup,
+    },
   };
 }

@@ -1,18 +1,11 @@
-import {
-  openTrainerCreateDialog
-} from "./trainer-create-dialog.mjs";
+import { openTrainerCreateDialog } from "./trainer-create-dialog.mjs";
 
-import {
-  openTrainerPartyDialog
-} from "./trainer-party-dialog.mjs";
+import { openTrainerPartyDialog } from "./trainer-party-dialog.mjs";
 import { getLanguage } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const TOOLBAR_CLASS =
-  "poke5e-trainer-directory-actions";
-
+const TOOLBAR_CLASS = "poke5e-trainer-directory-actions";
 
 /* ============================================================
  * LABELS
@@ -20,65 +13,42 @@ const TOOLBAR_CLASS =
 
 const LABELS = {
   es: {
-    create:
-      "Crear Entrenador",
+    create: "Crear Entrenador",
 
-    createTitle:
-      "Crear un nuevo Entrenador Pokémon",
+    createTitle: "Crear un nuevo Entrenador Pokémon",
 
-    manage:
-      "Gestionar Trainers",
+    manage: "Gestionar Trainers",
 
-    manageTitle:
-      "Gestionar Party y PC de los Entrenadores",
+    manageTitle: "Gestionar Party y PC de los Entrenadores",
 
-    error:
-      "No se pudo abrir la interfaz de Entrenadores."
+    error: "No se pudo abrir la interfaz de Entrenadores.",
   },
 
   en: {
-    create:
-      "Create Trainer",
+    create: "Create Trainer",
 
-    createTitle:
-      "Create a new Pokémon Trainer",
+    createTitle: "Create a new Pokémon Trainer",
 
-    manage:
-      "Manage Trainers",
+    manage: "Manage Trainers",
 
-    manageTitle:
-      "Manage Trainer Party and PC",
+    manageTitle: "Manage Trainer Party and PC",
 
-    error:
-      "The Trainer interface could not be opened."
-  }
+    error: "The Trainer interface could not be opened.",
+  },
 };
-
 
 /* ============================================================
  * BUTTON
  * ============================================================ */
 
-function buildActionButton({
-  className,
-  icon,
-  label,
-  title,
-  onClick
-}) {
-  const button =
-    document.createElement(
-      "button"
-    );
+function buildActionButton({ className, icon, label, title, onClick }) {
+  const button = document.createElement("button");
 
-  button.type =
-    "button";
+  button.type = "button";
 
-  button.className =
-    className;
+  button.className = className;
 
-  button.title =
-    title;
+  button.title = title;
 
   button.innerHTML = `
     <i
@@ -91,124 +61,83 @@ function buildActionButton({
     </span>
   `;
 
-  button.addEventListener(
-    "click",
-    async event => {
-      event.preventDefault();
+  button.addEventListener("click", async event => {
+    event.preventDefault();
 
-      try {
-        await onClick();
+    try {
+      await onClick();
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error abriendo UI de Trainer`, error);
 
-      } catch (error) {
-        console.error(
-          `[${MODULE_ID}] Error abriendo UI de Trainer`,
-          error
-        );
-
-        ui.notifications.error(
-          LABELS[
-            getLanguage()
-          ].error
-        );
-      }
+      ui.notifications.error(LABELS[getLanguage()].error);
     }
-  );
+  });
 
   return button;
 }
-
 
 /* ============================================================
  * DIRECTORY
  * ============================================================ */
 
 function buildTrainerDirectoryActions() {
-  const labels =
-    LABELS[
-      getLanguage()
-    ];
+  const labels = LABELS[getLanguage()];
 
-  const toolbar =
-    document.createElement(
-      "div"
-    );
+  const toolbar = document.createElement("div");
 
-  toolbar.className =
-    TOOLBAR_CLASS;
+  toolbar.className = TOOLBAR_CLASS;
 
   toolbar.append(
     buildActionButton({
-      className:
-        "poke5e-trainer-directory-actions__create",
+      className: "poke5e-trainer-directory-actions__create",
 
-      icon:
-        "fa-solid fa-user-plus",
+      icon: "fa-solid fa-user-plus",
 
-      label:
-        labels.create,
+      label: labels.create,
 
-      title:
-        labels.createTitle,
+      title: labels.createTitle,
 
-      onClick:
-        openTrainerCreateDialog
+      onClick: openTrainerCreateDialog,
     }),
 
     buildActionButton({
-      className:
-        "poke5e-trainer-directory-actions__manage",
+      className: "poke5e-trainer-directory-actions__manage",
 
-      icon:
-        "fa-solid fa-users",
+      icon: "fa-solid fa-users",
 
-      label:
-        labels.manage,
+      label: labels.manage,
 
-      title:
-        labels.manageTitle,
+      title: labels.manageTitle,
 
-      onClick:
-        openTrainerPartyDialog
-    })
+      onClick: openTrainerPartyDialog,
+    }),
   );
 
   return toolbar;
 }
 
-
 /* ============================================================
  * ACTOR DIRECTORY
  * ============================================================ */
 
-function onRenderActorDirectory(
-  ...args
-) {
-  const element =
-    args[1];
+function onRenderActorDirectory(...args) {
+  const element = args[1];
 
   if (
     !game.user.isGM ||
     !(element instanceof HTMLElement) ||
-    element.querySelector(
-      `.${TOOLBAR_CLASS}`
-    )
+    element.querySelector(`.${TOOLBAR_CLASS}`)
   ) {
     return;
   }
 
-  element.prepend(
-    buildTrainerDirectoryActions()
-  );
+  element.prepend(buildTrainerDirectoryActions());
 }
-
 
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
 export function registerTrainerDirectoryUi() {
-  Hooks.on(
-    "renderActorDirectory",
-    onRenderActorDirectory
-  );
+  Hooks.on("renderActorDirectory", onRenderActorDirectory);
 }

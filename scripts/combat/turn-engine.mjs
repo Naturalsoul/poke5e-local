@@ -1,50 +1,46 @@
-import { processConditionRidersEndTurn, processConditionRidersStartTurn } from "./condition-riders.mjs";
+import {
+  processConditionRidersEndTurn,
+  processConditionRidersStartTurn,
+} from "./condition-riders.mjs";
 import { publishRollBeforeDamage, trackRollDisplay } from "../ui/chat-roll-display.mjs";
-import {
-  processPokemonPeriodicEndTurn
-} from "./periodic-engine.mjs";
-import {
-  processConfusionEndTurn,
-  processConfusionStartTurn
-} from "./confusion-engine.mjs";
+import { processPokemonPeriodicEndTurn } from "./periodic-engine.mjs";
+import { processConfusionEndTurn, processConfusionStartTurn } from "./confusion-engine.mjs";
 import {
   findStatusEffect,
   hasPokemonAbility,
   hasStatusImmunityAbility,
   pokemonStatus,
-  pokemonTypes
+  pokemonTypes,
 } from "./status-runtime.mjs";
 import {
   activateFollowingTurnMoveModifiers,
-  expireActiveMoveModifiers
+  expireActiveMoveModifiers,
 } from "../moves/move-modifier-runtime.mjs";
 import {
   expireEndOfNextTurnEffects,
-  markEndOfNextTurnEffectsStarted
+  markEndOfNextTurnEffectsStarted,
 } from "./turn-duration-runtime.mjs";
 
-import {
-  isPokemonRecoveryInProgress
-} from "../pokemon/pokemon-recovery-context.mjs";
+import { isPokemonRecoveryInProgress } from "../pokemon/pokemon-recovery-context.mjs";
 
 import { processHeldItemEndTurn } from "../items/held-item-engine.mjs";
 import { processBerryAbilitiesEndTurn } from "../abilities/berry-ability-engine.mjs";
-import { effectSourceActor, processEventAbilitiesEndTurn, processEventAbilitiesStartTurn } from "../abilities/event-ability-engine.mjs";
+import {
+  effectSourceActor,
+  processEventAbilitiesEndTurn,
+  processEventAbilitiesStartTurn,
+} from "../abilities/event-ability-engine.mjs";
 import { processBattlefieldEndTurn, processBattlefieldStartTurn } from "./battlefield-service.mjs";
 import { processFormAbilitiesStartTurn } from "../abilities/form-ability-engine.mjs";
 import { processSelfStatusMovesEndTurn } from "../moves/self-status-moves.mjs";
 import { processLingeringAreasStartTurn } from "../moves/lingering-area-moves.mjs";
 import { processStatusFieldMovesStartTurn } from "../moves/status-field-moves.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 import { isAuthority } from "../core/foundry-runtime.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * INMUNIDADES DE ESTADO POR TIPO
@@ -53,23 +49,13 @@ const MODULE_ID =
  * ============================================================ */
 
 const STATUS_IMMUNITIES = {
+  paralysis: ["electric"],
 
-  paralysis: [
-    "electric"
-  ],
+  poisoned: ["poison", "steel"],
 
-  poisoned: [
-    "poison",
-    "steel"
-  ],
+  burned: ["fire"],
 
-  burned: [
-    "fire"
-  ],
-
-  frozen: [
-    "ice"
-  ]
+  frozen: ["ice"],
 };
 
 /* ============================================================
@@ -79,176 +65,118 @@ const STATUS_IMMUNITIES = {
  * un Pokémon solo puede tener uno simultáneamente.
  * ============================================================ */
 
-const NON_VOLATILE_STATUSES =
-  new Set([
-    "asleep",
-    "burned",
-    "frozen",
-    "paralysis",
-    "poisoned",
-    "badly-poisoned"
-  ]);
-
+const NON_VOLATILE_STATUSES = new Set([
+  "asleep",
+  "burned",
+  "frozen",
+  "paralysis",
+  "poisoned",
+  "badly-poisoned",
+]);
 
 /* ============================================================
  * LABELS
  * ============================================================ */
 
 const LABELS = {
-
   es: {
+    poisoned: "Envenenado",
 
-    poisoned:
-      "Envenenado",
+    paralysis: "Parálisis",
 
-    paralysis:
-      "Parálisis",
+    asleep: "Dormido",
 
-    asleep:
-      "Dormido",
+    poisonDamage: "daño por Envenenado",
 
-    poisonDamage:
-      "daño por Envenenado",
+    paralysisRoll: "Chequeo de Parálisis (con 1 queda paralizado)",
 
-    paralysisRoll:
-      "Chequeo de Parálisis (con 1 queda paralizado)",
+    asleepRoll: "Chequeo de Dormido (con 11 o más despierta)",
 
-    asleepRoll:
-      "Chequeo de Dormido (con 11 o más despierta)",
+    wakesUp: "se despierta",
 
-    wakesUp:
-      "se despierta",
+    remainsAsleep: "continúa dormido",
 
-    remainsAsleep:
-      "continúa dormido",
+    shedSkinRoll: "Shed Skin (con 4 se cura)",
 
-    shedSkinRoll:
-      "Shed Skin (con 4 se cura)",
+    shedSkinCured: "muda la piel y se cura de",
 
-    shedSkinCured:
-      "muda la piel y se cura de",
+    fullyParalyzed: "queda completamente paralizado este turno",
 
-    fullyParalyzed:
-      "queda completamente paralizado este turno",
+    overcomesParalysis: "puede actuar normalmente",
 
-    overcomesParalysis:
-      "puede actuar normalmente",
+    immune: "es inmune a",
 
-    immune:
-      "es inmune a",
+    burned: "Quemado",
 
-    burned:
-        "Quemado",
+    frozen: "Congelado",
 
-    frozen:
-        "Congelado",
+    badlyPoisoned: "Gravemente envenenado",
 
-    badlyPoisoned:
-        "Gravemente envenenado",
+    burnedDamage: "daño por Quemado",
 
-    burnedDamage:
-        "daño por Quemado",
+    frozenSave: "Salvación contra Congelado",
 
-    frozenSave:
-        "Salvación contra Congelado",
+    breaksFree: "se libera del Congelamiento",
 
-    breaksFree:
-        "se libera del Congelamiento",
-
-    remainsFrozen:
-        "continúa Congelado",
+    remainsFrozen: "continúa Congelado",
 
     burnedReminder:
-        "tirará automáticamente cada daño dos veces y conservará el resultado menor mientras esté Quemado",
+      "tirará automáticamente cada daño dos veces y conservará el resultado menor mientras esté Quemado",
 
-    gets:
-        "queda"
+    gets: "queda",
   },
 
-
   en: {
+    poisoned: "Poisoned",
 
-    poisoned:
-      "Poisoned",
+    paralysis: "Paralysis",
 
-    paralysis:
-      "Paralysis",
+    asleep: "Asleep",
 
-    asleep:
-      "Asleep",
+    poisonDamage: "Poisoned damage",
 
-    poisonDamage:
-      "Poisoned damage",
+    paralysisRoll: "Paralysis Check (a 1 paralyzes it)",
 
-    paralysisRoll:
-      "Paralysis Check (a 1 paralyzes it)",
+    asleepRoll: "Asleep Check (11 or more wakes it up)",
 
-    asleepRoll:
-      "Asleep Check (11 or more wakes it up)",
+    wakesUp: "wakes up",
 
-    wakesUp:
-      "wakes up",
+    remainsAsleep: "remains asleep",
 
-    remainsAsleep:
-      "remains asleep",
+    shedSkinRoll: "Shed Skin (a 4 cures it)",
 
-    shedSkinRoll:
-      "Shed Skin (a 4 cures it)",
+    shedSkinCured: "sheds its skin and is cured of",
 
-    shedSkinCured:
-      "sheds its skin and is cured of",
+    fullyParalyzed: "is fully paralyzed this turn",
 
-    fullyParalyzed:
-      "is fully paralyzed this turn",
+    overcomesParalysis: "can act normally",
 
-    overcomesParalysis:
-      "can act normally",
+    immune: "is immune to",
 
-    immune:
-      "is immune to",
+    burned: "Burned",
 
-    burned:
-        "Burned",
+    frozen: "Frozen",
 
-    frozen:
-        "Frozen",
+    badlyPoisoned: "Badly Poisoned",
 
-    badlyPoisoned:
-        "Badly Poisoned",
+    burnedDamage: "Burned damage",
 
-    burnedDamage:
-        "Burned damage",
+    frozenSave: "Frozen Saving Throw",
 
-    frozenSave:
-        "Frozen Saving Throw",
+    breaksFree: "breaks free from Frozen",
 
-    breaksFree:
-        "breaks free from Frozen",
-
-    remainsFrozen:
-        "remains Frozen",
+    remainsFrozen: "remains Frozen",
 
     burnedReminder:
-        "will automatically roll each damage roll twice and keep the lower result while Burned",
+      "will automatically roll each damage roll twice and keep the lower result while Burned",
 
-    gets:
-        "becomes"
-  }
+    gets: "becomes",
+  },
 };
 
-
-function label(
-  key
-) {
-
-  return (
-    LABELS[
-      language()
-    ][key] ??
-    key
-  );
+function label(key) {
+  return LABELS[language()][key] ?? key;
 }
-
 
 /* ============================================================
  * POKEMON ACTOR
@@ -260,48 +188,19 @@ function label(
  * Misma progresión que ya utiliza nuestro builder.
  * ============================================================ */
 
-function pokemonProficiency(
-  actor
-) {
+function pokemonProficiency(actor) {
+  const level = Number(actor.getFlag(MODULE_ID, "level") ?? 1);
 
-  const level =
-    Number(
-      actor.getFlag(
-        MODULE_ID,
-        "level"
-      ) ??
-      1
-    );
+  const normalized = Math.max(1, Math.min(20, level));
 
-
-  const normalized =
-    Math.max(
-      1,
-      Math.min(
-        20,
-        level
-      )
-    );
-
-
-  return (
-    2 +
-    Math.floor(
-      (normalized - 1) / 4
-    )
-  );
+  return 2 + Math.floor((normalized - 1) / 4);
 }
 
 /* ============================================================
  * INMUNIDAD
  * ============================================================ */
 
-function isImmuneToStatus(
-  actor,
-  status,
-  effect = null
-) {
-
+function isImmuneToStatus(actor, status, effect = null) {
   /*
    * Inmunidades provenientes de Abilities.
    *
@@ -310,65 +209,30 @@ function isImmuneToStatus(
    * Comatose → inmune a Asleep.
    */
 
-  if (
-    hasStatusImmunityAbility(
-      actor,
-      status
-    )
-  ) {
-
+  if (hasStatusImmunityAbility(actor, status)) {
     return true;
   }
-
 
   /*
    * Inmunidades provenientes del tipo Pokémon.
    */
 
-  const immuneTypes =
-    STATUS_IMMUNITIES[
-      status
-    ];
+  const immuneTypes = STATUS_IMMUNITIES[status];
 
   // Corrosion: its Moves poison Poison and Steel types.
-  const source =
-    effectSourceActor(
-      effect
-    );
+  const source = effectSourceActor(effect);
 
-  if (
-    status === "poisoned" &&
-    source &&
-    hasPokemonAbility(
-      source,
-      "corrosion"
-    )
-  ) {
+  if (status === "poisoned" && source && hasPokemonAbility(source, "corrosion")) {
     return false;
   }
 
-
-  if (
-    !immuneTypes
-      ?.length
-  ) {
-
+  if (!immuneTypes?.length) {
     return false;
   }
 
+  const types = pokemonTypes(actor);
 
-  const types =
-    pokemonTypes(
-      actor
-    );
-
-
-  return immuneTypes.some(
-    type =>
-      types.includes(
-        type
-      )
-  );
+  return immuneTypes.some(type => types.includes(type));
 }
 
 /* ============================================================
@@ -391,103 +255,48 @@ function isImmuneToStatus(
  * Al terminar ese turno se elimina.
  * ============================================================ */
 
-function graceState(
-  actor
-) {
+function graceState(actor) {
+  const current = actor.getFlag(MODULE_ID, "statusGrace");
 
-  const current =
-    actor.getFlag(
-      MODULE_ID,
-      "statusGrace"
-    );
-
-
-  return current
-
-    ? foundry.utils.deepClone(
-        current
-      )
-
-    : {};
+  return current ? foundry.utils.deepClone(current) : {};
 }
-
 
 /* ============================================================
  * ¿ESTÁ EN GRACE PERIOD?
  * ============================================================ */
 
-function hasGracePeriod(
-  actor,
-  status
-) {
+function hasGracePeriod(actor, status) {
+  const grace = graceState(actor);
 
-  const grace =
-    graceState(
-      actor
-    );
-
-
-  return Boolean(
-    grace[status]
-  );
+  return Boolean(grace[status]);
 }
-
 
 /* ============================================================
  * CREAR GRACE PERIOD
  * ============================================================ */
 
-async function addGracePeriod(
-  actor,
-  status
-) {
-
-  if (
-    !NON_VOLATILE_STATUSES.has(
-      status
-    )
-  ) {
-
+async function addGracePeriod(actor, status) {
+  if (!NON_VOLATILE_STATUSES.has(status)) {
     return;
   }
 
-
-  const grace =
-    graceState(
-      actor
-    );
-
+  const grace = graceState(actor);
 
   grace[status] = {
-
     /*
      * Todavía NO ha comenzado
      * el siguiente turno.
      */
 
-    turnStarted:
-      false,
+    turnStarted: false,
 
-
-    createdAt:
-      Date.now()
+    createdAt: Date.now(),
   };
 
+  await actor.setFlag(MODULE_ID, "statusGrace", grace);
 
-  await actor.setFlag(
-    MODULE_ID,
-    "statusGrace",
-    grace
-  );
-
-
-  console.log(
-    `[${MODULE_ID}] Grace Period:`,
-    actor.name,
-    status
-  );
+  console.log(`[${MODULE_ID}] Grace Period:`, actor.name, status);
 }
-
 
 /* ============================================================
  * COMIENZA EL SIGUIENTE TURNO
@@ -496,53 +305,25 @@ async function addGracePeriod(
  * a estar listas para expirar al final.
  * ============================================================ */
 
-async function markGraceTurnStarted(
-  actor
-) {
+async function markGraceTurnStarted(actor) {
+  const grace = graceState(actor);
 
-  const grace =
-    graceState(
-      actor
-    );
+  let changed = false;
 
+  for (const entry of Object.values(grace)) {
+    if (!entry.turnStarted) {
+      entry.turnStarted = true;
 
-  let changed =
-    false;
-
-
-  for (
-    const entry
-    of Object.values(
-      grace
-    )
-  ) {
-
-    if (
-      !entry.turnStarted
-    ) {
-
-      entry.turnStarted =
-        true;
-
-      changed =
-        true;
+      changed = true;
     }
   }
 
-
   if (!changed) {
-
     return;
   }
 
-
-  await actor.setFlag(
-    MODULE_ID,
-    "statusGrace",
-    grace
-  );
+  await actor.setFlag(MODULE_ID, "statusGrace", grace);
 }
-
 
 /* ============================================================
  * FIN DEL SIGUIENTE TURNO
@@ -551,68 +332,27 @@ async function markGraceTurnStarted(
  * de protección ya terminó.
  * ============================================================ */
 
-async function clearCompletedGrace(
-  actor
-) {
+async function clearCompletedGrace(actor) {
+  const grace = graceState(actor);
 
-  const grace =
-    graceState(
-      actor
-    );
+  let changed = false;
 
+  for (const [status, entry] of Object.entries(grace)) {
+    if (entry.turnStarted) {
+      delete grace[status];
 
-  let changed =
-    false;
-
-
-  for (
-    const [
-      status,
-      entry
-    ]
-    of Object.entries(
-      grace
-    )
-  ) {
-
-    if (
-      entry.turnStarted
-    ) {
-
-      delete grace[
-        status
-      ];
-
-      changed =
-        true;
+      changed = true;
     }
   }
 
-
   if (!changed) {
-
     return;
   }
 
-
-  if (
-    Object.keys(
-      grace
-    ).length
-  ) {
-
-    await actor.setFlag(
-      MODULE_ID,
-      "statusGrace",
-      grace
-    );
-
+  if (Object.keys(grace).length) {
+    await actor.setFlag(MODULE_ID, "statusGrace", grace);
   } else {
-
-    await actor.unsetFlag(
-      MODULE_ID,
-      "statusGrace"
-    );
+    await actor.unsetFlag(MODULE_ID, "statusGrace");
   }
 }
 
@@ -620,59 +360,31 @@ async function clearCompletedGrace(
  * ESTADO NO-VOLÁTIL ACTUAL
  * ============================================================ */
 
-function activeNonVolatileEffect(
-  actor
-) {
-
-  return actor.effects.find(
-    effect => {
-
-      if (
-        effect.disabled
-      ) {
-
-        return false;
-      }
-
-
-      const status =
-        pokemonStatus(
-          effect
-        );
-
-
-      return (
-        status &&
-        NON_VOLATILE_STATUSES.has(
-          status
-        )
-      );
+function activeNonVolatileEffect(actor) {
+  return actor.effects.find(effect => {
+    if (effect.disabled) {
+      return false;
     }
-  );
-}
 
+    const status = pokemonStatus(effect);
+
+    return status && NON_VOLATILE_STATUSES.has(status);
+  });
+}
 
 /* ============================================================
  * CHAT
  * ============================================================ */
 
-async function chat(
-  actor,
-  content
-) {
-
+async function chat(actor, content) {
   await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
-
-    content:
-      `<div class="poke5e-turn-message">${content}</div>`
+    content: `<div class="poke5e-turn-message">${content}</div>`,
   });
 }
-
 
 /* ============================================================
  * ROLL
@@ -682,35 +394,21 @@ async function chat(
 const rolledLine = (rollLabel, total, actor, outcome) =>
   `<strong>${rollLabel}: ${total}</strong> — <strong>${actor.name}</strong> ${outcome}.`;
 
-async function rollToChat(
-  actor,
-  formula,
-  flavor
-) {
-
-  const roll =
-    new Roll(
-      formula
-    );
-
+async function rollToChat(actor, formula, flavor) {
+  const roll = new Roll(formula);
 
   await roll.evaluate();
 
-
   await publishRollBeforeDamage(roll, {
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
-
-    flavor
+    flavor,
   });
-
 
   return roll;
 }
-
 
 /* ============================================================
  * EFECTO TEMPORAL DE PARÁLISIS
@@ -719,97 +417,45 @@ async function rollToChat(
  * hasta el inicio del siguiente turno del actor.
  * ============================================================ */
 
-function findParalysisLock(
-  actor
-) {
-
-  return actor.effects.find(
-    effect =>
-
-      effect.getFlag(
-        MODULE_ID,
-        "kind"
-      ) ===
-      "paralysis-turn-lock"
-  );
+function findParalysisLock(actor) {
+  return actor.effects.find(effect => effect.getFlag(MODULE_ID, "kind") === "paralysis-turn-lock");
 }
 
-
-async function removeParalysisLock(
-  actor
-) {
-
-  const effect =
-    findParalysisLock(
-      actor
-    );
-
+async function removeParalysisLock(actor) {
+  const effect = findParalysisLock(actor);
 
   if (effect) {
-
     await effect.delete();
   }
 }
 
-
-async function createParalysisLock(
-  actor
-) {
-
+async function createParalysisLock(actor) {
   /*
    * Evitar duplicados.
    */
 
-  await removeParalysisLock(
-    actor
-  );
+  await removeParalysisLock(actor);
 
+  await actor.createEmbeddedDocuments("ActiveEffect", [
+    {
+      name: language() === "es" ? "Parálisis — turno bloqueado" : "Paralysis — Turn Locked",
 
-  await actor.createEmbeddedDocuments(
-    "ActiveEffect",
-    [
-      {
+      img: "icons/svg/lightning.svg",
 
-        name:
+      disabled: false,
 
-          language() === "es"
+      transfer: false,
 
-            ? "Parálisis — turno bloqueado"
+      statuses: ["incapacitated", "restrained"],
 
-            : "Paralysis — Turn Locked",
-
-
-        img:
-          "icons/svg/lightning.svg",
-
-
-        disabled:
-          false,
-
-
-        transfer:
-          false,
-
-
-        statuses: [
-          "incapacitated",
-          "restrained"
-        ],
-
-
-        flags: {
-
-          [MODULE_ID]: {
-
-            kind:
-              "paralysis-turn-lock"
-          }
-        }
-      }
-    ]
-  );
+      flags: {
+        [MODULE_ID]: {
+          kind: "paralysis-turn-lock",
+        },
+      },
+    },
+  ]);
 }
-
 
 /* ============================================================
  * POISONED
@@ -821,77 +467,35 @@ async function createParalysisLock(
  * Así NO vuelve a pasar por resistencias de tipo.
  * ============================================================ */
 
-async function processPoisoned(
-  actor
-) {
-
-  const effect =
-    findStatusEffect(
-      actor,
-      "poisoned"
-    );
-
+async function processPoisoned(actor) {
+  const effect = findStatusEffect(actor, "poisoned");
 
   if (!effect) {
-
     return;
   }
 
-  if (
-    isUnconscious(
-        actor
-    )
-    ) {
-
-        return;
-    }
-
-
-    // Badly Poisoned: twice the proficiency bonus.
-  const pb =
-    pokemonProficiency(
-      actor
-    ) *
-    (
-      effect.getFlag(
-        MODULE_ID,
-        "badlyPoisoned"
-      )
-        ? 2
-        : 1
-    );
-
-
-  if (
-    pb <= 0
-  ) {
-
+  if (isUnconscious(actor)) {
     return;
   }
 
+  // Badly Poisoned: twice the proficiency bonus.
+  const pb = pokemonProficiency(actor) * (effect.getFlag(MODULE_ID, "badlyPoisoned") ? 2 : 1);
+
+  if (pb <= 0) {
+    return;
+  }
 
   // Poison Heal: it recovers half of it instead.
-  if (
-    hasPokemonAbility(
-      actor,
-      "poison-heal"
-    )
-  ) {
-    const healed =
-      Math.floor(
-        pb / 2
-      );
+  if (hasPokemonAbility(actor, "poison-heal")) {
+    const healed = Math.floor(pb / 2);
 
-    await actor.applyDamage(
-      [{ value: healed, type: "healing" }]
-    );
+    await actor.applyDamage([{ value: healed, type: "healing" }]);
     await chat(
       actor,
-      `<strong>${actor.name}</strong> (Poison Heal): +<strong>${healed}</strong> HP.`
+      `<strong>${actor.name}</strong> (Poison Heal): +<strong>${healed}</strong> HP.`,
     );
     return;
   }
-
 
   /*
    * Actor5e.applyDamage(number)
@@ -900,10 +504,7 @@ async function processPoisoned(
    * como daño directo.
    */
 
-  await actor.applyDamage(
-    pb
-  );
-
+  await actor.applyDamage(pb);
 
   await chat(
     actor,
@@ -912,7 +513,7 @@ async function processPoisoned(
       <strong>${actor.name}</strong>:
       ${label("poisonDamage")}
       <strong>${pb}</strong>.
-    `
+    `,
   );
 }
 
@@ -924,51 +525,24 @@ async function processPoisoned(
  * daño = PB propio
  * ============================================================ */
 
-async function processBurned(
-  actor
-) {
-
-  const effect =
-    findStatusEffect(
-      actor,
-      "burned"
-    );
-
+async function processBurned(actor) {
+  const effect = findStatusEffect(actor, "burned");
 
   if (!effect) {
-
     return;
   }
 
-
-  if (
-    isUnconscious(
-      actor
-    )
-  ) {
-
+  if (isUnconscious(actor)) {
     return;
   }
 
+  const pb = pokemonProficiency(actor);
 
-  const pb =
-    pokemonProficiency(
-      actor
-    );
-
-
-  if (
-    pb <= 0
-  ) {
-
+  if (pb <= 0) {
     return;
   }
 
-
-  await actor.applyDamage(
-    pb
-  );
-
+  await actor.applyDamage(pb);
 
   await chat(
     actor,
@@ -977,7 +551,7 @@ async function processBurned(
       <strong>${actor.name}</strong>:
       ${label("burnedDamage")}
       <strong>${pb}</strong>.
-    `
+    `,
   );
 }
 
@@ -990,48 +564,22 @@ async function processBurned(
  * DC = 10 + PB del causante
  * ============================================================ */
 
-async function processFrozen(
-  actor
-) {
-
-  const effect =
-    findStatusEffect(
-      actor,
-      "frozen"
-    );
-
+async function processFrozen(actor) {
+  const effect = findStatusEffect(actor, "frozen");
 
   if (!effect) {
-
     return;
   }
 
-
-  const recovery =
-    effect.getFlag(
-      MODULE_ID,
-      "recovery"
-    ) ??
-    {};
-
+  const recovery = effect.getFlag(MODULE_ID, "recovery") ?? {};
 
   // The current proficiency of whoever froze it; the stored DC is from when its Move was built.
-  const source =
-    effectSourceActor(
-      effect
-    );
+  const source = effectSourceActor(effect);
 
-  const dc =
-    Math.max(
-      1,
-      isPokemonActor(source)
-        ? 10 + pokemonProficiency(source)
-        : Number(
-          recovery.dc ??
-          12
-        )
-    );
-
+  const dc = Math.max(
+    1,
+    isPokemonActor(source) ? 10 + pokemonProficiency(source) : Number(recovery.dc ?? 12),
+  );
 
   /*
    * Usamos la tirada nativa D&D5e.
@@ -1044,51 +592,34 @@ async function processFrozen(
    * - advantage/disadvantage
    */
 
-  const display =
-    trackRollDisplay();
+  const display = trackRollDisplay();
 
-  const rolls =
-    await actor.rollSavingThrow(
+  const rolls = await actor.rollSavingThrow(
+    {
+      ability: "str",
 
-      {
+      target: dc,
+    },
 
-        ability:
-          "str",
+    {
+      /*
+       * Sin ventana intermedia.
+       */
 
-        target:
-          dc
+      configure: false,
+    },
+
+    {
+      data: {
+        flavor: `${label("frozenSave")} — ` + `${actor.name} (DC ${dc})`,
+        flags: {
+          [MODULE_ID]: display.flags,
+        },
       },
+    },
+  );
 
-
-      {
-
-        /*
-         * Sin ventana intermedia.
-         */
-
-        configure:
-          false
-      },
-
-
-      {
-
-        data: {
-
-          flavor:
-            `${label("frozenSave")} — ` +
-            `${actor.name} (DC ${dc})`,
-          flags: {
-            [MODULE_ID]: display.flags
-          }
-        }
-      }
-    );
-
-
-  const roll =
-    rolls?.[0];
-
+  const roll = rolls?.[0];
 
   if (!roll) {
     display.stop();
@@ -1097,14 +628,9 @@ async function processFrozen(
 
   await display.displayed();
 
-  const frozenLabel =
-    `${label("frozenSave")} (DC ${dc})`;
+  const frozenLabel = `${label("frozenSave")} (DC ${dc})`;
 
-  if (
-    roll.total >=
-    dc
-  ) {
-
+  if (roll.total >= dc) {
     /*
      * deleteActiveEffect activará
      * automáticamente nuestro Grace Period.
@@ -1113,14 +639,11 @@ async function processFrozen(
     await effect.delete();
     await chat(actor, rolledLine(frozenLabel, roll.total, actor, label("breaksFree")));
 
-
     return;
   }
 
-
   await chat(actor, rolledLine(frozenLabel, roll.total, actor, label("remainsFrozen")));
 }
-
 
 /* ============================================================
  * ASLEEP
@@ -1131,80 +654,55 @@ async function processFrozen(
  * → termina Dormido
  * ============================================================ */
 
-async function processAsleep(
-  actor
-) {
-
-  const effect =
-    findStatusEffect(
-      actor,
-      "asleep"
-    );
-
+async function processAsleep(actor) {
+  const effect = findStatusEffect(actor, "asleep");
 
   if (!effect) {
-
     return;
   }
 
+  const roll = await rollToChat(
+    actor,
 
-  const roll =
-    await rollToChat(
+    // Early Bird: advantage on the roll to wake up.
+    hasPokemonAbility(actor, "early-bird") ? "2d20kh" : "1d20",
 
-      actor,
-
-      // Early Bird: advantage on the roll to wake up.
-      hasPokemonAbility(actor, "early-bird") ? "2d20kh" : "1d20",
-
-      `${label("asleepRoll")} — ${actor.name}`
-    );
-
+    `${label("asleepRoll")} — ${actor.name}`,
+  );
 
   // It lasts three rounds: the third end of turn wakes it up anyway.
-  const turns =
-    Number(
-      effect.getFlag(
-        MODULE_ID,
-        "asleepTurns"
-      ) ??
-      0
-    ) + 1;
+  const turns = Number(effect.getFlag(MODULE_ID, "asleepTurns") ?? 0) + 1;
 
-
-  if (
-    roll.total >= 11 ||
-    turns >= 3
-  ) {
-
+  if (roll.total >= 11 || turns >= 3) {
     await effect.delete();
     await chat(actor, rolledLine(label("asleepRoll"), roll.total, actor, label("wakesUp")));
 
-
     return;
   }
 
-
-  await effect.setFlag(
-    MODULE_ID,
-    "asleepTurns",
-    turns
-  );
-
+  await effect.setFlag(MODULE_ID, "asleepTurns", turns);
 
   await chat(actor, rolledLine(label("asleepRoll"), roll.total, actor, label("remainsAsleep")));
 }
 
 // Shed Skin: at the end of its turn, a d4 of 4 cures the non-volatile status.
 async function processShedSkin(actor) {
-  if (!hasPokemonAbility(actor, "shed-skin")) {return;}
-  const effect = [...NON_VOLATILE_STATUSES].map(status => findStatusEffect(actor, status)).find(Boolean);
-  if (!effect) {return;}
+  if (!hasPokemonAbility(actor, "shed-skin")) {
+    return;
+  }
+  const effect = [...NON_VOLATILE_STATUSES]
+    .map(status => findStatusEffect(actor, status))
+    .find(Boolean);
+  if (!effect) {
+    return;
+  }
   const roll = await rollToChat(actor, "1d4", `${label("shedSkinRoll")} — ${actor.name}`);
-  if (roll.total < 4) {return;}
+  if (roll.total < 4) {
+    return;
+  }
   await effect.delete();
   await chat(actor, `<strong>${actor.name}</strong> ${label("shedSkinCured")} ${effect.name}.`);
 }
-
 
 /* ============================================================
  * EFECTOS CON CURACIÓN AL FINAL DEL TURNO
@@ -1217,110 +715,55 @@ async function processShedSkin(actor) {
  * más movimientos en el futuro.
  * ============================================================ */
 
-function endTurnHealingEffects(
-  actor
-) {
-
+function endTurnHealingEffects(actor) {
   if (!actor) {
-
     return [];
   }
 
-
   return actor.effects.filter(
-    effect =>
-
-      !effect.disabled &&
-
-      Boolean(
-        effect.getFlag(
-          MODULE_ID,
-          "endTurnHealing"
-        )
-      )
+    effect => !effect.disabled && Boolean(effect.getFlag(MODULE_ID, "endTurnHealing")),
   );
 }
-
 
 /* ============================================================
  * RESOLVER CANTIDAD DE CURACIÓN
  * ============================================================ */
 
-function resolveHealingAmount(
-  actor,
-  formula
-) {
-
+function resolveHealingAmount(actor, formula) {
   /*
    * Caso principal actual.
    */
 
-  if (
-    formula ===
-    "@prof"
-  ) {
-
-    return pokemonProficiency(
-      actor
-    );
+  if (formula === "@prof") {
+    return pokemonProficiency(actor);
   }
-
 
   /*
    * También permitimos números directos
    * para movimientos futuros.
    */
 
-  const numeric =
-    Number(
-      formula
-    );
+  const numeric = Number(formula);
 
-
-  if (
-    Number.isFinite(
-      numeric
-    )
-  ) {
-
-    return Math.max(
-      0,
-      numeric
-    );
+  if (Number.isFinite(numeric)) {
+    return Math.max(0, numeric);
   }
 
-
-  console.warn(
-    `[${MODULE_ID}] Fórmula de curación no soportada:`,
-    formula
-  );
-
+  console.warn(`[${MODULE_ID}] Fórmula de curación no soportada:`, formula);
 
   return 0;
 }
-
 
 /* ============================================================
  * PROCESAR CURACIÓN PERIÓDICA
  * ============================================================ */
 
-async function processEndTurnHealing(
-  actor
-) {
+async function processEndTurnHealing(actor) {
+  const effects = endTurnHealingEffects(actor);
 
-  const effects =
-    endTurnHealingEffects(
-      actor
-    );
-
-
-  if (
-    !effects.length
-  ) {
-
+  if (!effects.length) {
     return;
   }
-
 
   /*
    * Un Pokémon inconsciente no debería
@@ -1331,110 +774,55 @@ async function processEndTurnHealing(
    * accidentalmente a un Pokémon a 0 HP.
    */
 
-  if (
-    isUnconscious(
-      actor
-    )
-  ) {
-
+  if (isUnconscious(actor)) {
     return;
   }
 
-
-  for (
-    const effect
-    of effects
-  ) {
-
-    const healing =
-      effect.getFlag(
-        MODULE_ID,
-        "endTurnHealing"
-      );
-
+  for (const effect of effects) {
+    const healing = effect.getFlag(MODULE_ID, "endTurnHealing");
 
     if (!healing) {
-
       continue;
     }
 
+    const requested = resolveHealingAmount(actor, healing.formula);
 
-    const requested =
-      resolveHealingAmount(
-        actor,
-        healing.formula
-      );
-
-
-    if (
-      requested <= 0
-    ) {
-
+    if (requested <= 0) {
       continue;
     }
-
 
     /* ========================================================
      * HP ACTUAL
      * ======================================================== */
 
-    const hp =
-      actor.system
-        ?.attributes
-        ?.hp;
-
+    const hp = actor.system?.attributes?.hp;
 
     if (!hp) {
-
       continue;
     }
 
+    const current = Number(hp.value ?? 0);
 
-    const current =
-      Number(
-        hp.value ??
-        0
-      );
-
-
-    const maximum =
-      Number(
-        hp.max ??
-        current
-      );
-
+    const maximum = Number(hp.max ?? current);
 
     /*
      * Ya está a HP máximo.
      */
 
-    if (
-      current >= maximum
-    ) {
-
+    if (current >= maximum) {
       continue;
     }
-
 
     /*
      * No mostramos "curó 4" si solo le
      * faltaba 1 HP.
      */
 
-    const actual =
-      Math.min(
-        requested,
-        maximum - current
-      );
+    const actual = Math.min(requested, maximum - current);
 
-
-    if (
-      actual <= 0
-    ) {
-
+    if (actual <= 0) {
       continue;
     }
-
 
     /* ========================================================
      * HEAL
@@ -1444,10 +832,7 @@ async function processEndTurnHealing(
      * la recuperación al máximo de HP.
      * ======================================================== */
 
-    await actor.applyDamage(
-      -actual
-    );
-
+    await actor.applyDamage(-actual);
 
     /* ========================================================
      * CHAT
@@ -1461,14 +846,10 @@ async function processEndTurnHealing(
         <strong>${actual} HP</strong>
         gracias a
         <strong>${effect.name}</strong>.
-      `
+      `,
     );
 
-
-    console.debug(
-      `[${MODULE_ID}] ${actor.name}: ` +
-      `${effect.name} cura ${actual} HP.`
-    );
+    console.debug(`[${MODULE_ID}] ${actor.name}: ` + `${effect.name} cura ${actual} HP.`);
   }
 }
 
@@ -1476,98 +857,66 @@ async function processEndTurnHealing(
  * END TURN
  * ============================================================ */
 
-async function processEndTurn(
-  actor
-) {
-
-  if (
-    !actor ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+async function processEndTurn(actor) {
+  if (!actor || !isPokemonActor(actor)) {
     return;
   }
-
 
   /* ==========================================================
    * DAÑO PERIÓDICO
    * ========================================================== */
 
-  await processPoisoned(
-    actor
-  );
+  await processPoisoned(actor);
 
-
-  await processBurned(
-    actor
-  );
-
+  await processBurned(actor);
 
   /* ==========================================================
    * RECUPERACIONES
    * ========================================================== */
 
-  await processAsleep(
-    actor
-  );
+  await processAsleep(actor);
 
-
-  await processFrozen(
-    actor
-  );
+  await processFrozen(actor);
 
   await processShedSkin(actor);
 
   /* ============================================================
-  * DAÑOS / EFECTOS PERIÓDICOS DE MOVES
-  *
-  * Leech Seed
-  * ============================================================ */
+   * DAÑOS / EFECTOS PERIÓDICOS DE MOVES
+   *
+   * Leech Seed
+   * ============================================================ */
 
-  await processPokemonPeriodicEndTurn(
-    actor
-  );
+  await processPokemonPeriodicEndTurn(actor);
 
   /* ============================================================
-  * BUFFS / EFECTOS PERIÓDICOS
-  * ============================================================ */
+   * BUFFS / EFECTOS PERIÓDICOS
+   * ============================================================ */
 
-  await processEndTurnHealing(
-    actor
-  );
+  await processEndTurnHealing(actor);
 
-  await processConfusionEndTurn(
-    actor
-  );
+  await processConfusionEndTurn(actor);
 
   await processHeldItemEndTurn(actor);
   await processBerryAbilitiesEndTurn(actor);
-    await processEventAbilitiesEndTurn(actor);
+  await processEventAbilitiesEndTurn(actor);
   await processSelfStatusMovesEndTurn(actor);
   await processConditionRidersEndTurn(actor);
   await processBattlefieldEndTurn(actor);
-
 
   /* ==========================================================
    * GRACE PERIOD
    * ========================================================== */
 
-  await clearCompletedGrace(
-    actor
-  );
+  await clearCompletedGrace(actor);
 
   /* ==========================================================
-  * MODIFICADORES LIMITADOS A ESTE TURNO
-  *
-  * Si Anger Point no fue utilizado,
-  * expira aquí.
-  * ========================================================== */
+   * MODIFICADORES LIMITADOS A ESTE TURNO
+   *
+   * Si Anger Point no fue utilizado,
+   * expira aquí.
+   * ========================================================== */
 
-  await expireActiveMoveModifiers(
-    actor
-  );
+  await expireActiveMoveModifiers(actor);
 
   /* ==========================================================
    * MODIFICADORES HASTA FIN DEL SIGUIENTE TURNO
@@ -1576,11 +925,8 @@ async function processEndTurn(
    * permanezca activo durante todo ese turno.
    * ========================================================== */
 
-  await expireEndOfNextTurnEffects(
-    actor
-  );
+  await expireEndOfNextTurnEffects(actor);
 }
-
 
 /* ============================================================
  * PARALYSIS
@@ -1592,61 +938,43 @@ async function processEndTurn(
  * 1 = incapacitated + restrained
  * ============================================================ */
 
-async function processParalysis(
-  actor
-) {
-
+async function processParalysis(actor) {
   /*
    * El bloqueo del turno anterior termina
    * al comenzar este nuevo turno.
    */
 
-  await removeParalysisLock(
-    actor
-  );
+  await removeParalysisLock(actor);
 
-
-  const effect =
-    findStatusEffect(
-      actor,
-      "paralysis"
-    );
-
+  const effect = findStatusEffect(actor, "paralysis");
 
   if (!effect) {
-
     return;
   }
 
+  const roll = await rollToChat(
+    actor,
 
-  const roll =
-    await rollToChat(
+    "1d4",
 
+    `${label("paralysisRoll")} — ${actor.name}`,
+  );
+
+  if (roll.total === 1) {
+    await createParalysisLock(actor);
+
+    await chat(
       actor,
-
-      "1d4",
-
-      `${label("paralysisRoll")} — ${actor.name}`
+      rolledLine(label("paralysisRoll"), roll.total, actor, label("fullyParalyzed")),
     );
-
-
-  if (
-    roll.total === 1
-  ) {
-
-    await createParalysisLock(
-      actor
-    );
-
-
-    await chat(actor, rolledLine(label("paralysisRoll"), roll.total, actor, label("fullyParalyzed")));
-
 
     return;
   }
 
-
-  await chat(actor, rolledLine(label("paralysisRoll"), roll.total, actor, label("overcomesParalysis")));
+  await chat(
+    actor,
+    rolledLine(label("paralysisRoll"), roll.total, actor, label("overcomesParalysis")),
+  );
 }
 
 /* ============================================================
@@ -1655,51 +983,22 @@ async function processParalysis(
  * Mensajes especiales de estados válidos.
  * ============================================================ */
 
-async function onCreateActiveEffect(
-  effect
-) {
-
-  if (
-    !isAuthority()
-  ) {
-
+async function onCreateActiveEffect(effect) {
+  if (!isAuthority()) {
     return;
   }
 
+  const actor = effect.parent?.documentName === "Actor" ? effect.parent : null;
 
-  const actor =
-
-    effect.parent
-      ?.documentName ===
-      "Actor"
-
-      ? effect.parent
-
-      : null;
-
-
-  if (
-    !actor ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+  if (!actor || !isPokemonActor(actor)) {
     return;
   }
 
-
-  const status =
-    pokemonStatus(
-      effect
-    );
-
+  const status = pokemonStatus(effect);
 
   if (!status) {
-
     return;
   }
-
 
   /*
    * Los estados llegan por muchas vías (objetos, Moves, reacciones)
@@ -1711,32 +1010,18 @@ async function onCreateActiveEffect(
     ["offensive-hit", "reactive-hit"].includes(effect.getFlag?.(MODULE_ID, "sourceReason")) ||
     effect.getFlag?.(MODULE_ID, "sourceMove") === "outrage";
 
-  const lines =
-    announced
-      ? []
-      : [`<strong>${actor.name}</strong> ${label("gets")} <strong>${effect.name}</strong>.`];
+  const lines = announced
+    ? []
+    : [`<strong>${actor.name}</strong> ${label("gets")} <strong>${effect.name}</strong>.`];
 
-
-  if (
-    status ===
-    "burned"
-  ) {
-
-    lines.push(
-      `<strong>${actor.name}</strong>: ${label("burnedReminder")}.`
-    );
+  if (status === "burned") {
+    lines.push(`<strong>${actor.name}</strong>: ${label("burnedReminder")}.`);
   }
-
 
   if (lines.length) {
-
-    await chat(
-      actor,
-      lines.join("<br>")
-    );
+    await chat(actor, lines.join("<br>"));
   }
 }
-
 
 /* ============================================================
  * MODIFICADORES QUE EXPIRAN
@@ -1747,52 +1032,27 @@ async function onCreateActiveEffect(
  * Defense Curl
  * ============================================================ */
 
-async function expireStartTurnModifiers(
-  actor
-) {
+async function expireStartTurnModifiers(actor) {
+  const effects = actor.effects.filter(
+    effect =>
+      !effect.disabled &&
+      effect.getFlag(MODULE_ID, "kind") === "pokemon-modifier" &&
+      effect.getFlag(MODULE_ID, "expireAtStartTurn") === true,
+  );
 
-  const effects =
-    actor.effects.filter(
-      effect =>
-
-        !effect.disabled &&
-
-        effect.getFlag(
-          MODULE_ID,
-          "kind"
-        ) ===
-          "pokemon-modifier" &&
-
-        effect.getFlag(
-          MODULE_ID,
-          "expireAtStartTurn"
-        ) ===
-          true
-    );
-
-
-  if (
-    !effects.length
-  ) {
-
+  if (!effects.length) {
     return;
   }
 
-
   await actor.deleteEmbeddedDocuments(
-
     "ActiveEffect",
 
-    effects.map(
-      effect =>
-        effect.id
-    )
+    effects.map(effect => effect.id),
   );
-
 
   console.debug(
     `[${MODULE_ID}] ${actor.name}: ` +
-    `${effects.length} modificador(es) expirados al inicio del turno.`
+      `${effects.length} modificador(es) expirados al inicio del turno.`,
   );
 }
 
@@ -1800,15 +1060,8 @@ async function expireStartTurnModifiers(
  * START TURN
  * ============================================================ */
 
-async function processStartTurn(
-  actor
-) {
-
-  if (
-    !actor ||
-    !isPokemonActor(actor)
-  ) {
-
+async function processStartTurn(actor) {
+  if (!actor || !isPokemonActor(actor)) {
     return;
   }
 
@@ -1820,77 +1073,55 @@ async function processStartTurn(
    * hará expirar el movement lock.
    * ========================================================== */
 
-  await markEndOfNextTurnEffectsStarted(
-    actor
-  );
+  await markEndOfNextTurnEffectsStarted(actor);
 
   // Hospitality.
-  await processEventAbilitiesStartTurn(
-    actor
-  );
+  await processEventAbilitiesStartTurn(actor);
 
   // Sandstorm and Hail.
-    await processLingeringAreasStartTurn(actor);
+  await processLingeringAreasStartTurn(actor);
   await processStatusFieldMovesStartTurn(actor);
-  await processBattlefieldStartTurn(
-    actor
-  );
+  await processBattlefieldStartTurn(actor);
   await processConditionRidersStartTurn(actor);
 
   // Schooling, Ice Face in the hail, Hunger Switch.
-  await processFormAbilitiesStartTurn(
-    actor
-  );
+  await processFormAbilitiesStartTurn(actor);
 
   /* ==========================================================
-  * MODIFICADORES ARMADOS PARA EL SIGUIENTE TURNO
-  *
-  * Anger Point:
-  * armed → active
-  * ========================================================== */
+   * MODIFICADORES ARMADOS PARA EL SIGUIENTE TURNO
+   *
+   * Anger Point:
+   * armed → active
+   * ========================================================== */
 
-  await activateFollowingTurnMoveModifiers(
-    actor
-  );
+  await activateFollowingTurnMoveModifiers(actor);
 
   /* ==========================================================
    * EFECTOS "HASTA TU PRÓXIMO TURNO"
    * ========================================================== */
 
-  await expireStartTurnModifiers(
-    actor
-  );
-
+  await expireStartTurnModifiers(actor);
 
   /* ==========================================================
    * GRACE PERIOD
    * ========================================================== */
 
-  await markGraceTurnStarted(
-    actor
-  );
-
+  await markGraceTurnStarted(actor);
 
   /* ==========================================================
    * ESTADOS
    * ========================================================== */
 
-  await processParalysis(
-    actor
-  );
-
+  await processParalysis(actor);
 
   /*
-  * Poke5e:
-  * Paralysis se resuelve antes
-  * que Confused.
-  */
+   * Poke5e:
+   * Paralysis se resuelve antes
+   * que Confused.
+   */
 
-  await processConfusionStartTurn(
-    actor
-  );
+  await processConfusionStartTurn(actor);
 }
-
 
 /* ============================================================
  * DIRECCIÓN DEL COMBATE
@@ -1899,152 +1130,68 @@ async function processStartTurn(
  * retrocede manualmente el Combat Tracker.
  * ============================================================ */
 
-function isForwardTransition(
-  prior,
-  current
-) {
-
+function isForwardTransition(prior, current) {
   /*
    * Inicio del primer turno.
    */
 
-  if (
-    prior?.combatantId == null &&
-    current?.combatantId
-  ) {
-
+  if (prior?.combatantId == null && current?.combatantId) {
     return true;
   }
 
+  const previousRound = Number(prior?.round ?? 0);
 
-  const previousRound =
-    Number(
-      prior?.round ??
-      0
-    );
+  const currentRound = Number(current?.round ?? 0);
 
-
-  const currentRound =
-    Number(
-      current?.round ??
-      0
-    );
-
-
-  if (
-    currentRound >
-    previousRound
-  ) {
-
+  if (currentRound > previousRound) {
     return true;
   }
 
-
-  if (
-    currentRound <
-    previousRound
-  ) {
-
+  if (currentRound < previousRound) {
     return false;
   }
 
+  const previousTurn = Number(prior?.turn ?? -1);
 
-  const previousTurn =
-    Number(
-      prior?.turn ??
-      -1
-    );
+  const currentTurn = Number(current?.turn ?? -1);
 
-
-  const currentTurn =
-    Number(
-      current?.turn ??
-      -1
-    );
-
-
-  return (
-    currentTurn >
-    previousTurn
-  );
+  return currentTurn > previousTurn;
 }
-
 
 /* ============================================================
  * COMBAT TURN CHANGE
  * ============================================================ */
 
-async function onCombatTurnChange(
-  combat,
-  prior,
-  current
-) {
-
-  if (
-    !isAuthority()
-  ) {
-
+async function onCombatTurnChange(combat, prior, current) {
+  if (!isAuthority()) {
     return;
   }
 
-
-  if (
-    !isForwardTransition(
-      prior,
-      current
-    )
-  ) {
-
+  if (!isForwardTransition(prior, current)) {
     return;
   }
-
 
   /* ==========================================================
    * FIN DEL TURNO ANTERIOR
    * ========================================================== */
 
-  if (
-    prior?.combatantId
-  ) {
+  if (prior?.combatantId) {
+    const previousCombatant = combat.combatants.get(prior.combatantId);
 
-    const previousCombatant =
-      combat.combatants.get(
-        prior.combatantId
-      );
-
-
-    if (
-      previousCombatant?.actor
-    ) {
-
-      await processEndTurn(
-        previousCombatant.actor
-      );
+    if (previousCombatant?.actor) {
+      await processEndTurn(previousCombatant.actor);
     }
   }
-
 
   /* ==========================================================
    * INICIO DEL TURNO NUEVO
    * ========================================================== */
 
-  if (
-    current?.combatantId
-  ) {
+  if (current?.combatantId) {
+    const currentCombatant = combat.combatants.get(current.combatantId);
 
-    const currentCombatant =
-      combat.combatants.get(
-        current.combatantId
-      );
-
-
-    if (
-      currentCombatant?.actor
-    ) {
-
-      await processStartTurn(
-        currentCombatant.actor
-      );
+    if (currentCombatant?.actor) {
+      await processStartTurn(currentCombatant.actor);
     }
   }
 }
@@ -2053,139 +1200,69 @@ async function onCombatTurnChange(
  * MENSAJE DE BLOQUEO
  * ============================================================ */
 
-function blockedMessage(
-  actor,
-  status,
-  reason,
-  existingStatus = null
-) {
-
-  const lang =
-    language();
-
+function blockedMessage(actor, status, reason, existingStatus = null) {
+  const lang = language();
 
   const names = {
-
     es: {
+      poisoned: "Envenenado",
 
-      poisoned:
-        "Envenenado",
+      paralysis: "Parálisis",
 
-      paralysis:
-        "Parálisis",
+      asleep: "Dormido",
 
-      asleep:
-        "Dormido",
+      burned: "Quemado",
 
-      burned:
-        "Quemado",
+      frozen: "Congelado",
 
-      frozen:
-        "Congelado",
+      "badly-poisoned": "Gravemente envenenado",
 
-      "badly-poisoned":
-        "Gravemente envenenado",
-
-      flinched:
-        "Retroceso",
+      flinched: "Retroceso",
     },
 
-
     en: {
+      poisoned: "Poisoned",
 
-      poisoned:
-        "Poisoned",
+      paralysis: "Paralysis",
 
-      paralysis:
-        "Paralysis",
+      asleep: "Asleep",
 
-      asleep:
-        "Asleep",
+      burned: "Burned",
 
-      burned:
-        "Burned",
+      frozen: "Frozen",
 
-      frozen:
-        "Frozen",
+      "badly-poisoned": "Badly Poisoned",
 
-      "badly-poisoned":
-        "Badly Poisoned",
-
-      flinched:
-        "Flinched",
-    }
+      flinched: "Flinched",
+    },
   };
 
-
-  const statusName =
-    names[lang][status] ??
-    status;
-
+  const statusName = names[lang][status] ?? status;
 
   let text = "";
 
-
-  if (
-    reason ===
-    "immune"
-  ) {
-
+  if (reason === "immune") {
     text =
       lang === "es"
-
         ? `${actor.name} es inmune a ${statusName}.`
-
         : `${actor.name} is immune to ${statusName}.`;
-  }
-
-
-  else if (
-    reason ===
-    "grace"
-  ) {
-
+  } else if (reason === "grace") {
     text =
       lang === "es"
-
         ? `${actor.name} está en período de gracia contra ${statusName}.`
-
         : `${actor.name} is in its Grace Period against ${statusName}.`;
-  }
-
-
-  else if (
-    reason ===
-    "non-volatile"
-  ) {
-
-    const currentName =
-
-      names[lang][
-        existingStatus
-      ] ??
-
-      existingStatus;
-
+  } else if (reason === "non-volatile") {
+    const currentName = names[lang][existingStatus] ?? existingStatus;
 
     text =
       lang === "es"
-
-        ? (
-            `${actor.name} ya está afectado por ${currentName} ` +
-            `y no puede recibir otro estado no-volátil.`
-          )
-
-        : (
-            `${actor.name} is already affected by ${currentName} ` +
-            `and cannot receive another non-volatile condition.`
-          );
+        ? `${actor.name} ya está afectado por ${currentName} ` +
+          `y no puede recibir otro estado no-volátil.`
+        : `${actor.name} is already affected by ${currentName} ` +
+          `and cannot receive another non-volatile condition.`;
   }
 
-
-  ui.notifications.info(
-    text
-  );
-
+  ui.notifications.info(text);
 
   /*
    * No usamos await.
@@ -2195,17 +1272,13 @@ function blockedMessage(
    */
 
   void ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
-
-    content:
-      `<div class="poke5e-turn-message">${text}</div>`
+    content: `<div class="poke5e-turn-message">${text}</div>`,
   });
 }
-
 
 /* ============================================================
  * PRE-CREATE ACTIVE EFFECT
@@ -2217,29 +1290,15 @@ function blockedMessage(
  * return false cancela la creación.
  * ============================================================ */
 
-function hasGmManualStatusOverride(
-  effect,
-  status
-) {
-
+function hasGmManualStatusOverride(effect, status) {
   return (
     game.user.isGM &&
-
-    status ===
-      "poisoned" &&
-
-    effect.getFlag(
-      MODULE_ID,
-      "gmManualStatusOverride"
-    ) ===
-      true
+    status === "poisoned" &&
+    effect.getFlag(MODULE_ID, "gmManualStatusOverride") === true
   );
 }
 
-function onPreCreateActiveEffect(
-  effect
-) {
-
+function onPreCreateActiveEffect(effect) {
   /*
    * Solo efectos realmente aplicados
    * a Actors.
@@ -2248,144 +1307,70 @@ function onPreCreateActiveEffect(
    * guardadas dentro de Moves.
    */
 
-  const actor =
+  const actor = effect.parent?.documentName === "Actor" ? effect.parent : null;
 
-    effect.parent
-      ?.documentName ===
-      "Actor"
-
-      ? effect.parent
-
-      : null;
-
-
-  if (
-    !actor ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+  if (!actor || !isPokemonActor(actor)) {
     return true;
   }
 
+  const status = pokemonStatus(effect);
 
-  const status =
-    pokemonStatus(
-      effect
-    );
-
-  const gmManualOverride =
-  hasGmManualStatusOverride(
-    effect,
-    status
-  );
+  const gmManualOverride = hasGmManualStatusOverride(effect, status);
 
   if (!status) {
-
     return true;
   }
 
-
   /* ==========================================================
-  * 1. INMUNIDAD
-  *
-  * Aplica tanto a estados no-volátiles como volátiles.
-  *
-  * Inner Focus -> inmune a Flinched.
-  * ========================================================== */
+   * 1. INMUNIDAD
+   *
+   * Aplica tanto a estados no-volátiles como volátiles.
+   *
+   * Inner Focus -> inmune a Flinched.
+   * ========================================================== */
 
-  if (
-    !gmManualOverride &&
-    isImmuneToStatus(
-      actor,
-      status,
-      effect
-    )
-  ) {
-
-    blockedMessage(
-      actor,
-      status,
-      "immune"
-    );
-
+  if (!gmManualOverride && isImmuneToStatus(actor, status, effect)) {
+    blockedMessage(actor, status, "immune");
 
     return false;
   }
 
-
   /*
-  * Grace Period y exclusividad pertenecen solamente
-  * a los estados no-volátiles.
-  */
+   * Grace Period y exclusividad pertenecen solamente
+   * a los estados no-volátiles.
+   */
 
-  if (
-    !NON_VOLATILE_STATUSES.has(
-      status
-    )
-  ) {
-
+  if (!NON_VOLATILE_STATUSES.has(status)) {
     // A volatile status it already has (Confused twice) changes nothing.
-    return findStatusEffect(
-      actor,
-      status
-    )
-      ? false
-      : undefined;
+    return findStatusEffect(actor, status) ? false : undefined;
   }
-
 
   /* ==========================================================
    * 2. GRACE PERIOD
    * ========================================================== */
 
-  if (
-    !gmManualOverride &&
-    hasGracePeriod(
-      actor,
-      status
-    )
-  ) {
-
-    blockedMessage(
-      actor,
-      status,
-      "grace"
-    );
-
+  if (!gmManualOverride && hasGracePeriod(actor, status)) {
+    blockedMessage(actor, status, "grace");
 
     return false;
   }
-
 
   /* ==========================================================
    * 3. OTRO ESTADO NO-VOLÁTIL
    * ========================================================== */
 
-  const existing =
-    activeNonVolatileEffect(
-      actor
-    );
+  const existing = activeNonVolatileEffect(actor);
 
-
-  if (
-    existing
-  ) {
-
+  if (existing) {
     blockedMessage(
-
       actor,
 
       status,
 
       "non-volatile",
 
-      pokemonStatus(
-        existing
-      )
+      pokemonStatus(existing),
     );
-
 
     return false;
   }
@@ -2397,30 +1382,11 @@ function onPreCreateActiveEffect(
  * UNCONSCIOUS
  * ============================================================ */
 
-function isUnconscious(
-  actor
-) {
+function isUnconscious(actor) {
+  const hp = Number(actor.system?.attributes?.hp?.value ?? 0);
 
-  const hp =
-    Number(
-      actor.system
-        ?.attributes
-        ?.hp
-        ?.value ??
-      0
-    );
-
-
-  return (
-    hp <= 0 ||
-
-    actor.statuses
-      ?.has(
-        "unconscious"
-      )
-  );
+  return hp <= 0 || actor.statuses?.has("unconscious");
 }
-
 
 /* ============================================================
  * ACTIVE EFFECT ELIMINADO
@@ -2429,131 +1395,59 @@ function isUnconscious(
  * comienza su Grace Period.
  * ============================================================ */
 
-async function onDeleteActiveEffect(
-  effect
-) {
-
-  if (
-    !isAuthority()
-  ) {
-
+async function onDeleteActiveEffect(effect) {
+  if (!isAuthority()) {
     return;
   }
 
+  const actor = effect.parent?.documentName === "Actor" ? effect.parent : null;
 
-  const actor =
-
-    effect.parent
-      ?.documentName ===
-      "Actor"
-
-      ? effect.parent
-
-      : null;
-
-
-  if (
-    !actor ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+  if (!actor || !isPokemonActor(actor)) {
     return;
   }
 
-
-  if (
-    isPokemonRecoveryInProgress(
-      actor
-    )
-  ) {
-
+  if (isPokemonRecoveryInProgress(actor)) {
     return;
   }
-
 
   /*
    * Si estaba desactivado,
    * no lo consideramos una recuperación.
    */
 
-  if (
-    effect.disabled
-  ) {
-
+  if (effect.disabled) {
     return;
   }
 
+  const status = pokemonStatus(effect);
 
-  const status =
-    pokemonStatus(
-      effect
-    );
-
-
-  if (
-    !status ||
-    !NON_VOLATILE_STATUSES.has(
-      status
-    )
-  ) {
-
+  if (!status || !NON_VOLATILE_STATUSES.has(status)) {
     return;
   }
 
-
-  await addGracePeriod(
-    actor,
-    status
-  );
+  await addGracePeriod(actor, status);
 }
-
 
 /* ============================================================
  * REGISTRAR MOTOR
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonTurnEngine() {
-
   if (registered) {
-
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
+  Hooks.on("combatTurnChange", onCombatTurnChange);
 
+  Hooks.on("preCreateActiveEffect", onPreCreateActiveEffect);
 
-  Hooks.on(
-    "combatTurnChange",
-    onCombatTurnChange
-  );
+  Hooks.on("deleteActiveEffect", onDeleteActiveEffect);
 
+  Hooks.on("createActiveEffect", onCreateActiveEffect);
 
-    Hooks.on(
-        "preCreateActiveEffect",
-        onPreCreateActiveEffect
-    );
-
-
-    Hooks.on(
-        "deleteActiveEffect",
-        onDeleteActiveEffect
-    );
-
-    Hooks.on(
-        "createActiveEffect",
-        onCreateActiveEffect
-    );
-
-
-  console.log(
-    `[${MODULE_ID}] Motor automático de turnos registrado.`
-  );
+  console.log(`[${MODULE_ID}] Motor automático de turnos registrado.`);
 }

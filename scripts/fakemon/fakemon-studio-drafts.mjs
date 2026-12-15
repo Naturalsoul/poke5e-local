@@ -2,246 +2,164 @@
  * DRAFTS
  * ============================================================ */
 
-export function createDefaultDraft(
-  defaultAbilityId
-) {
-
+export function createDefaultDraft(defaultAbilityId) {
   return {
-    id:
-      "",
+    id: "",
 
-    name:
-      "",
+    name: "",
 
-    dexNumber:
-      0,
+    dexNumber: 0,
 
     description: {
-      es:
-        "",
+      es: "",
 
-      en:
-        ""
+      en: "",
     },
 
-    types: [
-      "normal"
-    ],
+    types: ["normal"],
 
-    primaryType:
-      "normal",
+    primaryType: "normal",
 
-    size:
-      "medium",
+    size: "medium",
 
-    sr:
-      1,
+    sr: 1,
 
-    minimumLevel:
-      1,
+    minimumLevel: 1,
 
     biology: {
-      eggGroups:
-        [],
+      eggGroups: [],
 
-      genderRatio:
-        "1:1"
+      genderRatio: "1:1",
     },
 
     combat: {
-      ac:
-        10,
+      ac: 10,
 
-      hp:
-        10,
+      hp: 10,
 
-      hitDie:
-        "d6",
+      hitDie: "d6",
 
       attributes: {
-        str:
-          10,
+        str: 10,
 
-        dex:
-          10,
+        dex: 10,
 
-        con:
-          10,
+        con: 10,
 
-        int:
-          10,
+        int: 10,
 
-        wis:
-          10,
+        wis: 10,
 
-        cha:
-          10
+        cha: 10,
       },
 
       speed: [
         {
-          type:
-            "walking",
+          type: "walking",
 
-          value:
-            30,
+          value: 30,
 
-          unit:
-            "ft"
-        }
+          unit: "ft",
+        },
       ],
 
-      skills:
-        [],
+      skills: [],
 
-      savingThrows:
-        [],
+      savingThrows: [],
 
-      senses:
-        []
+      senses: [],
     },
 
     abilities: [
       {
-        id:
-          defaultAbilityId,
+        id: defaultAbilityId,
 
-        hidden:
-          false
-      }
+        hidden: false,
+      },
     ],
 
     learnset: {
-      level:
-        [],
+      level: [],
 
-      eggMoveIds:
-        [],
+      eggMoveIds: [],
 
-      tms:
-        []
+      tms: [],
     },
 
     media: {
-      portrait:
-        null,
+      portrait: null,
 
-      token:
-        null,
+      token: null,
 
-      tokenAnimated:
-        null,
+      tokenAnimated: null,
 
-      portraitShiny:
-        null,
+      portraitShiny: null,
 
-      tokenShiny:
-        null,
+      tokenShiny: null,
 
-      tokenShinyAnimated:
-        null
+      tokenShinyAnimated: null,
     },
 
     habitat: {
-      biomes:
-        [],
+      biomes: [],
 
-      nativeRegion:
-        "",
+      nativeRegion: "",
 
-      regions:
-        []
+      regions: [],
     },
 
     evolutionRefs: {
-      incoming:
-        [],
+      incoming: [],
 
-      outgoing:
-        []
-    }
+      outgoing: [],
+    },
   };
 }
 
-export function createEditableDraft(
-  species
-) {
+export function createEditableDraft(species) {
+  const source = foundry.utils.deepClone(species);
 
-  const source =
-    foundry.utils.deepClone(
-      species
-    );
+  source.combat ??= {};
 
+  source.combat.attributes ??= {};
 
-  source.combat ??=
-    {};
+  source.combat.speed ??= [];
 
-  source.combat.attributes ??=
-    {};
+  source.combat.skills ??= [];
 
-  source.combat.speed ??=
-    [];
+  source.combat.savingThrows ??= [];
 
-  source.combat.skills ??=
-    [];
+  source.combat.senses ??= [];
 
-  source.combat.savingThrows ??=
-    [];
+  source.abilities ??= [];
 
-  source.combat.senses ??=
-    [];
+  source.learnset ??= {};
 
-  source.abilities ??=
-    [];
+  source.learnset.level ??= [];
 
-  source.learnset ??=
-    {};
+  source.learnset.eggMoveIds ??= [];
 
-  source.learnset.level ??=
-    [];
+  source.learnset.tms ??= [];
 
-  source.learnset.eggMoveIds ??=
-    [];
+  source.media ??= {};
 
-  source.learnset.tms ??=
-    [];
+  source.habitat ??= {};
 
-  source.media ??=
-    {};
+  source.habitat.regions ??= [];
 
-  source.habitat ??=
-    {};
+  source.habitat.biomes ??= [];
 
-  source.habitat.regions ??=
-    [];
+  source.biology ??= {};
 
-  source.habitat.biomes ??=
-    [];
+  source.biology.eggGroups ??= [];
 
-  source.biology ??=
-    {};
+  source.levelMoves = source.learnset.level.flatMap(group =>
+    (group.moveIds ?? []).map(moveId => ({
+      level: group.level,
 
-  source.biology.eggGroups ??=
-    [];
-
-
-  source.levelMoves =
-    source.learnset.level
-      .flatMap(
-        group =>
-          (
-            group.moveIds ??
-            []
-          ).map(
-            moveId => ({
-              level:
-                group.level,
-
-              moveId
-            })
-          )
-      );
-
+      moveId,
+    })),
+  );
 
   return source;
 }
@@ -250,101 +168,33 @@ export function createEditableDraft(
  * REFERENCE VALIDATION
  * ============================================================ */
 
-export function validateSpeciesReferences(
-  species,
-  database
-) {
+export function validateSpeciesReferences(species, database) {
+  const abilityIds = new Set(
+    (database?.abilities ?? []).map(entry => String(entry?.id ?? "")).filter(Boolean),
+  );
 
-  const abilityIds =
-    new Set(
-      (
-        database?.abilities ??
-        []
-      )
-        .map(
-          entry =>
-            String(
-              entry?.id ??
-              ""
-            )
-        )
-        .filter(
-          Boolean
-        )
-    );
+  const moveIds = new Set(
+    (database?.moves ?? []).map(entry => String(entry?.id ?? "")).filter(Boolean),
+  );
 
-
-  const moveIds =
-    new Set(
-      (
-        database?.moves ??
-        []
-      )
-        .map(
-          entry =>
-            String(
-              entry?.id ??
-              ""
-            )
-        )
-        .filter(
-          Boolean
-        )
-    );
-
-
-  for (
-    const ability
-    of species.abilities
-  ) {
-
-    if (
-      !abilityIds.has(
-        ability.id
-      )
-    ) {
-
-      throw new Error(
-        `${species.id}: Ability inexistente: ${ability.id}.`
-      );
+  for (const ability of species.abilities) {
+    if (!abilityIds.has(ability.id)) {
+      throw new Error(`${species.id}: Ability inexistente: ${ability.id}.`);
     }
   }
 
-
   const referencedMoveIds = [
-    ...species.learnset.level
-      .flatMap(
-        group =>
-          group.moveIds
-      ),
+    ...species.learnset.level.flatMap(group => group.moveIds),
 
-    ...species.learnset
-      .eggMoveIds,
+    ...species.learnset.eggMoveIds,
 
-    ...species.learnset.tms
-      .map(
-        tm =>
-          tm.moveId
-      )
+    ...species.learnset.tms.map(tm => tm.moveId),
   ];
 
+  const missingMoveId = referencedMoveIds.find(moveId => !moveIds.has(moveId));
 
-  const missingMoveId =
-    referencedMoveIds.find(
-      moveId =>
-        !moveIds.has(
-          moveId
-        )
-    );
-
-
-  if (
-    missingMoveId
-  ) {
-
-    throw new Error(
-      `${species.id}: Move inexistente: ${missingMoveId}.`
-    );
+  if (missingMoveId) {
+    throw new Error(`${species.id}: Move inexistente: ${missingMoveId}.`);
   }
 }
 
@@ -352,380 +202,160 @@ export function validateSpeciesReferences(
  * COLLECTION HELPERS
  * ============================================================ */
 
-export function groupLevelMoves(
-  rows
-) {
+export function groupLevelMoves(rows) {
+  const groups = new Map();
 
-  const groups =
-    new Map();
-
-
-  for (
-    const row
-    of rows
-  ) {
-
-    const moveId =
-      String(
-        row.moveId ??
-        ""
-      ).trim();
-
+  for (const row of rows) {
+    const moveId = String(row.moveId ?? "").trim();
 
     if (!moveId) {
       continue;
     }
 
+    const numericLevel = Number(row.level);
 
-    const numericLevel =
-      Number(
-        row.level
-      );
+    const level = Number.isFinite(numericLevel) ? Math.trunc(numericLevel) : row.level;
 
+    const moveIds = groups.get(level) ?? [];
 
-    const level =
-      Number.isFinite(
-        numericLevel
-      )
-        ? Math.trunc(
-            numericLevel
-          )
-        : row.level;
-
-
-    const moveIds =
-      groups.get(
-        level
-      ) ??
-      [];
-
-
-    if (
-      !moveIds.includes(
-        moveId
-      )
-    ) {
-
-      moveIds.push(
-        moveId
-      );
+    if (!moveIds.includes(moveId)) {
+      moveIds.push(moveId);
     }
 
-
-    groups.set(
-      level,
-      moveIds
-    );
+    groups.set(level, moveIds);
   }
 
-
-  return [
-    ...groups.entries()
-  ].map(
-    (
-      [
-        level,
-        moveIds
-      ]
-    ) => ({
-      level,
-      moveIds
-    })
-  );
+  return [...groups.entries()].map(([level, moveIds]) => ({
+    level,
+    moveIds,
+  }));
 }
 
-export function collectionForAction(
-  draft,
-  action
-) {
-
-  if (
-    action ===
-      "add-ability"
-  ) {
-
-    draft.abilities ??=
-      [];
+export function collectionForAction(draft, action) {
+  if (action === "add-ability") {
+    draft.abilities ??= [];
 
     return draft.abilities;
   }
 
-
-  if (
-    action ===
-      "add-level-move"
-  ) {
-
-    draft.levelMoves ??=
-      [];
+  if (action === "add-level-move") {
+    draft.levelMoves ??= [];
 
     return draft.levelMoves;
   }
 
-  if (
-    action ===
-      "add-egg-move"
-  ) {
+  if (action === "add-egg-move") {
+    draft.learnset ??= {};
 
-    draft.learnset ??=
-      {};
-
-    draft.learnset.eggMoveIds ??=
-      [];
+    draft.learnset.eggMoveIds ??= [];
 
     return draft.learnset.eggMoveIds;
   }
 
-  if (
-    action ===
-      "add-tm"
-  ) {
+  if (action === "add-tm") {
+    draft.learnset ??= {};
 
-    draft.learnset ??=
-      {};
-
-    draft.learnset.tms ??=
-      [];
+    draft.learnset.tms ??= [];
 
     return draft.learnset.tms;
   }
 
+  if (action === "add-speed") {
+    draft.combat ??= {};
 
-  if (
-    action ===
-      "add-speed"
-  ) {
-
-    draft.combat ??=
-      {};
-
-    draft.combat.speed ??=
-      [];
+    draft.combat.speed ??= [];
 
     return draft.combat.speed;
   }
 
+  draft.combat ??= {};
 
-  draft.combat ??=
-    {};
-
-  draft.combat.senses ??=
-    [];
+  draft.combat.senses ??= [];
 
   return draft.combat.senses;
 }
 
-export function collectionForRemoveAction(
-  draft,
-  action
-) {
-
+export function collectionForRemoveAction(draft, action) {
   const mapping = {
-    "remove-ability":
-      draft.abilities,
+    "remove-ability": draft.abilities,
 
-    "remove-level-move":
-      draft.levelMoves,
+    "remove-level-move": draft.levelMoves,
 
-    "remove-egg-move":
-      draft.learnset?.eggMoveIds,
+    "remove-egg-move": draft.learnset?.eggMoveIds,
 
-    "remove-tm":
-      draft.learnset?.tms,
+    "remove-tm": draft.learnset?.tms,
 
-    "remove-speed":
-      draft.combat?.speed,
+    "remove-speed": draft.combat?.speed,
 
-    "remove-sense":
-      draft.combat?.senses
+    "remove-sense": draft.combat?.senses,
   };
 
-
-  return (
-    mapping[
-      action
-    ] ??
-    null
-  );
+  return mapping[action] ?? null;
 }
 
-export function readRows(
-  root,
-  role,
-  mapper
-) {
-
-  return [
-    ...root.querySelectorAll(
-      `[data-role="${role}"]`
-    )
-  ].map(
-    mapper
-  );
+export function readRows(root, role, mapper) {
+  return [...root.querySelectorAll(`[data-role="${role}"]`)].map(mapper);
 }
 
-export function readCheckedValues(
-  root,
-  role
-) {
-
-  return [
-    ...root.querySelectorAll(
-      `[data-role="${role}"]:checked`
-    )
-  ]
-    .map(
-      input =>
-        String(
-          input.value ??
-          ""
-        ).trim()
-    )
-    .filter(
-      Boolean
-    );
+export function readCheckedValues(root, role) {
+  return [...root.querySelectorAll(`[data-role="${role}"]:checked`)]
+    .map(input => String(input.value ?? "").trim())
+    .filter(Boolean);
 }
 
-export function splitCsv(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
-    .split(
-      ","
-    )
-    .map(
-      entry =>
-        entry.trim()
-    )
-    .filter(
-      Boolean
-    );
+export function splitCsv(value) {
+  return String(value ?? "")
+    .split(",")
+    .map(entry => entry.trim())
+    .filter(Boolean);
 }
 
-export function uniqueStrings(
-  values
-) {
-
+export function uniqueStrings(values) {
   return [
     ...new Set(
-      (
-        Array.isArray(
-          values
-        )
-          ? values
-          : []
-      )
-        .map(
-          value =>
-            String(
-              value ??
-              ""
-            ).trim()
-        )
-        .filter(
-          Boolean
-        )
-    )
+      (Array.isArray(values) ? values : [])
+        .map(value => String(value ?? "").trim())
+        .filter(Boolean),
+    ),
   ];
 }
 
-export function emptyToNull(
-  value
-) {
+export function emptyToNull(value) {
+  const text = String(value ?? "").trim();
 
-  const text =
-    String(
-      value ??
-      ""
-    ).trim();
-
-
-  return (
-    text ||
-    null
-  );
+  return text || null;
 }
 
-export function nextCopyId(
-  sourceId,
-  customIds,
-  allIds
-) {
+export function nextCopyId(sourceId, customIds, allIds) {
+  const base = `${sourceId}-copy`;
 
-  const base =
-    `${sourceId}-copy`;
+  let candidate = base;
 
+  let suffix = 2;
 
-  let candidate =
-    base;
+  while (customIds.has(candidate) || allIds.has(candidate)) {
+    candidate = `${base}-${suffix}`;
 
-
-  let suffix =
-    2;
-
-
-  while (
-    customIds.has(
-      candidate
-    ) ||
-    allIds.has(
-      candidate
-    )
-  ) {
-
-    candidate =
-      `${base}-${suffix}`;
-
-    suffix +=
-      1;
+    suffix += 1;
   }
-
 
   return candidate;
 }
 
-export function compareSpecies(
-  left,
-  right
-) {
-
-  return String(
-    left?.name ??
-    left?.id ??
-    ""
-  ).localeCompare(
-    String(
-      right?.name ??
-      right?.id ??
-      ""
-    ),
+export function compareSpecies(left, right) {
+  return String(left?.name ?? left?.id ?? "").localeCompare(
+    String(right?.name ?? right?.id ?? ""),
     "es",
     {
-      sensitivity:
-        "base"
-    }
+      sensitivity: "base",
+    },
   );
 }
 
-export function normalizeSearch(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
-    .normalize(
-      "NFD"
-    )
-    .replace(
-      /[\u0300-\u036f]/g,
-      ""
-    )
+export function normalizeSearch(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
 }

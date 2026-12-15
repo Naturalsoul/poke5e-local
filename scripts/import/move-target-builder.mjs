@@ -1,260 +1,150 @@
 import { localized } from "./builder-common.mjs";
 
-export function buildActivityRange(
-  range
-) {
-  const parsed =
-    parseRange(
-      range
-    );
+export function buildActivityRange(range) {
+  const parsed = parseRange(range);
 
   return {
-    value:
-      parsed.value,
+    value: parsed.value,
 
-    units:
-      parsed.units,
+    units: parsed.units,
 
     special: "",
-    override: true
+    override: true,
   };
 }
 
-export function parseRange(
-  range
-) {
+export function parseRange(range) {
   if (!range) {
     return {
       value: null,
       units: "",
       isMelee: false,
       isSelf: false,
-      raw: ""
+      raw: "",
     };
   }
 
-  if (
-    typeof range ===
-    "object"
-  ) {
-    if (
-      range.type ===
-      "melee"
-    ) {
+  if (typeof range === "object") {
+    if (range.type === "melee") {
       return {
         value: 5,
         units: "ft",
         isMelee: true,
         isSelf: false,
-        raw:
-          range.raw ??
-          "melee"
+        raw: range.raw ?? "melee",
       };
     }
 
-    if (
-      range.type ===
-      "self"
-    ) {
+    if (range.type === "self") {
       return {
         value: null,
         units: "self",
         isMelee: false,
         isSelf: true,
-        raw:
-          range.raw ??
-          "self"
+        raw: range.raw ?? "self",
       };
     }
 
-    if (
-      Number.isFinite(
-        Number(
-          range.value
-        )
-      )
-    ) {
+    if (Number.isFinite(Number(range.value))) {
       return {
-        value:
-          Number(
-            range.value
-          ),
+        value: Number(range.value),
 
-        units:
-          range.unit ??
-          "ft",
+        units: range.unit ?? "ft",
 
         isMelee: false,
         isSelf: false,
 
-        raw:
-          range.raw ??
-          ""
+        raw: range.raw ?? "",
       };
     }
 
-    return parseRange(
-      range.raw
-    );
+    return parseRange(range.raw);
   }
 
-  const text =
-    String(range)
-      .trim()
-      .toLowerCase();
+  const text = String(range).trim().toLowerCase();
 
-  if (
-    text ===
-    "melee"
-  ) {
+  if (text === "melee") {
     return {
       value: 5,
       units: "ft",
       isMelee: true,
       isSelf: false,
-      raw: text
+      raw: text,
     };
   }
 
-  if (
-    text.startsWith(
-      "self"
-    )
-  ) {
+  if (text.startsWith("self")) {
     return {
       value: null,
       units: "self",
       isMelee: false,
       isSelf: true,
-      raw: text
+      raw: text,
     };
   }
 
-  const feet =
-    text.match(
-      /(\d+)\s*ft/
-    );
+  const feet = text.match(/(\d+)\s*ft/);
 
   return {
-    value:
-      feet
-        ? Number(
-            feet[1]
-          )
-        : null,
+    value: feet ? Number(feet[1]) : null,
 
-    units:
-      feet
-        ? "ft"
-        : "",
+    units: feet ? "ft" : "",
 
     isMelee: false,
     isSelf: false,
-    raw: text
+    raw: text,
   };
 }
 
-function legacyMoveArea(
-  move
-) {
+function legacyMoveArea(move) {
+  const englishDescription = localized(move?.description, "en", "");
 
-  const englishDescription =
-    localized(
-      move?.description,
-      "en",
-      ""
-    );
-
-
-  const radius =
-    englishDescription.match(
-      /\b(\d+)\s*(?:foot|feet|ft)\s+radius\b/i
-    );
-
+  const radius = englishDescription.match(/\b(\d+)\s*(?:foot|feet|ft)\s+radius\b/i);
 
   if (!radius) {
-
     return null;
   }
 
+  const centeredOnSelf = /\bcentered\s+on\s+(?:you|yourself)\b/i.test(englishDescription);
 
-  const centeredOnSelf =
-    /\bcentered\s+on\s+(?:you|yourself)\b/i.test(
-      englishDescription
-    );
-
-
-  const centeredOnPoint =
-    /\bcentered\s+on\s+(?:a\s+)?point\b/i.test(
-      englishDescription
-    );
-
+  const centeredOnPoint = /\bcentered\s+on\s+(?:a\s+)?point\b/i.test(englishDescription);
 
   let origin = null;
-  if (centeredOnSelf) {origin = "self";} else if (centeredOnPoint) {origin = "point";}
-
+  if (centeredOnSelf) {
+    origin = "self";
+  } else if (centeredOnPoint) {
+    origin = "point";
+  }
 
   return {
-    type:
-      "radius",
+    type: "radius",
 
-    size:
-      Number(
-        radius[1]
-      ),
+    size: Number(radius[1]),
 
-    unit:
-      "ft",
+    unit: "ft",
 
-    origin
+    origin,
   };
 }
 
-function resolveMoveArea(
-  move
-) {
+function resolveMoveArea(move) {
+  const canonical = move?.area;
 
-  const canonical =
-    move?.area;
-
-
-  if (
-    canonical &&
-    Number.isFinite(
-      Number(
-        canonical.size
-      )
-    )
-  ) {
-
+  if (canonical && Number.isFinite(Number(canonical.size))) {
     return {
-      type:
-        String(
-          canonical.type ??
-          ""
-        )
-          .trim()
-          .toLowerCase(),
+      type: String(canonical.type ?? "")
+        .trim()
+        .toLowerCase(),
 
-      size:
-        Number(
-          canonical.size
-        ),
+      size: Number(canonical.size),
 
-      unit:
-        String(
-          canonical.unit ??
-          "ft"
-        )
-          .trim()
-          .toLowerCase(),
+      unit: String(canonical.unit ?? "ft")
+        .trim()
+        .toLowerCase(),
 
-      origin:
-        canonical.origin ??
-        null
+      origin: canonical.origin ?? null,
     };
   }
-
 
   /*
    * Compatibilidad temporal.
@@ -266,26 +156,13 @@ function resolveMoveArea(
    * No contiene reglas específicas de Poison Gas.
    */
 
-  return legacyMoveArea(
-    move
-  );
+  return legacyMoveArea(move);
 }
 
-export function buildTarget(
-  move
-) {
+export function buildTarget(move) {
+  const parsedRange = parseRange(move.range);
 
-  const parsedRange =
-    parseRange(
-      move.range
-    );
-
-
-  const canonicalArea =
-    resolveMoveArea(
-      move
-    );
-
+  const canonicalArea = resolveMoveArea(move);
 
   /*
    * Contrato nuevo:
@@ -297,63 +174,39 @@ export function buildTarget(
    * D&D5e Activity Template
    */
 
-  if (
-    canonicalArea?.type &&
-    canonicalArea.size > 0
-  ) {
-
+  if (canonicalArea?.type && canonicalArea.size > 0) {
     return {
       template: {
-        count:
-          "",
+        count: "",
 
-        contiguous:
-          false,
+        contiguous: false,
 
-        type:
-          canonicalArea.type,
+        type: canonicalArea.type,
 
-        size:
-          String(
-            canonicalArea.size
-          ),
+        size: String(canonicalArea.size),
 
-        width:
-          canonicalArea.type ===
-            "line"
-            ? "5"
-            : "",
+        width: canonicalArea.type === "line" ? "5" : "",
 
-        height:
-          "",
+        height: "",
 
-        units:
-          canonicalArea.unit ||
-          "ft"
+        units: canonicalArea.unit || "ft",
       },
 
       affects: {
-        count:
-          "",
+        count: "",
 
-        type:
-          "",
+        type: "",
 
-        choice:
-          false,
+        choice: false,
 
-        special:
-          ""
+        special: "",
       },
 
-      prompt:
-        true,
+      prompt: true,
 
-      override:
-        true
+      override: true,
     };
   }
-
 
   /*
    * Compatibilidad con rangos que ya expresaban
@@ -365,119 +218,75 @@ export function buildTarget(
    * normalización de todas las áreas.
    */
 
-  const raw =
-    parsedRange.raw;
+  const raw = parsedRange.raw;
 
+  const legacyRangeArea = raw.match(/(\d+)\s*ft\s*(radius|cone|line|cube|sphere)/i);
 
-  const legacyRangeArea =
-    raw.match(
-      /(\d+)\s*ft\s*(radius|cone|line|cube|sphere)/i
-    );
-
-
-  if (
-    legacyRangeArea
-  ) {
-
-    const type =
-      legacyRangeArea[2]
-        .toLowerCase();
-
+  if (legacyRangeArea) {
+    const type = legacyRangeArea[2].toLowerCase();
 
     return {
       template: {
-        count:
-          "",
+        count: "",
 
-        contiguous:
-          false,
+        contiguous: false,
 
         type,
 
-        size:
-          String(
-            legacyRangeArea[1]
-          ),
+        size: String(legacyRangeArea[1]),
 
-        width:
-          type === "line"
-            ? "5"
-            : "",
+        width: type === "line" ? "5" : "",
 
-        height:
-          "",
+        height: "",
 
-        units:
-          "ft"
+        units: "ft",
       },
 
       affects: {
-        count:
-          "",
+        count: "",
 
-        type:
-          "",
+        type: "",
 
-        choice:
-          false,
+        choice: false,
 
-        special:
-          ""
+        special: "",
       },
 
-      prompt:
-        true,
+      prompt: true,
 
-      override:
-        true
+      override: true,
     };
   }
 
-
   return {
     template: {
-      count:
-        "",
+      count: "",
 
-      contiguous:
-        false,
+      contiguous: false,
 
-      type:
-        "",
+      type: "",
 
-      size:
-        "",
+      size: "",
 
-      width:
-        "",
+      width: "",
 
-      height:
-        "",
+      height: "",
 
-      units:
-        "ft"
+      units: "ft",
     },
 
     affects: {
-      count:
-        "1",
+      count: "1",
 
-      type:
-        parsedRange.isSelf
-          ? "self"
-          : "creature",
+      type: parsedRange.isSelf ? "self" : "creature",
 
-      choice:
-        false,
+      choice: false,
 
-      special:
-        ""
+      special: "",
     },
 
-    prompt:
-      !parsedRange.isSelf,
+    prompt: !parsedRange.isSelf,
 
-    override:
-      true
+    override: true,
   };
 }

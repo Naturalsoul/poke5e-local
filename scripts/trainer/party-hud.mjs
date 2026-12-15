@@ -6,7 +6,11 @@ import { getPokemonExperienceState } from "../pokemon/pokemon-experience-service
 import { pcDisplayName, staticSpriteSource } from "../pokemon/pokemon-pc-boxes.mjs";
 import { getTrainerCommandUiState, runTrainerPokemonCommand } from "./trainer-command-actions.mjs";
 import { canCurrentUserOperateTrainer } from "./trainer-ownership-service.mjs";
-import { getPokemonTrainerUuid, getTrainerPartyState, isPokemonActor } from "./trainer-party-service.mjs";
+import {
+  getPokemonTrainerUuid,
+  getTrainerPartyState,
+  isPokemonActor,
+} from "./trainer-party-service.mjs";
 import { getTrainerLevel, isTrainerActor } from "./trainer-service.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -42,7 +46,8 @@ const LABELS = {
     benchHint: "Clic derecho: desplegar o sustituir",
     error: "No se pudo completar la acción.",
     settingName: "Poke5e - HUD del equipo",
-    settingHint: "Muestra arriba a la izquierda el equipo de tu entrenador con sus PS y PE. El GM ve el del token seleccionado."
+    settingHint:
+      "Muestra arriba a la izquierda el equipo de tu entrenador con sus PS y PE. El GM ve el del token seleccionado.",
   },
   en: {
     party: name => `${name}'s party`,
@@ -66,8 +71,9 @@ const LABELS = {
     benchHint: "Right-click: deploy or replace",
     error: "The action could not be completed.",
     settingName: "Poke5e - Party HUD",
-    settingHint: "Shows your trainer's party with its HP and XP at the top left. The GM sees the selected token's."
-  }
+    settingHint:
+      "Shows your trainer's party with its HP and XP at the top left. The GM sees the selected token's.",
+  },
 };
 
 const labels = () => LABELS[getLanguage()];
@@ -84,7 +90,9 @@ function hpOf(pokemon) {
 }
 
 const isFainted = pokemon => {
-  if (!pokemon) {return false;}
+  if (!pokemon) {
+    return false;
+  }
   const { value, max } = hpOf(pokemon);
   return max > 0 && value <= 0;
 };
@@ -101,13 +109,17 @@ function enabled() {
 function hudTrainer() {
   if (game.user.isGM) {
     const actor = canvas?.tokens?.controlled?.[0]?.actor ?? null;
-    if (isTrainerActor(actor)) {return actor;}
+    if (isTrainerActor(actor)) {
+      return actor;
+    }
     const owner = getPokemonTrainerUuid(actor);
     const trainer = owner ? actorOf(owner) : null;
     return isTrainerActor(trainer) ? trainer : null;
   }
   const own = game.user.character;
-  if (isTrainerActor(own)) {return own;}
+  if (isTrainerActor(own)) {
+    return own;
+  }
   return game.actors.find(actor => canCurrentUserOperateTrainer(actor)) ?? null;
 }
 
@@ -184,7 +196,9 @@ function hudMarkup(trainer, text) {
 
 function hudRoot() {
   let root = document.getElementById(ROOT_ID);
-  if (root) {return root;}
+  if (root) {
+    return root;
+  }
   root = document.createElement("section");
   root.id = ROOT_ID;
   root.className = "poke5e-hud";
@@ -214,7 +228,7 @@ function clampPosition(root, left, top) {
   const { width, height } = root.getBoundingClientRect();
   return {
     left: Math.round(Math.max(0, Math.min(left, innerWidth - Math.min(width, 100)))),
-    top: Math.round(Math.max(0, Math.min(top, innerHeight - Math.min(height, 100))))
+    top: Math.round(Math.max(0, Math.min(top, innerHeight - Math.min(height, 100)))),
   };
 }
 
@@ -233,7 +247,9 @@ function setPosition(root, at) {
 function savePosition(root) {
   const left = parseFloat(root.style.left);
   const top = parseFloat(root.style.top);
-  if (!Number.isFinite(left) || !Number.isFinite(top)) {return;}
+  if (!Number.isFinite(left) || !Number.isFinite(top)) {
+    return;
+  }
   try {
     localStorage.setItem(POSITION_KEY, JSON.stringify({ left, top }));
   } catch (error) {
@@ -244,36 +260,49 @@ function savePosition(root) {
 function resetPosition() {
   localStorage.removeItem(POSITION_KEY);
   const root = document.getElementById(ROOT_ID);
-  if (root) {setPosition(root, null);}
+  if (root) {
+    setPosition(root, null);
+  }
 }
 
 // A press that moves past the threshold drags the frame; one that does not stays a click.
 function onPointerDown(event) {
-  if (event.button !== 0 || !event.target.closest("button, .poke5e-hud__bench")) {return;}
+  if (event.button !== 0 || !event.target.closest("button, .poke5e-hud__bench")) {
+    return;
+  }
   const root = event.currentTarget;
   const box = root.getBoundingClientRect();
   const from = { x: event.clientX, y: event.clientY, left: box.left, top: box.top };
   let dragging = false;
   const move = moved => {
-    if (!dragging && Math.hypot(moved.clientX - from.x, moved.clientY - from.y) < DRAG_THRESHOLD) {return;}
+    if (!dragging && Math.hypot(moved.clientX - from.x, moved.clientY - from.y) < DRAG_THRESHOLD) {
+      return;
+    }
     if (!dragging) {
       dragging = true;
       closeMenu();
       game.tooltip?.deactivate?.();
       root.classList.add("is-dragging");
     }
-    setPosition(root, { left: from.left + moved.clientX - from.x, top: from.top + moved.clientY - from.y });
+    setPosition(root, {
+      left: from.left + moved.clientX - from.x,
+      top: from.top + moved.clientY - from.y,
+    });
   };
   const stop = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", stop);
     window.removeEventListener("pointercancel", stop);
-    if (!dragging) {return;}
+    if (!dragging) {
+      return;
+    }
     root.classList.remove("is-dragging");
     savePosition(root);
     // The click that follows this release must not open a sheet.
     justDragged = true;
-    setTimeout(() => { justDragged = false; }, 0);
+    setTimeout(() => {
+      justDragged = false;
+    }, 0);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", stop);
@@ -289,15 +318,22 @@ function render() {
   }
   const root = hudRoot();
   const text = labels();
-  const focused = root.contains(document.activeElement) ? document.activeElement.dataset.hudPokemon ?? "trainer" : null;
+  const focused = root.contains(document.activeElement)
+    ? (document.activeElement.dataset.hudPokemon ?? "trainer")
+    : null;
   root.dataset.trainer = trainer.uuid;
   root.setAttribute("aria-label", text.party(trainer.name));
   root.classList.toggle("is-busy", busy);
   root.innerHTML = hudMarkup(trainer, text);
   // A redraw mid-drag (an HP change) must not pull the frame back to where it was saved.
-  if (!root.classList.contains("is-dragging")) {setPosition(root, savedPosition());}
+  if (!root.classList.contains("is-dragging")) {
+    setPosition(root, savedPosition());
+  }
   if (focused) {
-    const target = focused === "trainer" ? root.querySelector("[data-hud-trainer]") : root.querySelector(`[data-hud-pokemon="${CSS.escape(focused)}"]`);
+    const target =
+      focused === "trainer"
+        ? root.querySelector("[data-hud-trainer]")
+        : root.querySelector(`[data-hud-pokemon="${CSS.escape(focused)}"]`);
     (target ?? root.querySelector("[data-hud-trainer]"))?.focus();
   }
 }
@@ -315,34 +351,50 @@ function shownTrainer() {
 }
 
 function onClick(event) {
-  if (justDragged) {return;}
+  if (justDragged) {
+    return;
+  }
   const pokemonButton = event.target.closest("[data-hud-pokemon]");
   if (pokemonButton) {
     actorOf(pokemonButton.dataset.hudPokemon)?.sheet?.render(true);
     return;
   }
-  if (event.target.closest("[data-hud-trainer]")) {shownTrainer()?.sheet?.render(true);}
+  if (event.target.closest("[data-hud-trainer]")) {
+    shownTrainer()?.sheet?.render(true);
+  }
 }
 
 function onContextMenu(event) {
   const trainerButton = event.target.closest("[data-hud-trainer]");
   if (trainerButton) {
     event.preventDefault();
-    openFrameMenu(menuPlace(event, trainerButton), { opener: trainerButton, byPointer: Boolean(event.clientX || event.clientY) });
+    openFrameMenu(menuPlace(event, trainerButton), {
+      opener: trainerButton,
+      byPointer: Boolean(event.clientX || event.clientY),
+    });
     return;
   }
   const button = event.target.closest("[data-hud-pokemon]");
-  if (!button) {return;}
+  if (!button) {
+    return;
+  }
   event.preventDefault();
   const trainer = shownTrainer();
   const pokemon = actorOf(button.dataset.hudPokemon);
-  if (!trainer || !pokemon) {return;}
-  openMenu(trainer, pokemon, menuPlace(event, button), { opener: button, byPointer: Boolean(event.clientX || event.clientY) });
+  if (!trainer || !pokemon) {
+    return;
+  }
+  openMenu(trainer, pokemon, menuPlace(event, button), {
+    opener: button,
+    byPointer: Boolean(event.clientX || event.clientY),
+  });
 }
 
 // A keyboard context menu has no pointer position: open it under the button.
 function menuPlace(event, button) {
-  if (event.clientX || event.clientY) {return { x: event.clientX, y: event.clientY };}
+  if (event.clientX || event.clientY) {
+    return { x: event.clientX, y: event.clientY };
+  }
   const box = button.getBoundingClientRect();
   return { x: box.left, y: box.bottom + 4 };
 }
@@ -373,8 +425,12 @@ function onKeyDown(event) {
 }
 
 function menuLabel(entry, text) {
-  if (entry.action === "deploy") {return text.deploy;}
-  if (entry.action === "recall") {return text.recall;}
+  if (entry.action === "deploy") {
+    return text.deploy;
+  }
+  if (entry.action === "recall") {
+    return text.recall;
+  }
   // From a deployed capsule the other is who comes in; from the bench, who goes out.
   const leaving = entry.outgoing === entry.self;
   const name = pcDisplayName(actorOf(leaving ? entry.incoming : entry.outgoing)?.name ?? "?");
@@ -391,7 +447,9 @@ function returnFocus(opener, byPointer) {
 }
 
 function closeMenu() {
-  if (!menu) {return;}
+  if (!menu) {
+    return;
+  }
   menu.remove();
   menu = null;
   document.getElementById(ROOT_ID)?.classList.remove("has-menu");
@@ -399,7 +457,9 @@ function closeMenu() {
 }
 
 function onOutsidePointer(event) {
-  if (!menu?.contains(event.target)) {closeMenu();}
+  if (!menu?.contains(event.target)) {
+    closeMenu();
+  }
 }
 
 function openMenu(trainer, pokemon, { x, y }, { opener, byPointer }) {
@@ -411,13 +471,18 @@ function openMenu(trainer, pokemon, { x, y }, { opener, byPointer }) {
     active: state.activePokemonUuids,
     party: state.pokemonUuids,
     maxActive: getTrainerCommandUiState(trainer).maxActive,
-    fainted: uuid => isFainted(actorOf(uuid))
+    fainted: uuid => isFainted(actorOf(uuid)),
   }).map(entry => ({ ...entry, self: pokemon.uuid }));
   const name = pcDisplayName(pokemon.name);
-  mountMenu(text.actions(name), `<p class="poke5e-hud-menu__title">${escapeHtml(name)}</p>
+  mountMenu(
+    text.actions(name),
+    `<p class="poke5e-hud-menu__title">${escapeHtml(name)}</p>
     ${entries.map((entry, index) => `<button type="button" data-hud-entry="${index}" class="${entry.action === "recall" ? "is-recall" : ""}">${escapeHtml(menuLabel(entry, text))}</button>`).join("")}
     ${entries.length || !isFainted(pokemon) ? "" : `<p class="poke5e-hud-menu__note">${text.noActions}</p>`}
-    <button type="button" data-hud-open>${text.open}</button>`, { x, y }, { opener, byPointer });
+    <button type="button" data-hud-open>${text.open}</button>`,
+    { x, y },
+    { opener, byPointer },
+  );
   menu.addEventListener("click", event => {
     if (event.target.closest("[data-hud-open]")) {
       closeMenu();
@@ -425,7 +490,9 @@ function openMenu(trainer, pokemon, { x, y }, { opener, byPointer }) {
       return;
     }
     const choice = event.target.closest("[data-hud-entry]");
-    if (choice) {void run(trainer, pokemon, entries[Number(choice.dataset.hudEntry)]);}
+    if (choice) {
+      void run(trainer, pokemon, entries[Number(choice.dataset.hudEntry)]);
+    }
   });
 }
 
@@ -434,9 +501,14 @@ function openFrameMenu(at, { opener, byPointer }) {
   closeMenu();
   const text = labels();
   const trainer = shownTrainer();
-  mountMenu(text.frame, `<p class="poke5e-hud-menu__title">${escapeHtml(trainer?.name ?? text.frame)}</p>
+  mountMenu(
+    text.frame,
+    `<p class="poke5e-hud-menu__title">${escapeHtml(trainer?.name ?? text.frame)}</p>
     ${savedPosition() ? `<button type="button" data-hud-reset>${text.reset}</button>` : ""}
-    <button type="button" data-hud-open>${text.open}</button>`, at, { opener, byPointer });
+    <button type="button" data-hud-open>${text.open}</button>`,
+    at,
+    { opener, byPointer },
+  );
   menu.addEventListener("click", event => {
     if (event.target.closest("[data-hud-reset]")) {
       closeMenu();
@@ -474,7 +546,9 @@ function mountMenu(label, html, { x, y }, { opener, byPointer }) {
       returnFocus(opener, byPointer);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      buttons[(at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+      buttons[
+        (at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length
+      ]?.focus();
     } else if (event.key === "Tab") {
       closeMenu();
       returnFocus(opener, byPointer);
@@ -485,7 +559,9 @@ function mountMenu(label, html, { x, y }, { opener, byPointer }) {
 
 async function run(trainer, pokemon, entry) {
   closeMenu();
-  if (busy || !entry) {return;}
+  if (busy || !entry) {
+    return;
+  }
   busy = true;
   render();
   try {
@@ -494,7 +570,7 @@ async function run(trainer, pokemon, entry) {
       trainer,
       pokemon: isSwitch ? actorOf(entry.incoming) : pokemon,
       action: entry.action,
-      outgoing: isSwitch ? actorOf(entry.outgoing) : null
+      outgoing: isSwitch ? actorOf(entry.outgoing) : null,
     });
   } catch (error) {
     console.error(`[${MODULE_ID}] party HUD`, error);
@@ -519,18 +595,25 @@ export function registerPartyHud() {
     config: true,
     type: Boolean,
     default: true,
-    onChange: () => render()
+    onChange: () => render(),
   });
   Hooks.once("ready", render);
   // Any actor can change in a fight: only the shown trainer and its Pokémon redraw the HUD, so its sprites keep playing.
   Hooks.on("updateActor", actor => {
     const shown = document.getElementById(ROOT_ID)?.dataset.trainer;
-    if (!shown || actor.uuid === shown || getPokemonTrainerUuid(actor) === shown) {scheduleRender();}
+    if (!shown || actor.uuid === shown || getPokemonTrainerUuid(actor) === shown) {
+      scheduleRender();
+    }
   });
-  window.addEventListener("resize", foundry.utils.debounce(() => {
-    const root = document.getElementById(ROOT_ID);
-    if (root) {setPosition(root, savedPosition());}
-  }, 100));
+  window.addEventListener(
+    "resize",
+    foundry.utils.debounce(() => {
+      const root = document.getElementById(ROOT_ID);
+      if (root) {
+        setPosition(root, savedPosition());
+      }
+    }, 100),
+  );
   for (const hook of ["createActor", "deleteActor", "controlToken", "canvasReady", "updateUser"]) {
     Hooks.on(hook, scheduleRender);
   }

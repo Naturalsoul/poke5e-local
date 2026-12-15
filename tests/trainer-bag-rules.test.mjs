@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BAG_CREATABLE_TYPES, BAG_CREATE_POCKET, BAG_MIN_SLOTS, bagContents, bagPocketOf, bagSlotCount, canUseBagItem, isEquippable } from "../scripts/trainer/trainer-bag-rules.mjs";
+import {
+  BAG_CREATABLE_TYPES,
+  BAG_CREATE_POCKET,
+  BAG_MIN_SLOTS,
+  bagContents,
+  bagPocketOf,
+  bagSlotCount,
+  canUseBagItem,
+  isEquippable,
+} from "../scripts/trainer/trainer-bag-rules.mjs";
 
 const item = (name, itemType, system = { quantity: 1 }, type = "consumable") => ({
-  name, type, system, getFlag: () => itemType
+  name,
+  type,
+  system,
+  getFlag: () => itemType,
 });
 
 test("the catalog's item types go to their pocket, and everything else to the gear pocket", () => {
@@ -18,23 +30,37 @@ test("the catalog's item types go to their pocket, and everything else to the ge
 
 test("the bag leaves out what has no quantity and sorts each pocket by name", () => {
   const contents = bagContents([
-    item("Super Potion", "medicine"), item("Potion", "medicine"),
-    item("Researcher", undefined, { levels: 3 }, "class"), item("Bite", undefined, {}, "feat")
+    item("Super Potion", "medicine"),
+    item("Potion", "medicine"),
+    item("Researcher", undefined, { levels: 3 }, "class"),
+    item("Bite", undefined, {}, "feat"),
   ]);
-  assert.deepEqual(contents.get("medicine").map(each => each.name), ["Potion", "Super Potion"]);
+  assert.deepEqual(
+    contents.get("medicine").map(each => each.name),
+    ["Potion", "Super Potion"],
+  );
   assert.deepEqual(contents.get("other"), []);
   assert.deepEqual([...contents.keys()], ["pokeball", "medicine", "berry", "held", "other"]);
 });
 
 test("a stack at zero is still in the bag: a lent item's record has to be seen", () => {
-  assert.equal(bagContents([item("Leftovers", "held-item", { quantity: 0 })]).get("held").length, 1);
+  assert.equal(
+    bagContents([item("Leftovers", "held-item", { quantity: 0 })]).get("held").length,
+    1,
+  );
 });
 
 test("stacks at zero sink to the end of their pocket, after what can still be used", () => {
   const contents = bagContents([
-    item("Antidote", "medicine", { quantity: 0 }), item("Potion", "medicine"), item("Awakening", "medicine", { quantity: 0 }), item("Full Heal", "medicine")
+    item("Antidote", "medicine", { quantity: 0 }),
+    item("Potion", "medicine"),
+    item("Awakening", "medicine", { quantity: 0 }),
+    item("Full Heal", "medicine"),
   ]);
-  assert.deepEqual(contents.get("medicine").map(each => each.name), ["Full Heal", "Potion", "Antidote", "Awakening"]);
+  assert.deepEqual(
+    contents.get("medicine").map(each => each.name),
+    ["Full Heal", "Potion", "Antidote", "Awakening"],
+  );
 });
 
 test("a pocket shows four rows at least, and always one row free when it grows past them", () => {
@@ -46,8 +72,14 @@ test("a pocket shows four rows at least, and always one row free when it grows p
 });
 
 test("an item is usable while there is one left, with or without activities", () => {
-  assert.equal(canUseBagItem(item("Poké Ball", "pokeball", { quantity: 1, activities: new Map() })), true);
-  assert.equal(canUseBagItem(item("Potion", "medicine", { quantity: 0, activities: new Map([["a", {}]]) })), false);
+  assert.equal(
+    canUseBagItem(item("Poké Ball", "pokeball", { quantity: 1, activities: new Map() })),
+    true,
+  );
+  assert.equal(
+    canUseBagItem(item("Potion", "medicine", { quantity: 0, activities: new Map([["a", {}]]) })),
+    false,
+  );
 });
 
 test("only weapons and armour offer equipping", () => {
@@ -66,12 +98,27 @@ test("everything a player can create lands in the pocket offered, and has a stac
 test("the keyboard walks a sleeve's rows and steps over empty sleeves to the nearest row", async () => {
   const { moveInSleeves } = await import("../scripts/trainer/trainer-bag-rules.mjs");
   const counts = [6, 10, 0, 6, 14];
-  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 2 }, "ArrowDown", counts), { sleeve: 0, row: 3 });
+  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 2 }, "ArrowDown", counts), {
+    sleeve: 0,
+    row: 3,
+  });
   assert.deepEqual(moveInSleeves({ sleeve: 0, row: 0 }, "ArrowUp", counts), { sleeve: 0, row: 0 });
-  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 5 }, "ArrowDown", counts), { sleeve: 0, row: 5 });
-  assert.deepEqual(moveInSleeves({ sleeve: 1, row: 8 }, "ArrowRight", counts), { sleeve: 3, row: 5 });
-  assert.deepEqual(moveInSleeves({ sleeve: 3, row: 4 }, "ArrowLeft", counts), { sleeve: 1, row: 4 });
-  assert.deepEqual(moveInSleeves({ sleeve: 4, row: 9 }, "ArrowRight", counts), { sleeve: 4, row: 9 });
+  assert.deepEqual(moveInSleeves({ sleeve: 0, row: 5 }, "ArrowDown", counts), {
+    sleeve: 0,
+    row: 5,
+  });
+  assert.deepEqual(moveInSleeves({ sleeve: 1, row: 8 }, "ArrowRight", counts), {
+    sleeve: 3,
+    row: 5,
+  });
+  assert.deepEqual(moveInSleeves({ sleeve: 3, row: 4 }, "ArrowLeft", counts), {
+    sleeve: 1,
+    row: 4,
+  });
+  assert.deepEqual(moveInSleeves({ sleeve: 4, row: 9 }, "ArrowRight", counts), {
+    sleeve: 4,
+    row: 9,
+  });
   assert.deepEqual(moveInSleeves({ sleeve: 1, row: 8 }, "PageDown", counts), { sleeve: 3, row: 0 });
   assert.deepEqual(moveInSleeves({ sleeve: 0, row: 3 }, "PageUp", counts), { sleeve: 0, row: 3 });
 });

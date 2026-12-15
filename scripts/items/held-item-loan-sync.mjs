@@ -21,8 +21,12 @@ export function loanChargeUpdates(item) {
 
 function sameLoan(item, loan) {
   const other = item?.getFlag(MODULE_ID, HELD_ITEM_LOAN);
-  return other && ["trainerUuid", "trainerItemId", "pokemonUuid", "pokemonItemId"]
-    .every(key => other[key] === loan[key]);
+  return (
+    other &&
+    ["trainerUuid", "trainerItemId", "pokemonUuid", "pokemonItemId"].every(
+      key => other[key] === loan[key],
+    )
+  );
 }
 
 function validEndpoint(item, loan) {
@@ -31,8 +35,12 @@ function validEndpoint(item, loan) {
     return actor.getFlag(MODULE_ID, "kind") === "trainer" && item.id === loan.trainerItemId;
   }
   const canonical = actor?.token?.baseActor?.uuid ?? actor?.uuid;
-  return isPokemonActor(actor) && getPokemonTrainerUuid(actor) === loan.trainerUuid &&
-    (actor.uuid === loan.pokemonUuid || canonical === loan.pokemonUuid) && item.id === loan.pokemonItemId;
+  return (
+    isPokemonActor(actor) &&
+    getPokemonTrainerUuid(actor) === loan.trainerUuid &&
+    (actor.uuid === loan.pokemonUuid || canonical === loan.pokemonUuid) &&
+    item.id === loan.pokemonItemId
+  );
 }
 
 async function loanPeers(item, loan) {
@@ -42,53 +50,83 @@ async function loanPeers(item, loan) {
   for (const actor of [trainer, pokemon]) {
     const id = actor?.uuid === loan.trainerUuid ? loan.trainerItemId : loan.pokemonItemId;
     const peer = actor?.items?.get(id);
-    if (peer) {peers.set(peer.uuid, peer);}
+    if (peer) {
+      peers.set(peer.uuid, peer);
+    }
   }
   for (const scene of game.scenes ?? []) {
     for (const token of scene.tokens ?? []) {
       const peer = token.actor?.items?.get(loan.pokemonItemId);
-      if (!token.actorLink && peer) {peers.set(peer.uuid, peer);}
+      if (!token.actorLink && peer) {
+        peers.set(peer.uuid, peer);
+      }
     }
   }
-  return [...peers.values()].filter(peer => peer.uuid !== item.uuid && sameLoan(peer, loan) && validEndpoint(peer, loan));
+  return [...peers.values()].filter(
+    peer => peer.uuid !== item.uuid && sameLoan(peer, loan) && validEndpoint(peer, loan),
+  );
 }
 
 export async function loanBorrowerCopies(item) {
   const loan = item.getFlag(MODULE_ID, HELD_ITEM_LOAN);
-  return [item, ...await loanPeers(item, loan)].filter(peer => isPokemonActor(peer.parent));
+  return [item, ...(await loanPeers(item, loan))].filter(peer => isPokemonActor(peer.parent));
 }
 
 export function synchronizeHeldItemLoanCharges(item, changes = loanChargeUpdates(item)) {
   const loan = item?.getFlag(MODULE_ID, HELD_ITEM_LOAN);
-  if (!loan || !validEndpoint(item, loan)) {return Promise.resolve();}
+  if (!loan || !validEndpoint(item, loan)) {
+    return Promise.resolve();
+  }
   const updates = {};
   for (const field of FIELDS) {
     const key = `system.uses.${field}`;
-    const value = Object.hasOwn(changes, key) ? changes[key] : foundry.utils.getProperty(changes, key);
-    if (value !== undefined) {updates[key] = foundry.utils.deepClone(value);}
+    const value = Object.hasOwn(changes, key)
+      ? changes[key]
+      : foundry.utils.getProperty(changes, key);
+    if (value !== undefined) {
+      updates[key] = foundry.utils.deepClone(value);
+    }
   }
-  if (!Object.keys(updates).length) {return Promise.resolve();}
+  if (!Object.keys(updates).length) {
+    return Promise.resolve();
+  }
   updates["system.uses.autoDestroy"] = false;
   const key = `${loan.trainerUuid}:${loan.trainerItemId}`;
   const task = (pending.get(key) ?? Promise.resolve()).then(async () => {
     for (const peer of await loanPeers(item, loan)) {
-      const different = Object.entries(updates).some(([path, value]) =>
-        JSON.stringify(foundry.utils.getProperty(peer._source ?? peer, path)) !== JSON.stringify(value));
-      if (different) {await peer.update(updates, { [LOAN_SYNC_OPTION]: true });}
+      const different = Object.entries(updates).some(
+        ([path, value]) =>
+          JSON.stringify(foundry.utils.getProperty(peer._source ?? peer, path)) !==
+          JSON.stringify(value),
+      );
+      if (different) {
+        await peer.update(updates, { [LOAN_SYNC_OPTION]: true });
+      }
     }
   });
-  const settled = task.catch(error => console.error(`[${MODULE_ID}] Error sincronizando cargas prestadas`, error));
+  const settled = task.catch(error =>
+    console.error(`[${MODULE_ID}] Error sincronizando cargas prestadas`, error),
+  );
   pending.set(key, settled);
-  void settled.then(() => { if (pending.get(key) === settled) {pending.delete(key);} });
+  void settled.then(() => {
+    if (pending.get(key) === settled) {
+      pending.delete(key);
+    }
+  });
   return task;
 }
 
 export function registerHeldItemLoanSync() {
-  if (registered) {return;}
+  if (registered) {
+    return;
+  }
   registered = true;
   Hooks.on("updateItem", (item, changes, options, userId) => {
-    if (userId !== game.user.id || options?.[LOAN_SYNC_OPTION]) {return;}
-    void synchronizeHeldItemLoanCharges(item, changes)
-      .catch(error => ui.notifications.error(error.message));
+    if (userId !== game.user.id || options?.[LOAN_SYNC_OPTION]) {
+      return;
+    }
+    void synchronizeHeldItemLoanCharges(item, changes).catch(error =>
+      ui.notifications.error(error.message),
+    );
   });
 }

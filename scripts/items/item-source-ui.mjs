@@ -5,8 +5,11 @@ let registered = false;
 
 export function hideAdaptedItemSource(sheet, html) {
   const item = sheet.document;
-  if (game.user.isGM || item?.documentName !== "Item" ||
-    item.getFlag(MODULE_ID, "rulesOrigin")?.kind !== "homebrew-adaptation") {
+  if (
+    game.user.isGM ||
+    item?.documentName !== "Item" ||
+    item.getFlag(MODULE_ID, "rulesOrigin")?.kind !== "homebrew-adaptation"
+  ) {
     return;
   }
   if (![adaptedItemSource("en"), adaptedItemSource("es")].includes(item.system?.source?.custom)) {

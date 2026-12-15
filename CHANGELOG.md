@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.7] — 2026-12-14
+
+- **Código formateado con Prettier, sin cambios de comportamiento:** los `.mjs` de `scripts/` y `tests/` pasan por Prettier (ancho 100, flechas sin paréntesis, fin de línea según el archivo). `scripts/` baja de 207.285 a 131.064 líneas, y `fakemon-studio.mjs` de 3433 a 1855. Los 373 archivos tienen el mismo árbol de sintaxis y los mismos comentarios que antes; solo cambian espacios, saltos de línea, comillas de claves y paréntesis sobrantes. Nuevos comandos: `npm run format` y `npm run format:check`.
+
 ## [0.161.6] — 2026-12-14
 
 - **Fakemon Studio: cinco métodos salen de la clase, sin cambios visibles:** la lectura del formulario de especie, los diálogos de backup y de plantilla oficial, la comprobación de ID al guardar y la búsqueda de Moves en el catálogo pasan a `fakemon-studio-form.mjs` como funciones que reciben lo que antes leían de la ventana. `fakemon-studio.mjs` baja de 4149 a 3433 líneas. Los cuerpos quedan iguales token por token, y en Foundry validar, agregar un Move y abrir ambos diálogos dan el mismo resultado que antes en las 4 especies del mundo.

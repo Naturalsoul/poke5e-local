@@ -1,7 +1,5 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  createTrainer
-} from "./trainer-service.mjs";
+import { createTrainer } from "./trainer-service.mjs";
 
 import {
   TRAINER_CLASS_SKILL_IDS,
@@ -9,716 +7,473 @@ import {
   TRAINER_PATHS,
   TRAINER_SKILLS,
   TRAINER_SPECIALIZATIONS,
-  getTrainerProgressionLimits
+  getTrainerProgressionLimits,
 } from "./trainer-rules.mjs";
 import { getLanguage } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const ABILITIES =
-  Object.freeze({
-    str: "STR",
-    dex: "DEX",
-    con: "CON",
-    int: "INT",
-    wis: "WIS",
-    cha: "CHA"
-  });
+const ABILITIES = Object.freeze({
+  str: "STR",
+  dex: "DEX",
+  con: "CON",
+  int: "INT",
+  wis: "WIS",
+  cha: "CHA",
+});
 
-const TYPE_LABELS =
-  Object.freeze({
-    es: {
-      normal: "Normal",
-      fighting: "Lucha",
-      flying: "Volador",
-      poison: "Veneno",
-      ground: "Tierra",
-      rock: "Roca",
-      bug: "Bicho",
-      ghost: "Fantasma",
-      steel: "Acero",
-      fire: "Fuego",
-      water: "Agua",
-      grass: "Planta",
-      electric: "Eléctrico",
-      psychic: "Psíquico",
-      ice: "Hielo",
-      dragon: "Dragón",
-      dark: "Siniestro",
-      fairy: "Hada"
-    },
+const TYPE_LABELS = Object.freeze({
+  es: {
+    normal: "Normal",
+    fighting: "Lucha",
+    flying: "Volador",
+    poison: "Veneno",
+    ground: "Tierra",
+    rock: "Roca",
+    bug: "Bicho",
+    ghost: "Fantasma",
+    steel: "Acero",
+    fire: "Fuego",
+    water: "Agua",
+    grass: "Planta",
+    electric: "Eléctrico",
+    psychic: "Psíquico",
+    ice: "Hielo",
+    dragon: "Dragón",
+    dark: "Siniestro",
+    fairy: "Hada",
+  },
 
-    en: {
-      normal: "Normal",
-      fighting: "Fighting",
-      flying: "Flying",
-      poison: "Poison",
-      ground: "Ground",
-      rock: "Rock",
-      bug: "Bug",
-      ghost: "Ghost",
-      steel: "Steel",
-      fire: "Fire",
-      water: "Water",
-      grass: "Grass",
-      electric: "Electric",
-      psychic: "Psychic",
-      ice: "Ice",
-      dragon: "Dragon",
-      dark: "Dark",
-      fairy: "Fairy"
-    }
-  });
+  en: {
+    normal: "Normal",
+    fighting: "Fighting",
+    flying: "Flying",
+    poison: "Poison",
+    ground: "Ground",
+    rock: "Rock",
+    bug: "Bug",
+    ghost: "Ghost",
+    steel: "Steel",
+    fire: "Fire",
+    water: "Water",
+    grass: "Grass",
+    electric: "Electric",
+    psychic: "Psychic",
+    ice: "Ice",
+    dragon: "Dragon",
+    dark: "Dark",
+    fairy: "Fairy",
+  },
+});
 
-const FEATURE_LABELS =
-  Object.freeze({
-    es: {
-      "speak-with-pokemon":
-        "Hablar con Pokémon",
+const FEATURE_LABELS = Object.freeze({
+  es: {
+    "speak-with-pokemon": "Hablar con Pokémon",
 
-      "galarian-damage-reduction":
-        "Reducción de daño Galariana",
+    "galarian-damage-reduction": "Reducción de daño Galariana",
 
-      "practiced-strikes":
-        "Golpes practicados",
+    "practiced-strikes": "Golpes practicados",
 
-      "bon-chance":
-        "Bon Chance",
+    "bon-chance": "Bon Chance",
 
-      "pokemon-attack-damage-bonus":
-        "Bono al daño de ataques Pokémon",
+    "pokemon-attack-damage-bonus": "Bono al daño de ataques Pokémon",
 
-      "double-tm-use":
-        "Uso doble de TM",
+    "double-tm-use": "Uso doble de TM",
 
-      "pokemon-skill-int-bonus":
-        "Bono de INT a Skills Pokémon",
+    "pokemon-skill-int-bonus": "Bono de INT a Skills Pokémon",
 
-      "healing-wisdom-bonus":
-        "Bono de WIS a curación",
+    "healing-wisdom-bonus": "Bono de WIS a curación",
 
-      "specialization-stab-bonus":
-        "Bono STAB de Specialization",
+    "specialization-stab-bonus": "Bono STAB de Specialization",
 
-      sabotage:
-        "Sabotage",
+    sabotage: "Sabotage",
 
-      "tactical-healing":
-        "Tactical Healing",
+    "tactical-healing": "Tactical Healing",
 
-      "ranger-movement":
-        "Movimiento Ranger"
-    },
+    "ranger-movement": "Movimiento Ranger",
+  },
 
-    en: {
-      "speak-with-pokemon":
-        "Speak with Pokémon",
+  en: {
+    "speak-with-pokemon": "Speak with Pokémon",
 
-      "galarian-damage-reduction":
-        "Galarian Damage Reduction",
+    "galarian-damage-reduction": "Galarian Damage Reduction",
 
-      "practiced-strikes":
-        "Practiced Strikes",
+    "practiced-strikes": "Practiced Strikes",
 
-      "bon-chance":
-        "Bon Chance",
+    "bon-chance": "Bon Chance",
 
-      "pokemon-attack-damage-bonus":
-        "Pokémon Attack Damage Bonus",
+    "pokemon-attack-damage-bonus": "Pokémon Attack Damage Bonus",
 
-      "double-tm-use":
-        "Double TM Use",
+    "double-tm-use": "Double TM Use",
 
-      "pokemon-skill-int-bonus":
-        "Pokémon Skill INT Bonus",
+    "pokemon-skill-int-bonus": "Pokémon Skill INT Bonus",
 
-      "healing-wisdom-bonus":
-        "Healing WIS Bonus",
+    "healing-wisdom-bonus": "Healing WIS Bonus",
 
-      "specialization-stab-bonus":
-        "Specialization STAB Bonus",
+    "specialization-stab-bonus": "Specialization STAB Bonus",
 
-      sabotage:
-        "Sabotage",
+    sabotage: "Sabotage",
 
-      "tactical-healing":
-        "Tactical Healing",
+    "tactical-healing": "Tactical Healing",
 
-      "ranger-movement":
-        "Ranger Movement"
-    }
-  });
+    "ranger-movement": "Ranger Movement",
+  },
+});
 
-const ENVIRONMENT_LABELS =
-  Object.freeze({
-    es: {
-      coast: "Costa",
-      desert: "Desierto",
-      forest: "Bosque",
-      mountain: "Montaña"
-    },
+const ENVIRONMENT_LABELS = Object.freeze({
+  es: {
+    coast: "Costa",
+    desert: "Desierto",
+    forest: "Bosque",
+    mountain: "Montaña",
+  },
 
-    en: {
-      coast: "Coast",
-      desert: "Desert",
-      forest: "Forest",
-      mountain: "Mountain"
-    }
-  });
+  en: {
+    coast: "Coast",
+    desert: "Desert",
+    forest: "Forest",
+    mountain: "Mountain",
+  },
+});
 
 const LABELS = {
   es: {
-    title:
-      "Crear Entrenador",
+    title: "Crear Entrenador",
 
-    heading:
-      "Nuevo Entrenador",
+    heading: "Nuevo Entrenador",
 
-    intro:
-      "Construye el Trainer paso a paso. Las reglas finales se validarán al crear.",
+    intro: "Construye el Trainer paso a paso. Las reglas finales se validarán al crear.",
 
-    identity:
-      "Identidad",
+    identity: "Identidad",
 
-    identityHint:
-      "Define quién es el Trainer y el nivel inicial.",
+    identityHint: "Define quién es el Trainer y el nivel inicial.",
 
-    name:
-      "Nombre",
+    name: "Nombre",
 
-    level:
-      "Nivel",
+    level: "Nivel",
 
-    abilities:
-      "Ability Scores",
+    abilities: "Ability Scores",
 
     abilitiesHint:
       "Ingresa los valores base. Origin y Specialization se aplican después por progresión.",
 
-    origin:
-      "Origin",
+    origin: "Origin",
 
-    originHint:
-      "Elige la región. Solo aparecerán las decisiones que correspondan.",
+    originHint: "Elige la región. Solo aparecerán las decisiones que correspondan.",
 
-    originBenefits:
-      "Beneficios del Origin",
+    originBenefits: "Beneficios del Origin",
 
-    specialization:
-      "Specialization",
+    specialization: "Specialization",
 
-    specializationHint:
-      "Elige la Specialization principal según el tipo Pokémon.",
+    specializationHint: "Elige la Specialization principal según el tipo Pokémon.",
 
-    specializationBenefit:
-      "Beneficio del Trainer",
+    specializationBenefit: "Beneficio del Trainer",
 
-    skills:
-      "Trainer Skills",
+    skills: "Trainer Skills",
 
     skillsHint:
       "Elige exactamente 2 Skills de Trainer Class. Animal Handling se gestiona automáticamente.",
 
-    selected:
-      "seleccionadas",
+    selected: "seleccionadas",
 
-    path:
-      "Trainer Path",
+    path: "Trainer Path",
 
-    pathHint:
-      "Disponible desde Lv. 2. Elige la dirección de progresión del Trainer.",
+    pathHint: "Disponible desde Lv. 2. Elige la dirección de progresión del Trainer.",
 
-    pathFeature:
-      "Feature Lv. 2",
+    pathFeature: "Feature Lv. 2",
 
-    pathOptions:
-      "Opciones del Path",
+    pathOptions: "Opciones del Path",
 
-    pathOptionsHint:
-      "Solo aparecen elecciones adicionales requeridas por el Path.",
+    pathOptionsHint: "Solo aparecen elecciones adicionales requeridas por el Path.",
 
-    summary:
-      "Resumen",
+    summary: "Resumen",
 
-    summaryHint:
-      "Revisa la configuración antes de crear el Trainer.",
+    summaryHint: "Revisa la configuración antes de crear el Trainer.",
 
-    create:
-      "Crear Entrenador",
+    create: "Crear Entrenador",
 
-    folder:
-      "Entrenadores",
+    folder: "Entrenadores",
 
-    back:
-      "Anterior",
+    back: "Anterior",
 
-    next:
-      "Siguiente",
+    next: "Siguiente",
 
-    galarianPattern:
-      "Distribución de Ability Scores",
+    galarianPattern: "Distribución de Ability Scores",
 
-    hoennEnvironment:
-      "Environment",
+    hoennEnvironment: "Environment",
 
-    kantoAbilities:
-      "Elige 2 Ability Scores distintos",
+    kantoAbilities: "Elige 2 Ability Scores distintos",
 
-    kantoFeat:
-      "Feat elegido",
+    kantoFeat: "Feat elegido",
 
-    kantoFeatHint:
-      "Se guardará como selección pendiente mientras Feats no esté implementado.",
+    kantoFeatHint: "Se guardará como selección pendiente mientras Feats no esté implementado.",
 
-    unovanSkills:
-      "Elige 2 Skills adicionales",
+    unovanSkills: "Elige 2 Skills adicionales",
 
-    hobbyistSpecialization:
-      "Specialization adicional",
+    hobbyistSpecialization: "Specialization adicional",
 
-    hobbyistSkills:
-      "Elige 2 nuevas Skill Proficiencies",
+    hobbyistSkills: "Elige 2 nuevas Skill Proficiencies",
 
-    alreadyProficient:
-      "Esta Skill ya es una proficiency del Trainer.",
+    alreadyProficient: "Esta Skill ya es una proficiency del Trainer.",
 
-    selectionLimitReached:
-      "Ya seleccionaste el máximo de 2 opciones.",
+    selectionLimitReached: "Ya seleccionaste el máximo de 2 opciones.",
 
-    maxLevel:
-      "Max Lv",
+    maxLevel: "Max Lv",
 
-    pokeslots:
-      "Pokéslots",
+    pokeslots: "Pokéslots",
 
-    originSummary:
-      "Origin",
+    originSummary: "Origin",
 
-    specializationSummary:
-      "Specialization",
+    specializationSummary: "Specialization",
 
-    pathSummary:
-      "Path",
+    pathSummary: "Path",
 
-    skillsSummary:
-      "Skills de Trainer",
+    skillsSummary: "Skills de Trainer",
 
-    baseAbilitiesSummary:
-      "Ability Scores base",
+    baseAbilitiesSummary: "Ability Scores base",
 
-    galarianSummary:
-      "Distribución Galarian",
+    galarianSummary: "Distribución Galarian",
 
-    environmentSummary:
-      "Environment",
+    environmentSummary: "Environment",
 
-    abilityChoicesSummary:
-      "Ability Scores elegidos",
+    abilityChoicesSummary: "Ability Scores elegidos",
 
-    featSummary:
-      "Feat",
+    featSummary: "Feat",
 
-    unovanSkillsSummary:
-      "Skills adicionales de Unovan",
+    unovanSkillsSummary: "Skills adicionales de Unovan",
 
-    hobbyistSpecializationSummary:
-      "Specialization de Hobbyist",
+    hobbyistSpecializationSummary: "Specialization de Hobbyist",
 
-    hobbyistSkillsSummary:
-      "Skills de Hobbyist",
+    hobbyistSkillsSummary: "Skills de Hobbyist",
 
-    noSelection:
-      "—",
+    noSelection: "—",
 
-    noPath:
-      "No disponible en Lv. 1",
+    noPath: "No disponible en Lv. 1",
 
-    abilityBenefit:
-      "Ability",
+    abilityBenefit: "Ability",
 
-    skillBenefit:
-      "Skill",
+    skillBenefit: "Skill",
 
-    languageBenefit:
-      "Idioma",
+    languageBenefit: "Idioma",
 
-    featureBenefit:
-      "Feature",
+    featureBenefit: "Feature",
 
-    choiceBenefit:
-      "Elección",
+    choiceBenefit: "Elección",
 
-    extraSkills:
-      count =>
-        `${count} Skills adicionales`,
+    extraSkills: count => `${count} Skills adicionales`,
 
-    featChoice:
-      "Feat a elección",
+    featChoice: "Feat a elección",
 
-    environmentChoice:
-      "Environment a elección",
+    environmentChoice: "Environment a elección",
 
-    additionalSpecialization:
-      "Specialization adicional",
+    additionalSpecialization: "Specialization adicional",
 
-    resource:
-      "Recurso",
+    resource: "Recurso",
 
-    expertise:
-      "Expertise",
+    expertise: "Expertise",
 
-    requires:
-      "Requiere",
+    requires: "Requiere",
 
-    controlLevelBonus:
-      value =>
-        `Max Lv +${value}`,
+    controlLevelBonus: value => `Max Lv +${value}`,
 
-    chooseTwo:
-      "Debes elegir exactamente 2 opciones distintas.",
+    chooseTwo: "Debes elegir exactamente 2 opciones distintas.",
 
-    choosePath:
-      "Selecciona un Trainer Path para Lv. 2–3.",
+    choosePath: "Selecciona un Trainer Path para Lv. 2–3.",
 
-    enterName:
-      "Ingresa un nombre para el Trainer.",
+    enterName: "Ingresa un nombre para el Trainer.",
 
-    invalidAbilities:
-      "Revisa los Ability Scores antes de continuar.",
+    invalidAbilities: "Revisa los Ability Scores antes de continuar.",
 
-    hobbyistDifferent:
-      "Hobbyist requiere una Specialization adicional diferente de la principal.",
+    hobbyistDifferent: "Hobbyist requiere una Specialization adicional diferente de la principal.",
 
-    created:
-      name =>
-        `Entrenador ${name} creado correctamente.`,
+    created: name => `Entrenador ${name} creado correctamente.`,
 
-    error:
-      "No se pudo crear el Entrenador."
+    error: "No se pudo crear el Entrenador.",
   },
 
   en: {
-    title:
-      "Create Trainer",
+    title: "Create Trainer",
 
-    heading:
-      "New Trainer",
+    heading: "New Trainer",
 
-    intro:
-      "Build the Trainer step by step. Final rules are validated when the Trainer is created.",
+    intro: "Build the Trainer step by step. Final rules are validated when the Trainer is created.",
 
-    identity:
-      "Identity",
+    identity: "Identity",
 
-    identityHint:
-      "Define who the Trainer is and their starting level.",
+    identityHint: "Define who the Trainer is and their starting level.",
 
-    name:
-      "Name",
+    name: "Name",
 
-    level:
-      "Level",
+    level: "Level",
 
-    abilities:
-      "Ability Scores",
+    abilities: "Ability Scores",
 
     abilitiesHint:
       "Enter base values. Origin and Specialization are applied afterward by progression.",
 
-    origin:
-      "Origin",
+    origin: "Origin",
 
-    originHint:
-      "Choose the region. Only relevant Origin choices will be shown.",
+    originHint: "Choose the region. Only relevant Origin choices will be shown.",
 
-    originBenefits:
-      "Origin Benefits",
+    originBenefits: "Origin Benefits",
 
-    specialization:
-      "Specialization",
+    specialization: "Specialization",
 
-    specializationHint:
-      "Choose the primary Specialization by Pokémon type.",
+    specializationHint: "Choose the primary Specialization by Pokémon type.",
 
-    specializationBenefit:
-      "Trainer Benefit",
+    specializationBenefit: "Trainer Benefit",
 
-    skills:
-      "Trainer Skills",
+    skills: "Trainer Skills",
 
-    skillsHint:
-      "Choose exactly 2 Trainer Class Skills. Animal Handling is managed automatically.",
+    skillsHint: "Choose exactly 2 Trainer Class Skills. Animal Handling is managed automatically.",
 
-    selected:
-      "selected",
+    selected: "selected",
 
-    path:
-      "Trainer Path",
+    path: "Trainer Path",
 
-    pathHint:
-      "Available from Lv. 2. Choose the Trainer's progression direction.",
+    pathHint: "Available from Lv. 2. Choose the Trainer's progression direction.",
 
-    pathFeature:
-      "Lv. 2 Feature",
+    pathFeature: "Lv. 2 Feature",
 
-    pathOptions:
-      "Path Options",
+    pathOptions: "Path Options",
 
-    pathOptionsHint:
-      "Only additional choices required by the selected Path are shown.",
+    pathOptionsHint: "Only additional choices required by the selected Path are shown.",
 
-    summary:
-      "Summary",
+    summary: "Summary",
 
-    summaryHint:
-      "Review the configuration before creating the Trainer.",
+    summaryHint: "Review the configuration before creating the Trainer.",
 
-    create:
-      "Create Trainer",
+    create: "Create Trainer",
 
-    folder:
-      "Trainers",
+    folder: "Trainers",
 
-    back:
-      "Back",
+    back: "Back",
 
-    next:
-      "Next",
+    next: "Next",
 
-    galarianPattern:
-      "Ability Score Distribution",
+    galarianPattern: "Ability Score Distribution",
 
-    hoennEnvironment:
-      "Environment",
+    hoennEnvironment: "Environment",
 
-    kantoAbilities:
-      "Choose 2 different Ability Scores",
+    kantoAbilities: "Choose 2 different Ability Scores",
 
-    kantoFeat:
-      "Chosen Feat",
+    kantoFeat: "Chosen Feat",
 
-    kantoFeatHint:
-      "Stored as a pending choice until Feats is implemented.",
+    kantoFeatHint: "Stored as a pending choice until Feats is implemented.",
 
-    unovanSkills:
-      "Choose 2 additional Skills",
+    unovanSkills: "Choose 2 additional Skills",
 
-    hobbyistSpecialization:
-      "Additional Specialization",
+    hobbyistSpecialization: "Additional Specialization",
 
-    hobbyistSkills:
-      "Choose 2 new Skill Proficiencies",
+    hobbyistSkills: "Choose 2 new Skill Proficiencies",
 
-    alreadyProficient:
-      "This Skill is already a Trainer proficiency.",
+    alreadyProficient: "This Skill is already a Trainer proficiency.",
 
-    selectionLimitReached:
-      "You already selected the maximum of 2 options.",
+    selectionLimitReached: "You already selected the maximum of 2 options.",
 
-    maxLevel:
-      "Max Lv",
+    maxLevel: "Max Lv",
 
-    pokeslots:
-      "Pokéslots",
+    pokeslots: "Pokéslots",
 
-    originSummary:
-      "Origin",
+    originSummary: "Origin",
 
-    specializationSummary:
-      "Specialization",
+    specializationSummary: "Specialization",
 
-    pathSummary:
-      "Path",
+    pathSummary: "Path",
 
-    skillsSummary:
-      "Trainer Skills",
+    skillsSummary: "Trainer Skills",
 
-    baseAbilitiesSummary:
-      "Base Ability Scores",
+    baseAbilitiesSummary: "Base Ability Scores",
 
-    galarianSummary:
-      "Galarian Distribution",
+    galarianSummary: "Galarian Distribution",
 
-    environmentSummary:
-      "Environment",
+    environmentSummary: "Environment",
 
-    abilityChoicesSummary:
-      "Chosen Ability Scores",
+    abilityChoicesSummary: "Chosen Ability Scores",
 
-    featSummary:
-      "Feat",
+    featSummary: "Feat",
 
-    unovanSkillsSummary:
-      "Additional Unovan Skills",
+    unovanSkillsSummary: "Additional Unovan Skills",
 
-    hobbyistSpecializationSummary:
-      "Hobbyist Specialization",
+    hobbyistSpecializationSummary: "Hobbyist Specialization",
 
-    hobbyistSkillsSummary:
-      "Hobbyist Skills",
+    hobbyistSkillsSummary: "Hobbyist Skills",
 
-    noSelection:
-      "—",
+    noSelection: "—",
 
-    noPath:
-      "Not available at Lv. 1",
+    noPath: "Not available at Lv. 1",
 
-    abilityBenefit:
-      "Ability",
+    abilityBenefit: "Ability",
 
-    skillBenefit:
-      "Skill",
+    skillBenefit: "Skill",
 
-    languageBenefit:
-      "Language",
+    languageBenefit: "Language",
 
-    featureBenefit:
-      "Feature",
+    featureBenefit: "Feature",
 
-    choiceBenefit:
-      "Choice",
+    choiceBenefit: "Choice",
 
-    extraSkills:
-      count =>
-        `${count} additional Skills`,
+    extraSkills: count => `${count} additional Skills`,
 
-    featChoice:
-      "Feat choice",
+    featChoice: "Feat choice",
 
-    environmentChoice:
-      "Environment choice",
+    environmentChoice: "Environment choice",
 
-    additionalSpecialization:
-      "Additional Specialization",
+    additionalSpecialization: "Additional Specialization",
 
-    resource:
-      "Resource",
+    resource: "Resource",
 
-    expertise:
-      "Expertise",
+    expertise: "Expertise",
 
-    requires:
-      "Requires",
+    requires: "Requires",
 
-    controlLevelBonus:
-      value =>
-        `Max Lv +${value}`,
+    controlLevelBonus: value => `Max Lv +${value}`,
 
-    chooseTwo:
-      "Choose exactly 2 different options.",
+    chooseTwo: "Choose exactly 2 different options.",
 
-    choosePath:
-      "Select a Trainer Path for Lv. 2–3.",
+    choosePath: "Select a Trainer Path for Lv. 2–3.",
 
-    enterName:
-      "Enter a Trainer name.",
+    enterName: "Enter a Trainer name.",
 
-    invalidAbilities:
-      "Review the Ability Scores before continuing.",
+    invalidAbilities: "Review the Ability Scores before continuing.",
 
     hobbyistDifferent:
       "Hobbyist requires an additional Specialization different from the primary one.",
 
-    created:
-      name =>
-        `Trainer ${name} created successfully.`,
+    created: name => `Trainer ${name} created successfully.`,
 
-    error:
-      "The Trainer could not be created."
-  }
+    error: "The Trainer could not be created.",
+  },
 };
 
-
-
-function localizedName(
-  definition,
-  language
-) {
-
+function localizedName(definition, language) {
   if (!definition) {
     return "";
   }
 
-
-  if (
-    typeof definition.name !==
-      "object"
-  ) {
-
+  if (typeof definition.name !== "object") {
     return definition.name;
   }
 
-
-  return (
-    definition.name[
-      language
-    ] ??
-    definition.name.en
-  );
+  return definition.name[language] ?? definition.name.en;
 }
 
-
-function localizedSkill(
-  id,
-  language
-) {
-
-  return (
-    TRAINER_SKILLS[
-      id
-    ]?.[language] ??
-    id
-  );
+function localizedSkill(id, language) {
+  return TRAINER_SKILLS[id]?.[language] ?? id;
 }
 
-
-function localizedType(
-  type,
-  language
-) {
-
-  return (
-    TYPE_LABELS[
-      language
-    ]?.[type] ??
-    type
-  );
+function localizedType(type, language) {
+  return TYPE_LABELS[language]?.[type] ?? type;
 }
 
-
-function localizedFeature(
-  id,
-  language
-) {
-
-  return (
-    FEATURE_LABELS[
-      language
-    ]?.[id] ??
-    String(
-      id ??
-      ""
-    ).replace(
-      /-/g,
-      " "
-    )
-  );
+function localizedFeature(id, language) {
+  return FEATURE_LABELS[language]?.[id] ?? String(id ?? "").replace(/-/g, " ");
 }
-
 
 function abilityInputs() {
-
-  return Object.entries(
-    ABILITIES
-  )
+  return Object.entries(ABILITIES)
     .map(
-      (
-        [
-          id,
-          label
-        ]
-      ) => `
+      ([id, label]) => `
         <label class="poke5e-trainer-create__ability">
 
           <span>
@@ -735,19 +490,12 @@ function abilityInputs() {
           >
 
         </label>
-      `
+      `,
     )
     .join("");
 }
 
-
-function choiceCard(
-  name,
-  value,
-  label,
-  checked = false
-) {
-
+function choiceCard(name, value, label, checked = false) {
   return `
     <label class="poke5e-trainer-create__choice-card">
 
@@ -766,58 +514,27 @@ function choiceCard(
   `;
 }
 
-
-function originCards(
-  language
-) {
-
-  return Object.values(
-    TRAINER_ORIGINS
-  )
-    .map(
-      (
-        origin,
-        index
-      ) =>
-        choiceCard(
-          "originId",
-          origin.id,
-          localizedName(
-            origin,
-            language
-          ),
-          index === 0
-        )
+function originCards(language) {
+  return Object.values(TRAINER_ORIGINS)
+    .map((origin, index) =>
+      choiceCard("originId", origin.id, localizedName(origin, language), index === 0),
     )
     .join("");
 }
 
-
-function specializationCards(
-  language
-) {
-
-  return Object.values(
-    TRAINER_SPECIALIZATIONS
-  )
+function specializationCards(language) {
+  return Object.values(TRAINER_SPECIALIZATIONS)
     .map(
-      (
-        specialization,
-        index
-      ) => `
+      (specialization, index) => `
         <label
           class="poke5e-trainer-create__type-card"
-          data-pokemon-type="${escapeHtml(
-            specialization.type
-          )}"
+          data-pokemon-type="${escapeHtml(specialization.type)}"
         >
 
           <input
             type="radio"
             name="specializationId"
-            value="${escapeHtml(
-              specialization.id
-            )}"
+            value="${escapeHtml(specialization.id)}"
             ${index === 0 ? "checked" : ""}
           >
 
@@ -826,65 +543,29 @@ function specializationCards(
           ></span>
 
           <strong>
-            ${escapeHtml(
-              localizedName(
-                specialization,
-                language
-              )
-            )}
+            ${escapeHtml(localizedName(specialization, language))}
           </strong>
 
           <small>
-            ${escapeHtml(
-              localizedType(
-                specialization.type,
-                language
-              )
-            )}
+            ${escapeHtml(localizedType(specialization.type, language))}
           </small>
 
         </label>
-      `
+      `,
     )
     .join("");
 }
 
-
-function pathCards(
-  language
-) {
-
-  return Object.values(
-    TRAINER_PATHS
-  )
-    .map(
-      path =>
-        choiceCard(
-          "pathId",
-          path.id,
-          localizedName(
-            path,
-            language
-          )
-        )
-    )
+function pathCards(language) {
+  return Object.values(TRAINER_PATHS)
+    .map(path => choiceCard("pathId", path.id, localizedName(path, language)))
     .join("");
 }
 
-
-function checkboxes(
-  name,
-  values
-) {
-
+function checkboxes(name, values) {
   return values
     .map(
-      (
-        {
-          value,
-          label
-        }
-      ) => `
+      ({ value, label }) => `
         <label class="poke5e-trainer-create__skill-chip">
 
           <input
@@ -911,72 +592,38 @@ function checkboxes(
           </span>
 
         </label>
-      `
+      `,
     )
     .join("");
 }
 
-
-function skillCheckboxes(
-  name,
-  ids,
-  language
-) {
-
+function skillCheckboxes(name, ids, language) {
   return checkboxes(
     name,
 
-    ids.map(
-      id => ({
-        value:
-          id,
+    ids.map(id => ({
+      value: id,
 
-        label:
-          localizedSkill(
-            id,
-            language
-          )
-      })
-    )
+      label: localizedSkill(id, language),
+    })),
   );
 }
 
-
-function abilityCheckboxes(
-  name
-) {
-
+function abilityCheckboxes(name) {
   return checkboxes(
     name,
 
-    Object.entries(
-      ABILITIES
-    ).map(
-      (
-        [
-          value,
-          label
-        ]
-      ) => ({
-        value,
-        label
-      })
-    )
+    Object.entries(ABILITIES).map(([value, label]) => ({
+      value,
+      label,
+    })),
   );
 }
 
-
-function radioOptions(
-  name,
-  options
-) {
-
+function radioOptions(name, options) {
   return options
     .map(
-      (
-        option,
-        index
-      ) => `
+      (option, index) => `
         <label class="poke5e-trainer-create__radio-option">
 
           <input
@@ -991,52 +638,29 @@ function radioOptions(
           </span>
 
         </label>
-      `
+      `,
     )
     .join("");
 }
 
-
-function specializationOptions(
-  language
-) {
-
-  return Object.values(
-    TRAINER_SPECIALIZATIONS
-  )
+function specializationOptions(language) {
+  return Object.values(TRAINER_SPECIALIZATIONS)
     .map(
       specialization => `
         <option
-          value="${escapeHtml(
-            specialization.id
-          )}"
+          value="${escapeHtml(specialization.id)}"
         >
-          ${escapeHtml(
-            localizedName(
-              specialization,
-              language
-            )
-          )}
+          ${escapeHtml(localizedName(specialization, language))}
         </option>
-      `
+      `,
     )
     .join("");
 }
 
-
-function benefitChip(
-  label,
-  value
-) {
-
-  if (
-    value == null ||
-    value === ""
-  ) {
-
+function benefitChip(label, value) {
+  if (value == null || value === "") {
     return "";
   }
-
 
   return `
     <span class="poke5e-trainer-create__benefit-chip">
@@ -1051,321 +675,98 @@ function benefitChip(
   `;
 }
 
-
-function originBenefits(
-  origin,
-  labels,
-  language
-) {
-
+function originBenefits(origin, labels, language) {
   const benefits = [];
 
-
-  for (
-    const [
-      ability,
-      bonus
-    ]
-    of Object.entries(
-      origin.abilityBonuses ??
-      {}
-    )
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.abilityBenefit,
-        `${ABILITIES[ability]} +${bonus}`
-      )
-    );
+  for (const [ability, bonus] of Object.entries(origin.abilityBonuses ?? {})) {
+    benefits.push(benefitChip(labels.abilityBenefit, `${ABILITIES[ability]} +${bonus}`));
   }
 
-
-  for (
-    const skill
-    of origin.skillProficiencies ??
-      []
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.skillBenefit,
-        localizedSkill(
-          skill,
-          language
-        )
-      )
-    );
+  for (const skill of origin.skillProficiencies ?? []) {
+    benefits.push(benefitChip(labels.skillBenefit, localizedSkill(skill, language)));
   }
 
+  benefits.push(benefitChip(labels.languageBenefit, origin.regionalLanguage));
 
-  benefits.push(
-    benefitChip(
-      labels.languageBenefit,
-      origin.regionalLanguage
-    )
-  );
-
-
-  if (
-    origin.feature
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.featureBenefit,
-        localizedFeature(
-          origin.feature,
-          language
-        )
-      )
-    );
+  if (origin.feature) {
+    benefits.push(benefitChip(labels.featureBenefit, localizedFeature(origin.feature, language)));
   }
 
-
-  if (
-    origin.environmentChoice
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.choiceBenefit,
-        labels.environmentChoice
-      )
-    );
+  if (origin.environmentChoice) {
+    benefits.push(benefitChip(labels.choiceBenefit, labels.environmentChoice));
   }
 
-
-  if (
-    origin.featChoice
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.choiceBenefit,
-        labels.featChoice
-      )
-    );
+  if (origin.featChoice) {
+    benefits.push(benefitChip(labels.choiceBenefit, labels.featChoice));
   }
 
-
-  if (
-    origin.extraSkillChoices
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.choiceBenefit,
-        labels.extraSkills(
-          origin.extraSkillChoices
-        )
-      )
-    );
+  if (origin.extraSkillChoices) {
+    benefits.push(benefitChip(labels.choiceBenefit, labels.extraSkills(origin.extraSkillChoices)));
   }
-
 
   return benefits.join("");
 }
 
-
-function specializationBenefits(
-  specialization,
-  labels,
-  language
-) {
-
-  if (
-    specialization.trainerAbility
-  ) {
-
-    return benefitChip(
-      labels.abilityBenefit,
-      `${ABILITIES[
-        specialization
-          .trainerAbility
-      ]} +1`
-    );
+function specializationBenefits(specialization, labels, language) {
+  if (specialization.trainerAbility) {
+    return benefitChip(labels.abilityBenefit, `${ABILITIES[specialization.trainerAbility]} +1`);
   }
 
-
-  if (
-    specialization.trainerSkill
-  ) {
-
-    return benefitChip(
-      labels.skillBenefit,
-      localizedSkill(
-        specialization
-          .trainerSkill,
-        language
-      )
-    );
+  if (specialization.trainerSkill) {
+    return benefitChip(labels.skillBenefit, localizedSkill(specialization.trainerSkill, language));
   }
-
 
   return "";
 }
 
-
-function pathBenefits(
-  path,
-  labels,
-  language
-) {
-
+function pathBenefits(path, labels, language) {
   const benefits = [];
 
+  if (path.feature) {
+    benefits.push(benefitChip(labels.pathFeature, localizedFeature(path.feature, language)));
+  }
 
-  if (
-    path.feature
-  ) {
+  if (path.trainerSkill) {
+    benefits.push(benefitChip(labels.skillBenefit, localizedSkill(path.trainerSkill, language)));
+  }
 
+  if (path.trainerSkillExpertise) {
     benefits.push(
-      benefitChip(
-        labels.pathFeature,
-        localizedFeature(
-          path.feature,
-          language
-        )
-      )
+      benefitChip(labels.expertise, localizedSkill(path.trainerSkillExpertise, language)),
     );
   }
 
+  for (const skill of path.trainerSkills ?? []) {
+    benefits.push(benefitChip(labels.skillBenefit, localizedSkill(skill, language)));
+  }
 
-  if (
-    path.trainerSkill
-  ) {
+  if (path.additionalSpecialization) {
+    benefits.push(benefitChip(labels.pathOptions, labels.additionalSpecialization));
+  }
 
+  if (path.extraSkillChoices) {
+    benefits.push(benefitChip(labels.pathOptions, labels.extraSkills(path.extraSkillChoices)));
+  }
+
+  if (path.resource) {
+    benefits.push(benefitChip(labels.resource, path.resource.id));
+  }
+
+  if (path.controlLevelBonus) {
     benefits.push(
-      benefitChip(
-        labels.skillBenefit,
-        localizedSkill(
-          path.trainerSkill,
-          language
-        )
-      )
+      benefitChip(labels.pathFeature, labels.controlLevelBonus(path.controlLevelBonus)),
     );
   }
 
-
-  if (
-    path.trainerSkillExpertise
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.expertise,
-        localizedSkill(
-          path.trainerSkillExpertise,
-          language
-        )
-      )
-    );
+  if (path.requires) {
+    benefits.push(benefitChip(labels.requires, path.requires));
   }
-
-
-  for (
-    const skill
-    of path.trainerSkills ??
-      []
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.skillBenefit,
-        localizedSkill(
-          skill,
-          language
-        )
-      )
-    );
-  }
-
-
-  if (
-    path.additionalSpecialization
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.pathOptions,
-        labels.additionalSpecialization
-      )
-    );
-  }
-
-
-  if (
-    path.extraSkillChoices
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.pathOptions,
-        labels.extraSkills(
-          path.extraSkillChoices
-        )
-      )
-    );
-  }
-
-
-  if (
-    path.resource
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.resource,
-        path.resource.id
-      )
-    );
-  }
-
-
-  if (
-    path.controlLevelBonus
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.pathFeature,
-        labels.controlLevelBonus(
-          path.controlLevelBonus
-        )
-      )
-    );
-  }
-
-
-  if (
-    path.requires
-  ) {
-
-    benefits.push(
-      benefitChip(
-        labels.requires,
-        path.requires
-      )
-    );
-  }
-
 
   return benefits.join("");
 }
 
-
-function originChoices(
-  originId,
-  labels,
-  language
-) {
-
-  if (
-    originId ===
-      "galarian"
-  ) {
-
+function originChoices(originId, labels, language) {
+  if (originId === "galarian") {
     return `
       <div class="poke5e-trainer-create__conditional-block">
 
@@ -1375,25 +776,18 @@ function originChoices(
 
         <div class="poke5e-trainer-create__radio-grid">
 
-          ${radioOptions(
-            "galarianPattern",
-            [
-              {
-                value:
-                  "str2-dex1",
+          ${radioOptions("galarianPattern", [
+            {
+              value: "str2-dex1",
 
-                label:
-                  "STR +2 / DEX +1"
-              },
-              {
-                value:
-                  "dex2-str1",
+              label: "STR +2 / DEX +1",
+            },
+            {
+              value: "dex2-str1",
 
-                label:
-                  "DEX +2 / STR +1"
-              }
-            ]
-          )}
+              label: "DEX +2 / STR +1",
+            },
+          ])}
 
         </div>
 
@@ -1401,29 +795,11 @@ function originChoices(
     `;
   }
 
-
-  if (
-    originId ===
-      "hoennian"
-  ) {
-
-    const environments =
-      Object.entries(
-        ENVIRONMENT_LABELS[
-          language
-        ]
-      ).map(
-        (
-          [
-            value,
-            label
-          ]
-        ) => ({
-          value,
-          label
-        })
-      );
-
+  if (originId === "hoennian") {
+    const environments = Object.entries(ENVIRONMENT_LABELS[language]).map(([value, label]) => ({
+      value,
+      label,
+    }));
 
     return `
       <div class="poke5e-trainer-create__conditional-block">
@@ -1434,10 +810,7 @@ function originChoices(
 
         <div class="poke5e-trainer-create__radio-grid">
 
-          ${radioOptions(
-            "hoennEnvironment",
-            environments
-          )}
+          ${radioOptions("hoennEnvironment", environments)}
 
         </div>
 
@@ -1445,12 +818,7 @@ function originChoices(
     `;
   }
 
-
-  if (
-    originId ===
-      "kantoan"
-  ) {
-
+  if (originId === "kantoan") {
     return `
       <div class="poke5e-trainer-create__conditional-block">
 
@@ -1464,9 +832,7 @@ function originChoices(
           data-limit="2"
         >
 
-          ${abilityCheckboxes(
-            "kantoAbilityIds"
-          )}
+          ${abilityCheckboxes("kantoAbilityIds")}
 
         </div>
 
@@ -1493,12 +859,7 @@ function originChoices(
     `;
   }
 
-
-  if (
-    originId ===
-      "unovan"
-  ) {
-
+  if (originId === "unovan") {
     return `
       <div class="poke5e-trainer-create__conditional-block">
 
@@ -1512,13 +873,7 @@ function originChoices(
           data-limit="2"
         >
 
-          ${skillCheckboxes(
-            "unovanExtraSkillIds",
-            Object.keys(
-              TRAINER_SKILLS
-            ),
-            language
-          )}
+          ${skillCheckboxes("unovanExtraSkillIds", Object.keys(TRAINER_SKILLS), language)}
 
         </div>
 
@@ -1526,68 +881,41 @@ function originChoices(
     `;
   }
 
-
   return "";
 }
 
-
-function originDetailPanels(
-  labels,
-  language
-) {
-
-  return Object.values(
-    TRAINER_ORIGINS
-  )
+function originDetailPanels(labels, language) {
+  return Object.values(TRAINER_ORIGINS)
     .map(
       origin => `
         <section
           class="poke5e-trainer-create__origin-detail"
-          data-origin-detail="${escapeHtml(
-            origin.id
-          )}"
+          data-origin-detail="${escapeHtml(origin.id)}"
           hidden
         >
 
           <div class="poke5e-trainer-create__benefits">
 
-            ${originBenefits(
-              origin,
-              labels,
-              language
-            )}
+            ${originBenefits(origin, labels, language)}
 
           </div>
 
 
-          ${originChoices(
-            origin.id,
-            labels,
-            language
-          )}
+          ${originChoices(origin.id, labels, language)}
 
         </section>
-      `
+      `,
     )
     .join("");
 }
 
-
-function specializationDetailPanels(
-  labels,
-  language
-) {
-
-  return Object.values(
-    TRAINER_SPECIALIZATIONS
-  )
+function specializationDetailPanels(labels, language) {
+  return Object.values(TRAINER_SPECIALIZATIONS)
     .map(
       specialization => `
         <div
           class="poke5e-trainer-create__selection-summary"
-          data-specialization-detail="${escapeHtml(
-            specialization.id
-          )}"
+          data-specialization-detail="${escapeHtml(specialization.id)}"
           hidden
         >
 
@@ -1597,36 +925,23 @@ function specializationDetailPanels(
 
           <div class="poke5e-trainer-create__benefits">
 
-            ${specializationBenefits(
-              specialization,
-              labels,
-              language
-            )}
+            ${specializationBenefits(specialization, labels, language)}
 
           </div>
 
         </div>
-      `
+      `,
     )
     .join("");
 }
 
-
-function pathDetailPanels(
-  labels,
-  language
-) {
-
-  return Object.values(
-    TRAINER_PATHS
-  )
+function pathDetailPanels(labels, language) {
+  return Object.values(TRAINER_PATHS)
     .map(
       path => `
         <div
           class="poke5e-trainer-create__selection-summary"
-          data-path-detail="${escapeHtml(
-            path.id
-          )}"
+          data-path-detail="${escapeHtml(path.id)}"
           hidden
         >
 
@@ -1636,27 +951,17 @@ function pathDetailPanels(
 
           <div class="poke5e-trainer-create__benefits">
 
-            ${pathBenefits(
-              path,
-              labels,
-              language
-            )}
+            ${pathBenefits(path, labels, language)}
 
           </div>
 
         </div>
-      `
+      `,
     )
     .join("");
 }
 
-
-function stepHeader(
-  icon,
-  title,
-  hint
-) {
-
+function stepHeader(icon, title, hint) {
   return `
     <header class="poke5e-trainer-create__step-header">
 
@@ -1685,12 +990,7 @@ function stepHeader(
   `;
 }
 
-
-function buildDialogContent(
-  labels,
-  language
-) {
-
+function buildDialogContent(labels, language) {
   return `
     <section
       class="
@@ -1786,11 +1086,7 @@ function buildDialogContent(
           data-wizard-step="identity"
         >
 
-          ${stepHeader(
-            "fa-solid fa-id-card",
-            labels.identity,
-            labels.identityHint
-          )}
+          ${stepHeader("fa-solid fa-id-card", labels.identity, labels.identityHint)}
 
 
           <div class="poke5e-trainer-create__identity-grid">
@@ -1840,11 +1136,7 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-dumbbell",
-            labels.abilities,
-            labels.abilitiesHint
-          )}
+          ${stepHeader("fa-solid fa-dumbbell", labels.abilities, labels.abilitiesHint)}
 
           <div class="poke5e-trainer-create__abilities">
 
@@ -1861,18 +1153,12 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-earth-americas",
-            labels.origin,
-            labels.originHint
-          )}
+          ${stepHeader("fa-solid fa-earth-americas", labels.origin, labels.originHint)}
 
 
           <div class="poke5e-trainer-create__choice-grid">
 
-            ${originCards(
-              language
-            )}
+            ${originCards(language)}
 
           </div>
 
@@ -1883,10 +1169,7 @@ function buildDialogContent(
               ${labels.originBenefits}
             </strong>
 
-            ${originDetailPanels(
-              labels,
-              language
-            )}
+            ${originDetailPanels(labels, language)}
 
           </div>
 
@@ -1899,28 +1182,19 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-star",
-            labels.specialization,
-            labels.specializationHint
-          )}
+          ${stepHeader("fa-solid fa-star", labels.specialization, labels.specializationHint)}
 
 
           <div class="poke5e-trainer-create__type-grid">
 
-            ${specializationCards(
-              language
-            )}
+            ${specializationCards(language)}
 
           </div>
 
 
           <div class="poke5e-trainer-create__detail-panel">
 
-            ${specializationDetailPanels(
-              labels,
-              language
-            )}
+            ${specializationDetailPanels(labels, language)}
 
           </div>
 
@@ -1933,11 +1207,7 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-list-check",
-            labels.skills,
-            labels.skillsHint
-          )}
+          ${stepHeader("fa-solid fa-list-check", labels.skills, labels.skillsHint)}
 
 
           <div class="poke5e-trainer-create__selection-counter">
@@ -1959,11 +1229,7 @@ function buildDialogContent(
             data-limit="2"
           >
 
-            ${skillCheckboxes(
-              "classSkillIds",
-              TRAINER_CLASS_SKILL_IDS,
-              language
-            )}
+            ${skillCheckboxes("classSkillIds", TRAINER_CLASS_SKILL_IDS, language)}
 
           </div>
 
@@ -1976,28 +1242,19 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-route",
-            labels.path,
-            labels.pathHint
-          )}
+          ${stepHeader("fa-solid fa-route", labels.path, labels.pathHint)}
 
 
           <div class="poke5e-trainer-create__choice-grid">
 
-            ${pathCards(
-              language
-            )}
+            ${pathCards(language)}
 
           </div>
 
 
           <div class="poke5e-trainer-create__detail-panel">
 
-            ${pathDetailPanels(
-              labels,
-              language
-            )}
+            ${pathDetailPanels(labels, language)}
 
           </div>
 
@@ -2010,11 +1267,7 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-sliders",
-            labels.pathOptions,
-            labels.pathOptionsHint
-          )}
+          ${stepHeader("fa-solid fa-sliders", labels.pathOptions, labels.pathOptionsHint)}
 
 
           <div class="poke5e-trainer-create__conditional-block">
@@ -2027,9 +1280,7 @@ function buildDialogContent(
 
               <select name="hobbyistSpecializationId">
 
-                ${specializationOptions(
-                  language
-                )}
+                ${specializationOptions(language)}
 
               </select>
 
@@ -2047,13 +1298,7 @@ function buildDialogContent(
               data-limit="2"
             >
 
-              ${skillCheckboxes(
-                "hobbyistSkillIds",
-                Object.keys(
-                  TRAINER_SKILLS
-                ),
-                language
-              )}
+              ${skillCheckboxes("hobbyistSkillIds", Object.keys(TRAINER_SKILLS), language)}
 
             </div>
 
@@ -2068,11 +1313,7 @@ function buildDialogContent(
           hidden
         >
 
-          ${stepHeader(
-            "fa-solid fa-clipboard-check",
-            labels.summary,
-            labels.summaryHint
-          )}
+          ${stepHeader("fa-solid fa-clipboard-check", labels.summary, labels.summaryHint)}
 
           <div data-trainer-summary></div>
 
@@ -2130,742 +1371,264 @@ function buildDialogContent(
   `;
 }
 
-
-function formValue(
-  form,
-  name
-) {
-
-  return form.elements[
-    name
-  ]?.value;
+function formValue(form, name) {
+  return form.elements[name]?.value;
 }
 
-
-function checkedValues(
-  form,
-  name
-) {
-
-  return [
-    ...form.querySelectorAll(
-      `input[name="${name}"]:checked`
-    )
-  ].map(
-    input =>
-      input.value
-  );
+function checkedValues(form, name) {
+  return [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(input => input.value);
 }
 
-
-function progressionFromForm(
-  form
-) {
-
-  const level =
-    Number(
-      formValue(
-        form,
-        "trainerLevel"
-      )
-    );
-
+function progressionFromForm(form) {
+  const level = Number(formValue(form, "trainerLevel"));
 
   return {
     level,
 
-    baseAbilityScores:
-      Object.fromEntries(
-        Object.keys(
-          ABILITIES
-        ).map(
-          id => [
-            id,
-            Number(
-              formValue(
-                form,
-                `ability-${id}`
-              )
-            )
-          ]
-        )
-      ),
+    baseAbilityScores: Object.fromEntries(
+      Object.keys(ABILITIES).map(id => [id, Number(formValue(form, `ability-${id}`))]),
+    ),
 
-    originId:
-      formValue(
-        form,
-        "originId"
-      ),
+    originId: formValue(form, "originId"),
 
-    specializationId:
-      formValue(
-        form,
-        "specializationId"
-      ),
+    specializationId: formValue(form, "specializationId"),
 
-    classSkillIds:
-      checkedValues(
-        form,
-        "classSkillIds"
-      ),
+    classSkillIds: checkedValues(form, "classSkillIds"),
 
-    pathId:
-      level >= 2
-        ? formValue(
-            form,
-            "pathId"
-          )
-        : null,
+    pathId: level >= 2 ? formValue(form, "pathId") : null,
 
     originChoices: {
-      galarianPattern:
-        formValue(
-          form,
-          "galarianPattern"
-        ),
+      galarianPattern: formValue(form, "galarianPattern"),
 
-      hoennEnvironment:
-        formValue(
-          form,
-          "hoennEnvironment"
-        ),
+      hoennEnvironment: formValue(form, "hoennEnvironment"),
 
-      kantoAbilityIds:
-        checkedValues(
-          form,
-          "kantoAbilityIds"
-        ),
+      kantoAbilityIds: checkedValues(form, "kantoAbilityIds"),
 
-      kantoFeatName:
-        formValue(
-          form,
-          "kantoFeatName"
-        ),
+      kantoFeatName: formValue(form, "kantoFeatName"),
 
-      unovanExtraSkillIds:
-        checkedValues(
-          form,
-          "unovanExtraSkillIds"
-        )
+      unovanExtraSkillIds: checkedValues(form, "unovanExtraSkillIds"),
     },
 
     pathChoices: {
-      hobbyistSpecializationId:
-        formValue(
-          form,
-          "hobbyistSpecializationId"
-        ),
+      hobbyistSpecializationId: formValue(form, "hobbyistSpecializationId"),
 
-      hobbyistSkillIds:
-        checkedValues(
-          form,
-          "hobbyistSkillIds"
-        )
-    }
+      hobbyistSkillIds: checkedValues(form, "hobbyistSkillIds"),
+    },
   };
 }
 
+function activeWizardSteps(form) {
+  const level = Number(formValue(form, "trainerLevel"));
 
-function activeWizardSteps(
-  form
-) {
+  const steps = ["identity", "abilities", "origin", "specialization", "skills"];
 
-  const level =
-    Number(
-      formValue(
-        form,
-        "trainerLevel"
-      )
-    );
+  if (level >= 2) {
+    steps.push("path");
 
-  const steps = [
-    "identity",
-    "abilities",
-    "origin",
-    "specialization",
-    "skills"
-  ];
-
-
-  if (
-    level >= 2
-  ) {
-
-    steps.push(
-      "path"
-    );
-
-
-    if (
-      formValue(
-        form,
-        "pathId"
-      ) ===
-        "hobbyist"
-    ) {
-
-      steps.push(
-        "path-options"
-      );
+    if (formValue(form, "pathId") === "hobbyist") {
+      steps.push("path-options");
     }
   }
 
-
-  steps.push(
-    "summary"
-  );
-
+  steps.push("summary");
 
   return steps;
 }
 
-
-function showWizardError(
-  root,
-  message
-) {
-
-  const error =
-    root.querySelector(
-      "[data-wizard-error]"
-    );
-
+function showWizardError(root, message) {
+  const error = root.querySelector("[data-wizard-error]");
 
   if (!error) {
     return;
   }
 
+  error.textContent = message;
 
-  error.textContent =
-    message;
-
-  error.hidden =
-    !message;
+  error.hidden = !message;
 }
 
-
-function validateWizardStep(
-  step,
-  form,
-  labels
-) {
-
-  if (
-    step ===
-      "identity" &&
-    !String(
-      formValue(
-        form,
-        "trainerName"
-      ) ??
-      ""
-    ).trim()
-  ) {
-
+function validateWizardStep(step, form, labels) {
+  if (step === "identity" && !String(formValue(form, "trainerName") ?? "").trim()) {
     return labels.enterName;
   }
 
+  if (step === "abilities") {
+    const invalid = Object.keys(ABILITIES).some(
+      id => !form.elements[`ability-${id}`]?.checkValidity(),
+    );
 
-  if (
-    step ===
-      "abilities"
-  ) {
-
-    const invalid =
-      Object.keys(
-        ABILITIES
-      ).some(
-        id =>
-          !form.elements[
-            `ability-${id}`
-          ]?.checkValidity()
-      );
-
-
-    if (
-      invalid
-    ) {
-
+    if (invalid) {
       return labels.invalidAbilities;
     }
   }
 
+  if (step === "origin") {
+    const originId = formValue(form, "originId");
 
-  if (
-    step ===
-      "origin"
-  ) {
-
-    const originId =
-      formValue(
-        form,
-        "originId"
-      );
-
-
-    if (
-      originId ===
-        "kantoan" &&
-      checkedValues(
-        form,
-        "kantoAbilityIds"
-      ).length !==
-        2
-    ) {
-
+    if (originId === "kantoan" && checkedValues(form, "kantoAbilityIds").length !== 2) {
       return labels.chooseTwo;
     }
 
-
-    if (
-      originId ===
-        "unovan" &&
-      checkedValues(
-        form,
-        "unovanExtraSkillIds"
-      ).length !==
-        2
-    ) {
-
+    if (originId === "unovan" && checkedValues(form, "unovanExtraSkillIds").length !== 2) {
       return labels.chooseTwo;
     }
   }
 
-
-  if (
-    step ===
-      "skills" &&
-    checkedValues(
-      form,
-      "classSkillIds"
-    ).length !==
-      2
-  ) {
-
+  if (step === "skills" && checkedValues(form, "classSkillIds").length !== 2) {
     return labels.chooseTwo;
   }
 
-
   if (
-    step ===
-      "path" &&
-    Number(
-      formValue(
-        form,
-        "trainerLevel"
-      )
-    ) >=
-      2 &&
-    !formValue(
-      form,
-      "pathId"
-    )
+    step === "path" &&
+    Number(formValue(form, "trainerLevel")) >= 2 &&
+    !formValue(form, "pathId")
   ) {
-
     return labels.choosePath;
   }
 
-
-  if (
-    step ===
-      "path-options" &&
-    formValue(
-      form,
-      "pathId"
-    ) ===
-      "hobbyist"
-  ) {
-
-    if (
-      formValue(
-        form,
-        "hobbyistSpecializationId"
-      ) ===
-      formValue(
-        form,
-        "specializationId"
-      )
-    ) {
-
+  if (step === "path-options" && formValue(form, "pathId") === "hobbyist") {
+    if (formValue(form, "hobbyistSpecializationId") === formValue(form, "specializationId")) {
       return labels.hobbyistDifferent;
     }
 
-
-    if (
-      checkedValues(
-        form,
-        "hobbyistSkillIds"
-      ).length !==
-        2
-    ) {
-
+    if (checkedValues(form, "hobbyistSkillIds").length !== 2) {
       return labels.chooseTwo;
     }
   }
-
 
   return "";
 }
 
+function syncLimitedGroup(root, group, labels) {
+  const limit = Number(group.dataset.limit ?? 0);
 
-function syncLimitedGroup(
-  root,
-  group,
-  labels
-) {
+  const name = group.dataset.limitedGroup;
 
-  const limit =
-    Number(
-      group.dataset.limit ??
-      0
-    );
-
-  const name =
-    group.dataset
-      .limitedGroup;
-
-
-  if (
-    !name ||
-    limit <= 0
-  ) {
-
+  if (!name || limit <= 0) {
     return;
   }
 
+  const inputs = [...group.querySelectorAll(`input[name="${name}"]`)];
 
-  const inputs =
-    [
-      ...group.querySelectorAll(
-        `input[name="${name}"]`
-      )
-    ];
+  const checked = inputs.filter(input => input.checked);
 
+  for (const input of inputs) {
+    const ruleLocked = input.dataset.ruleLocked === "true";
 
-  const checked =
-    inputs.filter(
-      input =>
-        input.checked
-    );
+    const limitLocked = !input.checked && checked.length >= limit;
 
+    const locked = ruleLocked || limitLocked;
 
-  for (
-    const input
-    of inputs
-  ) {
+    input.disabled = locked;
 
-    const ruleLocked =
-      input.dataset
-        .ruleLocked ===
-      "true";
-
-
-    const limitLocked =
-      !input.checked &&
-      checked.length >=
-        limit;
-
-
-    const locked =
-      ruleLocked ||
-      limitLocked;
-
-
-    input.disabled =
-      locked;
-
-
-    const chip =
-      input.closest(
-        ".poke5e-trainer-create__skill-chip"
-      );
-
+    const chip = input.closest(".poke5e-trainer-create__skill-chip");
 
     if (!chip) {
       continue;
     }
 
+    chip.classList.toggle("is-locked", locked);
 
-    chip.classList.toggle(
-      "is-locked",
-      locked
-    );
+    chip.classList.toggle("is-rule-locked", ruleLocked);
 
+    chip.classList.toggle("is-limit-locked", !ruleLocked && limitLocked);
 
-    chip.classList.toggle(
-      "is-rule-locked",
-      ruleLocked
-    );
-
-
-    chip.classList.toggle(
-      "is-limit-locked",
-      !ruleLocked &&
-      limitLocked
-    );
-
-
-    if (
-      ruleLocked
-    ) {
-
-      chip.title =
-        labels.alreadyProficient;
-
-    } else if (
-      limitLocked
-    ) {
-
-      chip.title =
-        labels.selectionLimitReached;
-
+    if (ruleLocked) {
+      chip.title = labels.alreadyProficient;
+    } else if (limitLocked) {
+      chip.title = labels.selectionLimitReached;
     } else {
-
-      chip.title =
-        "";
+      chip.title = "";
     }
   }
 
+  const counter = root.querySelector(`[data-selection-count="${name}"]`);
 
-  const counter =
-    root.querySelector(
-      `[data-selection-count="${name}"]`
-    );
-
-
-  if (
-    counter
-  ) {
-
-    counter.textContent =
-      `${checked.length}/${limit}`;
+  if (counter) {
+    counter.textContent = `${checked.length}/${limit}`;
   }
 }
 
-
-function syncLimitedGroups(
-  root,
-  labels
-) {
-
-  for (
-    const group
-    of root.querySelectorAll(
-      "[data-limited-group]"
-    )
-  ) {
-
-    syncLimitedGroup(
-      root,
-      group,
-      labels
-    );
+function syncLimitedGroups(root, labels) {
+  for (const group of root.querySelectorAll("[data-limited-group]")) {
+    syncLimitedGroup(root, group, labels);
   }
 }
 
+function syncConditionalPanels(root, form) {
+  const originId = formValue(form, "originId");
 
-function syncConditionalPanels(
-  root,
-  form
-) {
+  const specializationId = formValue(form, "specializationId");
 
-  const originId =
-    formValue(
-      form,
-      "originId"
-    );
+  const pathId = formValue(form, "pathId");
 
-  const specializationId =
-    formValue(
-      form,
-      "specializationId"
-    );
-
-  const pathId =
-    formValue(
-      form,
-      "pathId"
-    );
-
-
-  for (
-    const panel
-    of root.querySelectorAll(
-      "[data-origin-detail]"
-    )
-  ) {
-
-    panel.hidden =
-      panel.dataset
-        .originDetail !==
-      originId;
+  for (const panel of root.querySelectorAll("[data-origin-detail]")) {
+    panel.hidden = panel.dataset.originDetail !== originId;
   }
 
-
-  for (
-    const panel
-    of root.querySelectorAll(
-      "[data-specialization-detail]"
-    )
-  ) {
-
-    panel.hidden =
-      panel.dataset
-        .specializationDetail !==
-      specializationId;
+  for (const panel of root.querySelectorAll("[data-specialization-detail]")) {
+    panel.hidden = panel.dataset.specializationDetail !== specializationId;
   }
 
-
-  for (
-    const panel
-    of root.querySelectorAll(
-      "[data-path-detail]"
-    )
-  ) {
-
-    panel.hidden =
-      panel.dataset
-        .pathDetail !==
-      pathId;
+  for (const panel of root.querySelectorAll("[data-path-detail]")) {
+    panel.hidden = panel.dataset.pathDetail !== pathId;
   }
 
-
-  const hobbyistSelect =
-    form.elements[
-      "hobbyistSpecializationId"
-    ];
-
+  const hobbyistSelect = form.elements["hobbyistSpecializationId"];
 
   if (!hobbyistSelect) {
     return;
   }
 
-  syncHobbyistSkillChoices(
-    root,
-    form
-  );
+  syncHobbyistSkillChoices(root, form);
 
-  for (
-    const option
-    of hobbyistSelect.options
-  ) {
-
-    option.disabled =
-      option.value ===
-      specializationId;
+  for (const option of hobbyistSelect.options) {
+    option.disabled = option.value === specializationId;
   }
 
+  if (hobbyistSelect.value === specializationId) {
+    const replacement = [...hobbyistSelect.options].find(option => !option.disabled);
 
-  if (
-    hobbyistSelect.value ===
-      specializationId
-  ) {
-
-    const replacement =
-      [
-        ...hobbyistSelect.options
-      ].find(
-        option =>
-          !option.disabled
-      );
-
-
-    if (
-      replacement
-    ) {
-
-      hobbyistSelect.value =
-        replacement.value;
+    if (replacement) {
+      hobbyistSelect.value = replacement.value;
     }
   }
 }
 
-function hobbyistExistingSkillIds(
-  form
-) {
+function hobbyistExistingSkillIds(form) {
+  const origin = TRAINER_ORIGINS[formValue(form, "originId")];
 
-  const origin =
-    TRAINER_ORIGINS[
-      formValue(
-        form,
-        "originId"
-      )
-    ];
+  const ids = new Set([
+    /*
+     * Trainer Class siempre concede
+     * Animal Handling.
+     */
+    "ani",
 
+    ...checkedValues(form, "classSkillIds"),
 
-  const ids =
-    new Set([
-      /*
-       * Trainer Class siempre concede
-       * Animal Handling.
-       */
-      "ani",
-
-      ...checkedValues(
-        form,
-        "classSkillIds"
-      ),
-
-      ...(
-        origin
-          ?.skillProficiencies ??
-        []
-      )
-    ]);
-
+    ...(origin?.skillProficiencies ?? []),
+  ]);
 
   /*
    * Unovan agrega sus dos Skills
    * antes de que Hobbyist valide
    * las nuevas proficiencies.
    */
-  if (
-    origin?.id ===
-      "unovan"
-  ) {
-
-    for (
-      const id
-      of checkedValues(
-        form,
-        "unovanExtraSkillIds"
-      )
-    ) {
-
-      ids.add(
-        id
-      );
+  if (origin?.id === "unovan") {
+    for (const id of checkedValues(form, "unovanExtraSkillIds")) {
+      ids.add(id);
     }
   }
-
 
   return ids;
 }
 
+function syncHobbyistSkillChoices(root, form) {
+  const existing = hobbyistExistingSkillIds(form);
 
-function syncHobbyistSkillChoices(
-  root,
-  form
-) {
-
-  const existing =
-    hobbyistExistingSkillIds(
-      form
-    );
-
-
-  for (
-    const input
-    of root.querySelectorAll(
-      'input[name="hobbyistSkillIds"]'
-    )
-  ) {
-
-    const unavailable =
-      existing.has(
-        input.value
-      );
-
+  for (const input of root.querySelectorAll('input[name="hobbyistSkillIds"]')) {
+    const unavailable = existing.has(input.value);
 
     /*
      * Si una elección anterior deja
@@ -2873,15 +1636,9 @@ function syncHobbyistSkillChoices(
      * o Trainer Skills, la retiramos.
      */
 
-    if (
-      unavailable &&
-      input.checked
-    ) {
-
-      input.checked =
-        false;
+    if (unavailable && input.checked) {
+      input.checked = false;
     }
-
 
     /*
      * No escribimos disabled aquí.
@@ -2891,26 +1648,14 @@ function syncHobbyistSkillChoices(
      * todos los motivos de bloqueo.
      */
 
-    input.dataset.ruleLocked =
-      unavailable
-        ? "true"
-        : "false";
+    input.dataset.ruleLocked = unavailable ? "true" : "false";
   }
 }
 
-function summaryRow(
-  label,
-  value
-) {
-
-  if (
-    value == null ||
-    value === ""
-  ) {
-
+function summaryRow(label, value) {
+  if (value == null || value === "") {
     return "";
   }
-
 
   return `
     <div>
@@ -2927,311 +1672,111 @@ function summaryRow(
   `;
 }
 
-
-function baseAbilitySummary(
-  form
-) {
-
-  return Object.entries(
-    ABILITIES
-  )
-    .map(
-      (
-        [
-          id,
-          label
-        ]
-      ) =>
-        `${label} ${
-          formValue(
-            form,
-            `ability-${id}`
-          )
-        }`
-    )
+function baseAbilitySummary(form) {
+  return Object.entries(ABILITIES)
+    .map(([id, label]) => `${label} ${formValue(form, `ability-${id}`)}`)
     .join(" · ");
 }
 
-
-function specializationSummary(
-  specialization,
-  language
-) {
-
+function specializationSummary(specialization, language) {
   if (!specialization) {
     return "";
   }
 
-
-  return `${
-    localizedName(
-      specialization,
-      language
-    )
-  } — ${
-    localizedType(
-      specialization.type,
-      language
-    )
-  }`;
+  return `${localizedName(specialization, language)} — ${localizedType(
+    specialization.type,
+    language,
+  )}`;
 }
 
-
-function skillSelectionSummary(
-  form,
-  name,
-  language
-) {
-
-  return checkedValues(
-    form,
-    name
-  )
-    .map(
-      id =>
-        localizedSkill(
-          id,
-          language
-        )
-    )
+function skillSelectionSummary(form, name, language) {
+  return checkedValues(form, name)
+    .map(id => localizedSkill(id, language))
     .join(", ");
 }
 
-
-function originSummaryRows(
-  form,
-  origin,
-  labels,
-  language
-) {
-
+function originSummaryRows(form, origin, labels, language) {
   if (!origin) {
     return "";
   }
 
+  if (origin.id === "galarian") {
+    const pattern = formValue(form, "galarianPattern");
 
-  if (
-    origin.id ===
-      "galarian"
-  ) {
+    const value = pattern === "dex2-str1" ? "DEX +2 / STR +1" : "STR +2 / DEX +1";
 
-    const pattern =
-      formValue(
-        form,
-        "galarianPattern"
-      );
-
-
-    const value =
-      pattern ===
-        "dex2-str1"
-        ? "DEX +2 / STR +1"
-        : "STR +2 / DEX +1";
-
-
-    return summaryRow(
-      labels.galarianSummary,
-      value
-    );
+    return summaryRow(labels.galarianSummary, value);
   }
 
-
-  if (
-    origin.id ===
-      "hoennian"
-  ) {
-
-    const environment =
-      formValue(
-        form,
-        "hoennEnvironment"
-      );
-
+  if (origin.id === "hoennian") {
+    const environment = formValue(form, "hoennEnvironment");
 
     return summaryRow(
       labels.environmentSummary,
-      ENVIRONMENT_LABELS[
-        language
-      ]?.[environment] ??
-      environment ??
-      labels.noSelection
+      ENVIRONMENT_LABELS[language]?.[environment] ?? environment ?? labels.noSelection,
     );
   }
 
+  if (origin.id === "kantoan") {
+    const abilities = checkedValues(form, "kantoAbilityIds")
+      .map(id => ABILITIES[id] ?? id)
+      .join(", ");
 
-  if (
-    origin.id ===
-      "kantoan"
-  ) {
-
-    const abilities =
-      checkedValues(
-        form,
-        "kantoAbilityIds"
-      )
-        .map(
-          id =>
-            ABILITIES[
-              id
-            ] ??
-            id
-        )
-        .join(", ");
-
-
-    const feat =
-      String(
-        formValue(
-          form,
-          "kantoFeatName"
-        ) ??
-        ""
-      ).trim();
-
+    const feat = String(formValue(form, "kantoFeatName") ?? "").trim();
 
     return [
-      summaryRow(
-        labels.abilityChoicesSummary,
-        abilities ||
-          labels.noSelection
-      ),
+      summaryRow(labels.abilityChoicesSummary, abilities || labels.noSelection),
 
-      summaryRow(
-        labels.featSummary,
-        feat ||
-          labels.noSelection
-      )
+      summaryRow(labels.featSummary, feat || labels.noSelection),
     ].join("");
   }
 
-
-  if (
-    origin.id ===
-      "unovan"
-  ) {
-
+  if (origin.id === "unovan") {
     return summaryRow(
       labels.unovanSkillsSummary,
-      skillSelectionSummary(
-        form,
-        "unovanExtraSkillIds",
-        language
-      ) ||
-      labels.noSelection
+      skillSelectionSummary(form, "unovanExtraSkillIds", language) || labels.noSelection,
     );
   }
-
 
   return "";
 }
 
-
-function hobbyistSummaryRows(
-  form,
-  path,
-  labels,
-  language
-) {
-
-  if (
-    path?.id !==
-      "hobbyist"
-  ) {
-
+function hobbyistSummaryRows(form, path, labels, language) {
+  if (path?.id !== "hobbyist") {
     return "";
   }
 
-
-  const specialization =
-    TRAINER_SPECIALIZATIONS[
-      formValue(
-        form,
-        "hobbyistSpecializationId"
-      )
-    ];
-
+  const specialization = TRAINER_SPECIALIZATIONS[formValue(form, "hobbyistSpecializationId")];
 
   return [
     summaryRow(
       labels.hobbyistSpecializationSummary,
-      specializationSummary(
-        specialization,
-        language
-      ) ||
-      labels.noSelection
+      specializationSummary(specialization, language) || labels.noSelection,
     ),
 
     summaryRow(
       labels.hobbyistSkillsSummary,
-      skillSelectionSummary(
-        form,
-        "hobbyistSkillIds",
-        language
-      ) ||
-      labels.noSelection
-    )
+      skillSelectionSummary(form, "hobbyistSkillIds", language) || labels.noSelection,
+    ),
   ].join("");
 }
 
+function summaryMarkup(form, labels, language) {
+  const level = Number(formValue(form, "trainerLevel"));
 
-function summaryMarkup(
-  form,
-  labels,
-  language
-) {
+  const origin = TRAINER_ORIGINS[formValue(form, "originId")];
 
-  const level =
-    Number(
-      formValue(
-        form,
-        "trainerLevel"
-      )
-    );
+  const primarySpecialization = TRAINER_SPECIALIZATIONS[formValue(form, "specializationId")];
 
-  const origin =
-    TRAINER_ORIGINS[
-      formValue(
-        form,
-        "originId"
-      )
-    ];
+  const path = level >= 2 ? TRAINER_PATHS[formValue(form, "pathId")] : null;
 
-  const primarySpecialization =
-    TRAINER_SPECIALIZATIONS[
-      formValue(
-        form,
-        "specializationId"
-      )
-    ];
+  const limits = getTrainerProgressionLimits({
+    level,
 
-  const path =
-    level >= 2
-      ? TRAINER_PATHS[
-          formValue(
-            form,
-            "pathId"
-          )
-        ]
-      : null;
+    pathId: path?.id ?? null,
+  });
 
-
-  const limits =
-    getTrainerProgressionLimits({
-      level,
-
-      pathId:
-        path?.id ??
-        null
-    });
-
-
-  const trainerSkills =
-    skillSelectionSummary(
-      form,
-      "classSkillIds",
-      language
-    );
-
+  const trainerSkills = skillSelectionSummary(form, "classSkillIds", language);
 
   return `
     <article class="poke5e-trainer-create__summary-card">
@@ -3245,15 +1790,7 @@ function summaryMarkup(
           </span>
 
           <h3>
-            ${escapeHtml(
-              String(
-                formValue(
-                  form,
-                  "trainerName"
-                ) ??
-                ""
-              ).trim()
-            )}
+            ${escapeHtml(String(formValue(form, "trainerName") ?? "").trim())}
             — ${labels.level} ${level}
           </h3>
 
@@ -3269,64 +1806,28 @@ function summaryMarkup(
 
       <dl>
 
-        ${summaryRow(
-          labels.baseAbilitiesSummary,
-          baseAbilitySummary(
-            form
-          )
-        )}
+        ${summaryRow(labels.baseAbilitiesSummary, baseAbilitySummary(form))}
 
 
-        ${summaryRow(
-          labels.originSummary,
-          localizedName(
-            origin,
-            language
-          )
-        )}
+        ${summaryRow(labels.originSummary, localizedName(origin, language))}
 
 
-        ${originSummaryRows(
-          form,
-          origin,
-          labels,
-          language
-        )}
+        ${originSummaryRows(form, origin, labels, language)}
 
 
         ${summaryRow(
           labels.specializationSummary,
-          specializationSummary(
-            primarySpecialization,
-            language
-          )
+          specializationSummary(primarySpecialization, language),
         )}
 
 
-        ${summaryRow(
-          labels.skillsSummary,
-          trainerSkills ||
-            labels.noSelection
-        )}
+        ${summaryRow(labels.skillsSummary, trainerSkills || labels.noSelection)}
 
 
-        ${summaryRow(
-          labels.pathSummary,
-          path
-            ? localizedName(
-                path,
-                language
-              )
-            : labels.noPath
-        )}
+        ${summaryRow(labels.pathSummary, path ? localizedName(path, language) : labels.noPath)}
 
 
-        ${hobbyistSummaryRows(
-          form,
-          path,
-          labels,
-          language
-        )}
+        ${hobbyistSummaryRows(form, path, labels, language)}
 
       </dl>
 
@@ -3364,402 +1865,138 @@ function summaryMarkup(
   `;
 }
 
+function syncWizard(root, form, labels, language) {
+  syncConditionalPanels(root, form);
 
-function syncWizard(
-  root,
-  form,
-  labels,
-  language
-) {
+  syncLimitedGroups(root, labels);
 
-  syncConditionalPanels(
-    root,
-    form
-  );
+  const steps = activeWizardSteps(form);
 
-  syncLimitedGroups(
-    root,
-    labels
-  );
+  let current = root.dataset.currentStep;
 
+  if (!steps.includes(current)) {
+    current = steps[0];
 
-  const steps =
-    activeWizardSteps(
-      form
-    );
-
-  let current =
-    root.dataset
-      .currentStep;
-
-
-  if (
-    !steps.includes(
-      current
-    )
-  ) {
-
-    current =
-      steps[0];
-
-    root.dataset.currentStep =
-      current;
+    root.dataset.currentStep = current;
   }
 
+  const index = steps.indexOf(current);
 
-  const index =
-    steps.indexOf(
-      current
-    );
-
-
-  for (
-    const section
-    of root.querySelectorAll(
-      "[data-wizard-step]"
-    )
-  ) {
-
-    section.hidden =
-      section.dataset
-        .wizardStep !==
-      current;
+  for (const section of root.querySelectorAll("[data-wizard-step]")) {
+    section.hidden = section.dataset.wizardStep !== current;
   }
 
+  for (const marker of root.querySelectorAll("[data-step-marker]")) {
+    const markerStep = marker.dataset.stepMarker;
 
-  for (
-    const marker
-    of root.querySelectorAll(
-      "[data-step-marker]"
-    )
-  ) {
+    const markerIndex = steps.indexOf(markerStep);
 
-    const markerStep =
-      marker.dataset
-        .stepMarker;
+    marker.hidden = markerIndex < 0;
 
-    const markerIndex =
-      steps.indexOf(
-        markerStep
-      );
+    marker.classList.toggle("is-active", markerStep === current);
 
+    marker.classList.toggle("is-complete", markerIndex >= 0 && markerIndex < index);
 
-    marker.hidden =
-      markerIndex <
-      0;
+    const number = marker.querySelector("b");
 
-
-    marker.classList.toggle(
-      "is-active",
-      markerStep ===
-      current
-    );
-
-
-    marker.classList.toggle(
-      "is-complete",
-      markerIndex >= 0 &&
-      markerIndex <
-      index
-    );
-
-
-    const number =
-      marker.querySelector(
-        "b"
-      );
-
-
-    if (
-      number &&
-      markerIndex >= 0
-    ) {
-
-      number.textContent =
-        String(
-          markerIndex +
-          1
-        );
+    if (number && markerIndex >= 0) {
+      number.textContent = String(markerIndex + 1);
     }
   }
 
+  const back = root.querySelector('[data-wizard-action="back"]');
 
-  const back =
-    root.querySelector(
-      '[data-wizard-action="back"]'
-    );
+  const next = root.querySelector('[data-wizard-action="next"]');
 
-  const next =
-    root.querySelector(
-      '[data-wizard-action="next"]'
-    );
+  const progress = root.querySelector("[data-wizard-progress]");
 
-  const progress =
-    root.querySelector(
-      "[data-wizard-progress]"
-    );
-
-
-  if (
-    back
-  ) {
-
-    back.disabled =
-      index === 0;
+  if (back) {
+    back.disabled = index === 0;
   }
 
-
-  if (
-    next
-  ) {
-
-    next.hidden =
-      current ===
-      "summary";
+  if (next) {
+    next.hidden = current === "summary";
   }
 
-
-  if (
-    progress
-  ) {
-
-    progress.textContent =
-      `${index + 1}/${steps.length}`;
+  if (progress) {
+    progress.textContent = `${index + 1}/${steps.length}`;
   }
 
+  if (current === "summary") {
+    const summary = root.querySelector("[data-trainer-summary]");
 
-  if (
-    current ===
-      "summary"
-  ) {
-
-    const summary =
-      root.querySelector(
-        "[data-trainer-summary]"
-      );
-
-
-    if (
-      summary
-    ) {
-
-      summary.innerHTML =
-        summaryMarkup(
-          form,
-          labels,
-          language
-        );
+    if (summary) {
+      summary.innerHTML = summaryMarkup(form, labels, language);
     }
   }
 
+  form.dataset.wizardComplete = current === "summary" ? "true" : "false";
 
-  form.dataset
-    .wizardComplete =
-    current ===
-      "summary"
-      ? "true"
-      : "false";
-
-
-  showWizardError(
-    root,
-    ""
-  );
+  showWizardError(root, "");
 }
 
+function moveWizard(root, form, labels, language, direction) {
+  const steps = activeWizardSteps(form);
 
-function moveWizard(
-  root,
-  form,
-  labels,
-  language,
-  direction
-) {
+  const current = root.dataset.currentStep;
 
-  const steps =
-    activeWizardSteps(
-      form
-    );
+  const index = Math.max(0, steps.indexOf(current));
 
-  const current =
-    root.dataset
-      .currentStep;
+  if (direction > 0) {
+    const error = validateWizardStep(current, form, labels);
 
-  const index =
-    Math.max(
-      0,
-      steps.indexOf(
-        current
-      )
-    );
-
-
-  if (
-    direction >
-    0
-  ) {
-
-    const error =
-      validateWizardStep(
-        current,
-        form,
-        labels
-      );
-
-
-    if (
-      error
-    ) {
-
-      showWizardError(
-        root,
-        error
-      );
+    if (error) {
+      showWizardError(root, error);
 
       return;
     }
   }
 
+  const nextIndex = Math.max(0, Math.min(steps.length - 1, index + direction));
 
-  const nextIndex =
-    Math.max(
-      0,
-      Math.min(
-        steps.length -
-        1,
-        index +
-        direction
-      )
-    );
+  root.dataset.currentStep = steps[nextIndex];
 
-
-  root.dataset.currentStep =
-    steps[
-      nextIndex
-    ];
-
-
-  syncWizard(
-    root,
-    form,
-    labels,
-    language
-  );
+  syncWizard(root, form, labels, language);
 }
 
+function activateTrainerCreateWizard(dialog, labels, language) {
+  const form = dialog.form ?? dialog.element?.querySelector("form");
 
-function activateTrainerCreateWizard(
-  dialog,
-  labels,
-  language
-) {
-
-  const form =
-    dialog.form ??
-    dialog.element
-      ?.querySelector(
-        "form"
-      );
-
-
-  if (
-    !(form instanceof
-      HTMLFormElement)
-  ) {
-
+  if (!(form instanceof HTMLFormElement)) {
     return;
   }
 
+  const root = form.querySelector("[data-trainer-create-wizard]");
 
-  const root =
-    form.querySelector(
-      "[data-trainer-create-wizard]"
-    );
-
-
-  if (
-    !root ||
-    root.dataset
-      .wizardReady ===
-      "true"
-  ) {
-
+  if (!root || root.dataset.wizardReady === "true") {
     return;
   }
 
+  root.dataset.wizardReady = "true";
 
-  root.dataset.wizardReady =
-    "true";
+  form.classList.add("poke5e-trainer-create-form");
 
+  const backButton = root.querySelector('[data-wizard-action="back"]');
 
-  form.classList.add(
-    "poke5e-trainer-create-form"
-  );
+  const nextButton = root.querySelector('[data-wizard-action="next"]');
 
+  backButton?.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
 
-  const backButton =
-    root.querySelector(
-      '[data-wizard-action="back"]'
-    );
+    moveWizard(root, form, labels, language, -1);
+  });
 
+  nextButton?.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
 
-  const nextButton =
-    root.querySelector(
-      '[data-wizard-action="next"]'
-    );
+    moveWizard(root, form, labels, language, 1);
+  });
 
-
-  backButton?.addEventListener(
-    "click",
-    event => {
-
-      event.preventDefault();
-      event.stopPropagation();
-
-
-      moveWizard(
-        root,
-        form,
-        labels,
-        language,
-        -1
-      );
-    }
-  );
-
-
-  nextButton?.addEventListener(
-    "click",
-    event => {
-
-      event.preventDefault();
-      event.stopPropagation();
-
-
-      moveWizard(
-        root,
-        form,
-        labels,
-        language,
-        1
-      );
-    }
-  );
-
-
-  form.addEventListener(
-    "change",
-    () => {
-
-      syncWizard(
-        root,
-        form,
-        labels,
-        language
-      );
-    }
-  );
-
+  form.addEventListener("change", () => {
+    syncWizard(root, form, labels, language);
+  });
 
   /*
    * Enter funciona igual que Next
@@ -3770,190 +2007,89 @@ function activateTrainerCreateWizard(
   form.addEventListener(
     "submit",
     event => {
-
-      if (
-        form.dataset
-          .wizardComplete ===
-          "true"
-      ) {
-
+      if (form.dataset.wizardComplete === "true") {
         return;
       }
-
 
       event.preventDefault();
       event.stopImmediatePropagation();
 
-
-      moveWizard(
-        root,
-        form,
-        labels,
-        language,
-        1
-      );
+      moveWizard(root, form, labels, language, 1);
     },
 
-    true
+    true,
   );
 
-
-  syncWizard(
-    root,
-    form,
-    labels,
-    language
-  );
+  syncWizard(root, form, labels, language);
 }
 
-
 export async function openTrainerCreateDialog() {
-
-  if (
-    !game.user.isGM
-  ) {
-
+  if (!game.user.isGM) {
     return null;
   }
 
+  const language = getLanguage();
 
-  const language =
-    getLanguage();
+  const labels = LABELS[language];
 
-  const labels =
-    LABELS[
-      language
-    ];
+  const result = await foundry.applications.api.DialogV2.prompt({
+    classes: ["poke5e-trainer-dialog", "poke5e-trainer-create-dialog"],
 
+    position: {
+      width: 860,
+    },
 
-  const result =
-    await foundry.applications.api
-      .DialogV2.prompt({
+    window: {
+      title: labels.title,
+    },
 
-        classes: [
-          "poke5e-trainer-dialog",
-          "poke5e-trainer-create-dialog"
-        ],
+    content: buildDialogContent(labels, language),
 
-        position: {
-          width:
-            860
-        },
+    rejectClose: false,
 
-        window: {
-          title:
-            labels.title
-        },
+    render: (...args) => {
+      const dialog = args[1];
 
-        content:
-          buildDialogContent(
-            labels,
-            language
-          ),
+      activateTrainerCreateWizard(dialog, labels, language);
+    },
 
-        rejectClose:
-          false,
+    ok: {
+      label: labels.create,
 
-        render:
-          (
-            ...args
-          ) => {
-
-            const dialog =
-              args[1];
-
-
-            activateTrainerCreateWizard(
-              dialog,
-              labels,
-              language
-            );
-          },
-
-        ok: {
-          label:
-            labels.create,
-
-          callback:
-            (
-              event,
-              button
-            ) => {
-
-              if (
-                !(event instanceof
-                  Event)
-              ) {
-
-                return null;
-              }
-
-
-              return {
-                name:
-                  String(
-                    formValue(
-                      button.form,
-                      "trainerName"
-                    ) ??
-                    ""
-                  ).trim(),
-
-                progression:
-                  progressionFromForm(
-                    button.form
-                  )
-              };
-            }
+      callback: (event, button) => {
+        if (!(event instanceof Event)) {
+          return null;
         }
-      });
 
+        return {
+          name: String(formValue(button.form, "trainerName") ?? "").trim(),
 
-  if (
-    !result?.name
-  ) {
+          progression: progressionFromForm(button.form),
+        };
+      },
+    },
+  });
 
+  if (!result?.name) {
     return null;
   }
-
 
   try {
+    const trainer = await createTrainer({
+      name: result.name,
 
-    const trainer =
-      await createTrainer({
-        name:
-          result.name,
+      folderName: labels.folder,
 
-        folderName:
-          labels.folder,
+      progression: result.progression,
+    });
 
-        progression:
-          result.progression
-      });
-
-
-    ui.notifications.info(
-      labels.created(
-        trainer.name
-      )
-    );
-
+    ui.notifications.info(labels.created(trainer.name));
 
     return trainer;
-
   } catch (error) {
+    console.error(`[${MODULE_ID}] Error creando Trainer`, error);
 
-    console.error(
-      `[${MODULE_ID}] Error creando Trainer`,
-      error
-    );
-
-
-    ui.notifications.error(
-      error?.message ??
-      labels.error
-    );
-
+    ui.notifications.error(error?.message ?? labels.error);
 
     return null;
   }

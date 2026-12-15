@@ -1,171 +1,151 @@
 import { getPokemonTrainerUuid } from "../trainer/trainer-party-service.mjs";
 
-export const MODULE_ID =
-  "poke5e-local";
+export const MODULE_ID = "poke5e-local";
 
-export const DEFAULT_IMAGE =
-  "icons/svg/mystery-man.svg";
+export const DEFAULT_IMAGE = "icons/svg/mystery-man.svg";
 
-export const ABILITY_IDS = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-];
+export const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
 export const SKILL_DEFINITIONS = {
-
   acr: {
     ability: "dex",
     es: "Acrobacias",
-    en: "Acrobatics"
+    en: "Acrobatics",
   },
 
   ani: {
     ability: "wis",
     es: "Trato con Animales",
-    en: "Animal Handling"
+    en: "Animal Handling",
   },
 
   arc: {
     ability: "int",
     es: "Arcano",
-    en: "Arcana"
+    en: "Arcana",
   },
 
   ath: {
     ability: "str",
     es: "Atletismo",
-    en: "Athletics"
+    en: "Athletics",
   },
 
   dec: {
     ability: "cha",
     es: "Engaño",
-    en: "Deception"
+    en: "Deception",
   },
 
   his: {
     ability: "int",
     es: "Historia",
-    en: "History"
+    en: "History",
   },
 
   ins: {
     ability: "wis",
     es: "Perspicacia",
-    en: "Insight"
+    en: "Insight",
   },
 
   itm: {
     ability: "cha",
     es: "Intimidación",
-    en: "Intimidation"
+    en: "Intimidation",
   },
 
   inv: {
     ability: "int",
     es: "Investigación",
-    en: "Investigation"
+    en: "Investigation",
   },
 
   med: {
     ability: "wis",
     es: "Medicina",
-    en: "Medicine"
+    en: "Medicine",
   },
 
   nat: {
     ability: "int",
     es: "Naturaleza",
-    en: "Nature"
+    en: "Nature",
   },
 
   prc: {
     ability: "wis",
     es: "Percepción",
-    en: "Perception"
+    en: "Perception",
   },
 
   prf: {
     ability: "cha",
     es: "Interpretación",
-    en: "Performance"
+    en: "Performance",
   },
 
   per: {
     ability: "cha",
     es: "Persuasión",
-    en: "Persuasion"
+    en: "Persuasion",
   },
 
   rel: {
     ability: "int",
     es: "Religión",
-    en: "Religion"
+    en: "Religion",
   },
 
   slt: {
     ability: "dex",
     es: "Juego de Manos",
-    en: "Sleight of Hand"
+    en: "Sleight of Hand",
   },
 
   ste: {
     ability: "dex",
     es: "Sigilo",
-    en: "Stealth"
+    en: "Stealth",
   },
 
   sur: {
     ability: "wis",
     es: "Supervivencia",
-    en: "Survival"
-  }
+    en: "Survival",
+  },
 };
 
 const MOVEMENT_TYPES = [
   {
-    id:
-      "walk",
+    id: "walk",
 
-    icon:
-      "fa-solid fa-person-walking"
+    icon: "fa-solid fa-person-walking",
   },
 
   {
-    id:
-      "fly",
+    id: "fly",
 
-    icon:
-      "fa-solid fa-feather"
+    icon: "fa-solid fa-feather",
   },
 
   {
-    id:
-      "swim",
+    id: "swim",
 
-    icon:
-      "fa-solid fa-water"
+    icon: "fa-solid fa-water",
   },
 
   {
-    id:
-      "climb",
+    id: "climb",
 
-    icon:
-      "fa-solid fa-mountain"
+    icon: "fa-solid fa-mountain",
   },
 
   {
-    id:
-      "burrow",
+    id: "burrow",
 
-    icon:
-      "fa-solid fa-circle-down"
-  }
+    icon: "fa-solid fa-circle-down",
+  },
 ];
 
 const TYPE_LABELS = {
@@ -188,7 +168,7 @@ const TYPE_LABELS = {
     dark: "Siniestro",
     steel: "Acero",
     fairy: "Hada",
-    typeless: "Sin tipo"
+    typeless: "Sin tipo",
   },
 
   en: {
@@ -210,8 +190,8 @@ const TYPE_LABELS = {
     dark: "Dark",
     steel: "Steel",
     fairy: "Fairy",
-    typeless: "Typeless"
-  }
+    typeless: "Typeless",
+  },
 };
 
 export const SIZE_LABELS = {
@@ -221,7 +201,7 @@ export const SIZE_LABELS = {
     med: "Mediano",
     lg: "Grande",
     huge: "Enorme",
-    grg: "Gargantuesco"
+    grg: "Gargantuesco",
   },
 
   en: {
@@ -230,694 +210,454 @@ export const SIZE_LABELS = {
     med: "Medium",
     lg: "Large",
     huge: "Huge",
-    grg: "Gargantuan"
-  }
+    grg: "Gargantuan",
+  },
 };
 
 export const LABELS = {
   es: {
-    data:
-      "Datos Pokémon",
+    data: "Datos Pokémon",
 
-    level:
-      "Nv.",
+    level: "Nv.",
 
-    hp:
-      "PS",
+    hp: "PS",
 
-    stats:
-      "Estadísticas",
+    stats: "Estadísticas",
 
-    battle:
-      "Combate",
+    battle: "Combate",
 
-    speed:
-      "Velocidad",
+    speed: "Velocidad",
 
-    size:
-      "Tamaño",
+    size: "Tamaño",
 
-    trainer:
-      "Trainer",
+    trainer: "Trainer",
 
-    noTrainer:
-      "Sin Trainer",
+    noTrainer: "Sin Trainer",
 
-    ability:
-      "Ability activa",
+    ability: "Ability activa",
 
-    noAbility:
-      "Sin Ability activa",
+    noAbility: "Sin Ability activa",
 
-    matchups:
-      "Afinidades de tipo",
+    matchups: "Afinidades de tipo",
 
-    storingPower:
-      "Type Master — Storing Power",
+    storingPower: "Type Master — Storing Power",
 
-    resistances:
-      "Resiste",
+    resistances: "Resiste",
 
-    weaknesses:
-      "Débil a",
+    weaknesses: "Débil a",
 
-    immunities:
-      "Inmune",
+    immunities: "Inmune",
 
-    none:
-      "Ninguna",
+    none: "Ninguna",
 
-    moves:
-      "Moves",
+    moves: "Moves",
 
-    defaultMove:
-      "Move predeterminado",
+    defaultMove: "Move predeterminado",
 
-    attack:
-      "Ataque",
+    attack: "Ataque",
 
-    melee:
-      "Cuerpo a cuerpo",
+    melee: "Cuerpo a cuerpo",
 
-    ranged:
-      "A distancia",
+    ranged: "A distancia",
 
-    use:
-      "Usar",
+    use: "Usar",
 
-    damage:
-      "Daño",
+    damage: "Daño",
 
-    noActivity:
-      "Sin actividad utilizable",
+    noActivity: "Sin actividad utilizable",
 
-    save:
-      "Salvación",
+    save: "Salvación",
 
-    utility:
-      "Estado",
+    utility: "Estado",
 
-    range:
-      "Rango",
+    range: "Rango",
 
-    movement:
-      "Movimiento",
+    movement: "Movimiento",
 
-    walk:
-      "Tierra",
+    walk: "Tierra",
 
-    fly:
-      "Vuelo",
+    fly: "Vuelo",
 
-    swim:
-      "Nado",
+    swim: "Nado",
 
-    climb:
-      "Escalada",
+    climb: "Escalada",
 
-    burrow:
-      "Excavación",
+    burrow: "Excavación",
 
-    hover:
-      "Hover",
+    hover: "Hover",
 
-    details:
-      "Ver detalles",
+    details: "Ver detalles",
 
-    hpDecrease:
-      "Reducir PS",
+    hpDecrease: "Reducir PS",
 
-    hpIncrease:
-      "Recuperar PS",
+    hpIncrease: "Recuperar PS",
 
-    editHp:
-      "PS actuales o ajuste (+5 / -5)",
+    editHp: "PS actuales o ajuste (+5 / -5)",
 
-    openTrainer:
-      "Abrir Trainer",
+    openTrainer: "Abrir Trainer",
 
-    technicalDetails:
-      "Detalles",
+    technicalDetails: "Detalles",
 
-    evolvePokemon:
-      "Evolucionar",
+    evolvePokemon: "Evolucionar",
 
-    technicalData:
-      "Datos técnicos",
+    technicalData: "Datos técnicos",
 
-    actorId:
-      "Actor ID",
+    actorId: "Actor ID",
 
-    actorUuid:
-      "UUID",
+    actorUuid: "UUID",
 
-    actorType:
-      "Tipo de Actor",
+    actorType: "Tipo de Actor",
 
-    sourceId:
-      "Source ID",
+    sourceId: "Source ID",
 
-    primaryTypeId:
-      "Tipo primario",
+    primaryTypeId: "Tipo primario",
 
-    activeAbilityId:
-      "Ability activa",
+    activeAbilityId: "Ability activa",
 
-    trainerUuid:
-      "Trainer UUID",
+    trainerUuid: "Trainer UUID",
 
-    sheetClass:
-      "Sheet Class",
+    sheetClass: "Sheet Class",
 
-    moveSlots:
-      "Moves conocidos",
+    moveSlots: "Moves conocidos",
 
-    checkShort:
-      "Check",
+    checkShort: "Check",
 
-    saveShort:
-      "Save",
+    saveShort: "Save",
 
-    abilityCheck:
-      "Prueba de característica",
+    abilityCheck: "Prueba de característica",
 
-    editAbilityScore:
-      "Editar valor permanente de característica",
+    editAbilityScore: "Editar valor permanente de característica",
 
-    effectiveAbilityScore:
-      "Valor efectivo",
+    effectiveAbilityScore: "Valor efectivo",
 
-    savingThrow:
-      "Tirada de salvación",
+    savingThrow: "Tirada de salvación",
 
-    saveProficient:
-      "Competente en salvaciones",
+    saveProficient: "Competente en salvaciones",
 
-    skills:
-      "Skills",
+    skills: "Skills",
 
-    rollSkill:
-      "Tirar Skill",
+    rollSkill: "Tirar Skill",
 
-    skillProficient:
-      "Competente",
+    skillProficient: "Competente",
 
-    skillExpertise:
-      "Expertise",
+    skillExpertise: "Expertise",
 
-    initiative:
-      "Iniciativa",
+    initiative: "Iniciativa",
 
-    rollInitiative:
-      "Tirar iniciativa",
+    rollInitiative: "Tirar iniciativa",
 
-    deleteMove:
-      "Eliminar Move",
+    deleteMove: "Eliminar Move",
 
-    movePowerAbilities:
-      "Características disponibles para este Move",
+    movePowerAbilities: "Características disponibles para este Move",
 
-    editMovePp:
-      "Editar PP actuales",
+    editMovePp: "Editar PP actuales",
 
-    deleteAbility:
-      "Eliminar Ability",
+    deleteAbility: "Eliminar Ability",
 
-    experience:
-      "Experiencia",
+    experience: "Experiencia",
 
-    experienceTotal:
-      "XP total",
+    experienceTotal: "XP total",
 
-    experienceRemaining:
-      "Faltan",
+    experienceRemaining: "Faltan",
 
-    atLevelCap:
-      level =>
-        `Al nivel de su Entrenador (Nv. ${level}): no sube más hasta que su Entrenador suba de nivel`,
+    atLevelCap: level =>
+      `Al nivel de su Entrenador (Nv. ${level}): no sube más hasta que su Entrenador suba de nivel`,
 
-    readyToLevel:
-      "Listo para subir de nivel",
+    readyToLevel: "Listo para subir de nivel",
 
-    maxLevel:
-      "Nivel máximo",
+    maxLevel: "Nivel máximo",
 
-    editExperience:
-      "XP total o ajuste (+150 / -150)",
+    editExperience: "XP total o ajuste (+150 / -150)",
 
-    heldItem:
-      "Objeto",
+    heldItem: "Objeto",
 
-    noHeldItem:
-      "Sin objeto",
+    noHeldItem: "Sin objeto",
 
-    removeHeldItem:
-      "Quitar objeto",
+    removeHeldItem: "Quitar objeto",
 
-    transferHeldItem:
-      "Dar al Trainer",
+    transferHeldItem: "Dar al Trainer",
 
-    nature:
-      "Naturaleza",
+    nature: "Naturaleza",
 
-    noNature:
-      "Sin Nature",
+    noNature: "Sin Nature",
 
-    natureNeutral:
-      "Sin cambios",
+    natureNeutral: "Sin cambios",
 
-    editNature:
-      "Cambiar Nature del Pokémon",
+    editNature: "Cambiar Nature del Pokémon",
 
-    shiny:
-      "Shiny",
+    shiny: "Shiny",
 
-    normalAppearance:
-      "Normal",
+    normalAppearance: "Normal",
 
-    unresolvedShiny:
-      "Sin resolver",
+    unresolvedShiny: "Sin resolver",
 
-    editShiny:
-      "Cambiar estado Shiny del Pokémon",
+    editShiny: "Cambiar estado Shiny del Pokémon",
 
-    editNickname:
-      "Cambiar nombre o mote del Pokémon",
+    editNickname: "Cambiar nombre o mote del Pokémon",
 
-    statuses:
-      "Estados",
+    statuses: "Estados",
 
-    noStatuses:
-      "Sin estados",
+    noStatuses: "Sin estados",
 
-    addStatus:
-      "Agregar estado",
+    addStatus: "Agregar estado",
 
-    removeStatus:
-      "Quitar estado",
+    removeStatus: "Quitar estado",
 
-    volatileStatus:
-      "Volátil",
+    volatileStatus: "Volátil",
 
-    nonVolatileStatus:
-      "No volátil",
+    nonVolatileStatus: "No volátil",
 
-    activeStatus:
-      "Estado activo",
+    activeStatus: "Estado activo",
 
-    primaryType:
-      "Tipo primario",
+    primaryType: "Tipo primario",
 
-    secondaryType:
-      "Tipo secundario",
+    secondaryType: "Tipo secundario",
 
-    noSecondaryType:
-      "Sin segundo tipo",
+    noSecondaryType: "Sin segundo tipo",
 
-    editTypes:
-      "Cambiar tipos del Pokémon",
+    editTypes: "Cambiar tipos del Pokémon",
 
-    genderUnresolved:
-      "Género sin resolver",
+    genderUnresolved: "Género sin resolver",
 
-    editGender:
-      "Cambiar género del Pokémon",
-    
-    concentration:
-      "Concentración",
+    editGender: "Cambiar género del Pokémon",
 
-    concentrationMaintaining:
-      "Manteniendo",
+    concentration: "Concentración",
 
-    endConcentration:
-      "Finalizar concentración",
+    concentrationMaintaining: "Manteniendo",
+
+    endConcentration: "Finalizar concentración",
   },
 
   en: {
-    data:
-      "Pokémon Data",
+    data: "Pokémon Data",
 
-    level:
-      "Lv.",
+    level: "Lv.",
 
-    hp:
-      "HP",
+    hp: "HP",
 
-    stats:
-      "Stats",
+    stats: "Stats",
 
-    battle:
-      "Battle",
+    battle: "Battle",
 
-    speed:
-      "Speed",
+    speed: "Speed",
 
-    size:
-      "Size",
+    size: "Size",
 
-    trainer:
-      "Trainer",
+    trainer: "Trainer",
 
-    noTrainer:
-      "No Trainer",
+    noTrainer: "No Trainer",
 
-    ability:
-      "Active Ability",
+    ability: "Active Ability",
 
-    noAbility:
-      "No active Ability",
+    noAbility: "No active Ability",
 
-    matchups:
-      "Type Matchups",
+    matchups: "Type Matchups",
 
-    storingPower:
-      "Type Master — Storing Power",
+    storingPower: "Type Master — Storing Power",
 
-    resistances:
-      "Resists",
+    resistances: "Resists",
 
-    weaknesses:
-      "Weak To",
+    weaknesses: "Weak To",
 
-    immunities:
-      "Immune",
+    immunities: "Immune",
 
-    none:
-      "None",
+    none: "None",
 
-    moves:
-      "Moves",
+    moves: "Moves",
 
-    defaultMove:
-      "Default Move",
+    defaultMove: "Default Move",
 
-    attack:
-      "Attack",
+    attack: "Attack",
 
-    melee:
-      "Melee",
+    melee: "Melee",
 
-    ranged:
-      "Ranged",
+    ranged: "Ranged",
 
-    use:
-      "Use",
+    use: "Use",
 
-    damage:
-      "Damage",
+    damage: "Damage",
 
-    noActivity:
-      "No usable activity",
+    noActivity: "No usable activity",
 
-    save:
-      "Save",
+    save: "Save",
 
-    utility:
-      "Status",
+    utility: "Status",
 
-    range:
-      "Range",
+    range: "Range",
 
-    movement:
-      "Movement",
+    movement: "Movement",
 
-    walk:
-      "Walk",
+    walk: "Walk",
 
-    fly:
-      "Fly",
+    fly: "Fly",
 
-    swim:
-      "Swim",
+    swim: "Swim",
 
-    climb:
-      "Climb",
+    climb: "Climb",
 
-    burrow:
-      "Burrow",
+    burrow: "Burrow",
 
-    hover:
-      "Hover",
+    hover: "Hover",
 
-    details:
-      "View details",
+    details: "View details",
 
-    hpDecrease:
-      "Decrease HP",
+    hpDecrease: "Decrease HP",
 
-    hpIncrease:
-      "Restore HP",
+    hpIncrease: "Restore HP",
 
-    editHp:
-      "Current HP or adjustment (+5 / -5)",
+    editHp: "Current HP or adjustment (+5 / -5)",
 
-    openTrainer:
-      "Open Trainer",
+    openTrainer: "Open Trainer",
 
-    technicalDetails:
-      "Details",
+    technicalDetails: "Details",
 
-    evolvePokemon:
-      "Evolve",
+    evolvePokemon: "Evolve",
 
-    technicalData:
-      "Technical Data",
+    technicalData: "Technical Data",
 
-    actorId:
-      "Actor ID",
+    actorId: "Actor ID",
 
-    actorUuid:
-      "UUID",
+    actorUuid: "UUID",
 
-    actorType:
-      "Actor Type",
+    actorType: "Actor Type",
 
-    sourceId:
-      "Source ID",
+    sourceId: "Source ID",
 
-    primaryTypeId:
-      "Primary Type",
+    primaryTypeId: "Primary Type",
 
-    activeAbilityId:
-      "Active Ability",
+    activeAbilityId: "Active Ability",
 
-    trainerUuid:
-      "Trainer UUID",
+    trainerUuid: "Trainer UUID",
 
-    sheetClass:
-      "Sheet Class",
+    sheetClass: "Sheet Class",
 
-    moveSlots:
-      "Known Moves",
+    moveSlots: "Known Moves",
 
-    checkShort:
-      "Check",
+    checkShort: "Check",
 
-    saveShort:
-      "Save",
+    saveShort: "Save",
 
-    abilityCheck:
-      "Ability Check",
+    abilityCheck: "Ability Check",
 
-    editAbilityScore:
-      "Edit permanent Ability Score",
+    editAbilityScore: "Edit permanent Ability Score",
 
-    effectiveAbilityScore:
-      "Effective score",
+    effectiveAbilityScore: "Effective score",
 
-    savingThrow:
-      "Saving Throw",
+    savingThrow: "Saving Throw",
 
-    saveProficient:
-      "Proficient in saving throws",
+    saveProficient: "Proficient in saving throws",
 
-    skills:
-      "Skills",
+    skills: "Skills",
 
-    rollSkill:
-      "Roll Skill",
+    rollSkill: "Roll Skill",
 
-    skillProficient:
-      "Proficient",
+    skillProficient: "Proficient",
 
-    skillExpertise:
-      "Expertise",
+    skillExpertise: "Expertise",
 
-    initiative:
-      "Initiative",
+    initiative: "Initiative",
 
-    rollInitiative:
-      "Roll initiative",
+    rollInitiative: "Roll initiative",
 
-    deleteMove:
-      "Delete Move",
+    deleteMove: "Delete Move",
 
-    movePowerAbilities:
-      "Ability scores available for this Move",
+    movePowerAbilities: "Ability scores available for this Move",
 
-    editMovePp:
-      "Edit current PP",
+    editMovePp: "Edit current PP",
 
-    deleteAbility:
-      "Delete Ability",
+    deleteAbility: "Delete Ability",
 
-    experience:
-      "Experience",
+    experience: "Experience",
 
-    experienceTotal:
-      "Total XP",
+    experienceTotal: "Total XP",
 
-    experienceRemaining:
-      "Remaining",
+    experienceRemaining: "Remaining",
 
-    atLevelCap:
-      level =>
-        `At its trainer's level (Lv. ${level}): no more levels until the trainer levels up`,
+    atLevelCap: level =>
+      `At its trainer's level (Lv. ${level}): no more levels until the trainer levels up`,
 
-    readyToLevel:
-      "Ready to level up",
+    readyToLevel: "Ready to level up",
 
-    maxLevel:
-      "Maximum level",
+    maxLevel: "Maximum level",
 
-    editExperience:
-      "Total XP or adjustment (+150 / -150)",
+    editExperience: "Total XP or adjustment (+150 / -150)",
 
-    heldItem:
-      "Held Item",
+    heldItem: "Held Item",
 
-    noHeldItem:
-      "No Item",
+    noHeldItem: "No Item",
 
-    removeHeldItem:
-      "Remove Item",
+    removeHeldItem: "Remove Item",
 
-    transferHeldItem:
-      "Give to Trainer",
+    transferHeldItem: "Give to Trainer",
 
-    nature:
-      "Nature",
+    nature: "Nature",
 
-    noNature:
-      "No Nature",
+    noNature: "No Nature",
 
-    natureNeutral:
-      "No changes",
+    natureNeutral: "No changes",
 
-    editNature:
-      "Change Pokémon Nature",
+    editNature: "Change Pokémon Nature",
 
-    shiny:
-      "Shiny",
+    shiny: "Shiny",
 
-    normalAppearance:
-      "Normal",
+    normalAppearance: "Normal",
 
-    unresolvedShiny:
-      "Unresolved",
+    unresolvedShiny: "Unresolved",
 
-    editShiny:
-      "Change Pokémon Shiny state",
+    editShiny: "Change Pokémon Shiny state",
 
-    editNickname:
-      "Change Pokémon name or nickname",
+    editNickname: "Change Pokémon name or nickname",
 
-    statuses:
-      "Statuses",
+    statuses: "Statuses",
 
-    noStatuses:
-      "No statuses",
+    noStatuses: "No statuses",
 
-    addStatus:
-      "Add status",
+    addStatus: "Add status",
 
-    removeStatus:
-      "Remove status",
+    removeStatus: "Remove status",
 
-    volatileStatus:
-      "Volatile",
+    volatileStatus: "Volatile",
 
-    nonVolatileStatus:
-      "Non-volatile",
+    nonVolatileStatus: "Non-volatile",
 
-    activeStatus:
-      "Active status",
+    activeStatus: "Active status",
 
-    primaryType:
-      "Primary type",
+    primaryType: "Primary type",
 
-    secondaryType:
-      "Secondary type",
+    secondaryType: "Secondary type",
 
-    noSecondaryType:
-      "No secondary type",
+    noSecondaryType: "No secondary type",
 
-    editTypes:
-      "Change Pokémon types",
+    editTypes: "Change Pokémon types",
 
-    genderUnresolved:
-      "Unresolved gender",
+    genderUnresolved: "Unresolved gender",
 
-    editGender:
-      "Change Pokémon gender",
+    editGender: "Change Pokémon gender",
 
-    concentration:
-      "Concentration",
+    concentration: "Concentration",
 
-    concentrationMaintaining:
-      "Maintaining",
+    concentrationMaintaining: "Maintaining",
 
-    endConcentration:
-      "End concentration",
-  }
+    endConcentration: "End concentration",
+  },
 };
 
-export function signedNumber(
-  value
-) {
+export function signedNumber(value) {
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return "—";
   }
 
-
-  return numeric >= 0
-    ? `+${numeric}`
-    : String(numeric);
+  return numeric >= 0 ? `+${numeric}` : String(numeric);
 }
 
-export function cleanPokemonName(
-  name
-) {
-
-  return String(
-    name ??
-    ""
-  ).replace(
-    /\s*\((?:Lv\.|Nv\.)\s*\d+\)\s*$/i,
-    ""
-  );
+export function cleanPokemonName(name) {
+  return String(name ?? "").replace(/\s*\((?:Lv\.|Nv\.)\s*\d+\)\s*$/i, "");
 }
 
-export function normalizeType(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
+export function normalizeType(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase();
 }
@@ -926,324 +666,124 @@ export function normalizeType(
  * POKÉMON DATA
  * ============================================================ */
 
-export function pokemonTypes(
-  pokemon
-) {
+export function pokemonTypes(pokemon) {
+  const stored = pokemon.getFlag(MODULE_ID, "types");
 
-  const stored =
-    pokemon.getFlag(
-      MODULE_ID,
-      "types"
-    );
+  const primary = normalizeType(pokemon.getFlag(MODULE_ID, "primaryType"));
 
+  const types = Array.isArray(stored) ? stored.map(normalizeType).filter(Boolean) : [];
 
-  const primary =
-    normalizeType(
-      pokemon.getFlag(
-        MODULE_ID,
-        "primaryType"
-      )
-    );
-
-
-  const types =
-    Array.isArray(
-      stored
-    )
-      ? stored
-          .map(
-            normalizeType
-          )
-          .filter(Boolean)
-      : [];
-
-
-  if (
-    !types.length &&
-    primary
-  ) {
-
-    types.push(
-      primary
-    );
+  if (!types.length && primary) {
+    types.push(primary);
   }
 
-
-  return [
-    ...new Set(
-      types
-    )
-  ];
+  return [...new Set(types)];
 }
 
-export function pokemonPrimaryType(
-  pokemon
-) {
-
+export function pokemonPrimaryType(pokemon) {
   return (
-    normalizeType(
-      pokemon.getFlag(
-        MODULE_ID,
-        "primaryType"
-      )
-    ) ||
-    pokemonTypes(
-      pokemon
-    )[0] ||
+    normalizeType(pokemon.getFlag(MODULE_ID, "primaryType")) ||
+    pokemonTypes(pokemon)[0] ||
     "typeless"
   );
 }
 
-export function pokemonHp(
-  pokemon
-) {
+export function pokemonHp(pokemon) {
+  const hp = pokemon.system?.attributes?.hp;
 
-  const hp =
-    pokemon.system
-      ?.attributes
-      ?.hp;
+  const value = Number(hp?.value ?? 0);
 
-
-  const value =
-    Number(
-      hp?.value ??
-      0
-    );
-
-
-  const max =
-    Number(
-      hp?.max ??
-      0
-    );
-
+  const max = Number(hp?.max ?? 0);
 
   return {
-    value:
-      Number.isFinite(value)
-        ? value
-        : 0,
+    value: Number.isFinite(value) ? value : 0,
 
-    max:
-      Number.isFinite(max)
-        ? max
-        : 0
+    max: Number.isFinite(max) ? max : 0,
   };
 }
 
-export function pokemonMovement(
-  pokemon,
-  labels
-) {
+export function pokemonMovement(pokemon, labels) {
+  const movement = pokemon.system?.attributes?.movement ?? {};
 
-  const movement =
-    pokemon.system
-      ?.attributes
-      ?.movement ??
-    {};
+  const units = String(movement.units ?? "ft");
 
+  const entries = MOVEMENT_TYPES.map(definition => {
+    const value = Number(movement[definition.id] ?? 0);
 
-  const units =
-    String(
-      movement.units ??
-      "ft"
-    );
+    if (!Number.isFinite(value) || value <= 0) {
+      return null;
+    }
 
+    return {
+      id: definition.id,
 
-  const entries =
-    MOVEMENT_TYPES
-      .map(
-        definition => {
+      icon: definition.icon,
 
-          const value =
-            Number(
-              movement[
-                definition.id
-              ] ??
-              0
-            );
+      label: labels[definition.id],
 
-
-          if (
-            !Number.isFinite(value) ||
-            value <= 0
-          ) {
-
-            return null;
-          }
-
-
-          return {
-            id:
-              definition.id,
-
-            icon:
-              definition.icon,
-
-            label:
-              labels[
-                definition.id
-              ],
-
-            value,
-            units
-          };
-        }
-      )
-      .filter(Boolean);
-
+      value,
+      units,
+    };
+  }).filter(Boolean);
 
   return {
     entries,
 
-    hover:
-      Boolean(
-        movement.hover
-      ) &&
-      entries.some(
-        entry =>
-          entry.id ===
-          "fly"
-      )
+    hover: Boolean(movement.hover) && entries.some(entry => entry.id === "fly"),
   };
 }
 
-export function pokemonInitiative(
-  pokemon
-) {
+export function pokemonInitiative(pokemon) {
+  const initiative = pokemon.system?.attributes?.init ?? {};
 
-  const initiative =
-    pokemon.system
-      ?.attributes
-      ?.init ??
-    {};
+  const total = Number(initiative.total);
 
+  const configuredAbility = String(initiative.ability ?? "")
+    .trim()
+    .toLowerCase();
 
-  const total =
-    Number(
-      initiative.total
-    );
-
-
-  const configuredAbility =
-    String(
-      initiative.ability ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  const defaultAbility =
-    String(
-      CONFIG.DND5E
-        ?.defaultAbilities
-        ?.initiative ??
-      "dex"
-    )
-      .trim()
-      .toLowerCase();
-
+  const defaultAbility = String(CONFIG.DND5E?.defaultAbilities?.initiative ?? "dex")
+    .trim()
+    .toLowerCase();
 
   return {
-    total:
-      Number.isFinite(
-        total
-      )
-        ? total
-        : null,
+    total: Number.isFinite(total) ? total : null,
 
-    abilityId:
-      configuredAbility ||
-      defaultAbility
+    abilityId: configuredAbility || defaultAbility,
   };
 }
 
-export function hpPercent(
-  hp
-) {
-
-  if (
-    hp.max <= 0
-  ) {
-
+export function hpPercent(hp) {
+  if (hp.max <= 0) {
     return 0;
   }
 
-
-  return Math.max(
-    0,
-    Math.min(
-      100,
-      (
-        hp.value /
-        hp.max
-      ) *
-      100
-    )
-  );
+  return Math.max(0, Math.min(100, (hp.value / hp.max) * 100));
 }
 
-export function pokemonTrainer(
-  pokemon
-) {
-
-  const trainerUuid =
-    getPokemonTrainerUuid(
-      pokemon
-    );
-
+export function pokemonTrainer(pokemon) {
+  const trainerUuid = getPokemonTrainerUuid(pokemon);
 
   if (!trainerUuid) {
-
     return null;
   }
 
-
-  return (
-    game.actors.find(
-      actor =>
-        actor.uuid ===
-        trainerUuid
-    ) ??
-    null
-  );
+  return game.actors.find(actor => actor.uuid === trainerUuid) ?? null;
 }
 
-export function pokemonActiveAbility(
-  pokemon
-) {
-
-  const activeAbilityId =
-    normalizeType(
-      pokemon.getFlag(
-        MODULE_ID,
-        "activeAbilityId"
-      )
-    );
-
+export function pokemonActiveAbility(pokemon) {
+  const activeAbilityId = normalizeType(pokemon.getFlag(MODULE_ID, "activeAbilityId"));
 
   if (!activeAbilityId) {
-
     return null;
   }
-
 
   return (
     pokemon.items.find(
       item =>
-        item.getFlag(
-          MODULE_ID,
-          "kind"
-        ) === "ability" &&
-        normalizeType(
-          item.getFlag(
-            MODULE_ID,
-            "sourceId"
-          )
-        ) === activeAbilityId
-    ) ??
-    null
+        item.getFlag(MODULE_ID, "kind") === "ability" &&
+        normalizeType(item.getFlag(MODULE_ID, "sourceId")) === activeAbilityId,
+    ) ?? null
   );
 }
 
@@ -1251,31 +791,13 @@ export function pokemonActiveAbility(
  * TEXT
  * ============================================================ */
 
-export function htmlToText(
-  value
-) {
+export function htmlToText(value) {
+  const element = document.createElement("div");
 
-  const element =
-    document.createElement(
-      "div"
-    );
+  element.innerHTML = String(value ?? "");
 
-
-  element.innerHTML =
-    String(
-      value ??
-      ""
-    );
-
-
-  return String(
-    element.textContent ??
-    ""
-  )
-    .replace(
-      /\s+/g,
-      " "
-    )
+  return String(element.textContent ?? "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -1283,101 +805,34 @@ export function htmlToText(
  * DISPLAY
  * ============================================================ */
 
-export function formatDexNumber(
-  value
-) {
+export function formatDexNumber(value) {
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return "#???";
   }
 
-
-  return `#${String(
-    Math.trunc(
-      numeric
-    )
-  ).padStart(
-    3,
-    "0"
-  )}`;
+  return `#${String(Math.trunc(numeric)).padStart(3, "0")}`;
 }
 
-export function formatSr(
-  value
-) {
+export function formatSr(value) {
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return "—";
   }
 
+  const fractions = new Map([
+    [0.125, "1/8"],
+    [0.25, "1/4"],
+    [0.5, "1/2"],
+  ]);
 
-  const fractions =
-    new Map([
-      [
-        0.125,
-        "1/8"
-      ],
-      [
-        0.25,
-        "1/4"
-      ],
-      [
-        0.5,
-        "1/2"
-      ]
-    ]);
-
-
-  return (
-    fractions.get(
-      numeric
-    ) ??
-    String(numeric)
-  );
+  return fractions.get(numeric) ?? String(numeric);
 }
 
-export function typeLabel(
-  type,
-  language
-) {
+export function typeLabel(type, language) {
+  const normalized = normalizeType(type);
 
-  const normalized =
-    normalizeType(
-      type
-    );
-
-
-  return (
-    TYPE_LABELS[
-      language
-    ]?.[
-      normalized
-    ] ??
-    TYPE_LABELS.en[
-      normalized
-    ] ??
-    normalized
-  );
+  return TYPE_LABELS[language]?.[normalized] ?? TYPE_LABELS.en[normalized] ?? normalized;
 }

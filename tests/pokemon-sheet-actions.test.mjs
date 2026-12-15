@@ -5,15 +5,18 @@ import test from "node:test";
 
 const notifications = [];
 globalThis.game = { user: { isGM: true }, settings: { get: () => "es" } };
-globalThis.ui = { notifications: {
-  error: message => notifications.push(["error", message]),
-  warn: message => notifications.push(["warn", message]),
-  info: message => notifications.push(["info", message])
-} };
+globalThis.ui = {
+  notifications: {
+    error: message => notifications.push(["error", message]),
+    warn: message => notifications.push(["warn", message]),
+    info: message => notifications.push(["info", message]),
+  },
+};
 globalThis.foundry ??= {};
 globalThis.foundry.applications ??= { api: { ApplicationV2: class {} } };
 
-const { activatePokemonSheetActions } = await import("../scripts/pokemon/pokemon-sheet-actions.mjs");
+const { activatePokemonSheetActions } =
+  await import("../scripts/pokemon/pokemon-sheet-actions.mjs");
 
 const ACTION_SELECTOR = "button[data-pokemon-sheet-action]";
 
@@ -29,14 +32,18 @@ function makePokemon({ flags = {}, owner = true } = {}) {
     system: { attributes: { hp: { value: 10, max: 20 } }, abilities: { str: { value: 12 } } },
     getFlag: (_scope, key) => flags[key],
     testUserPermission: () => owner,
-    rollAbilityCheck: async options => { pokemon.rolls.push(["check", options]); },
-    rollSavingThrow: async options => { pokemon.rolls.push(["save", options]); },
+    rollAbilityCheck: async options => {
+      pokemon.rolls.push(["check", options]);
+    },
+    rollSavingThrow: async options => {
+      pokemon.rolls.push(["save", options]);
+    },
     update: async changes => {
       pokemon.updates.push(changes);
       if ("system.attributes.hp.value" in changes) {
         pokemon.system.attributes.hp.value = changes["system.attributes.hp.value"];
       }
-    }
+    },
   };
   return pokemon;
 }
@@ -46,47 +53,95 @@ function makeSheet({ pokemon = makePokemon(), trainer = null, refresh } = {}) {
   let busy = false;
   const root = {
     dataset: {},
-    addEventListener: (type, handler) => { listeners[type] = handler; },
+    addEventListener: (type, handler) => {
+      listeners[type] = handler;
+    },
     contains: () => true,
     querySelector: () => null,
     querySelectorAll: () => [],
     classList: {
       contains: name => name === "is-busy" && busy,
-      toggle: (name, value) => { if (name === "is-busy") {busy = value;} }
-    }
+      toggle: (name, value) => {
+        if (name === "is-busy") {
+          busy = value;
+        }
+      },
+    },
   };
   const refreshes = [];
-  activatePokemonSheetActions({ root, pokemon, trainer,
-    refresh: refresh === undefined ? () => { refreshes.push(true); } : refresh });
+  activatePokemonSheetActions({
+    root,
+    pokemon,
+    trainer,
+    refresh:
+      refresh === undefined
+        ? () => {
+            refreshes.push(true);
+          }
+        : refresh,
+  });
   return {
-    root, pokemon, refreshes,
+    root,
+    pokemon,
+    refreshes,
     isBusy: () => busy,
-    setBusy: value => { busy = value; },
-    click: button => listeners.click({ target: { closest: selector => (selector === ACTION_SELECTOR ? button : null) } }),
+    setBusy: value => {
+      busy = value;
+    },
+    click: button =>
+      listeners.click({
+        target: { closest: selector => (selector === ACTION_SELECTOR ? button : null) },
+      }),
     change: element => listeners.change({ target: element }),
     keydown: (element, key) => {
-      const event = { key, target: element, prevented: false, preventDefault() { event.prevented = true; } };
+      const event = {
+        key,
+        target: element,
+        prevented: false,
+        preventDefault() {
+          event.prevented = true;
+        },
+      };
       listeners.keydown(event);
       return event;
-    }
+    },
   };
 }
 
 const button = (action, dataset = {}) => ({
   dataset: { pokemonSheetAction: action, ...dataset },
   attributes: {},
-  setAttribute(name, value) { this.attributes[name] = value; },
-  classList: { active: false, toggle(_name, value) { this.active = value; } }
+  setAttribute(name, value) {
+    this.attributes[name] = value;
+  },
+  classList: {
+    active: false,
+    toggle(_name, value) {
+      this.active = value;
+    },
+  },
 });
 
 // closest() answers only selectors naming this tag and data-pokemon-sheet-field value, as the DOM would.
 function field(tag, name, { value = "", dataset = {} } = {}) {
   const element = {
-    value, disabled: false, isConnected: true, blurred: 0,
+    value,
+    disabled: false,
+    isConnected: true,
+    blurred: 0,
     dataset: { pokemonSheetField: name, ...dataset },
-    blur() { element.blurred++; },
-    closest: selector => (selector.split(",").some(part => part.trim().startsWith(tag)
-      && part.includes(`data-pokemon-sheet-field="${name}"`)) ? element : null)
+    blur() {
+      element.blurred++;
+    },
+    closest: selector =>
+      selector
+        .split(",")
+        .some(
+          part =>
+            part.trim().startsWith(tag) && part.includes(`data-pokemon-sheet-field="${name}"`),
+        )
+        ? element
+        : null,
   };
   return element;
 }
@@ -126,12 +181,12 @@ test("a player without the trainer is refused every gated action with the same m
       ["initiative-roll", {}],
       ["hp-adjust", { hpDelta: "-4" }],
       ["held-item-remove", { itemId: "item" }],
-      ["move-use", { moveId: "move", activityId: "activity" }]
+      ["move-use", { moveId: "move", activityId: "activity" }],
     ];
     const fields = [
       field("input", "hp", { value: "5", dataset: { hpCurrent: "10" } }),
       field("input", "experience", { value: "100", dataset: { experienceCurrent: "50" } }),
-      field("input", "move-pp", { value: "3", dataset: { moveId: "move", movePpCurrent: "5" } })
+      field("input", "move-pp", { value: "3", dataset: { moveId: "move", movePpCurrent: "5" } }),
     ];
     const sheet = makeSheet();
     for (const [action, dataset] of clicks) {
@@ -148,15 +203,23 @@ test("a player without the trainer is refused every gated action with the same m
     assert.deepEqual(sheet.pokemon.rolls, []);
     assert.deepEqual(sheet.refreshes, []);
     assert.equal(sheet.isBusy(), false);
-    assert.deepEqual(fields.map(element => element.value), ["10", "50", "5"], "refused fields go back to their stored value");
+    assert.deepEqual(
+      fields.map(element => element.value),
+      ["10", "50", "5"],
+      "refused fields go back to their stored value",
+    );
   });
 });
 
 test("a player who owns the trainer and its Pokémon passes the permission gate", async t => {
   quiet(t);
   await asPlayer(async () => {
-    const trainer = { documentName: "Actor", uuid: "Actor.trainer", getFlag: (_scope, key) => (key === "kind" ? "trainer" : undefined),
-      testUserPermission: () => true };
+    const trainer = {
+      documentName: "Actor",
+      uuid: "Actor.trainer",
+      getFlag: (_scope, key) => (key === "kind" ? "trainer" : undefined),
+      testUserPermission: () => true,
+    };
     const pokemon = makePokemon({ flags: { kind: "pokemon", trainerOwnerUuid: "Actor.trainer" } });
     const sheet = makeSheet({ pokemon, trainer });
     await sheet.click(button("hp-adjust", { hpDelta: "-4" }));
@@ -194,7 +257,13 @@ test("the HP field takes a value or +N / -N, writes the result back and restores
   const sheet = makeSheet();
   const hp = sheet.pokemon.system.attributes.hp;
   const input = field("input", "hp", { dataset: { hpCurrent: "10" } });
-  for (const [typed, expected] of [["+5", 15], ["-3", 12], ["7", 7], ["99", 20], [" - 30", 0]]) {
+  for (const [typed, expected] of [
+    ["+5", 15],
+    ["-3", 12],
+    ["7", 7],
+    ["99", 20],
+    [" - 30", 0],
+  ]) {
     input.value = typed;
     await sheet.change(input);
     assert.equal(hp.value, expected, typed);
@@ -220,20 +289,28 @@ test("ability buttons roll a check or a save, and refuse anything else", async t
   const sheet = makeSheet();
   await sheet.click(button("ability-roll", { abilityId: " STR ", rollType: "check" }));
   await sheet.click(button("ability-roll", { abilityId: "str", rollType: "save" }));
-  assert.deepEqual(sheet.pokemon.rolls, [["check", { ability: "str" }], ["save", { ability: "str" }]]);
+  assert.deepEqual(sheet.pokemon.rolls, [
+    ["check", { ability: "str" }],
+    ["save", { ability: "str" }],
+  ]);
   await sheet.click(button("ability-roll", { abilityId: "str", rollType: "attack" }));
   await sheet.click(button("ability-roll", { abilityId: "luck", rollType: "check" }));
   assert.equal(sheet.pokemon.rolls.length, 2);
   assert.equal(notifications.length, 2);
   assert.ok(notifications.every(([level]) => level === "error"));
-  assert.notEqual(notifications[0][1], notifications[1][1], "an unknown ability has its own message");
+  assert.notEqual(
+    notifications[0][1],
+    notifications[1][1],
+    "an unknown ability has its own message",
+  );
 });
 
 test("the technical panel toggles for the GM only", async t => {
   quiet(t);
   const sheet = makeSheet();
   const panel = { hidden: true };
-  sheet.root.querySelector = selector => (selector === "[data-pokemon-technical-panel]" ? panel : null);
+  sheet.root.querySelector = selector =>
+    selector === "[data-pokemon-technical-panel]" ? panel : null;
   const toggle = button("technical-toggle");
   await sheet.click(toggle);
   assert.equal(panel.hidden, false);
@@ -256,7 +333,13 @@ test("while the sheet is busy only the move effect, evolution and held item butt
   quiet(t);
   const sheet = makeSheet();
   sheet.setBusy(true);
-  for (const action of ["move-effect-edit", "move-effect-toggle", "move-effect-remove", "evolution-on-demand", "held-item-use"]) {
+  for (const action of [
+    "move-effect-edit",
+    "move-effect-toggle",
+    "move-effect-remove",
+    "evolution-on-demand",
+    "held-item-use",
+  ]) {
     await sheet.click(button(action, { effectId: "missing", itemId: "missing" }));
   }
   assert.deepEqual(notifications, [], "the busy guard returns before doing anything");
@@ -264,7 +347,11 @@ test("while the sheet is busy only the move effect, evolution and held item butt
   assert.equal(sheet.isBusy(), true);
 
   await sheet.click(button("hp-adjust", { hpDelta: "-2" }));
-  assert.equal(sheet.pokemon.system.attributes.hp.value, 8, "HP buttons do not check the busy state");
+  assert.equal(
+    sheet.pokemon.system.attributes.hp.value,
+    8,
+    "HP buttons do not check the busy state",
+  );
 });
 
 test("a failing action reports once, frees the sheet and does not refresh", async t => {
@@ -272,7 +359,10 @@ test("a failing action reports once, frees the sheet and does not refresh", asyn
   const sheet = makeSheet();
   await sheet.click(button("move-use", { moveId: "missing", activityId: "missing" }));
   await sheet.click(button("move-effect-toggle", { effectId: "missing" }));
-  assert.deepEqual(notifications[0], ["error", "El Move seleccionado no está disponible para este Pokémon."]);
+  assert.deepEqual(notifications[0], [
+    "error",
+    "El Move seleccionado no está disponible para este Pokémon.",
+  ]);
   assert.equal(notifications.length, 2);
   assert.ok(notifications.every(([level]) => level === "error"));
   assert.equal(sheet.isBusy(), false);
@@ -302,7 +392,10 @@ test("choosing the empty status option applies nothing", async t => {
 test("a nickname that cannot be saved goes back to the stored name", async t => {
   quiet(t);
   const sheet = makeSheet();
-  const input = field("input", "nickname", { value: "Sparky", dataset: { nicknameCurrent: "Pika" } });
+  const input = field("input", "nickname", {
+    value: "Sparky",
+    dataset: { nicknameCurrent: "Pika" },
+  });
   await sheet.change(input);
   assert.equal(input.value, "Pika");
   assert.equal(input.disabled, false);
@@ -313,8 +406,13 @@ test("a nickname that cannot be saved goes back to the stored name", async t => 
 test("Enter confirms an editable field and Escape restores its stored value", t => {
   quiet(t);
   const sheet = makeSheet();
-  const stored = { nickname: "nicknameCurrent", experience: "experienceCurrent", hp: "hpCurrent",
-    "ability-score": "abilityScoreCurrent", "move-pp": "movePpCurrent" };
+  const stored = {
+    nickname: "nicknameCurrent",
+    experience: "experienceCurrent",
+    hp: "hpCurrent",
+    "ability-score": "abilityScoreCurrent",
+    "move-pp": "movePpCurrent",
+  };
   for (const [name, key] of Object.entries(stored)) {
     const input = field("input", name, { value: "typed", dataset: { [key]: "stored" } });
     const enter = sheet.keydown(input, "Enter");

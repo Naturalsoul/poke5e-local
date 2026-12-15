@@ -1,23 +1,13 @@
-import {
-  buildPokemonStatusEffect
-} from "./status-effects.mjs";
+import { buildPokemonStatusEffect } from "./status-effects.mjs";
 
-import {
-  findStatusEffect,
-  hasPokemonStatus
-} from "./status-runtime.mjs";
+import { findStatusEffect, hasPokemonStatus } from "./status-runtime.mjs";
 
-import {
-  refreshEndOfNextTurnDuration
-} from "./turn-duration-runtime.mjs";
+import { refreshEndOfNextTurnDuration } from "./turn-duration-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const FLINCHED_STATUS =
-  "flinched";
-
+const FLINCHED_STATUS = "flinched";
 
 /* ============================================================
  * APPLY FLINCHED
@@ -30,195 +20,90 @@ const FLINCHED_STATUS =
 
 export async function applyFlinched(
   actor,
-  {
-    sourceAbility = null,
-    sourceMove = null,
-    sourceReason = null
-  } = {}
+  { sourceAbility = null, sourceMove = null, sourceReason = null } = {},
 ) {
-
   if (!actor) {
-
-    throw new TypeError(
-      "applyFlinched requiere un Actor."
-    );
+    throw new TypeError("applyFlinched requiere un Actor.");
   }
 
-
-  const existing =
-    findStatusEffect(
-      actor,
-      FLINCHED_STATUS
-    );
-
+  const existing = findStatusEffect(actor, FLINCHED_STATUS);
 
   if (existing) {
-
-    await refreshEndOfNextTurnDuration(
-      existing
-    );
-
+    await refreshEndOfNextTurnDuration(existing);
 
     return {
-      status:
-        "refreshed",
+      status: "refreshed",
 
-      effect:
-        existing
+      effect: existing,
     };
   }
 
-
-  const effect =
-    buildPokemonStatusEffect(
-      FLINCHED_STATUS,
-      language(),
-      {
-        sourceAbility,
-        sourceMove,
-        sourceReason
-      }
-    );
-
+  const effect = buildPokemonStatusEffect(FLINCHED_STATUS, language(), {
+    sourceAbility,
+    sourceMove,
+    sourceReason,
+  });
 
   if (!effect) {
-
     return {
-      status:
-        "unsupported",
+      status: "unsupported",
 
-      effect:
-        null
+      effect: null,
     };
   }
 
-
-  const created =
-    await actor.createEmbeddedDocuments(
-      "ActiveEffect",
-      [
-        effect
-      ]
-    );
-
+  const created = await actor.createEmbeddedDocuments("ActiveEffect", [effect]);
 
   return {
-    status:
-      created.length
-        ? "created"
-        : "blocked",
+    status: created.length ? "created" : "blocked",
 
-    effect:
-      created[0] ??
-      null
+    effect: created[0] ?? null,
   };
 }
-
 
 /* ============================================================
  * ROLL ACTOR
  * ============================================================ */
 
-function rollActor(
-  config
-) {
+function rollActor(config) {
+  const subject = config?.subject;
 
-  const subject =
-    config?.subject;
-
-
-  if (
-    subject?.documentName ===
-      "Actor"
-  ) {
-
+  if (subject?.documentName === "Actor") {
     return subject;
   }
 
-
-  return (
-    subject?.actor ??
-    null
-  );
+  return subject?.actor ?? null;
 }
-
 
 /* ============================================================
  * DISADVANTAGE
  * ============================================================ */
 
-function applyFlinchedDisadvantage(
-  config
-) {
+function applyFlinchedDisadvantage(config) {
+  const actor = rollActor(config);
 
-  const actor =
-    rollActor(
-      config
-    );
-
-
-  if (
-    !actor ||
-    !hasPokemonStatus(
-      actor,
-      FLINCHED_STATUS
-    )
-  ) {
-
+  if (!actor || !hasPokemonStatus(actor, FLINCHED_STATUS)) {
     return;
   }
 
+  for (const rollConfig of Array.from(config.rolls ?? [])) {
+    rollConfig.options ??= {};
 
-  for (
-    const rollConfig
-    of Array.from(
-      config.rolls ??
-      []
-    )
-  ) {
+    rollConfig.options.disadvantage = true;
 
-    rollConfig.options ??=
-      {};
-
-
-    rollConfig.options.disadvantage =
-      true;
-
-
-    rollConfig.options[
-      MODULE_ID
-    ] = {
-
-      ...(
-        rollConfig.options[
-          MODULE_ID
-        ] ??
-        {}
-      ),
+    rollConfig.options[MODULE_ID] = {
+      ...(rollConfig.options[MODULE_ID] ?? {}),
 
       flinchedDisadvantage: {
-
-        applied:
-          true
-      }
+        applied: true,
+      },
     };
   }
 }
 
-
-function hasFlinchedDisadvantageMarker(
-  roll
-) {
-
-  return (
-    roll?.options?.[
-      MODULE_ID
-    ]?.flinchedDisadvantage
-      ?.applied ===
-    true
-  );
+function hasFlinchedDisadvantageMarker(roll) {
+  return roll?.options?.[MODULE_ID]?.flinchedDisadvantage?.applied === true;
 }
-
 
 /* ============================================================
  * FINAL MODE
@@ -226,134 +111,54 @@ function hasFlinchedDisadvantageMarker(
  * Advantage + Disadvantage -> Normal.
  * ============================================================ */
 
-function resolveFlinchedDisadvantageMode(
-  roll
-) {
+function resolveFlinchedDisadvantageMode(roll) {
+  const modes = CONFIG.Dice.D20Roll.ADV_MODE;
 
-  const modes =
-    CONFIG.Dice.D20Roll
-      .ADV_MODE;
+  const finalizedMode = roll?.options?.advantageMode;
 
+  const hasAdvantage = roll?.options?.advantage === true || finalizedMode === modes.ADVANTAGE;
 
-  const finalizedMode =
-    roll?.options
-      ?.advantageMode;
-
-
-  const hasAdvantage =
-
-    roll?.options
-      ?.advantage ===
-      true ||
-
-    finalizedMode ===
-      modes.ADVANTAGE;
-
-
-  return hasAdvantage
-
-    ? modes.NORMAL
-
-    : modes.DISADVANTAGE;
+  return hasAdvantage ? modes.NORMAL : modes.DISADVANTAGE;
 }
 
-
-function onPostRollConfiguration(
-  rolls
-) {
-
-  for (
-    const roll
-    of Array.from(
-      rolls ??
-      []
-    )
-  ) {
-
-    if (
-      !hasFlinchedDisadvantageMarker(
-        roll
-      )
-    ) {
-
+function onPostRollConfiguration(rolls) {
+  for (const roll of Array.from(rolls ?? [])) {
+    if (!hasFlinchedDisadvantageMarker(roll)) {
       continue;
     }
 
-
-    roll.options.advantageMode =
-      resolveFlinchedDisadvantageMode(
-        roll
-      );
-
+    roll.options.advantageMode = resolveFlinchedDisadvantageMode(roll);
 
     roll.configureModifiers();
   }
 }
 
-
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonFlinchEngine() {
-
   if (registered) {
-
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
+  Hooks.on("dnd5e.preRollAttack", applyFlinchedDisadvantage);
 
+  Hooks.on("dnd5e.preRollAbilityCheck", applyFlinchedDisadvantage);
 
-  Hooks.on(
-    "dnd5e.preRollAttack",
-    applyFlinchedDisadvantage
-  );
+  Hooks.on("dnd5e.preRollSkill", applyFlinchedDisadvantage);
 
+  Hooks.on("dnd5e.preRollToolCheck", applyFlinchedDisadvantage);
 
-  Hooks.on(
-    "dnd5e.preRollAbilityCheck",
-    applyFlinchedDisadvantage
-  );
+  Hooks.on("dnd5e.preRollSavingThrow", applyFlinchedDisadvantage);
 
+  Hooks.on("dnd5e.preRollConcentration", applyFlinchedDisadvantage);
 
-  Hooks.on(
-    "dnd5e.preRollSkill",
-    applyFlinchedDisadvantage
-  );
+  Hooks.on("dnd5e.postRollConfiguration", onPostRollConfiguration);
 
-
-  Hooks.on(
-    "dnd5e.preRollToolCheck",
-    applyFlinchedDisadvantage
-  );
-
-
-  Hooks.on(
-    "dnd5e.preRollSavingThrow",
-    applyFlinchedDisadvantage
-  );
-
-
-  Hooks.on(
-    "dnd5e.preRollConcentration",
-    applyFlinchedDisadvantage
-  );
-
-
-  Hooks.on(
-    "dnd5e.postRollConfiguration",
-    onPostRollConfiguration
-  );
-
-
-  console.log(
-    `[${MODULE_ID}] Flinch Engine registrado.`
-  );
+  console.log(`[${MODULE_ID}] Flinch Engine registrado.`);
 }

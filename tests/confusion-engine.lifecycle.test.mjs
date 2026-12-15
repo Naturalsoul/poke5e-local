@@ -5,7 +5,7 @@ import {
   createFlagDocument,
   createHooks,
   renderMockRollMessage,
-  installFoundryUtils
+  installFoundryUtils,
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
@@ -32,8 +32,8 @@ class ConfusionRoll {
 globalThis.Roll = ConfusionRoll;
 globalThis.CONST = {
   ACTIVE_EFFECT_MODES: {
-    OVERRIDE: 5
-  }
+    OVERRIDE: 5,
+  },
 };
 
 globalThis.game = {
@@ -42,10 +42,10 @@ globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
+    },
   },
   combat: null,
-  actors: []
+  actors: [],
 };
 
 const warnings = [];
@@ -56,8 +56,8 @@ globalThis.ui = {
     },
     error(message) {
       throw new Error(`Unexpected notification: ${message}`);
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -66,45 +66,38 @@ globalThis.ChatMessage = {
   },
   async create(data) {
     return data;
-  }
+  },
 };
 
 globalThis.canvas = {
   tokens: {
     get() {
       return null;
-    }
+    },
   },
   grid: {
     measurePath() {
       return { distance: Infinity };
-    }
-  }
+    },
+  },
 };
 
 globalThis.fromUuidSync = () => null;
 
-const {
-  processConfusionEndTurn,
-  processConfusionStartTurn,
-  registerPokemonConfusionEngine
-} = await import("../scripts/combat/confusion-engine.mjs");
+const { processConfusionEndTurn, processConfusionStartTurn, registerPokemonConfusionEngine } =
+  await import("../scripts/combat/confusion-engine.mjs");
 
 registerPokemonConfusionEngine();
 
-function confusedEffect(actor, {
-  checks = 0,
-  maxChecks = 3,
-  expireAfterTurn = false
-} = {}) {
+function confusedEffect(actor, { checks = 0, maxChecks = 3, expireAfterTurn = false } = {}) {
   const flags = {
     status: "confused",
     confusion: {
       formula: "1d8",
       checks,
       maxChecks,
-      expireAfterTurn
-    }
+      expireAfterTurn,
+    },
   };
 
   return {
@@ -115,7 +108,9 @@ function confusedEffect(actor, {
     deleted: false,
     statuses: new Set(["poke5e-confused"]),
     getFlag(moduleId, key) {
-      if (moduleId !== "poke5e-local") {return undefined;}
+      if (moduleId !== "poke5e-local") {
+        return undefined;
+      }
       return flags[key];
     },
     async setFlag(moduleId, key, value) {
@@ -127,7 +122,7 @@ function confusedEffect(actor, {
       this.deleted = true;
       return this;
     },
-    _flags: flags
+    _flags: flags,
   };
 }
 
@@ -138,8 +133,8 @@ function pokemonActor(id) {
     flags: {
       "poke5e-local": {
         kind: "pokemon",
-        sourceId: id
-      }
+        sourceId: id,
+      },
     },
     system: {
       attributes: {
@@ -149,22 +144,19 @@ function pokemonActor(id) {
           swim: 0,
           climb: 0,
           burrow: 0,
-          bonus: 0
-        }
-      }
-    }
+          bonus: 0,
+        },
+      },
+    },
   });
 
   actor.createdEffects = [];
-  actor.createEmbeddedDocuments = async function createEmbeddedDocuments(
-    documentName,
-    sources
-  ) {
+  actor.createEmbeddedDocuments = async function createEmbeddedDocuments(documentName, sources) {
     assert.equal(documentName, "ActiveEffect");
     this.createdEffects.push(...structuredClone(sources));
     return sources.map((source, index) => ({
       ...source,
-      id: `Created.${index}`
+      id: `Created.${index}`,
     }));
   };
 
@@ -194,13 +186,10 @@ test("Confusion result 3 creates a turn lock with Incapacitated and zero movemen
   assert.equal(actor.createdEffects.length, 1);
   const lock = actor.createdEffects[0];
   assert.deepEqual(lock.statuses, ["incapacitated"]);
-  assert.equal(
-    lock.flags["poke5e-local"].kind,
-    "confusion-turn-lock"
-  );
+  assert.equal(lock.flags["poke5e-local"].kind, "confusion-turn-lock");
   assert.equal(
     lock.changes.every(change => change.value === "0"),
-    true
+    true,
   );
 });
 
@@ -228,8 +217,8 @@ test("Confused blocks reactions even without a turn-lock result", () => {
   const result = hooks.handler("dnd5e.preUseActivity")({
     actor,
     activation: {
-      type: "reaction"
-    }
+      type: "reaction",
+    },
   });
 
   assert.equal(result, false);
@@ -244,8 +233,8 @@ test("Confusion turn lock blocks actions but a normal Confused actor may still u
   const normalResult = hooks.handler("dnd5e.preUseActivity")({
     actor,
     activation: {
-      type: "action"
-    }
+      type: "action",
+    },
   });
   assert.equal(normalResult, true);
 
@@ -256,14 +245,14 @@ test("Confusion turn lock blocks actions but a normal Confused actor may still u
         return "confusion-turn-lock";
       }
       return undefined;
-    }
+    },
   });
 
   const lockedResult = hooks.handler("dnd5e.preUseActivity")({
     actor,
     activation: {
-      type: "action"
-    }
+      type: "action",
+    },
   });
   assert.equal(lockedResult, false);
 });
@@ -276,11 +265,11 @@ function outrageEffect(actor, endReason) {
       if (moduleId === "poke5e-local" && key === "outrage") {
         return {
           kind: "outrage",
-          endReason
+          endReason,
         };
       }
       return undefined;
-    }
+    },
   };
 }
 
@@ -294,19 +283,13 @@ test("ending Outrage normally creates Confused, while combat-end cleanup does no
   const cleanupEffect = outrageEffect(cleanupActor, "combat-end");
 
   game.combat = {
-    combatants: [
-      { actor: completedActor },
-      { actor: cleanupActor }
-    ]
+    combatants: [{ actor: completedActor }, { actor: cleanupActor }],
   };
 
   await hooks.handler("deleteActiveEffect")(completedEffect);
   await hooks.handler("deleteActiveEffect")(cleanupEffect);
 
   assert.equal(completedActor.createdEffects.length, 1);
-  assert.equal(
-    completedActor.createdEffects[0].flags["poke5e-local"].status,
-    "confused"
-  );
+  assert.equal(completedActor.createdEffects[0].flags["poke5e-local"].status, "confused");
   assert.equal(cleanupActor.createdEffects.length, 0);
 });

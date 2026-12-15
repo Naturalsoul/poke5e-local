@@ -6,17 +6,21 @@ import {
   isAttackHit,
   isAttackMiss,
   isMeleeAttack,
-  isNaturalAttackAtLeast
+  isNaturalAttackAtLeast,
 } from "../scripts/combat/attack-outcome-engine.mjs";
 
 function item() {
   return {
     uuid: "Item.tackle",
     getFlag(moduleId, key) {
-      if (moduleId !== "poke5e-local") {return undefined;}
-      if (key === "sourceId") {return "tackle";}
+      if (moduleId !== "poke5e-local") {
+        return undefined;
+      }
+      if (key === "sourceId") {
+        return "tackle";
+      }
       return undefined;
-    }
+    },
   };
 }
 
@@ -25,16 +29,14 @@ function activity() {
     id: "attack",
     actor: { uuid: "Actor.pikachu" },
     item: item(),
-    attack: { type: { value: "melee" } }
+    attack: { type: { value: "melee" } },
   };
 }
 
 function roll({ natural = 10, total = 15, target = 12, critical = false, fumble = false } = {}) {
   return {
     d20: {
-      results: [
-        { result: natural, active: true, discarded: false }
-      ]
+      results: [{ result: natural, active: true, discarded: false }],
     },
     total,
     isCritical: critical,
@@ -43,8 +45,8 @@ function roll({ natural = 10, total = 15, target = 12, critical = false, fumble 
     hasDisadvantage: false,
     options: {
       target,
-      poke5eTargetActorUuid: "Actor.target"
-    }
+      poke5eTargetActorUuid: "Actor.target",
+    },
   };
 }
 
@@ -60,11 +62,11 @@ test("AttackOutcome resolves a normal hit and preserves natural d20", () => {
 test("critical overrides AC and fumble forces miss", () => {
   const critical = buildAttackOutcome(
     roll({ natural: 20, total: 5, target: 99, critical: true }),
-    activity()
+    activity(),
   );
   const fumble = buildAttackOutcome(
     roll({ natural: 1, total: 99, target: 1, fumble: true }),
-    activity()
+    activity(),
   );
 
   assert.equal(isAttackCritical(critical), true);
@@ -82,10 +84,7 @@ test("without target AC the hit result remains unresolved", () => {
 });
 
 test("natural threshold predicates use the selected d20 face", () => {
-  const outcome = buildAttackOutcome(
-    roll({ natural: 16, total: 18 }),
-    activity()
-  );
+  const outcome = buildAttackOutcome(roll({ natural: 16, total: 18 }), activity());
   assert.equal(isNaturalAttackAtLeast(outcome, 16), true);
   assert.equal(isNaturalAttackAtLeast(outcome, 17), false);
 });

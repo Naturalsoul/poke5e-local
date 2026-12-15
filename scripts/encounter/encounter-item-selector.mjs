@@ -2,9 +2,8 @@ import {
   ENCOUNTER_ITEM_CATEGORIES,
   getEncounterItemCategory,
   getEncounterItemWeight,
-  isEncounterItemEligible
+  isEncounterItemEligible,
 } from "./encounter-item-policy.mjs";
-
 
 export function selectEncounterItem({
   items,
@@ -14,61 +13,27 @@ export function selectEncounterItem({
   currentItemId = null,
   // Holder types: type-bound items (Mystic Water, Fire Gem, Z-crystals, Black Sludge) only go to a matching Pokémon.
   pokemonTypes = [],
-  random = Math.random
+  random = Math.random,
 }) {
-
   if (!enabled) {
-
     return null;
   }
 
+  const chance = normalizePercentage(chancePercent);
 
-  const chance =
-    normalizePercentage(
-      chancePercent
-    );
-
-
-  if (
-    chance <= 0 ||
-    randomUnit(
-      random
-    ) *
-      100 >=
-      chance
-  ) {
-
+  if (chance <= 0 || randomUnit(random) * 100 >= chance) {
     return null;
   }
 
-
-  const eligible =
-    (
-      Array.isArray(
-        items
-      )
-
-        ? items
-
-        : []
-    ).filter(
-      item =>
-        isEncounterItemEligible(item) &&
-        fitsHolderTypes(item, pokemonTypes)
-    );
-
+  const eligible = (Array.isArray(items) ? items : []).filter(
+    item => isEncounterItemEligible(item) && fitsHolderTypes(item, pokemonTypes),
+  );
 
   if (!eligible.length) {
-
     return null;
   }
 
-
-  const currentId =
-    normalizeItemId(
-      currentItemId
-    );
-
+  const currentId = normalizeItemId(currentItemId);
 
   /*
    * Durante un reroll intentamos no devolver
@@ -76,273 +41,118 @@ export function selectEncounterItem({
    * otras opciones válidas.
    */
   const candidates =
-    currentId &&
-    eligible.length > 1
-
-      ? eligible.filter(
-          item =>
-            normalizeItemId(
-              item?.id
-            ) !==
-              currentId
-        )
-
+    currentId && eligible.length > 1
+      ? eligible.filter(item => normalizeItemId(item?.id) !== currentId)
       : eligible;
 
+  const categoryEntries = ENCOUNTER_ITEM_CATEGORIES.map(category => ({
+    category,
 
-  const categoryEntries =
-    ENCOUNTER_ITEM_CATEGORIES
-      .map(
-        category => ({
+    weight: normalizeWeight(categoryWeights[category]),
 
-          category,
+    items: candidates.filter(item => getEncounterItemCategory(item) === category),
+  })).filter(entry => entry.weight > 0 && entry.items.length > 0);
 
-          weight:
-            normalizeWeight(
-              categoryWeights[
-                category
-              ]
-            ),
+  const selectedCategory = weightedChoice(
+    categoryEntries,
 
-          items:
-            candidates.filter(
-              item =>
-                getEncounterItemCategory(
-                  item
-                ) ===
-                  category
-            )
-        })
-      )
-      .filter(
-        entry =>
-          entry.weight > 0 &&
-          entry.items.length > 0
-      );
+    entry => entry.weight,
 
-
-  const selectedCategory =
-    weightedChoice(
-      categoryEntries,
-
-      entry =>
-        entry.weight,
-
-      random
-    );
-
+    random,
+  );
 
   if (!selectedCategory) {
-
     return null;
   }
 
-
-  return weightedChoice(
-    selectedCategory.items,
-    getEncounterItemWeight,
-    random
-  );
+  return weightedChoice(selectedCategory.items, getEncounterItemWeight, random);
 }
-
 
 const TYPE_BOUND =
   /(\w+)-type damage it deals|damage for an? (\w+)-type move|use an? (\w+)-type Z-Move|holder is an? (\w+)-type Pokémon/i;
 
-
 export function fitsHolderTypes(item, pokemonTypes = []) {
-  const types = (Array.isArray(pokemonTypes) ? pokemonTypes : []).map(type => String(type).toLowerCase());
-  if (!types.length) {return true;}
+  const types = (Array.isArray(pokemonTypes) ? pokemonTypes : []).map(type =>
+    String(type).toLowerCase(),
+  );
+  if (!types.length) {
+    return true;
+  }
   const match = String(item?.description?.en ?? item?.description ?? "").match(TYPE_BOUND);
   const type = match?.slice(1).find(Boolean)?.toLowerCase();
   return !type || types.includes(type);
 }
 
+function weightedChoice(values, weightFor, random) {
+  const weighted = values
+    .map(value => ({
+      value,
 
-function weightedChoice(
-  values,
-  weightFor,
-  random
-) {
+      weight: normalizeWeight(weightFor(value)),
+    }))
+    .filter(entry => entry.weight > 0);
 
-  const weighted =
-    values
-      .map(
-        value => ({
+  const total = weighted.reduce((sum, entry) => sum + entry.weight, 0);
 
-          value,
-
-          weight:
-            normalizeWeight(
-              weightFor(
-                value
-              )
-            )
-        })
-      )
-      .filter(
-        entry =>
-          entry.weight > 0
-      );
-
-
-  const total =
-    weighted.reduce(
-      (
-        sum,
-        entry
-      ) =>
-        sum +
-        entry.weight,
-      0
-    );
-
-
-  if (
-    !weighted.length ||
-    total <= 0
-  ) {
-
+  if (!weighted.length || total <= 0) {
     return null;
   }
 
+  let threshold = randomUnit(random) * total;
 
-  let threshold =
-    randomUnit(
-      random
-    ) *
-    total;
+  for (const entry of weighted) {
+    threshold -= entry.weight;
 
-
-  for (
-    const entry
-    of weighted
-  ) {
-
-    threshold -=
-      entry.weight;
-
-
-    if (
-      threshold < 0
-    ) {
-
+    if (threshold < 0) {
       return entry.value;
     }
   }
 
-
-  return weighted[
-    weighted.length -
-    1
-  ].value;
+  return weighted[weighted.length - 1].value;
 }
 
+function randomUnit(random) {
+  const value = Number(random());
 
-function randomUnit(
-  random
-) {
-
-  const value =
-    Number(
-      random()
-    );
-
-
-  if (
-    !Number.isFinite(
-      value
-    )
-  ) {
-
+  if (!Number.isFinite(value)) {
     return 0;
   }
-
 
   return Math.min(
     0.999999999999,
 
-    Math.max(
-      0,
-      value
-    )
+    Math.max(0, value),
   );
 }
 
+function normalizePercentage(value) {
+  const numeric = Number(value);
 
-function normalizePercentage(
-  value
-) {
-
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return 0;
   }
-
 
   return Math.min(
     100,
 
-    Math.max(
-      0,
-      numeric
-    )
+    Math.max(0, numeric),
   );
 }
 
+function normalizeWeight(value) {
+  const numeric = Number(value);
 
-function normalizeWeight(
-  value
-) {
-
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return 0;
   }
 
-
-  return Math.max(
-    0,
-    numeric
-  );
+  return Math.max(0, numeric);
 }
 
+function normalizeItemId(value) {
+  const id = String(value ?? "")
+    .trim()
+    .toLowerCase();
 
-function normalizeItemId(
-  value
-) {
-
-  const id =
-    String(
-      value ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return (
-    id ||
-    null
-  );
+  return id || null;
 }

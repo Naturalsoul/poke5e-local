@@ -17,12 +17,18 @@ export const BAG_POCKETS = Object.freeze([
   { id: "medicine", es: "Medicina", en: "Medicine", itemTypes: ["medicine"] },
   { id: "berry", es: "Bayas", en: "Berries", itemTypes: ["berry"] },
   { id: "held", es: "Objetos", en: "Items", itemTypes: ["held-item", "evolution"] },
-  { id: "other", es: "Equipo", en: "Gear", itemTypes: [] }
+  { id: "other", es: "Equipo", en: "Gear", itemTypes: [] },
 ]);
 
 // Only the pocket for what the catalog does not classify, and only types that have a quantity and so show up in the bag.
 export const BAG_CREATE_POCKET = "other";
-export const BAG_CREATABLE_TYPES = Object.freeze(["loot", "equipment", "weapon", "consumable", "tool"]);
+export const BAG_CREATABLE_TYPES = Object.freeze([
+  "loot",
+  "equipment",
+  "weapon",
+  "consumable",
+  "tool",
+]);
 
 // Features, classes and spells have no quantity: they live on the sheet, not in the bag.
 export const isBagItem = item => item?.system?.quantity !== undefined;
@@ -37,11 +43,16 @@ const isEmptyStack = item => Number(item.system.quantity) < 1;
 export function bagContents(items) {
   const contents = new Map(BAG_POCKETS.map(pocket => [pocket.id, []]));
   for (const item of items) {
-    if (isBagItem(item)) {contents.get(bagPocketOf(item)).push(item);}
+    if (isBagItem(item)) {
+      contents.get(bagPocketOf(item)).push(item);
+    }
   }
   for (const pocket of contents.values()) {
     // What can still be used comes first; stacks at zero (spent or lent) sink to the end, both in name order.
-    pocket.sort((left, right) => isEmptyStack(left) - isEmptyStack(right) || left.name.localeCompare(right.name));
+    pocket.sort(
+      (left, right) =>
+        isEmptyStack(left) - isEmptyStack(right) || left.name.localeCompare(right.name),
+    );
   }
   return contents;
 }
@@ -68,7 +79,9 @@ export function moveInSleeves({ sleeve, row }, key, counts) {
   }
   const step = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1 }[key] ?? 0;
   for (let next = sleeve + step; step && next >= 0 && next < counts.length; next += step) {
-    if (counts[next]) {return { sleeve: next, row: key.startsWith("Page") ? 0 : Math.min(row, counts[next] - 1) };}
+    if (counts[next]) {
+      return { sleeve: next, row: key.startsWith("Page") ? 0 : Math.min(row, counts[next] - 1) };
+    }
   }
   return { sleeve, row };
 }

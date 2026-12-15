@@ -1,189 +1,118 @@
 import { escapeHtml } from "../core/html.mjs";
 import {
   FAKEMON_EVOLUTION_ABILITY_SCORE_MODES,
-  FAKEMON_EVOLUTION_CONDITION_TYPES
+  FAKEMON_EVOLUTION_CONDITION_TYPES,
 } from "./fakemon-model.mjs";
 
-import {
-  fakemonRepository
-} from "./fakemon-repository.mjs";
+import { fakemonRepository } from "./fakemon-repository.mjs";
 
 import {
   buildEvolutionStudioContext,
   evolutionIdentity,
-  validateFakemonEvolutionDefinition
+  validateFakemonEvolutionDefinition,
 } from "./fakemon-evolution-service.mjs";
 
-import {
-  POKEMON_TYPE_IDS,
-  POKEMON_TYPES
-} from "../pokemon/types.mjs";
+import { POKEMON_TYPE_IDS, POKEMON_TYPES } from "../pokemon/types.mjs";
 
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ID =
-  "poke5e-local";
+const EVOLUTION_GENDER_OPTIONS = Object.freeze([
+  {
+    value: "male",
 
-const EVOLUTION_GENDER_OPTIONS =
-  Object.freeze([
-    {
-      value:
-        "male",
+    es: "Macho",
 
-      es:
-        "Macho",
+    en: "Male",
+  },
 
-      en:
-        "Male"
-    },
+  {
+    value: "female",
 
-    {
-      value:
-        "female",
+    es: "Hembra",
 
-      es:
-        "Hembra",
+    en: "Female",
+  },
+]);
 
-      en:
-        "Female"
-    }
-  ]);
+const EVOLUTION_TIME_SUGGESTIONS = Object.freeze([
+  {
+    value: "morning",
 
+    es: "Mañana",
 
-const EVOLUTION_TIME_SUGGESTIONS =
-  Object.freeze([
-    {
-      value:
-        "morning",
+    en: "Morning",
+  },
 
-      es:
-        "Mañana",
+  {
+    value: "afternoon",
 
-      en:
-        "Morning"
-    },
+    es: "Tarde",
 
-    {
-      value:
-        "afternoon",
+    en: "Afternoon",
+  },
 
-      es:
-        "Tarde",
+  {
+    value: "day",
 
-      en:
-        "Afternoon"
-    },
+    es: "Día",
 
-    {
-      value:
-        "day",
+    en: "Day",
+  },
 
-      es:
-        "Día",
+  {
+    value: "night",
 
-      en:
-        "Day"
-    },
+    es: "Noche",
 
-    {
-      value:
-        "night",
+    en: "Night",
+  },
+]);
 
-      es:
-        "Noche",
-
-      en:
-        "Night"
-    }
-  ]);
-
-const {
-  DialogV2
-} =
-  foundry.applications.api;
+const { DialogV2 } = foundry.applications.api;
 
 export class FakemonEvolutionEditor {
-
   constructor() {
-
     this.state = {
-      draft:
-        null,
+      draft: null,
 
-      currentIdentity:
-        null,
+      currentIdentity: null,
 
-      validation:
-        null,
+      validation: null,
 
-      dirty:
-        false,
+      dirty: false,
 
-      busy:
-        false
+      busy: false,
     };
   }
 
-
   reset() {
-
     this.#resetDraft();
 
-    this.state.busy =
-      false;
+    this.state.busy = false;
   }
 
-  loadDraft(
-    definition,
-    {
-      validation =
-        null
-    } = {}
-  ) {
+  loadDraft(definition, { validation = null } = {}) {
+    this.state.draft = foundry.utils.deepClone(definition);
 
-    this.state.draft =
-      foundry.utils.deepClone(
-        definition
-      );
+    this.state.currentIdentity = null;
 
-    this.state.currentIdentity =
-      null;
+    this.state.validation = validation;
 
-    this.state.validation =
-      validation;
+    this.state.dirty = true;
 
-    this.state.dirty =
-      true;
-
-    this.state.busy =
-      false;
+    this.state.busy = false;
   }
 
   hasUnsavedChanges() {
-    return (
-      this.state.dirty ===
-        true
-    );
+    return this.state.dirty === true;
   }
 
-
-  captureCurrentDraft(
-    root
-  ) {
-
-    this.#captureDraft(
-      root
-    );
+  captureCurrentDraft(root) {
+    this.#captureDraft(root);
   }
 
-
-  render({
-    database,
-    speciesId,
-    language
-  }) {
-
+  render({ database, speciesId, language }) {
     if (!speciesId) {
-
       return `
         <section class="fakemon-studio__panel">
 
@@ -200,36 +129,25 @@ export class FakemonEvolutionEditor {
       `;
     }
 
+    const store = fakemonRepository.snapshot();
 
-    const store =
-      fakemonRepository.snapshot();
+    const context = buildEvolutionStudioContext({
+      database,
 
+      fakemonStore: store,
 
-    const context =
-      buildEvolutionStudioContext({
-        database,
-
-        fakemonStore:
-          store,
-
-        speciesId
-      });
-
+      speciesId,
+    });
 
     return `
       ${renderEvolutionDatalists({
-        species:
-          context.species,
+        species: context.species,
 
-        moves:
-          database?.moves ??
-          [],
+        moves: database?.moves ?? [],
 
-        items:
-          database?.items ??
-          [],
+        items: database?.items ?? [],
 
-        language
+        language,
       })}
 
 
@@ -273,36 +191,28 @@ export class FakemonEvolutionEditor {
         <div class="fakemon-studio__evolution-columns">
 
           ${renderEvolutionRelationGroup({
-            title:
-              "Entrantes",
+            title: "Entrantes",
 
-            icon:
-              "fa-solid fa-arrow-right-to-bracket",
+            icon: "fa-solid fa-arrow-right-to-bracket",
 
-            entries:
-              context.incoming,
+            entries: context.incoming,
 
-            species:
-              context.species,
+            species: context.species,
 
-            language
+            language,
           })}
 
 
           ${renderEvolutionRelationGroup({
-            title:
-              "Salientes",
+            title: "Salientes",
 
-            icon:
-              "fa-solid fa-arrow-right-from-bracket",
+            icon: "fa-solid fa-arrow-right-from-bracket",
 
-            entries:
-              context.outgoing,
+            entries: context.outgoing,
 
-            species:
-              context.species,
+            species: context.species,
 
-            language
+            language,
           })}
 
         </div>
@@ -310,26 +220,19 @@ export class FakemonEvolutionEditor {
 
         ${
           this.state.draft
-
             ? renderEvolutionForm({
-                draft:
-                  this.state.draft,
+                draft: this.state.draft,
 
-                currentIdentity:
-                  this.state.currentIdentity,
+                currentIdentity: this.state.currentIdentity,
 
-                validation:
-                  this.state.validation,
+                validation: this.state.validation,
 
-                dirty:
-                  this.state.dirty,
+                dirty: this.state.dirty,
 
                 language,
 
-                busy:
-                  this.state.busy
+                busy: this.state.busy,
               })
-
             : ""
         }
 
@@ -337,497 +240,218 @@ export class FakemonEvolutionEditor {
     `;
   }
 
-
-  bind(
-    root,
-    {
-      database,
-      speciesId,
-      requestRender
-    }
-  ) {
-
+  bind(root, { database, speciesId, requestRender }) {
     if (!speciesId) {
       return;
     }
 
-    this.#bindDirtyTracking(
-      root
-    );
+    this.#bindDirtyTracking(root);
 
     root
-      .querySelector(
-        '[data-evolution-action="new-incoming"]'
-      )
-      ?.addEventListener(
-        "click",
-        async () => {
-
-          if (
-            !await this.#confirmDiscardDraft()
-          ) {
-            return;
-          }
-
-
-          this.#startNew(
-            "incoming",
-            speciesId
-          );
-
-          requestRender?.();
+      .querySelector('[data-evolution-action="new-incoming"]')
+      ?.addEventListener("click", async () => {
+        if (!(await this.#confirmDiscardDraft())) {
+          return;
         }
-      );
 
+        this.#startNew("incoming", speciesId);
+
+        requestRender?.();
+      });
 
     root
-      .querySelector(
-        '[data-evolution-action="new-outgoing"]'
-      )
-      ?.addEventListener(
-        "click",
-        async () => {
-
-          if (
-            !await this.#confirmDiscardDraft()
-          ) {
-            return;
-          }
-
-
-          this.#startNew(
-            "outgoing",
-            speciesId
-          );
-
-          requestRender?.();
+      .querySelector('[data-evolution-action="new-outgoing"]')
+      ?.addEventListener("click", async () => {
+        if (!(await this.#confirmDiscardDraft())) {
+          return;
         }
-      );
 
+        this.#startNew("outgoing", speciesId);
 
-    root
-      .querySelectorAll(
-        '[data-evolution-action="edit"]'
-      )
-      .forEach(
-        button => {
+        requestRender?.();
+      });
 
-          button.addEventListener(
-            "click",
-            async () => {
-              if (
-                !await this.#confirmDiscardDraft()
-              ) {
-                return;
-              }
-
-
-              const identity =
-                String(
-                  button.dataset
-                    .evolutionIdentity ??
-                  ""
-                );
-
-
-              const evolution =
-                fakemonRepository
-                  .evolutions
-                  .find(
-                    entry =>
-                      evolutionIdentity(
-                        entry
-                      ) ===
-                        identity
-                  );
-
-
-              if (!evolution) {
-
-                ui.notifications.warn(
-                  "Evolution Fakemon no encontrada."
-                );
-
-                return;
-              }
-
-
-              this.state.draft =
-                foundry.utils.deepClone(
-                  evolution
-                );
-
-
-              this.state.currentIdentity =
-                identity;
-
-
-              this.state.validation =
-                null;
-
-              this.state.dirty =
-                false;
-
-
-              requestRender?.();
-            }
-          );
+    root.querySelectorAll('[data-evolution-action="edit"]').forEach(button => {
+      button.addEventListener("click", async () => {
+        if (!(await this.#confirmDiscardDraft())) {
+          return;
         }
-      );
 
+        const identity = String(button.dataset.evolutionIdentity ?? "");
 
-    root
-      .querySelectorAll(
-        '[data-evolution-action="delete"]'
-      )
-      .forEach(
-        button => {
+        const evolution = fakemonRepository.evolutions.find(
+          entry => evolutionIdentity(entry) === identity,
+        );
 
-          button.addEventListener(
-            "click",
-            () => {
-              this.#captureDraft(
-                root
-              );
-              void this.#deleteEvolution(
-                button.dataset,
-                requestRender
-              );
-            }
-          );
+        if (!evolution) {
+          ui.notifications.warn("Evolution Fakemon no encontrada.");
+
+          return;
         }
-      );
 
-    root
-      .querySelector(
-        '[data-evolution-action="cancel"]'
-      )
-      ?.addEventListener(
-        "click",
-        async () => {
+        this.state.draft = foundry.utils.deepClone(evolution);
 
-          if (
-            !await this.#confirmDiscardDraft()
-          ) {
-            return;
-          }
+        this.state.currentIdentity = identity;
 
+        this.state.validation = null;
 
-          this.#resetDraft();
+        this.state.dirty = false;
 
-          requestRender?.();
+        requestRender?.();
+      });
+    });
+
+    root.querySelectorAll('[data-evolution-action="delete"]').forEach(button => {
+      button.addEventListener("click", () => {
+        this.#captureDraft(root);
+        void this.#deleteEvolution(button.dataset, requestRender);
+      });
+    });
+
+    root.querySelector('[data-evolution-action="cancel"]')?.addEventListener("click", async () => {
+      if (!(await this.#confirmDiscardDraft())) {
+        return;
+      }
+
+      this.#resetDraft();
+
+      requestRender?.();
+    });
+
+    root.querySelector('[data-evolution-action="add-condition"]')?.addEventListener("click", () => {
+      this.#captureDraft(root);
+
+      this.state.draft.conditions.push({
+        type: "level",
+
+        value: 1,
+      });
+
+      this.state.validation = null;
+
+      this.state.dirty = true;
+
+      requestRender?.();
+    });
+
+    root.querySelectorAll('[data-evolution-action="delete-condition"]').forEach(button => {
+      button.addEventListener("click", () => {
+        this.#captureDraft(root);
+
+        const index = Number(button.dataset.index);
+
+        if (!Number.isInteger(index)) {
+          return;
         }
-      );
 
+        this.state.draft.conditions.splice(index, 1);
 
-    root
-      .querySelector(
-        '[data-evolution-action="add-condition"]'
-      )
-      ?.addEventListener(
-        "click",
-        () => {
+        this.state.validation = null;
 
-          this.#captureDraft(
-            root
-          );
+        this.state.dirty = true;
 
-
-          this.state.draft
-            .conditions
-            .push({
-              type:
-                "level",
-
-              value:
-                1
-            });
-
-
-          this.state.validation =
-            null;
-
-          this.state.dirty =
-            true;
-
-          requestRender?.();
-        }
-      );
-
-
-    root
-      .querySelectorAll(
-        '[data-evolution-action="delete-condition"]'
-      )
-      .forEach(
-        button => {
-
-          button.addEventListener(
-            "click",
-            () => {
-
-              this.#captureDraft(
-                root
-              );
-
-
-              const index =
-                Number(
-                  button.dataset.index
-                );
-
-
-              if (
-                !Number.isInteger(
-                  index
-                )
-              ) {
-                return;
-              }
-
-
-              this.state.draft
-                .conditions
-                .splice(
-                  index,
-                  1
-                );
-
-
-              this.state.validation =
-                null;
-
-              this.state.dirty =
-                true;
-
-              requestRender?.();
-            }
-          );
-        }
-      );
-
+        requestRender?.();
+      });
+    });
 
     /*
-    * Cambiar el tipo de condición reconstruye
-    * solo esa entrada.
-    *
-    * El valor anterior no se reutiliza porque
-    * pertenece a otro contrato.
-    *
-    * Ej:
-    * "night" -> level no debe convertirse en NaN.
-    */
-    root
-      .querySelectorAll(
-        '[data-role="evolution-condition-type"]'
-      )
-      .forEach(
-        select => {
+     * Cambiar el tipo de condición reconstruye
+     * solo esa entrada.
+     *
+     * El valor anterior no se reutiliza porque
+     * pertenece a otro contrato.
+     *
+     * Ej:
+     * "night" -> level no debe convertirse en NaN.
+     */
+    root.querySelectorAll('[data-role="evolution-condition-type"]').forEach(select => {
+      select.addEventListener("change", () => {
+        const row = select.closest('[data-role="evolution-condition-row"]');
 
-          select.addEventListener(
-            "change",
-            () => {
+        const index = Number(row?.dataset.index);
 
-              const row =
-                select.closest(
-                  '[data-role="evolution-condition-row"]'
-                );
+        const draft = this.#readDraft(root);
 
-
-              const index =
-                Number(
-                  row?.dataset.index
-                );
-
-
-              const draft =
-                this.#readDraft(
-                  root
-                );
-
-
-              if (
-                !Number.isInteger(
-                  index
-                ) ||
-                !draft.conditions[
-                  index
-                ]
-              ) {
-                return;
-              }
-
-
-              const type =
-                String(
-                  select.value ??
-                  ""
-                );
-
-
-              draft.conditions[
-                index
-              ] = {
-                type,
-
-                value:
-                  defaultConditionValue(
-                    type
-                  )
-              };
-
-
-              this.state.draft =
-                draft;
-
-
-              this.state.validation =
-                null;
-
-              this.state.dirty =
-                true;
-
-              requestRender?.();
-            }
-          );
+        if (!Number.isInteger(index) || !draft.conditions[index]) {
+          return;
         }
-      );
 
+        const type = String(select.value ?? "");
 
-    root
-      .querySelector(
-        '[data-evolution-action="validate"]'
-      )
-      ?.addEventListener(
-        "click",
-        () => {
+        draft.conditions[index] = {
+          type,
 
-          this.#validate(
-            root,
-            database
-          );
+          value: defaultConditionValue(type),
+        };
 
+        this.state.draft = draft;
 
-          requestRender?.();
-        }
-      );
+        this.state.validation = null;
 
+        this.state.dirty = true;
 
-    root
-      .querySelector(
-        '[data-evolution-action="save"]'
-      )
-      ?.addEventListener(
-        "click",
-        () => {
+        requestRender?.();
+      });
+    });
 
-          void this.#save(
-            root,
-            database,
-            requestRender
-          );
-        }
-      );
+    root.querySelector('[data-evolution-action="validate"]')?.addEventListener("click", () => {
+      this.#validate(root, database);
+
+      requestRender?.();
+    });
+
+    root.querySelector('[data-evolution-action="save"]')?.addEventListener("click", () => {
+      void this.#save(root, database, requestRender);
+    });
   }
 
-  #bindDirtyTracking(
-    root
-  ) {
-
-    const editor =
-      root.querySelector(
-        ".fakemon-studio__evolution-editor"
-      );
-
+  #bindDirtyTracking(root) {
+    const editor = root.querySelector(".fakemon-studio__evolution-editor");
 
     if (!editor) {
       return;
     }
 
+    const markDirty = event => {
+      const target = event.target;
 
-    const markDirty =
-      event => {
+      if (!(target instanceof HTMLElement) || !target.matches("input, select, textarea")) {
+        return;
+      }
 
-        const target =
-          event.target;
+      this.state.dirty = true;
 
+      this.#syncDirtyIndicator(root);
+    };
 
-        if (
-          !(target instanceof HTMLElement) ||
-          !target.matches(
-            "input, select, textarea"
-          )
-        ) {
-          return;
-        }
+    editor.addEventListener("input", markDirty);
 
+    editor.addEventListener("change", markDirty);
 
-        this.state.dirty =
-          true;
-
-
-        this.#syncDirtyIndicator(
-          root
-        );
-      };
-
-
-    editor.addEventListener(
-      "input",
-      markDirty
-    );
-
-    editor.addEventListener(
-      "change",
-      markDirty
-    );
-
-
-    this.#syncDirtyIndicator(
-      root
-    );
+    this.#syncDirtyIndicator(root);
   }
 
-
-  #syncDirtyIndicator(
-    root
-  ) {
-
-    const indicator =
-      root.querySelector(
-        "[data-evolution-dirty-indicator]"
-      );
-
+  #syncDirtyIndicator(root) {
+    const indicator = root.querySelector("[data-evolution-dirty-indicator]");
 
     if (!indicator) {
       return;
     }
 
-
-    indicator.dataset.dirty =
-      String(
-        this.state.dirty ===
-          true
-      );
+    indicator.dataset.dirty = String(this.state.dirty === true);
   }
 
-
   async #confirmDiscardDraft() {
-    if (
-      !this.hasUnsavedChanges()
-    ) {
+    if (!this.hasUnsavedChanges()) {
       return true;
     }
 
+    const confirmed = await DialogV2.confirm({
+      window: {
+        title: "Cambios en Evolution",
+      },
 
-    const confirmed =
-      await DialogV2.confirm({
-        window: {
-          title:
-            "Cambios en Evolution"
-        },
-
-        content: `
+      content: `
           <p>
             Hay cambios sin guardar en la
             <strong>Evolution</strong>.
@@ -838,43 +462,26 @@ export class FakemonEvolutionEditor {
           </p>
         `,
 
-        yes: {
-          label:
-            "Descartar cambios"
-        },
+      yes: {
+        label: "Descartar cambios",
+      },
 
-        no: {
-          label:
-            "Conservar"
-        },
+      no: {
+        label: "Conservar",
+      },
 
-        rejectClose:
-          false,
+      rejectClose: false,
 
-        modal:
-          true
-      });
+      modal: true,
+    });
 
-
-    return (
-      confirmed ===
-        true
-    );
+    return confirmed === true;
   }
 
-  #startNew(
-    direction,
-    speciesId
-  ) {
-
-    const normalizedSpeciesId =
-      String(
-        speciesId ??
-        ""
-      )
-        .trim()
-        .toLowerCase();
-
+  #startNew(direction, speciesId) {
+    const normalizedSpeciesId = String(speciesId ?? "")
+      .trim()
+      .toLowerCase();
 
     this.state.draft = {
       /*
@@ -883,535 +490,264 @@ export class FakemonEvolutionEditor {
        *
        * from-to-target
        */
-      id:
-        null,
+      id: null,
 
-      from:
-        direction ===
-          "outgoing"
+      from: direction === "outgoing" ? normalizedSpeciesId : "",
 
-          ? normalizedSpeciesId
+      to: direction === "incoming" ? normalizedSpeciesId : "",
 
-          : "",
+      abilityScoreMode: "standard",
 
-      to:
-        direction ===
-          "incoming"
-
-          ? normalizedSpeciesId
-
-          : "",
-
-      abilityScoreMode:
-        "standard",
-
-      conditions:
-        [],
+      conditions: [],
 
       effects: [
         {
-          type:
-            "asi",
+          type: "asi",
 
-          value:
-            0
-        }
-      ]
+          value: 0,
+        },
+      ],
     };
 
+    this.state.currentIdentity = null;
 
-    this.state.currentIdentity =
-      null;
+    this.state.validation = null;
 
-
-    this.state.validation =
-      null;
-
-    this.state.dirty =
-      false;
+    this.state.dirty = false;
   }
 
-
-  #captureDraft(
-    root
-  ) {
-
-    if (
-      !this.state.draft
-    ) {
+  #captureDraft(root) {
+    if (!this.state.draft) {
       return;
     }
 
-
-    this.state.draft =
-      this.#readDraft(
-        root
-      );
+    this.state.draft = this.#readDraft(root);
   }
 
+  #readDraft(root) {
+    const value = role => root.querySelector(`[data-role="${role}"]`)?.value ?? "";
 
-  #readDraft(
-    root
-  ) {
+    const conditions = [...root.querySelectorAll('[data-role="evolution-condition-row"]')].map(
+      row => {
+        const type = row.querySelector('[data-role="evolution-condition-type"]')?.value ?? "";
 
-    const value =
-      role =>
-        root
-          .querySelector(
-            `[data-role="${role}"]`
-          )
-          ?.value ??
-        "";
+        const rawValue = row.querySelector('[data-role="evolution-condition-value"]')?.value ?? "";
 
+        return {
+          type,
 
-    const conditions =
-      [
-        ...root.querySelectorAll(
-          '[data-role="evolution-condition-row"]'
-        )
-      ].map(
-        row => {
-
-          const type =
-            row
-              .querySelector(
-                '[data-role="evolution-condition-type"]'
-              )
-              ?.value ??
-            "";
-
-
-          const rawValue =
-            row
-              .querySelector(
-                '[data-role="evolution-condition-value"]'
-              )
-              ?.value ??
-            "";
-
-
-          return {
-            type,
-
-            value:
-              readConditionValue(
-                type,
-                rawValue
-              )
-          };
-        }
-      );
-
+          value: readConditionValue(type, rawValue),
+        };
+      },
+    );
 
     return {
-      id:
-        emptyToNull(
-          value(
-            "evolution-id"
-          )
-        ),
+      id: emptyToNull(value("evolution-id")),
 
-      from:
-        value(
-          "evolution-from"
-        ),
+      from: value("evolution-from"),
 
-      to:
-        value(
-          "evolution-to"
-        ),
+      to: value("evolution-to"),
 
-      abilityScoreMode:
-        value(
-          "evolution-ability-score-mode"
-        ) ||
-        "standard",
+      abilityScoreMode: value("evolution-ability-score-mode") || "standard",
       conditions,
 
       effects: [
         {
-          type:
-            "asi",
+          type: "asi",
 
-          value:
-            Number(
-              value(
-                "evolution-points"
-              )
-            )
-        }
-      ]
+          value: Number(value("evolution-points")),
+        },
+      ],
     };
   }
 
-
-  #validate(
-    root,
-    database
-  ) {
-
+  #validate(root, database) {
     try {
+      const draft = this.#readDraft(root);
 
-      const draft =
-        this.#readDraft(
-          root
-        );
+      this.state.draft = draft;
 
+      const evolution = validateFakemonEvolutionDefinition({
+        definition: draft,
 
-      this.state.draft =
-        draft;
+        database,
 
+        fakemonStore: fakemonRepository.snapshot(),
 
-      const evolution =
-        validateFakemonEvolutionDefinition({
-          definition:
-            draft,
+        currentIdentity: this.state.currentIdentity,
+      });
 
-          database,
-
-          fakemonStore:
-            fakemonRepository
-              .snapshot(),
-
-          currentIdentity:
-            this.state
-              .currentIdentity
-        });
-
-
-      this.state.draft =
-        evolution;
-
+      this.state.draft = evolution;
 
       this.state.validation = {
-        kind:
-          "success",
+        kind: "success",
 
-        message:
-          `${evolution.from} → ${evolution.to} es una Evolution válida.`
+        message: `${evolution.from} → ${evolution.to} es una Evolution válida.`,
       };
-
-    } catch (
-      error
-    ) {
-
+    } catch (error) {
       this.state.validation = {
-        kind:
-          "error",
+        kind: "error",
 
-        message:
-          error.message
+        message: error.message,
       };
     }
   }
 
-
-  async #save(
-    root,
-    database,
-    requestRender
-  ) {
-
-    if (
-      this.state.busy
-    ) {
+  async #save(root, database, requestRender) {
+    if (this.state.busy) {
       return;
     }
-
 
     let evolution;
 
-
     try {
+      const draft = this.#readDraft(root);
 
-      const draft =
-        this.#readDraft(
-          root
-        );
+      this.state.draft = draft;
 
+      evolution = validateFakemonEvolutionDefinition({
+        definition: draft,
 
-      this.state.draft =
-        draft;
+        database,
 
+        fakemonStore: fakemonRepository.snapshot(),
 
-      evolution =
-        validateFakemonEvolutionDefinition({
-          definition:
-            draft,
-
-          database,
-
-          fakemonStore:
-            fakemonRepository
-              .snapshot(),
-
-          currentIdentity:
-            this.state
-              .currentIdentity
-        });
-
-    } catch (
-      error
-    ) {
-
+        currentIdentity: this.state.currentIdentity,
+      });
+    } catch (error) {
       this.state.validation = {
-        kind:
-          "error",
+        kind: "error",
 
-        message:
-          error.message
+        message: error.message,
       };
-
 
       requestRender?.();
 
       return;
     }
 
-
-    this.state.busy =
-      true;
-
+    this.state.busy = true;
 
     try {
+      await fakemonRepository.saveEvolution(evolution);
 
-      await fakemonRepository
-        .saveEvolution(
-          evolution
-        );
-
-
-      await fakemonRepository
-        .load();
-
+      await fakemonRepository.load();
 
       this.#resetDraft();
 
-
-      ui.notifications.info(
-        `Evolution ${evolution.from} → ${evolution.to} guardada.`
-      );
-
-    } catch (
-      error
-    ) {
-
-      console.error(
-        `[${MODULE_ID}] Error guardando Evolution Fakemon`,
-        error
-      );
-
+      ui.notifications.info(`Evolution ${evolution.from} → ${evolution.to} guardada.`);
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error guardando Evolution Fakemon`, error);
 
       this.state.validation = {
-        kind:
-          "error",
+        kind: "error",
 
-        message:
-          error.message
+        message: error.message,
       };
 
-
-      ui.notifications.error(
-        error.message
-      );
-
+      ui.notifications.error(error.message);
     } finally {
-
-      this.state.busy =
-        false;
-
+      this.state.busy = false;
 
       requestRender?.();
     }
   }
 
+  async #deleteEvolution(dataset, requestRender) {
+    const id = String(dataset.evolutionId ?? "");
 
-  async #deleteEvolution(
-    dataset,
-    requestRender
-  ) {
+    const from = String(dataset.evolutionFrom ?? "");
 
-    const id =
-      String(
-        dataset.evolutionId ??
-        ""
-      );
+    const to = String(dataset.evolutionTo ?? "");
 
-
-    const from =
-      String(
-        dataset.evolutionFrom ??
-        ""
-      );
-
-
-    const to =
-      String(
-        dataset.evolutionTo ??
-        ""
-      );
-
-
-    if (
-      !id ||
-      !from ||
-      !to
-    ) {
+    if (!id || !from || !to) {
       return;
     }
 
+    const confirmed = await DialogV2.confirm({
+      window: {
+        title: "Eliminar Evolution",
+      },
 
-    const confirmed =
-      await DialogV2.confirm({
-        window: {
-          title:
-            "Eliminar Evolution"
-        },
-
-        content: `
+      content: `
           <p>
             ¿Eliminar la Evolution
             <strong>
-              ${escapeHtml(
-                from
-              )}
+              ${escapeHtml(from)}
               →
-              ${escapeHtml(
-                to
-              )}
+              ${escapeHtml(to)}
             </strong>?
           </p>
         `,
 
-        yes: {
-          label:
-            "Eliminar"
-        },
+      yes: {
+        label: "Eliminar",
+      },
 
-        no: {
-          label:
-            "Cancelar"
-        },
+      no: {
+        label: "Cancelar",
+      },
 
-        rejectClose:
-          false,
+      rejectClose: false,
 
-        modal:
-          true
-      });
+      modal: true,
+    });
 
-
-    if (
-      confirmed !==
-        true
-    ) {
+    if (confirmed !== true) {
       return;
     }
 
-
-    this.state.busy =
-      true;
-
+    this.state.busy = true;
 
     try {
+      await fakemonRepository.deleteEvolution({
+        id,
+        from,
+        to,
+      });
 
-      await fakemonRepository
-        .deleteEvolution({
-          id,
-          from,
-          to
-        });
-
-
-      await fakemonRepository
-        .load();
-
+      await fakemonRepository.load();
 
       if (
         this.state.currentIdentity ===
-          evolutionIdentity({
-            id,
-            from,
-            to
-          })
+        evolutionIdentity({
+          id,
+          from,
+          to,
+        })
       ) {
         this.#resetDraft();
       }
 
+      ui.notifications.info(`Evolution ${from} → ${to} eliminada.`);
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error eliminando Evolution Fakemon`, error);
 
-      ui.notifications.info(
-        `Evolution ${from} → ${to} eliminada.`
-      );
-
-    } catch (
-      error
-    ) {
-
-      console.error(
-        `[${MODULE_ID}] Error eliminando Evolution Fakemon`,
-        error
-      );
-
-
-      ui.notifications.error(
-        error.message
-      );
-
+      ui.notifications.error(error.message);
     } finally {
-
-      this.state.busy =
-        false;
-
+      this.state.busy = false;
 
       requestRender?.();
     }
   }
 
-
   #resetDraft() {
+    this.state.draft = null;
 
-    this.state.draft =
-      null;
+    this.state.currentIdentity = null;
 
+    this.state.validation = null;
 
-    this.state.currentIdentity =
-      null;
-
-
-    this.state.validation =
-      null;
-
-    this.state.dirty =
-      false;
+    this.state.dirty = false;
   }
 }
-
 
 /* ============================================================
  * RELATIONSHIPS
  * ============================================================ */
 
-function renderEvolutionRelationGroup({
-  title,
-  icon,
-  entries,
-  species,
-  language
-}) {
-
-  const speciesById =
-    new Map(
-      species.map(
-        entry => [
-          String(
-            entry.id
-          ),
-
-          entry
-        ]
-      )
-    );
-
+function renderEvolutionRelationGroup({ title, icon, entries, species, language }) {
+  const speciesById = new Map(species.map(entry => [String(entry.id), entry]));
 
   return `
     <div class="fakemon-studio__evolution-group">
@@ -1421,9 +757,7 @@ function renderEvolutionRelationGroup({
         <i class="${icon}"></i>
 
         <strong>
-          ${escapeHtml(
-            title
-          )}
+          ${escapeHtml(title)}
         </strong>
 
         <span>
@@ -1437,20 +771,15 @@ function renderEvolutionRelationGroup({
 
         ${
           entries.length
-
             ? entries
-                .map(
-                  entry =>
-                    renderEvolutionCard({
-                      entry,
-                      speciesById,
-                      language
-                    })
+                .map(entry =>
+                  renderEvolutionCard({
+                    entry,
+                    speciesById,
+                    language,
+                  }),
                 )
-                .join(
-                  ""
-                )
-
+                .join("")
             : `
                 <div class="fakemon-studio__evolution-empty">
                   Sin Evolutions.
@@ -1464,54 +793,18 @@ function renderEvolutionRelationGroup({
   `;
 }
 
+function renderEvolutionCard({ entry, speciesById, language }) {
+  const evolution = entry.evolution;
 
-function renderEvolutionCard({
-  entry,
-  speciesById,
-  language
-}) {
+  const from = speciesById.get(String(evolution.from));
 
-  const evolution =
-    entry.evolution;
+  const to = speciesById.get(String(evolution.to));
 
+  const fromLabel = localizedName(from, language, evolution.from);
 
-  const from =
-    speciesById.get(
-      String(
-        evolution.from
-      )
-    );
+  const toLabel = localizedName(to, language, evolution.to);
 
-
-  const to =
-    speciesById.get(
-      String(
-        evolution.to
-      )
-    );
-
-
-  const fromLabel =
-    localizedName(
-      from,
-      language,
-      evolution.from
-    );
-
-
-  const toLabel =
-    localizedName(
-      to,
-      language,
-      evolution.to
-    );
-
-
-  const identity =
-    evolutionIdentity(
-      evolution
-    );
-
+  const identity = evolutionIdentity(evolution);
 
   return `
     <article class="fakemon-studio__evolution-card">
@@ -1532,15 +825,11 @@ function renderEvolutionCard({
             </small>
 
             <strong>
-              ${escapeHtml(
-                fromLabel
-              )}
+              ${escapeHtml(fromLabel)}
             </strong>
 
             <em>
-              ${escapeHtml(
-                evolution.from
-              )}
+              ${escapeHtml(evolution.from)}
             </em>
           </div>
         </div>
@@ -1565,15 +854,11 @@ function renderEvolutionCard({
             </small>
 
             <strong>
-              ${escapeHtml(
-                toLabel
-              )}
+              ${escapeHtml(toLabel)}
             </strong>
 
             <em>
-              ${escapeHtml(
-                evolution.to
-              )}
+              ${escapeHtml(evolution.to)}
             </em>
           </div>
         </div>
@@ -1583,10 +868,7 @@ function renderEvolutionCard({
 
       <div class="fakemon-studio__evolution-condition-badges">
 
-        ${renderConditionBadges(
-          evolution.conditions,
-          language
-        )}
+        ${renderConditionBadges(evolution.conditions, language)}
 
       </div>
 
@@ -1596,13 +878,7 @@ function renderEvolutionCard({
         <span class="fakemon-studio__evolution-points-badge">
           <i class="fa-solid fa-chart-line"></i>
 
-          ${escapeHtml(
-            String(
-              evolutionPoints(
-                evolution
-              )
-            )
-          )}
+          ${escapeHtml(String(evolutionPoints(evolution)))}
           Evolution Points
         </span>
 
@@ -1617,16 +893,13 @@ function renderEvolutionCard({
 
         ${
           entry.custom
-
             ? `
                 <div class="fakemon-studio__evolution-card-actions">
 
                   <button
                     type="button"
                     data-evolution-action="edit"
-                    data-evolution-identity="${escapeHtml(
-                      identity
-                    )}"
+                    data-evolution-identity="${escapeHtml(identity)}"
                     title="Editar Evolution"
                   >
                     <i class="fa-solid fa-pen"></i>
@@ -1635,15 +908,9 @@ function renderEvolutionCard({
                   <button
                     type="button"
                     data-evolution-action="delete"
-                    data-evolution-id="${escapeHtml(
-                      evolution.id
-                    )}"
-                    data-evolution-from="${escapeHtml(
-                      evolution.from
-                    )}"
-                    data-evolution-to="${escapeHtml(
-                      evolution.to
-                    )}"
+                    data-evolution-id="${escapeHtml(evolution.id)}"
+                    data-evolution-from="${escapeHtml(evolution.from)}"
+                    data-evolution-to="${escapeHtml(evolution.to)}"
                     title="Eliminar Evolution"
                   >
                     <i class="fa-solid fa-trash"></i>
@@ -1651,7 +918,6 @@ function renderEvolutionCard({
 
                 </div>
               `
-
             : `
                 <span
                   class="fakemon-studio__evolution-readonly"
@@ -1669,31 +935,14 @@ function renderEvolutionCard({
   `;
 }
 
-
 /* ============================================================
  * FORM
  * ============================================================ */
 
-function renderEvolutionForm({
-  draft,
-  currentIdentity,
-  validation,
-  dirty,
-  language,
-  busy
-}) {
+function renderEvolutionForm({ draft, currentIdentity, validation, dirty, language, busy }) {
+  const editing = Boolean(currentIdentity);
 
-  const editing =
-    Boolean(
-      currentIdentity
-    );
-
-
-  const points =
-    evolutionPoints(
-      draft
-    );
-
+  const points = evolutionPoints(draft);
 
   return `
     <div class="fakemon-studio__evolution-editor">
@@ -1707,15 +956,9 @@ function renderEvolutionForm({
           </small>
 
           <strong>
-            ${escapeHtml(
-              draft.from ||
-              "?"
-            )}
+            ${escapeHtml(draft.from || "?")}
             →
-            ${escapeHtml(
-              draft.to ||
-              "?"
-            )}
+            ${escapeHtml(draft.to || "?")}
           </strong>
 
         </div>
@@ -1746,67 +989,47 @@ function renderEvolutionForm({
       </div>
 
 
-      ${renderEvolutionValidation(
-        validation
-      )}
+      ${renderEvolutionValidation(validation)}
 
 
       <div class="fakemon-studio__grid fakemon-studio__grid--3">
 
         ${renderEvolutionTextField({
-          label:
-            "ID",
+          label: "ID",
 
-          role:
-            "evolution-id",
+          role: "evolution-id",
 
-          value:
-            draft.id ??
-            "",
+          value: draft.id ?? "",
 
-          readonly:
-            editing,
+          readonly: editing,
 
-          placeholder:
-            "Se genera desde from/to si se deja vacío"
+          placeholder: "Se genera desde from/to si se deja vacío",
         })}
 
 
         ${renderEvolutionTextField({
-          label:
-            "Origen",
+          label: "Origen",
 
-          role:
-            "evolution-from",
+          role: "evolution-from",
 
-          value:
-            draft.from ??
-            "",
+          value: draft.from ?? "",
 
-          readonly:
-            editing,
+          readonly: editing,
 
-          list:
-            "fakemon-evolution-species"
+          list: "fakemon-evolution-species",
         })}
 
 
         ${renderEvolutionTextField({
-          label:
-            "Destino",
+          label: "Destino",
 
-          role:
-            "evolution-to",
+          role: "evolution-to",
 
-          value:
-            draft.to ??
-            "",
+          value: draft.to ?? "",
 
-          readonly:
-            editing,
+          readonly: editing,
 
-          list:
-            "fakemon-evolution-species"
+          list: "fakemon-evolution-species",
         })}
 
       </div>
@@ -1835,23 +1058,15 @@ function renderEvolutionForm({
 
           ${
             draft.conditions?.length
-
               ? draft.conditions
-                  .map(
-                    (
+                  .map((condition, index) =>
+                    renderConditionRow({
                       condition,
-                      index
-                    ) =>
-                      renderConditionRow({
-                        condition,
-                        index,
-                        language
-                      })
+                      index,
+                      language,
+                    }),
                   )
-                  .join(
-                    ""
-                  )
-
+                  .join("")
               : `
                   <p class="hint">
                     Agrega al menos una condición.
@@ -1872,20 +1087,13 @@ function renderEvolutionForm({
 
         <label class="fakemon-studio__field">
           <span>
-            ${
-              language === "en"
-                ? "Ability Score Mode"
-                : "Modo de Ability Scores"
-            }
+            ${language === "en" ? "Ability Score Mode" : "Modo de Ability Scores"}
           </span>
 
           <select
             data-role="evolution-ability-score-mode"
           >
-            ${renderAbilityScoreModeOptions(
-              draft.abilityScoreMode,
-              language
-            )}
+            ${renderAbilityScoreModeOptions(draft.abilityScoreMode, language)}
           </select>
 
           <small>
@@ -1909,9 +1117,7 @@ function renderEvolutionForm({
             data-role="evolution-points"
             min="0"
             step="1"
-            value="${escapeHtml(
-              points
-            )}"
+            value="${escapeHtml(points)}"
           >
 
         </div>
@@ -1952,91 +1158,50 @@ function renderEvolutionForm({
   `;
 }
 
-function renderAbilityScoreModeOptions(
-  selected,
-  language
-) {
-
-  const normalized =
-    String(
-      selected ??
-      "standard"
-    );
-
+function renderAbilityScoreModeOptions(selected, language) {
+  const normalized = String(selected ?? "standard");
 
   const labels = {
     standard: {
-      es:
-        "Standard Poke5e · máximo 20",
+      es: "Standard Poke5e · máximo 20",
 
-      en:
-        "Standard Poke5e · maximum 20"
+      en: "Standard Poke5e · maximum 20",
     },
 
     tradeoff: {
-      es:
-        "Tradeoff · hasta 24 con sacrificios",
+      es: "Tradeoff · hasta 24 con sacrificios",
 
-      en:
-        "Tradeoff · up to 24 with sacrifices"
-    }
+      en: "Tradeoff · up to 24 with sacrifices",
+    },
   };
 
-
-  return FAKEMON_EVOLUTION_ABILITY_SCORE_MODES
-    .map(
-      mode => `
+  return FAKEMON_EVOLUTION_ABILITY_SCORE_MODES.map(
+    mode => `
         <option
-          value="${escapeHtml(
-            mode
-          )}"
+          value="${escapeHtml(mode)}"
           ${mode === normalized ? "selected" : ""}
         >
-          ${escapeHtml(
-            labels[
-              mode
-            ]?.[
-              language
-            ] ??
-            mode
-          )}
+          ${escapeHtml(labels[mode]?.[language] ?? mode)}
         </option>
-      `
-    )
-    .join(
-      ""
-    );
+      `,
+  ).join("");
 }
 
-function renderConditionRow({
-  condition,
-  index,
-  language
-}) {
-
-  const type =
-    String(
-      condition?.type ??
-      "level"
-    );
-
+function renderConditionRow({ condition, index, language }) {
+  const type = String(condition?.type ?? "level");
 
   return `
     <div
       class="fakemon-studio__evolution-condition"
       data-role="evolution-condition-row"
       data-index="${index}"
-      data-condition-type="${escapeHtml(
-        type
-      )}"
+      data-condition-type="${escapeHtml(type)}"
     >
 
       <div class="fakemon-studio__evolution-condition-header">
 
         <span class="fakemon-studio__evolution-condition-icon">
-          <i class="${conditionTypeIcon(
-            type
-          )}"></i>
+          <i class="${conditionTypeIcon(type)}"></i>
         </span>
 
 
@@ -2045,36 +1210,16 @@ function renderConditionRow({
           aria-label="Tipo de condición"
         >
 
-          ${
-            FAKEMON_EVOLUTION_CONDITION_TYPES
-              .map(
-                conditionType => `
+          ${FAKEMON_EVOLUTION_CONDITION_TYPES.map(
+            conditionType => `
                   <option
-                    value="${escapeHtml(
-                      conditionType
-                    )}"
-                    ${
-                      conditionType ===
-                        type
-
-                        ? "selected"
-
-                        : ""
-                    }
+                    value="${escapeHtml(conditionType)}"
+                    ${conditionType === type ? "selected" : ""}
                   >
-                    ${escapeHtml(
-                      conditionTypeLabel(
-                        conditionType,
-                        language
-                      )
-                    )}
+                    ${escapeHtml(conditionTypeLabel(conditionType, language))}
                   </option>
-                `
-              )
-              .join(
-                ""
-              )
-          }
+                `,
+          ).join("")}
 
         </select>
 
@@ -2094,35 +1239,19 @@ function renderConditionRow({
 
       ${renderConditionValue({
         condition,
-        language
+        language,
       })}
 
     </div>
   `;
 }
 
-function renderConditionValue({
-  condition,
-  language
-}) {
+function renderConditionValue({ condition, language }) {
+  const type = String(condition?.type ?? "");
 
-  const type =
-    String(
-      condition?.type ??
-      ""
-    );
+  const value = condition?.value ?? "";
 
-
-  const value =
-    condition?.value ??
-    "";
-
-
-  if (
-    type ===
-      "level"
-  ) {
-
+  if (type === "level") {
     return renderConditionValueShell({
       control: `
         <input
@@ -2131,52 +1260,29 @@ function renderConditionValue({
           min="1"
           max="20"
           step="1"
-          value="${escapeHtml(
-            value
-          )}"
+          value="${escapeHtml(value)}"
         >
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
 
-
-  if (
-    type ===
-      "gender"
-  ) {
-
+  if (type === "gender") {
     return renderConditionValueShell({
       control: `
         <select
           data-role="evolution-condition-value"
         >
-          ${renderGenderOptions(
-            value,
-            language
-          )}
+          ${renderGenderOptions(value, language)}
         </select>
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
 
-
-  if (
-    type ===
-      "move"
-  ) {
-
+  if (type === "move") {
     return renderConditionValueShell({
       control: `
         <input
@@ -2184,80 +1290,40 @@ function renderConditionValue({
           data-role="evolution-condition-value"
           list="fakemon-evolution-moves"
           placeholder="move-id"
-          value="${escapeHtml(
-            value
-          )}"
+          value="${escapeHtml(value)}"
         >
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
 
-
-  if (
-    type ===
-      "move-type"
-  ) {
-
+  if (type === "move-type") {
     return renderConditionValueShell({
       control: `
         <select
           data-role="evolution-condition-value"
         >
 
-          ${
-            POKEMON_TYPE_IDS
-              .map(
-                pokemonType => `
+          ${POKEMON_TYPE_IDS.map(
+            pokemonType => `
                   <option
-                    value="${escapeHtml(
-                      pokemonType
-                    )}"
-                    ${
-                      pokemonType ===
-                        value
-
-                        ? "selected"
-
-                        : ""
-                    }
+                    value="${escapeHtml(pokemonType)}"
+                    ${pokemonType === value ? "selected" : ""}
                   >
-                    ${escapeHtml(
-                      pokemonTypeLabel(
-                        pokemonType,
-                        language
-                      )
-                    )}
+                    ${escapeHtml(pokemonTypeLabel(pokemonType, language))}
                   </option>
-                `
-              )
-              .join(
-                ""
-              )
-          }
+                `,
+          ).join("")}
 
         </select>
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
 
-
-  if (
-    type ===
-      "item"
-  ) {
-
+  if (type === "item") {
     return renderConditionValueShell({
       control: `
         <input
@@ -2265,26 +1331,15 @@ function renderConditionValue({
           data-role="evolution-condition-value"
           list="fakemon-evolution-items"
           placeholder="item-id"
-          value="${escapeHtml(
-            value
-          )}"
+          value="${escapeHtml(value)}"
         >
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
 
-
-  if (
-    type ===
-      "loyalty"
-  ) {
-
+  if (type === "loyalty") {
     return renderConditionValueShell({
       control: `
         <input
@@ -2292,26 +1347,15 @@ function renderConditionValue({
           data-role="evolution-condition-value"
           min="0"
           step="1"
-          value="${escapeHtml(
-            value
-          )}"
+          value="${escapeHtml(value)}"
         >
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
 
-
-  if (
-    type ===
-      "time"
-  ) {
-
+  if (type === "time") {
     return renderConditionValueShell({
       control: `
         <input
@@ -2319,41 +1363,24 @@ function renderConditionValue({
           data-role="evolution-condition-value"
           list="fakemon-evolution-times"
           placeholder="day / night / morning / afternoon"
-          value="${escapeHtml(
-            value
-          )}"
+          value="${escapeHtml(value)}"
         >
       `,
 
-      hint:
-        conditionHint(
-          type,
-          language
-        )
+      hint: conditionHint(type, language),
     });
   }
-
 
   return renderConditionValueShell({
     control: `
       <textarea
         data-role="evolution-condition-value"
         rows="2"
-        placeholder="${escapeHtml(
-          conditionPlaceholder(
-            language
-          )
-        )}"
-      >${escapeHtml(
-        value
-      )}</textarea>
+        placeholder="${escapeHtml(conditionPlaceholder(language))}"
+      >${escapeHtml(value)}</textarea>
     `,
 
-    hint:
-      conditionHint(
-        type,
-        language
-      )
+    hint: conditionHint(type, language),
   });
 }
 
@@ -2361,131 +1388,67 @@ function renderConditionValue({
  * DATALISTS
  * ============================================================ */
 
-function renderEvolutionDatalists({
-  species,
-  moves,
-  items,
-  language
-}) {
-
+function renderEvolutionDatalists({ species, moves, items, language }) {
   return `
     <datalist id="fakemon-evolution-species">
 
-      ${
-        species
-          .filter(
-            entry =>
-              entry?.id
-          )
-          .map(
-            entry => `
-              <option value="${escapeHtml(
-                entry.id
-              )}">
-                ${escapeHtml(
-                  localizedName(
-                    entry,
-                    language,
-                    entry.id
-                  )
-                )}
+      ${species
+        .filter(entry => entry?.id)
+        .map(
+          entry => `
+              <option value="${escapeHtml(entry.id)}">
+                ${escapeHtml(localizedName(entry, language, entry.id))}
               </option>
-            `
-          )
-          .join(
-            ""
-          )
-      }
+            `,
+        )
+        .join("")}
 
     </datalist>
 
 
     <datalist id="fakemon-evolution-moves">
 
-      ${
-        moves
-          .filter(
-            entry =>
-              entry?.id
-          )
-          .map(
-            entry => `
-              <option value="${escapeHtml(
-                entry.id
-              )}">
-                ${escapeHtml(
-                  localizedName(
-                    entry,
-                    language,
-                    entry.id
-                  )
-                )}
+      ${moves
+        .filter(entry => entry?.id)
+        .map(
+          entry => `
+              <option value="${escapeHtml(entry.id)}">
+                ${escapeHtml(localizedName(entry, language, entry.id))}
               </option>
-            `
-          )
-          .join(
-            ""
-          )
-      }
+            `,
+        )
+        .join("")}
 
     </datalist>
 
 
     <datalist id="fakemon-evolution-items">
 
-      ${
-        items
-          .filter(
-            entry =>
-              entry?.id
-          )
-          .map(
-            entry => `
-              <option value="${escapeHtml(
-                entry.id
-              )}">
-                ${escapeHtml(
-                  localizedName(
-                    entry,
-                    language,
-                    entry.id
-                  )
-                )}
+      ${items
+        .filter(entry => entry?.id)
+        .map(
+          entry => `
+              <option value="${escapeHtml(entry.id)}">
+                ${escapeHtml(localizedName(entry, language, entry.id))}
               </option>
-            `
-          )
-          .join(
-            ""
-          )
-      }
+            `,
+        )
+        .join("")}
 
     </datalist>
 
 
     <datalist id="fakemon-evolution-times">
 
-      ${
-        EVOLUTION_TIME_SUGGESTIONS
-          .map(
-            option => `
+      ${EVOLUTION_TIME_SUGGESTIONS.map(
+        option => `
               <option
-                value="${escapeHtml(
-                  option.value
-                )}"
+                value="${escapeHtml(option.value)}"
               >
-                ${escapeHtml(
-                  option[
-                    language
-                  ] ??
-                  option.en
-                )}
+                ${escapeHtml(option[language] ?? option.en)}
               </option>
-            `
-          )
-          .join(
-            ""
-          )
-      }
+            `,
+      ).join("")}
 
     </datalist>
   `;
@@ -2501,97 +1464,54 @@ function renderEvolutionTextField({
   value,
   readonly = false,
   list = null,
-  placeholder = ""
+  placeholder = "",
 }) {
-
   return `
     <label class="fakemon-studio__field">
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
       <input
         type="text"
-        data-role="${escapeHtml(
-          role
-        )}"
-        value="${escapeHtml(
-          value
-        )}"
-        ${
-          list
-
-            ? `list="${escapeHtml(
-                list
-              )}"`
-
-            : ""
-        }
+        data-role="${escapeHtml(role)}"
+        value="${escapeHtml(value)}"
+        ${list ? `list="${escapeHtml(list)}"` : ""}
         ${readonly ? "readonly" : ""}
-        placeholder="${escapeHtml(
-          placeholder
-        )}"
+        placeholder="${escapeHtml(placeholder)}"
       >
 
     </label>
   `;
 }
 
-
-function renderEvolutionValidation(
-  validation
-) {
-
+function renderEvolutionValidation(validation) {
   if (!validation) {
     return "";
   }
 
-
   const icon =
-    validation.kind ===
-      "success"
-
-      ? "fa-solid fa-circle-check"
-
-      : "fa-solid fa-triangle-exclamation";
-
+    validation.kind === "success" ? "fa-solid fa-circle-check" : "fa-solid fa-triangle-exclamation";
 
   return `
     <div
       class="fakemon-studio__validation"
-      data-kind="${escapeHtml(
-        validation.kind
-      )}"
+      data-kind="${escapeHtml(validation.kind)}"
     >
 
       <i class="${icon}"></i>
 
       <span>
-        ${escapeHtml(
-          validation.message
-        )}
+        ${escapeHtml(validation.message)}
       </span>
 
     </div>
   `;
 }
 
-
-function renderConditionBadges(
-  conditions,
-  language
-) {
-
-  if (
-    !Array.isArray(
-      conditions
-    ) ||
-    !conditions.length
-  ) {
-
+function renderConditionBadges(conditions, language) {
+  if (!Array.isArray(conditions) || !conditions.length) {
     return `
       <span
         class="fakemon-studio__evolution-condition-badge"
@@ -2602,620 +1522,293 @@ function renderConditionBadges(
     `;
   }
 
-
   return conditions
     .map(
       condition => `
         <span
           class="fakemon-studio__evolution-condition-badge"
-          data-type="${escapeHtml(
-            condition?.type ??
-            ""
-          )}"
+          data-type="${escapeHtml(condition?.type ?? "")}"
         >
-          <i class="${conditionTypeIcon(
-            condition?.type
-          )}"></i>
+          <i class="${conditionTypeIcon(condition?.type)}"></i>
 
           <strong>
-            ${escapeHtml(
-              conditionTypeLabel(
-                condition?.type,
-                language
-              )
-            )}
+            ${escapeHtml(conditionTypeLabel(condition?.type, language))}
           </strong>
 
           <span>
-            ${escapeHtml(
-              conditionDisplayValue(
-                condition,
-                language
-              )
-            )}
+            ${escapeHtml(conditionDisplayValue(condition, language))}
           </span>
         </span>
-      `
+      `,
     )
-    .join(
-      ""
-    );
+    .join("");
 }
 
+function conditionDisplayValue(condition, language) {
+  const type = String(condition?.type ?? "");
 
-function conditionDisplayValue(
-  condition,
-  language
-) {
+  const value = condition?.value ?? "";
 
-  const type =
-    String(
-      condition?.type ??
-      ""
-    );
+  if (type === "gender") {
+    const option = EVOLUTION_GENDER_OPTIONS.find(entry => entry.value === String(value));
 
-
-  const value =
-    condition?.value ??
-    "";
-
-
-  if (
-    type ===
-      "gender"
-  ) {
-
-    const option =
-      EVOLUTION_GENDER_OPTIONS
-        .find(
-          entry =>
-            entry.value ===
-              String(
-                value
-              )
-        );
-
-
-    return (
-      option?.[
-        language
-      ] ??
-      option?.en ??
-      String(
-        value
-      )
-    );
+    return option?.[language] ?? option?.en ?? String(value);
   }
 
-
-  if (
-    type ===
-      "move-type"
-  ) {
-
-    return pokemonTypeLabel(
-      String(
-        value
-      ),
-      language
-    );
+  if (type === "move-type") {
+    return pokemonTypeLabel(String(value), language);
   }
 
+  if (type === "time") {
+    const option = EVOLUTION_TIME_SUGGESTIONS.find(entry => entry.value === String(value));
 
-  if (
-    type ===
-      "time"
-  ) {
-
-    const option =
-      EVOLUTION_TIME_SUGGESTIONS
-        .find(
-          entry =>
-            entry.value ===
-              String(
-                value
-              )
-        );
-
-
-    return (
-      option?.[
-        language
-      ] ??
-      option?.en ??
-      String(
-        value
-      )
-    );
+    return option?.[language] ?? option?.en ?? String(value);
   }
 
-
-  return String(
-    value
-  );
+  return String(value);
 }
 
-
-function renderConditionValueShell({
-  control,
-  hint
-}) {
-
+function renderConditionValueShell({ control, hint }) {
   return `
     <div class="fakemon-studio__evolution-condition-value">
 
       ${control}
 
       <small>
-        ${escapeHtml(
-          hint
-        )}
+        ${escapeHtml(hint)}
       </small>
 
     </div>
   `;
 }
 
+function renderGenderOptions(value, language) {
+  const selectedValue = String(value ?? "");
 
-function renderGenderOptions(
-  value,
-  language
-) {
-
-  const selectedValue =
-    String(
-      value ??
-      ""
-    );
-
-
-  const known =
-    EVOLUTION_GENDER_OPTIONS
-      .some(
-        option =>
-          option.value ===
-            selectedValue
-      );
-
+  const known = EVOLUTION_GENDER_OPTIONS.some(option => option.value === selectedValue);
 
   /*
    * Si abrimos una Evolution legacy con un valor
    * desconocido no lo destruimos automáticamente.
    */
   const preservedOption =
-    selectedValue &&
-    !known
-
+    selectedValue && !known
       ? `
           <option
-            value="${escapeHtml(
-              selectedValue
-            )}"
+            value="${escapeHtml(selectedValue)}"
             selected
           >
-            ${escapeHtml(
-              selectedValue
-            )}
+            ${escapeHtml(selectedValue)}
           </option>
         `
-
       : "";
-
 
   return [
     preservedOption,
 
-    ...EVOLUTION_GENDER_OPTIONS
-      .map(
-        option => `
+    ...EVOLUTION_GENDER_OPTIONS.map(
+      option => `
           <option
-            value="${escapeHtml(
-              option.value
-            )}"
-            ${
-              option.value ===
-                selectedValue
-                ? "selected"
-                : ""
-            }
+            value="${escapeHtml(option.value)}"
+            ${option.value === selectedValue ? "selected" : ""}
           >
-            ${escapeHtml(
-              option[
-                language
-              ] ??
-              option.en
-            )}
+            ${escapeHtml(option[language] ?? option.en)}
           </option>
-        `
-      )
-  ].join(
-    ""
-  );
+        `,
+    ),
+  ].join("");
 }
 
+function readConditionValue(type, rawValue) {
+  const text = String(rawValue ?? "").trim();
 
-function readConditionValue(
-  type,
-  rawValue
-) {
-
-  const text =
-    String(
-      rawValue ??
-      ""
-    ).trim();
-
-
-  if (
-    type !==
-      "level" &&
-    type !==
-      "loyalty"
-  ) {
-
+  if (type !== "level" && type !== "loyalty") {
     return text;
   }
-
 
   if (!text) {
     return "";
   }
 
-
-  return Number(
-    text
-  );
+  return Number(text);
 }
 
-
-function defaultConditionValue(
-  type
-) {
-
+function defaultConditionValue(type) {
   const defaults = {
-    level:
-      1,
+    level: 1,
 
-    gender:
-      "male",
+    gender: "male",
 
-    "move-type":
-      "normal",
+    "move-type": "normal",
 
-    loyalty:
-      2,
+    loyalty: 2,
 
-    time:
-      "day"
+    time: "day",
   };
 
-
-  return (
-    Object.hasOwn(
-      defaults,
-      type
-    )
-      ? defaults[
-          type
-        ]
-      : ""
-  );
+  return Object.hasOwn(defaults, type) ? defaults[type] : "";
 }
 
-function evolutionPoints(
-  evolution
-) {
+function evolutionPoints(evolution) {
+  const effect = (evolution?.effects ?? []).find(entry => entry?.type === "asi");
 
-  const effect =
-    (
-      evolution?.effects ??
-      []
-    ).find(
-      entry =>
-        entry?.type ===
-          "asi"
-    );
-
-
-  return Number(
-    effect?.value ??
-    0
-  );
+  return Number(effect?.value ?? 0);
 }
 
-function conditionTypeLabel(
-  type,
-  language = "es"
-) {
-
+function conditionTypeLabel(type, language = "es") {
   const labels = {
     level: {
-      es:
-        "Nivel",
+      es: "Nivel",
 
-      en:
-        "Level"
+      en: "Level",
     },
 
     gender: {
-      es:
-        "Género",
+      es: "Género",
 
-      en:
-        "Gender"
+      en: "Gender",
     },
 
     move: {
-      es:
-        "Move",
+      es: "Move",
 
-      en:
-        "Move"
+      en: "Move",
     },
 
     "move-type": {
-      es:
-        "Tipo de Move",
+      es: "Tipo de Move",
 
-      en:
-        "Move Type"
+      en: "Move Type",
     },
 
     item: {
-      es:
-        "Item",
+      es: "Item",
 
-      en:
-        "Item"
+      en: "Item",
     },
 
     loyalty: {
-      es:
-        "Loyalty",
+      es: "Loyalty",
 
-      en:
-        "Loyalty"
+      en: "Loyalty",
     },
 
     time: {
-      es:
-        "Momento",
+      es: "Momento",
 
-      en:
-        "Time"
+      en: "Time",
     },
 
     special: {
-      es:
-        "Especial",
+      es: "Especial",
 
-      en:
-        "Special"
-    }
+      en: "Special",
+    },
   };
 
-
-  return (
-    labels[
-      type
-    ]?.[
-      language
-    ] ??
-    labels[
-      type
-    ]?.en ??
-    type
-  );
+  return labels[type]?.[language] ?? labels[type]?.en ?? type;
 }
 
-
-function conditionTypeIcon(
-  type
-) {
-
+function conditionTypeIcon(type) {
   const icons = {
-    level:
-      "fa-solid fa-arrow-up-1-9",
+    level: "fa-solid fa-arrow-up-1-9",
 
-    gender:
-      "fa-solid fa-venus-mars",
+    gender: "fa-solid fa-venus-mars",
 
-    move:
-      "fa-solid fa-bolt",
+    move: "fa-solid fa-bolt",
 
-    "move-type":
-      "fa-solid fa-tags",
+    "move-type": "fa-solid fa-tags",
 
-    item:
-      "fa-solid fa-gem",
+    item: "fa-solid fa-gem",
 
-    loyalty:
-      "fa-solid fa-heart",
+    loyalty: "fa-solid fa-heart",
 
-    time:
-      "fa-solid fa-clock",
+    time: "fa-solid fa-clock",
 
-    special:
-      "fa-solid fa-wand-magic-sparkles"
+    special: "fa-solid fa-wand-magic-sparkles",
   };
 
-
-  return (
-    icons[
-      type
-    ] ??
-    "fa-solid fa-circle"
-  );
+  return icons[type] ?? "fa-solid fa-circle";
 }
 
-
-function conditionHint(
-  type,
-  language
-) {
-
+function conditionHint(type, language) {
   const hints = {
     level: {
-      es:
-        "Nivel mínimo requerido.",
+      es: "Nivel mínimo requerido.",
 
-      en:
-        "Required minimum level."
+      en: "Required minimum level.",
     },
 
     gender: {
-      es:
-        "Debe coincidir con el género individual del Pokémon.",
+      es: "Debe coincidir con el género individual del Pokémon.",
 
-      en:
-        "Must match the individual Pokémon's gender."
+      en: "Must match the individual Pokémon's gender.",
     },
 
     move: {
-      es:
-        "El Pokémon debe conocer este Move.",
+      es: "El Pokémon debe conocer este Move.",
 
-      en:
-        "The Pokémon must know this Move."
+      en: "The Pokémon must know this Move.",
     },
 
     "move-type": {
-      es:
-        "Debe conocer al menos un Move de este tipo.",
+      es: "Debe conocer al menos un Move de este tipo.",
 
-      en:
-        "Must know at least one Move of this type."
+      en: "Must know at least one Move of this type.",
     },
 
     item: {
-      es:
-        "Selecciona un Item existente del catálogo.",
+      es: "Selecciona un Item existente del catálogo.",
 
-      en:
-        "Select an existing catalog Item."
+      en: "Select an existing catalog Item.",
     },
 
     loyalty: {
-      es:
-        "Valor Poke5e de Loyalty. El engine actual solicita confirmación manual.",
+      es: "Valor Poke5e de Loyalty. El engine actual solicita confirmación manual.",
 
-      en:
-        "Poke5e Loyalty value. The current engine requests manual confirmation."
+      en: "Poke5e Loyalty value. The current engine requests manual confirmation.",
     },
 
     time: {
-      es:
-        "Sugerencias Poke5e: morning, afternoon, day y night. El engine actual lo confirma manualmente.",
+      es: "Sugerencias Poke5e: morning, afternoon, day y night. El engine actual lo confirma manualmente.",
 
-      en:
-        "Poke5e suggestions: morning, afternoon, day and night. The current engine confirms it manually."
+      en: "Poke5e suggestions: morning, afternoon, day and night. The current engine confirms it manually.",
     },
 
     special: {
-      es:
-        "Describe la condición especial. El engine actual requiere confirmación manual.",
+      es: "Describe la condición especial. El engine actual requiere confirmación manual.",
 
-      en:
-        "Describe the special condition. The current engine requires manual confirmation."
-    }
+      en: "Describe the special condition. The current engine requires manual confirmation.",
+    },
   };
 
-
-  return (
-    hints[
-      type
-    ]?.[
-      language
-    ] ??
-    hints[
-      type
-    ]?.en ??
-    ""
-  );
+  return hints[type]?.[language] ?? hints[type]?.en ?? "";
 }
 
-
-function conditionPlaceholder(
-  language
-) {
-
-  return (
-    language ===
-      "en"
-      ? "Describe the special condition"
-      : "Describe la condición especial"
-  );
+function conditionPlaceholder(language) {
+  return language === "en" ? "Describe the special condition" : "Describe la condición especial";
 }
 
-function pokemonTypeLabel(
-  type,
-  language
-) {
-
-  return (
-    POKEMON_TYPES[
-      type
-    ]?.[language] ??
-    POKEMON_TYPES[
-      type
-    ]?.en ??
-    type
-  );
+function pokemonTypeLabel(type, language) {
+  return POKEMON_TYPES[type]?.[language] ?? POKEMON_TYPES[type]?.en ?? type;
 }
 
+function localizedName(entry, language, fallback) {
+  const name = entry?.name;
 
-function localizedName(
-  entry,
-  language,
-  fallback
-) {
-
-  const name =
-    entry?.name;
-
-
-  if (
-    typeof name ===
-      "string"
-  ) {
-
+  if (typeof name === "string") {
     return name;
   }
 
-
-  if (
-    name &&
-    typeof name ===
-      "object"
-  ) {
-
-    return String(
-      name[language] ??
-      name.en ??
-      name.es ??
-      fallback
-    );
+  if (name && typeof name === "object") {
+    return String(name[language] ?? name.en ?? name.es ?? fallback);
   }
 
-
-  return String(
-    fallback ??
-    ""
-  );
+  return String(fallback ?? "");
 }
 
+function emptyToNull(value) {
+  const text = String(value ?? "").trim();
 
-function emptyToNull(
-  value
-) {
-
-  const text =
-    String(
-      value ??
-      ""
-    ).trim();
-
-
-  return text ||
-    null;
+  return text || null;
 }

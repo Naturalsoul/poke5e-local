@@ -1,16 +1,40 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createHooks, installFoundryUtils, MockRoll, renderMockRollMessage } from "./helpers/foundry-mocks.mjs";
 import {
-  HELD_ITEM_DAMAGE_TYPES, heldItemCriticalRange, heldItemDamageBonus, metronomeBonus, nextMetronomeRecord, PUNCHING_MOVE_IDS, ringTargetMultipliers
+  createHooks,
+  installFoundryUtils,
+  MockRoll,
+  renderMockRollMessage,
+} from "./helpers/foundry-mocks.mjs";
+import {
+  HELD_ITEM_DAMAGE_TYPES,
+  heldItemCriticalRange,
+  heldItemDamageBonus,
+  metronomeBonus,
+  nextMetronomeRecord,
+  PUNCHING_MOVE_IDS,
+  ringTargetMultipliers,
 } from "../scripts/items/held-item-rules.mjs";
 import {
-  applyHeldItemRollBonuses, captureHeldItemAppliedDamage, processHeldItemAppliedDamage,
-  processHeldItemEndTurn, synchronizeHeldItemPassives, registerHeldItemEngine,
-  applyExpertBeltDamage, heldItemPreventsContactReactions, applyHeldItemDefenses,
-  validateHeldItemMove, validateHeldItemHealing, processHeldItemHealing, repairHeldAirBalloon,
-  setHeldItemEvolutionLookup, announceChoiceLock, applyEvioliteReduction, captureRingTargetDamage, applyRingTargetDamage
+  applyHeldItemRollBonuses,
+  captureHeldItemAppliedDamage,
+  processHeldItemAppliedDamage,
+  processHeldItemEndTurn,
+  synchronizeHeldItemPassives,
+  registerHeldItemEngine,
+  applyExpertBeltDamage,
+  heldItemPreventsContactReactions,
+  applyHeldItemDefenses,
+  validateHeldItemMove,
+  validateHeldItemHealing,
+  processHeldItemHealing,
+  repairHeldAirBalloon,
+  setHeldItemEvolutionLookup,
+  announceChoiceLock,
+  applyEvioliteReduction,
+  captureRingTargetDamage,
+  applyRingTargetDamage,
 } from "../scripts/items/held-item-engine.mjs";
 import { heldItemConfiguration } from "../scripts/items/held-item-config.mjs";
 
@@ -18,61 +42,132 @@ installFoundryUtils();
 createHooks();
 const MODULE_ID = "poke5e-local";
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1, OVERRIDE: 5 } };
-globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, settings: { get: () => "es" } };
+globalThis.game = {
+  user: { id: "gm", isGM: true },
+  users: { activeGM: { id: "gm" } },
+  settings: { get: () => "es" },
+};
 globalThis.Roll = class extends MockRoll {
-  async evaluate() { return this.evaluateSync(); }
-  async toMessage(data) { rolled.push(data); return renderMockRollMessage(data); }
+  async evaluate() {
+    return this.evaluateSync();
+  }
+  async toMessage(data) {
+    rolled.push(data);
+    return renderMockRollMessage(data);
+  }
 };
 const chat = [];
 const rolled = [];
-globalThis.ChatMessage = { getSpeaker: ({ actor }) => ({ actor }), create: async data => { chat.push(data.content); return data; } };
+globalThis.ChatMessage = {
+  getSpeaker: ({ actor }) => ({ actor }),
+  create: async data => {
+    chat.push(data.content);
+    return data;
+  },
+};
 const said = text => chat.some(content => content.includes(text));
 let sequence = 0;
 
-function pokemon(itemSourceId, { species = "pikachu", pb = 3, quantity = 1, types = ["electric"], itemType } = {}) {
-  const flags = { kind: "pokemon", sourceId: species, proficiencyBonus: pb, types, heldItemId: "held" };
+function pokemon(
+  itemSourceId,
+  { species = "pikachu", pb = 3, quantity = 1, types = ["electric"], itemType } = {},
+) {
+  const flags = {
+    kind: "pokemon",
+    sourceId: species,
+    proficiencyBonus: pb,
+    types,
+    heldItemId: "held",
+  };
   const itemFlags = { kind: "catalog-item", sourceId: itemSourceId, itemType };
   const held = {
-    documentName: "Item", id: "held", uuid: `Item.${++sequence}`, name: itemSourceId, system: { quantity },
-    getFlag(_moduleId, key) { return itemFlags[key]; },
-    async setFlag(_moduleId, key, value) { itemFlags[key] = value; },
-    async unsetFlag(_moduleId, key) { delete itemFlags[key]; },
-    async update(changes) {
-      for (const [key, value] of Object.entries(changes)) {foundry.utils.setProperty(this, key, value);}
-      if (changes["flags.poke5e-local.heldItemConfiguration"]) {itemFlags.heldItemConfiguration = 1;}
+    documentName: "Item",
+    id: "held",
+    uuid: `Item.${++sequence}`,
+    name: itemSourceId,
+    system: { quantity },
+    getFlag(_moduleId, key) {
+      return itemFlags[key];
     },
-    toObject() { return { name: this.name, system: structuredClone(this.system), flags: { [MODULE_ID]: itemFlags } }; },
-    async delete() { this.parent.items.splice(this.parent.items.indexOf(this), 1); }
+    async setFlag(_moduleId, key, value) {
+      itemFlags[key] = value;
+    },
+    async unsetFlag(_moduleId, key) {
+      delete itemFlags[key];
+    },
+    async update(changes) {
+      for (const [key, value] of Object.entries(changes)) {
+        foundry.utils.setProperty(this, key, value);
+      }
+      if (changes["flags.poke5e-local.heldItemConfiguration"]) {
+        itemFlags.heldItemConfiguration = 1;
+      }
+    },
+    toObject() {
+      return {
+        name: this.name,
+        system: structuredClone(this.system),
+        flags: { [MODULE_ID]: itemFlags },
+      };
+    },
+    async delete() {
+      this.parent.items.splice(this.parent.items.indexOf(this), 1);
+    },
   };
   const items = [held];
   items.get = id => items.find(item => item.id === id);
   const actor = {
-    documentName: "Actor", uuid: `Actor.${sequence}`, items, effects: [],
+    documentName: "Actor",
+    uuid: `Actor.${sequence}`,
+    items,
+    effects: [],
     system: { attributes: { prof: pb, hp: { value: 12, max: 20, temp: 0 } } },
-    damage: [], writes: [],
-    getFlag(_moduleId, key) { return flags[key]; },
-    async setFlag(_moduleId, key, value) { flags[key] = value; },
-    async unsetFlag(_moduleId, key) { delete flags[key]; },
+    damage: [],
+    writes: [],
+    getFlag(_moduleId, key) {
+      return flags[key];
+    },
+    async setFlag(_moduleId, key, value) {
+      flags[key] = value;
+    },
+    async unsetFlag(_moduleId, key) {
+      delete flags[key];
+    },
     async applyDamage(value) {
       this.damage.push(value);
       const delta = Array.isArray(value) ? value.reduce((sum, part) => sum + part.value, 0) : value;
-      this.system.attributes.hp.value = Math.max(0, Math.min(20, this.system.attributes.hp.value - delta));
+      this.system.attributes.hp.value = Math.max(
+        0,
+        Math.min(20, this.system.attributes.hp.value - delta),
+      );
     },
     async createEmbeddedDocuments(type, sources) {
       this.writes.push({ type, sources });
       if (type === "Item") {
         return sources.map(source => {
-          const created = { ...source, id: "received", documentName: "Item", parent: this,
-            getFlag(moduleId, key) { return source.flags?.[moduleId]?.[key]; },
-            async delete() { this.parent.items.splice(this.parent.items.indexOf(this), 1); }
+          const created = {
+            ...source,
+            id: "received",
+            documentName: "Item",
+            parent: this,
+            getFlag(moduleId, key) {
+              return source.flags?.[moduleId]?.[key];
+            },
+            async delete() {
+              this.parent.items.splice(this.parent.items.indexOf(this), 1);
+            },
           };
           this.items.push(created);
           return created;
         });
       }
       for (const source of sources) {
-        this.effects.push({ ...source, id: String(this.effects.length),
-          getFlag(moduleId, key) { return source.flags?.[moduleId]?.[key]; }
+        this.effects.push({
+          ...source,
+          id: String(this.effects.length),
+          getFlag(moduleId, key) {
+            return source.flags?.[moduleId]?.[key];
+          },
         });
       }
       return this.effects;
@@ -80,18 +175,31 @@ function pokemon(itemSourceId, { species = "pikachu", pb = 3, quantity = 1, type
     async deleteEmbeddedDocuments(type, ids) {
       assert.equal(type, "ActiveEffect");
       this.effects = this.effects.filter(effect => !ids.includes(effect.id));
-    }
+    },
   };
   held.parent = actor;
   return actor;
 }
 
-function activity(actor, { scope = "melee", kind = "move", struggle = false, moveId = "tackle" } = {}) {
-  return { actor, type: scope ? "attack" : "save", item: { actor,
-    getFlag(_moduleId, key) {
-      return { kind, sourceId: moveId, moveDefinition: { id: moveId, attack: scope ? { scope } : null }, struggle: { noAmplification: struggle } }[key];
-    }
-  } };
+function activity(
+  actor,
+  { scope = "melee", kind = "move", struggle = false, moveId = "tackle" } = {},
+) {
+  return {
+    actor,
+    type: scope ? "attack" : "save",
+    item: {
+      actor,
+      getFlag(_moduleId, key) {
+        return {
+          kind,
+          sourceId: moveId,
+          moveDefinition: { id: moveId, attack: scope ? { scope } : null },
+          struggle: { noAmplification: struggle },
+        }[key];
+      },
+    },
+  };
 }
 
 function config(subject, hook = "damage") {
@@ -99,23 +207,36 @@ function config(subject, hook = "damage") {
 }
 
 function messageFor(subject, rolls = [], id = `Message.${++sequence}`) {
-  return { uuid: id, rolls, getAssociatedItem: () => subject.item, getOriginatingMessage: () => ({ uuid: id }) };
+  return {
+    uuid: id,
+    rolls,
+    getAssociatedItem: () => subject.item,
+    getOriginatingMessage: () => ({ uuid: id }),
+  };
 }
 
 test("Rocky Helmet retaliates once per target and usage, with no reaction to ranged or prevented contact", async () => {
   const attacker = pokemon("charcoal");
   const target = pokemon("rocky-helmet", { pb: 4 });
   const options = { originatingMessage: messageFor(activity(attacker)) };
-  await Promise.all([processHeldItemAppliedDamage(target, 5, options), processHeldItemAppliedDamage(target, 5, options)]);
+  await Promise.all([
+    processHeldItemAppliedDamage(target, 5, options),
+    processHeldItemAppliedDamage(target, 5, options),
+  ]);
   assert.deepEqual(attacker.damage, [4]);
   assert.ok(said("recibe 4 de daño"));
   await processHeldItemAppliedDamage(pokemon("rocky-helmet"), 5, options);
   assert.deepEqual(attacker.damage, [4, 3]);
-  for (const [item, scope, effective] of [["protective-pads", "melee", 5], ["punching-glove", "melee", 5], ["charcoal", "ranged", 5], ["charcoal", "melee", 0]]) {
+  for (const [item, scope, effective] of [
+    ["protective-pads", "melee", 5],
+    ["punching-glove", "melee", 5],
+    ["charcoal", "ranged", 5],
+    ["charcoal", "melee", 0],
+  ]) {
     const source = pokemon(item);
     await processHeldItemAppliedDamage(target, 5, {
       originatingMessage: messageFor(activity(source, { scope, moveId: "fire-punch" })),
-      [MODULE_ID]: { heldItemDamageApplied: effective }
+      [MODULE_ID]: { heldItemDamageApplied: effective },
     });
     assert.deepEqual(source.damage, []);
   }
@@ -127,7 +248,9 @@ test("Sticky Barb transfers intact only to an itemless contact attacker and deal
   const target = pokemon("sticky-barb");
   await processHeldItemEndTurn(target);
   assert.deepEqual(target.damage, [3]);
-  await processHeldItemAppliedDamage(target, 2, { originatingMessage: messageFor(activity(attacker)) });
+  await processHeldItemAppliedDamage(target, 2, {
+    originatingMessage: messageFor(activity(attacker)),
+  });
   assert.equal(target.items.length, 0);
   assert.equal(attacker.items[0].getFlag(MODULE_ID, "sourceId"), "sticky-barb");
   assert.deepEqual(attacker.damage, []);
@@ -136,7 +259,9 @@ test("Sticky Barb transfers intact only to an itemless contact attacker and deal
   assert.deepEqual(attacker.damage, [3]);
   const occupied = pokemon("charcoal");
   const second = pokemon("sticky-barb");
-  await processHeldItemAppliedDamage(second, 2, { originatingMessage: messageFor(activity(occupied)) });
+  await processHeldItemAppliedDamage(second, 2, {
+    originatingMessage: messageFor(activity(occupied)),
+  });
   assert.equal(second.items.length, 1);
 });
 
@@ -145,7 +270,9 @@ test("Sticky Barb remains with its holder when transfer cannot create the item",
   attacker.items.length = 0;
   attacker.createEmbeddedDocuments = async () => [];
   const target = pokemon("sticky-barb");
-  await processHeldItemAppliedDamage(target, 2, { originatingMessage: messageFor(activity(attacker)) });
+  await processHeldItemAppliedDamage(target, 2, {
+    originatingMessage: messageFor(activity(attacker)),
+  });
   assert.equal(target.items.length, 1);
   assert.equal(attacker.items.length, 0);
 });
@@ -175,7 +302,10 @@ test("Focus Sash intercepts lethal damage once, includes temporary HP, and never
 
 test("Air Balloon blocks Ground parts until actual damage pops it; rest repairs it", async () => {
   const actor = pokemon("air-balloon");
-  const damages = [{ type: "ground", value: 8 }, { type: "fire", value: 2 }];
+  const damages = [
+    { type: "ground", value: 8 },
+    { type: "fire", value: 2 },
+  ];
   damages.amount = 10;
   applyHeldItemDefenses(actor, damages);
   applyHeldItemDefenses(actor, damages);
@@ -185,7 +315,8 @@ test("Air Balloon blocks Ground parts until actual damage pops it; rest repairs 
   await processHeldItemAppliedDamage(actor, 2, { [MODULE_ID]: { heldItemDamageApplied: 2 } });
   assert.equal(actor.items[0].getFlag(MODULE_ID, "popped"), true);
   assert.ok(said("el globo explota"));
-  const popped = [{ type: "ground", value: 8 }]; popped.amount = 8;
+  const popped = [{ type: "ground", value: 8 }];
+  popped.amount = 8;
   applyHeldItemDefenses(actor, popped);
   assert.equal(popped.amount, 8);
   await repairHeldAirBalloon(actor);
@@ -218,7 +349,10 @@ test("Leftovers and Poison Black Sludge get bonus-action healing, ten dawn charg
     assert.equal(validateHeldItemHealing(use), false);
   }
   const actor = pokemon("black-sludge");
-  assert.equal(validateHeldItemHealing({ id: "P5heldItemHeal00", item: actor.items[0], actor }), false);
+  assert.equal(
+    validateHeldItemHealing({ id: "P5heldItemHeal00", item: actor.items[0], actor }),
+    false,
+  );
 });
 
 test("healing accepts the keepId clone passed by native Activity.use and still rejects other holders", async () => {
@@ -236,7 +370,13 @@ test("healing accepts the keepId clone passed by native Activity.use and still r
     await processHeldItemHealing(nativeActivity);
     assert.equal(actor.system.attributes.hp.value, 15);
     assert.equal(held.system.uses.spent, 10);
-    assert.equal(validateHeldItemHealing({ ...nativeActivity, item: { ...clone, uuid: "Actor.other.Item.held" } }), false);
+    assert.equal(
+      validateHeldItemHealing({
+        ...nativeActivity,
+        item: { ...clone, uuid: "Actor.other.Item.held" },
+      }),
+      false,
+    );
     held.system.quantity = 0;
     assert.equal(validateHeldItemHealing(nativeActivity), false);
   }
@@ -266,9 +406,15 @@ test("Assault Vest enforces damaging moves, and species passives disappear when 
   await synchronizeHeldItemPassives(vest);
   assert.equal(vest.effects[0].changes[0].key, "system.attributes.ac.flat");
   assert.equal(validateHeldItemMove(activity(vest)), false);
-  const attack = { actor: vest, item: { actor: vest, getFlag(_module, key) {
-    return { kind: "move", moveDefinition: { damage: { dice: { 1: "1d6" } } } }[key];
-  } } };
+  const attack = {
+    actor: vest,
+    item: {
+      actor: vest,
+      getFlag(_module, key) {
+        return { kind: "move", moveDefinition: { damage: { dice: { 1: "1d6" } } } }[key];
+      },
+    },
+  };
   assert.equal(validateHeldItemMove(attack), true);
   const ditto = pokemon("metal-powder", { species: "ditto" });
   await synchronizeHeldItemPassives(ditto);
@@ -279,10 +425,17 @@ test("Assault Vest enforces damaging moves, and species passives disappear when 
 });
 
 test("all 23 type boosters include every catalog item that adds PB to a damage type", () => {
-  const { items } = JSON.parse(readFileSync(new URL("../data/normalized/items.json", import.meta.url), "utf8"));
-  const catalogBoosters = items.filter(item => /proficiency bonus to [a-z]+-type damage/.test(item.description?.en));
+  const { items } = JSON.parse(
+    readFileSync(new URL("../data/normalized/items.json", import.meta.url), "utf8"),
+  );
+  const catalogBoosters = items.filter(item =>
+    /proficiency bonus to [a-z]+-type damage/.test(item.description?.en),
+  );
   assert.equal(Object.keys(HELD_ITEM_DAMAGE_TYPES).length, 23);
-  assert.deepEqual(Object.keys(HELD_ITEM_DAMAGE_TYPES).sort(), catalogBoosters.map(item => item.id).sort());
+  assert.deepEqual(
+    Object.keys(HELD_ITEM_DAMAGE_TYPES).sort(),
+    catalogBoosters.map(item => item.id).sort(),
+  );
   for (const [id, type] of Object.entries(HELD_ITEM_DAMAGE_TYPES)) {
     const item = items.find(entry => entry.id === id);
     assert.ok(item.description.en.includes(`proficiency bonus to ${type}-type damage`), id);
@@ -292,7 +445,14 @@ test("all 23 type boosters include every catalog item that adds PB to a damage t
 });
 
 test("incenses and Metal Coat add the current PB once to the correct damage type", () => {
-  for (const id of ["odd-incense", "rock-incense", "rose-incense", "sea-incense", "wave-incense", "metal-coat"]) {
+  for (const id of [
+    "odd-incense",
+    "rock-incense",
+    "rose-incense",
+    "sea-incense",
+    "wave-incense",
+    "metal-coat",
+  ]) {
     for (const pb of [2, 3, 4, 6]) {
       const actor = pokemon(id, { pb });
       const subject = activity(actor);
@@ -315,8 +475,15 @@ test("Punching Glove boosts punching moves but not Sucker Punch or other attacks
     const subject = activity(actor, { moveId });
     const rolls = [new MockRoll("1d6", {}, { type: "fighting" })];
     applyHeldItemRollBonuses(rolls, config(subject));
-    assert.equal(rolls[0].formula, PUNCHING_MOVE_IDS.includes(moveId) ? "(1d6) + 3" : "1d6", moveId);
-    assert.equal(heldItemPreventsContactReactions(actor, moveId), PUNCHING_MOVE_IDS.includes(moveId));
+    assert.equal(
+      rolls[0].formula,
+      PUNCHING_MOVE_IDS.includes(moveId) ? "(1d6) + 3" : "1d6",
+      moveId,
+    );
+    assert.equal(
+      heldItemPreventsContactReactions(actor, moveId),
+      PUNCHING_MOVE_IDS.includes(moveId),
+    );
   }
   assert.equal(heldItemPreventsContactReactions(pokemon("protective-pads"), "tackle"), true);
   assert.equal(heldItemPreventsContactReactions(pokemon("charcoal"), "fire-punch"), false);
@@ -333,11 +500,20 @@ function expertBeltOptions() {
 
 test("Expert Belt checks each target and adds PB after vulnerability once across all damage parts", () => {
   const { actor, options } = expertBeltOptions();
-  const vulnerable = () => ({ type: "fire", value: 12, active: { type: { vulnerability: true }, multiplier: 2 } });
-  const damages = Object.assign([{ type: "normal", value: 5 }, vulnerable(), vulnerable()], { amount: 29 });
+  const vulnerable = () => ({
+    type: "fire",
+    value: 12,
+    active: { type: { vulnerability: true }, multiplier: 2 },
+  });
+  const damages = Object.assign([{ type: "normal", value: 5 }, vulnerable(), vulnerable()], {
+    amount: 29,
+  });
   applyExpertBeltDamage(null, damages, options);
   assert.equal(damages.amount, 32); // +3, nunca +6 por vulnerabilidad.
-  assert.deepEqual(damages.map(part => part.value), [5, 15, 12]);
+  assert.deepEqual(
+    damages.map(part => part.value),
+    [5, 15, 12],
+  );
   applyExpertBeltDamage(null, damages, options);
   assert.equal(damages.amount, 32);
   const neutral = Object.assign([{ type: "fire", value: 6 }], { amount: 6 });
@@ -349,13 +525,16 @@ test("Expert Belt checks each target and adds PB after vulnerability once across
 
 test("Expert Belt respects immunity, resistance, save multipliers, healing and Struggle", () => {
   const { options } = expertBeltOptions();
-  const half = Object.assign([{ type: "fire", value: 6, active: { type: { vulnerability: true } } }], { amount: 6 });
+  const half = Object.assign(
+    [{ type: "fire", value: 6, active: { type: { vulnerability: true } } }],
+    { amount: 6 },
+  );
   applyExpertBeltDamage(null, half, { ...options, multiplier: 0.5 });
   assert.equal(half.amount, 7);
   for (const part of [
     { type: "fire", value: 0, active: { type: { immunity: true, vulnerability: true } } },
     { type: "fire", value: 6, active: { type: { vulnerability: true, resistance: true } } },
-    { type: "healing", value: 6, active: { type: { vulnerability: true } } }
+    { type: "healing", value: 6, active: { type: { vulnerability: true } } },
   ]) {
     const summary = Object.assign([part], { amount: part.value });
     applyExpertBeltDamage(null, summary, options);
@@ -369,7 +548,10 @@ test("Expert Belt respects immunity, resistance, save multipliers, healing and S
 
 test("type booster adds PB once to the matching damage part and preserves roll options", () => {
   const subject = activity(pokemon("charcoal"));
-  const rolls = [new MockRoll("1d6", {}, { type: "normal" }), new MockRoll("2d6 + 2", { value: 7 }, { type: "fire", critical: true })];
+  const rolls = [
+    new MockRoll("1d6", {}, { type: "normal" }),
+    new MockRoll("2d6 + 2", { value: 7 }, { type: "fire", critical: true }),
+  ];
   applyHeldItemRollBonuses(rolls, config(subject));
   assert.equal(rolls[0].formula, "1d6");
   assert.equal(rolls[1].formula, "(2d6 + 2) + 3");
@@ -380,7 +562,10 @@ test("type booster adds PB once to the matching damage part and preserves roll o
 });
 
 test("Muscle Band and Wise Glasses distinguish melee/ranged attacks from save moves", () => {
-  for (const [id, scope] of [["muscle-band", "melee"], ["wise-glasses", "ranged"]]) {
+  for (const [id, scope] of [
+    ["muscle-band", "melee"],
+    ["wise-glasses", "ranged"],
+  ]) {
     for (const candidate of ["melee", "ranged", null]) {
       const rolls = [new MockRoll("1d6", {}, { type: "fire" })];
       applyHeldItemRollBonuses(rolls, config(activity(pokemon(id), { scope: candidate })));
@@ -400,8 +585,9 @@ test("a type booster is not repeated on a second damage roll from the same usage
     const second = [new MockRoll("1d6", {}, { type: "fire" })];
     applyHeldItemRollBonuses(second, config(subject), null, message);
     assert.equal(second[0].formula, "1d6");
-    applyHeldItemRollBonuses(second, config(subject), null,
-      { data: { "flags.dnd5e.originatingMessage": "another-use" } });
+    applyHeldItemRollBonuses(second, config(subject), null, {
+      data: { "flags.dnd5e.originatingMessage": "another-use" },
+    });
     assert.equal(second[0].formula, "(1d6) + 3");
   } finally {
     game.messages = [];
@@ -413,7 +599,7 @@ test("healing, Struggle, trainers, empty items, unrelated items and unknown obje
     activity(pokemon("life-orb"), { struggle: true }),
     activity(pokemon("life-orb", { quantity: 0 })),
     activity(pokemon("life-orb"), { kind: "catalog-item" }),
-    activity(pokemon("ability-shield"))
+    activity(pokemon("ability-shield")),
   ];
   const trainer = pokemon("life-orb");
   trainer.getFlag = () => "trainer";
@@ -451,7 +637,10 @@ test("Life Orb adds PB and charges recoil once for an activation with several ta
   const rolls = [new MockRoll("1d6", {}, { type: "fire" })];
   applyHeldItemRollBonuses(rolls, config(subject));
   const options = { originatingMessage: messageFor(subject, rolls) };
-  await Promise.all([processHeldItemAppliedDamage(null, 5, options), processHeldItemAppliedDamage(null, 7, options)]);
+  await Promise.all([
+    processHeldItemAppliedDamage(null, 5, options),
+    processHeldItemAppliedDamage(null, 7, options),
+  ]);
   assert.deepEqual(actor.damage, [3]);
   assert.equal(actor.system.attributes.hp.value, 9);
   await processHeldItemAppliedDamage(null, 7, options);
@@ -467,11 +656,23 @@ test("Life Orb does not charge for immunity, Struggle or damage without the item
   await processHeldItemAppliedDamage(null, 0, options);
   await processHeldItemAppliedDamage(null, 5, options);
   const struggle = activity(actor, { struggle: true });
-  await processHeldItemAppliedDamage(null, 5, { originatingMessage: messageFor(struggle, [
-    new MockRoll("2 + 3", {}, { [MODULE_ID]: { heldItemBonus: {
-      sourceId: "life-orb", itemId: "held", bonus: 3
-    } } })
-  ]) });
+  await processHeldItemAppliedDamage(null, 5, {
+    originatingMessage: messageFor(struggle, [
+      new MockRoll(
+        "2 + 3",
+        {},
+        {
+          [MODULE_ID]: {
+            heldItemBonus: {
+              sourceId: "life-orb",
+              itemId: "held",
+              bonus: 3,
+            },
+          },
+        },
+      ),
+    ]),
+  });
   assert.deepEqual(actor.damage, []);
 });
 
@@ -509,7 +710,12 @@ test("temporary HP loss also counts as effective damage", () => {
   const actor = pokemon("shell-bell");
   actor.system.attributes.hp.temp = 5;
   const options = { originatingMessage: {} };
-  captureHeldItemAppliedDamage(actor, 3, { "system.attributes.hp.value": 12, "system.attributes.hp.temp": 2 }, options);
+  captureHeldItemAppliedDamage(
+    actor,
+    3,
+    { "system.attributes.hp.value": 12, "system.attributes.hp.temp": 2 },
+    options,
+  );
   assert.equal(options[MODULE_ID].heldItemDamageApplied, 3);
 });
 
@@ -517,7 +723,9 @@ test("Quick Claw passive is idempotent, stacks through native bonuses and disapp
   const actor = pokemon("quick-claw");
   await Promise.all([synchronizeHeldItemPassives(actor), synchronizeHeldItemPassives(actor)]);
   assert.equal(actor.effects.length, 1);
-  assert.deepEqual(actor.effects[0].changes, [{ key: "system.attributes.init.bonus", mode: 2, value: "3" }]);
+  assert.deepEqual(actor.effects[0].changes, [
+    { key: "system.attributes.init.bonus", mode: 2, value: "3" },
+  ]);
   actor.effects[0].changes[0].priority = null; // Campos añadidos por el DataModel de Foundry.
   await synchronizeHeldItemPassives(actor);
   assert.equal(actor.writes.length, 1);
@@ -538,7 +746,10 @@ test("only the active GM synchronizes passives", async () => {
 });
 
 test("Flame Orb uses native status creation and Black Sludge damages only non-Poison holders", async () => {
-  for (const [id, status, badly] of [["flame-orb", "burned", undefined], ["toxic-orb", "poisoned", true]]) {
+  for (const [id, status, badly] of [
+    ["flame-orb", "burned", undefined],
+    ["toxic-orb", "poisoned", true],
+  ]) {
     const actor = pokemon(id);
     await processHeldItemEndTurn(actor);
     assert.equal(actor.writes[0].type, "ActiveEffect");
@@ -561,12 +772,23 @@ test("Flame Orb uses native status creation and Black Sludge damages only non-Po
 
 test("registers native roll and damage hooks only once", () => {
   const hooks = new Map();
-  globalThis.Hooks = { on(name, callback) { hooks.set(name, [...(hooks.get(name) ?? []), callback]); },
-    once(name, callback) { this.on(name, callback); }
+  globalThis.Hooks = {
+    on(name, callback) {
+      hooks.set(name, [...(hooks.get(name) ?? []), callback]);
+    },
+    once(name, callback) {
+      this.on(name, callback);
+    },
   };
   registerHeldItemEngine();
   registerHeldItemEngine();
-  for (const name of ["dnd5e.postRollConfiguration", "dnd5e.preApplyDamage", "dnd5e.applyDamage", "updateActor", "ready"]) {
+  for (const name of [
+    "dnd5e.postRollConfiguration",
+    "dnd5e.preApplyDamage",
+    "dnd5e.applyDamage",
+    "updateActor",
+    "ready",
+  ]) {
     assert.equal(hooks.get(name).length, 1);
   }
   assert.equal(hooks.get("dnd5e.calculateDamage").at(-1), applyEvioliteReduction);
@@ -604,11 +826,27 @@ test("a gem doubles the bonus once for its own type and is used up; Quick Powder
   assert.equal(pikachu.writes.length, 0);
 });
 
-function powerMove(actor, { modifier = "MOVE", power = ["str", "dex"], stab = { eligible: true, bonus: 3 }, moveId = "tackle" } = {}) {
+function powerMove(
+  actor,
+  {
+    modifier = "MOVE",
+    power = ["str", "dex"],
+    stab = { eligible: true, bonus: 3 },
+    moveId = "tackle",
+  } = {},
+) {
   actor.system.abilities = { str: { mod: 4 }, dex: { mod: 2 }, con: { mod: -1 } };
-  const flags = { kind: "move", sourceId: moveId, stab,
-    moveDefinition: { id: moveId, power, attack: { scope: "melee" }, damage: { modifier } } };
-  return { actor, type: "attack", item: { actor, name: moveId, getFlag: (_moduleId, key) => flags[key] } };
+  const flags = {
+    kind: "move",
+    sourceId: moveId,
+    stab,
+    moveDefinition: { id: moveId, power, attack: { scope: "melee" }, damage: { modifier } },
+  };
+  return {
+    actor,
+    type: "attack",
+    item: { actor, name: moveId, getFlag: (_moduleId, key) => flags[key] },
+  };
 }
 
 test("Choice Band adds the best MOVE modifier once, only to moves whose damage uses MOVE", () => {
@@ -617,7 +855,10 @@ test("Choice Band adds the best MOVE modifier once, only to moves whose damage u
   applyHeldItemRollBonuses(rolls, config(powerMove(band)));
   applyHeldItemRollBonuses(rolls, config(powerMove(band)));
   assert.equal(rolls[0].formula, "(1d8 + 4 + 3) + 4");
-  for (const subject of [powerMove(band, { modifier: "LEVEL" }), powerMove(band, { power: ["con"] })]) {
+  for (const subject of [
+    powerMove(band, { modifier: "LEVEL" }),
+    powerMove(band, { power: ["con"] }),
+  ]) {
     const flat = [new MockRoll("10", {}, { type: "normal" })];
     applyHeldItemRollBonuses(flat, config(subject));
     assert.equal(flat[0].formula, "10");
@@ -630,7 +871,10 @@ test("Choice Band reminds the move lock in chat, except for Struggle and other i
   assert.ok(said("solo puede usar tackle hasta el final de su siguiente turno"));
   chat.length = 0;
   await announceChoiceLock(activity(pokemon("choice-band"), { struggle: true }));
-  await announceChoiceLock({ ...powerMove(pokemon("choice-band")), flags: { [MODULE_ID]: { bindingContinuation: true } } });
+  await announceChoiceLock({
+    ...powerMove(pokemon("choice-band")),
+    flags: { [MODULE_ID]: { bindingContinuation: true } },
+  });
   await announceChoiceLock(powerMove(pokemon("charcoal")));
   assert.equal(chat.length, 0);
 });
@@ -654,18 +898,34 @@ test("Light Ball gives Pikachu +1 to move attacks and MOVE damage, and nothing t
   const other = [new MockRoll("1d20", {}, {}), new MockRoll("1d6", {}, { type: "electric" })];
   applyHeldItemRollBonuses([other[0]], config(powerMove(raichu), "attack"));
   applyHeldItemRollBonuses([other[1]], config(powerMove(raichu)));
-  assert.deepEqual(other.map(roll => roll.formula), ["1d20", "1d6"]);
+  assert.deepEqual(
+    other.map(roll => roll.formula),
+    ["1d20", "1d6"],
+  );
 });
 
 test("Thick Club and Griseous Orb double STAB only for their species and types", () => {
   const club = [new MockRoll("1d8 + 2 + 3", {}, { type: "ground" })];
-  applyHeldItemRollBonuses(club, config(powerMove(pokemon("thick-club", { species: "alolan-marowak" }))));
+  applyHeldItemRollBonuses(
+    club,
+    config(powerMove(pokemon("thick-club", { species: "alolan-marowak" }))),
+  );
   assert.equal(club[0].formula, "(1d8 + 2 + 3) + 3");
   const noStab = [new MockRoll("1d8", {}, { type: "normal" })];
-  applyHeldItemRollBonuses(noStab, config(powerMove(pokemon("thick-club", { species: "cubone" }), { stab: { eligible: false, bonus: 0 } })));
+  applyHeldItemRollBonuses(
+    noStab,
+    config(
+      powerMove(pokemon("thick-club", { species: "cubone" }), {
+        stab: { eligible: false, bonus: 0 },
+      }),
+    ),
+  );
   assert.equal(noStab[0].formula, "1d8");
   const wrongSpecies = [new MockRoll("1d8", {}, { type: "ground" })];
-  applyHeldItemRollBonuses(wrongSpecies, config(powerMove(pokemon("thick-club", { species: "pikachu" }))));
+  applyHeldItemRollBonuses(
+    wrongSpecies,
+    config(powerMove(pokemon("thick-club", { species: "pikachu" }))),
+  );
   assert.equal(wrongSpecies[0].formula, "1d8");
   const giratina = pokemon("griseous-orb", { species: "giratina-origin-forme" });
   const ghost = [new MockRoll("2d10", {}, { type: "ghost" })];
@@ -674,7 +934,14 @@ test("Thick Club and Griseous Orb double STAB only for their species and types",
   const flying = [new MockRoll("2d10", {}, { type: "flying" })];
   applyHeldItemRollBonuses(flying, config(powerMove(giratina)));
   assert.equal(flying[0].formula, "2d10");
-  assert.equal(heldItemDamageBonus("griseous-orb", { type: "dragon", stab: 3, speciesId: "giratina-altered-forme" }), 3);
+  assert.equal(
+    heldItemDamageBonus("griseous-orb", {
+      type: "dragon",
+      stab: 3,
+      speciesId: "giratina-altered-forme",
+    }),
+    3,
+  );
 });
 
 test("Eviolite reduces each damage application by 3 only while the species can still evolve", async () => {
@@ -683,22 +950,33 @@ test("Eviolite reduces each damage application by 3 only while the species can s
     const pikachu = pokemon("eviolite");
     await synchronizeHeldItemPassives(pikachu);
     assert.equal(pikachu.effects.length, 1);
-    const damages = [{ type: "electric", value: 2 }, { type: "healing", value: 5 }, { type: "fire", value: 4 }];
+    const damages = [
+      { type: "electric", value: 2 },
+      { type: "healing", value: 5 },
+      { type: "fire", value: 4 },
+    ];
     damages.amount = 6;
     applyEvioliteReduction(pikachu, damages);
     applyEvioliteReduction(pikachu, damages);
     assert.equal(damages.amount, 3);
-    assert.deepEqual(damages.map(part => part.value), [0, 5, 3]);
-    const small = [{ type: "normal", value: 2 }]; small.amount = 2;
+    assert.deepEqual(
+      damages.map(part => part.value),
+      [0, 5, 3],
+    );
+    const small = [{ type: "normal", value: 2 }];
+    small.amount = 2;
     applyEvioliteReduction(pikachu, small);
     assert.equal(small.amount, 0);
     const raichu = pokemon("eviolite", { species: "raichu" });
     await synchronizeHeldItemPassives(raichu);
     assert.equal(raichu.effects.length, 0);
-    const full = [{ type: "normal", value: 5 }]; full.amount = 5;
+    const full = [{ type: "normal", value: 5 }];
+    full.amount = 5;
     applyEvioliteReduction(raichu, full);
     assert.equal(full.amount, 5);
-    setHeldItemEvolutionLookup(async () => { throw new Error("offline"); });
+    setHeldItemEvolutionLookup(async () => {
+      throw new Error("offline");
+    });
     const warn = console.warn;
     console.warn = () => {};
     try {
@@ -739,16 +1017,27 @@ test("Metronome records effective damage in combat and boosts the next round's d
     const first = [new MockRoll("1d6", {}, { type: "fire" })];
     applyHeldItemRollBonuses(first, config(subject));
     assert.equal(first[0].formula, "1d6");
-    await processHeldItemAppliedDamage(pokemon("charcoal"), 4, { originatingMessage: messageFor(subject) });
-    await processHeldItemAppliedDamage(pokemon("charcoal"), 0, { originatingMessage: messageFor(subject),
-      [MODULE_ID]: { heldItemDamageApplied: 0 } });
-    assert.deepEqual(holder.getFlag(MODULE_ID, "metronome"), { moveId: "ember", combatId: "c1", round: 1, streak: 1 });
+    await processHeldItemAppliedDamage(pokemon("charcoal"), 4, {
+      originatingMessage: messageFor(subject),
+    });
+    await processHeldItemAppliedDamage(pokemon("charcoal"), 0, {
+      originatingMessage: messageFor(subject),
+      [MODULE_ID]: { heldItemDamageApplied: 0 },
+    });
+    assert.deepEqual(holder.getFlag(MODULE_ID, "metronome"), {
+      moveId: "ember",
+      combatId: "c1",
+      round: 1,
+      streak: 1,
+    });
     globalThis.game.combat.round = 2;
     const second = [new MockRoll("1d6", {}, { type: "fire" })];
     applyHeldItemRollBonuses(second, config(subject));
     assert.equal(second[0].formula, "(1d6) + 1");
     const struggle = pokemon("metronome");
-    await processHeldItemAppliedDamage(pokemon("charcoal"), 4, { originatingMessage: messageFor(activity(struggle, { struggle: true })) });
+    await processHeldItemAppliedDamage(pokemon("charcoal"), 4, {
+      originatingMessage: messageFor(activity(struggle, { struggle: true })),
+    });
     assert.equal(struggle.getFlag(MODULE_ID, "metronome"), undefined);
   } finally {
     delete globalThis.game.combat;
@@ -756,12 +1045,19 @@ test("Metronome records effective damage in combat and boosts the next round's d
 });
 
 test("Ring Target turns type immunities neutral and keeps the other type's resistance or weakness", () => {
-  assert.deepEqual(ringTargetMultipliers(["ghost", "normal"]), { normal: 1, fighting: 2, ghost: 2 });
+  assert.deepEqual(ringTargetMultipliers(["ghost", "normal"]), {
+    normal: 1,
+    fighting: 2,
+    ghost: 2,
+  });
   assert.equal(ringTargetMultipliers(["flying", "steel"]).ground, 2);
   assert.equal(ringTargetMultipliers(["ground", "flying"]).electric, 2);
   assert.equal(ringTargetMultipliers(["ghost"]).normal, 1);
   const holder = pokemon("ring-target", { types: ["ghost", "normal"] });
-  const damages = [{ type: "fighting", value: 5 }, { type: "fire", value: 4 }];
+  const damages = [
+    { type: "fighting", value: 5 },
+    { type: "fire", value: 4 },
+  ];
   captureRingTargetDamage(holder, damages);
   // Simula el cálculo de dnd5e: inmunidad a Lucha, Fuego normal.
   damages[0].value = 0;
@@ -775,13 +1071,16 @@ test("Ring Target turns type immunities neutral and keeps the other type's resis
   assert.equal(damages.amount, 9);
   const levitating = [{ type: "fighting", value: 0 }];
   captureRingTargetDamage(holder, levitating);
-  levitating[0].active = { multiplier: 0 }; levitating.amount = 0;
+  levitating[0].active = { multiplier: 0 };
+  levitating.amount = 0;
   applyRingTargetDamage(holder, levitating);
   assert.equal(levitating.amount, 0);
   const other = pokemon("charcoal", { types: ["ghost"] });
   const blocked = [{ type: "normal", value: 5 }];
   captureRingTargetDamage(other, blocked);
-  blocked[0].value = 0; blocked[0].active = { multiplier: 0 }; blocked.amount = 0;
+  blocked[0].value = 0;
+  blocked[0].active = { multiplier: 0 };
+  blocked.amount = 0;
   applyRingTargetDamage(other, blocked);
   assert.equal(blocked.amount, 0);
 });

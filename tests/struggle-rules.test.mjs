@@ -7,14 +7,14 @@ import {
   STRUGGLE_RULE,
   buildStruggleDamageFormula,
   getStruggleActivityVariants,
-  isStruggleMove
+  isStruggleMove,
 } from "../scripts/moves/struggle-rules.mjs";
 
 test("Struggle exposes the canonical move id and activity ids", () => {
   assert.equal(STRUGGLE_MOVE_ID, "struggle");
   assert.deepEqual(STRUGGLE_ACTIVITY_IDS, {
     melee: "P5eStruggleMelee",
-    ranged: "P5eStruggleRange"
+    ranged: "P5eStruggleRange",
   });
 });
 
@@ -24,7 +24,7 @@ test("Struggle rule keeps typeless, fixed base damage and no amplification", () 
     damageType: "typeless",
     meleeRange: 5,
     rangedRange: 60,
-    noAmplification: true
+    noAmplification: true,
   });
 });
 
@@ -40,10 +40,7 @@ test("buildStruggleDamageFormula preserves positive, zero and negative MOVE modi
 });
 
 test("buildStruggleDamageFormula rejects non-numeric MOVE modifiers", () => {
-  assert.throws(
-    () => buildStruggleDamageFormula("MOVE"),
-    /modificador MOVE numérico/
-  );
+  assert.throws(() => buildStruggleDamageFormula("MOVE"), /modificador MOVE numérico/);
 });
 
 test("Struggle activity variants use the real melee and ranged contracts", () => {

@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createFlagDocument, createHooks, installFoundryUtils, MockRoll, renderMockRollMessage } from "./helpers/foundry-mocks.mjs";
+import {
+  createFlagDocument,
+  createHooks,
+  installFoundryUtils,
+  MockRoll,
+  renderMockRollMessage,
+} from "./helpers/foundry-mocks.mjs";
 import { buildMoveItem } from "../scripts/import/builder.mjs";
 import { buildMovePeriodicEffects } from "../scripts/combat/periodic-effects.mjs";
 import {
-  applyPeriodicEffect, applyBindingDamageBonus, captureBindingDamage, recordBindingDamage,
-  processPokemonPeriodicEndTurn, validateBindingContinuation, synchronizeBindingMoves
+  applyPeriodicEffect,
+  applyBindingDamageBonus,
+  captureBindingDamage,
+  recordBindingDamage,
+  processPokemonPeriodicEndTurn,
+  validateBindingContinuation,
+  synchronizeBindingMoves,
 } from "../scripts/combat/periodic-engine.mjs";
 
 installFoundryUtils();
@@ -16,33 +27,58 @@ const MODULE_ID = "poke5e-local";
 const documents = new Map();
 globalThis.fromUuidSync = uuid => documents.get(uuid);
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
-globalThis.game = { user: { targets: new Set() }, settings: { get: () => "es" },
-  actors: [], combat: { id: "battle", round: 1, turn: 0 } };
+globalThis.game = {
+  user: { targets: new Set() },
+  settings: { get: () => "es" },
+  actors: [],
+  combat: { id: "battle", round: 1, turn: 0 },
+};
 globalThis.canvas = { tokens: { placeables: [] } };
 globalThis.ui = { notifications: { info() {}, warn() {} } };
 globalThis.ChatMessage = { getSpeaker: () => ({}) };
 globalThis.Roll = class extends MockRoll {
-  async evaluate() { return this.evaluateSync(); }
-  async toMessage(data) { return renderMockRollMessage(data); }
+  async evaluate() {
+    return this.evaluateSync();
+  }
+  async toMessage(data) {
+    return renderMockRollMessage(data);
+  }
 };
-const { moves } = JSON.parse(readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"));
-const pokemon = { id: "test", types: ["normal"],
-  combat: { attributes: { str: 12, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } } };
+const { moves } = JSON.parse(
+  readFileSync(new URL("../data/normalized/moves.json", import.meta.url), "utf8"),
+);
+const pokemon = {
+  id: "test",
+  types: ["normal"],
+  combat: { attributes: { str: 12, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } },
+};
 let sequence = 0;
 
 function actor() {
-  const result = createFlagDocument({ uuid: `Actor.${++sequence}`, flags: { [MODULE_ID]: { kind: "pokemon" } },
-    system: { attributes: { prof: 3, hp: { value: 50, max: 50 } } } });
+  const result = createFlagDocument({
+    uuid: `Actor.${++sequence}`,
+    flags: { [MODULE_ID]: { kind: "pokemon" } },
+    system: { attributes: { prof: 3, hp: { value: 50, max: 50 } } },
+  });
   result.items.get = id => result.items.find(item => item.id === id);
   result.damage = [];
-  result.applyDamage = async values => { result.damage.push(values); };
-  result.createEmbeddedDocuments = async (_type, sources) => sources.map(source => {
-    const effect = createFlagDocument({ ...source, documentName: "ActiveEffect", uuid: `Effect.${++sequence}` });
-    Object.assign(effect, source);
-    effect.delete = async () => { result.effects = result.effects.filter(entry => entry !== effect); };
-    result.effects.push(effect);
-    return effect;
-  });
+  result.applyDamage = async values => {
+    result.damage.push(values);
+  };
+  result.createEmbeddedDocuments = async (_type, sources) =>
+    sources.map(source => {
+      const effect = createFlagDocument({
+        ...source,
+        documentName: "ActiveEffect",
+        uuid: `Effect.${++sequence}`,
+      });
+      Object.assign(effect, source);
+      effect.delete = async () => {
+        result.effects = result.effects.filter(entry => entry !== effect);
+      };
+      result.effects.push(effect);
+      return effect;
+    });
   documents.set(result.uuid, result);
   return result;
 }
@@ -56,25 +92,46 @@ function moveItem(source, id) {
 }
 
 function equipBand(source) {
-  const held = createFlagDocument({ documentName: "Item", flags: { [MODULE_ID]: {
-    kind: "catalog-item", sourceId: "binding-band"
-  } }, system: { quantity: 1 } });
+  const held = createFlagDocument({
+    documentName: "Item",
+    flags: {
+      [MODULE_ID]: {
+        kind: "catalog-item",
+        sourceId: "binding-band",
+      },
+    },
+    system: { quantity: 1 },
+  });
   source.items.push(held);
   return held;
 }
 
 test("binding moves preserve initial damage and add a continuation with the correct action and no PP cost", () => {
-  for (const id of ["bind", "wrap", "clamp", "sand-tomb", "whirlpool", "thunder-cage", "fire-spin", "infestation"]) {
+  for (const id of [
+    "bind",
+    "wrap",
+    "clamp",
+    "sand-tomb",
+    "whirlpool",
+    "thunder-cage",
+    "fire-spin",
+    "infestation",
+  ]) {
     const move = moves.find(entry => entry.id === id);
     const built = buildMoveItem(move, pokemon, 5, "en");
     const activities = Object.values(built.system.activities);
     assert.ok(activities[0].damage.parts.length, id);
-    const continuation = activities.find(activity => activity.flags?.[MODULE_ID]?.bindingContinuation);
+    const continuation = activities.find(
+      activity => activity.flags?.[MODULE_ID]?.bindingContinuation,
+    );
     if (["fire-spin", "infestation"].includes(id)) {
       assert.equal(continuation, undefined);
     } else {
       assert.ok(continuation, id);
-      assert.equal(continuation.activation.type, ["bind", "wrap", "clamp"].includes(id) ? "bonus" : "action");
+      assert.equal(
+        continuation.activation.type,
+        ["bind", "wrap", "clamp"].includes(id) ? "bonus" : "action",
+      );
       assert.deepEqual(continuation.consumption.targets, []);
       assert.equal(continuation.duration.concentration, false);
     }
@@ -95,27 +152,42 @@ test("Binding Band snapshots PB at application and adds it once per target and r
   assert.equal(await applyPeriodicEffect(target, item), effect);
   source.system.attributes.prof = 6;
   source.items.length = 0;
-  const options = { originatingMessage: { getAssociatedItem: () => item,
-    getAssociatedActivity: () => ({ flags: { [MODULE_ID]: { bindingContinuation: true } } }) } };
-  const initial = [{ value: 6, type: "normal" }]; initial.amount = 6;
-  applyBindingDamageBonus(target, initial, { originatingMessage: { getAssociatedActivity: () => null } });
+  const options = {
+    originatingMessage: {
+      getAssociatedItem: () => item,
+      getAssociatedActivity: () => ({ flags: { [MODULE_ID]: { bindingContinuation: true } } }),
+    },
+  };
+  const initial = [{ value: 6, type: "normal" }];
+  initial.amount = 6;
+  applyBindingDamageBonus(target, initial, {
+    originatingMessage: { getAssociatedActivity: () => null },
+  });
   assert.equal(initial.amount, 6);
-  const damage = [{ value: 6, type: "normal" }]; damage.amount = 6;
+  const damage = [{ value: 6, type: "normal" }];
+  damage.amount = 6;
   applyBindingDamageBonus(target, damage, options);
   applyBindingDamageBonus(target, damage, options);
   assert.equal(damage.amount, 9);
   assert.equal(target.getFlag(MODULE_ID, "bindingDamageRounds"), undefined, "preview is read only");
   options[MODULE_ID].heldItemDamageApplied = 9;
   captureBindingDamage(target, options);
-  const concurrent = [{ value: 6, type: "normal" }]; concurrent.amount = 6;
+  const concurrent = [{ value: 6, type: "normal" }];
+  concurrent.amount = 6;
   applyBindingDamageBonus(target, concurrent, { originatingMessage: options.originatingMessage });
-  assert.equal(concurrent.amount, 6, "a concurrent application cannot reuse the round bonus before persistence");
+  assert.equal(
+    concurrent.amount,
+    6,
+    "a concurrent application cannot reuse the round bonus before persistence",
+  );
   await recordBindingDamage(target, 9, options);
-  const again = [{ value: 6, type: "normal" }]; again.amount = 6;
+  const again = [{ value: 6, type: "normal" }];
+  again.amount = 6;
   applyBindingDamageBonus(target, again, options);
   assert.equal(again.amount, 6);
   game.combat.round++;
-  const next = [{ value: 6, type: "normal" }]; next.amount = 6;
+  const next = [{ value: 6, type: "normal" }];
+  next.amount = 6;
   applyBindingDamageBonus(target, next, options);
   assert.equal(next.amount, 9);
   game.user.targets = new Set([{ actor: target }]);
@@ -173,12 +245,17 @@ test("Fire Spin binds to native concentration, ticks once per turn, expires afte
 test("existing binding moves gain only missing templates and activities without changing spent PP or custom descriptions", async () => {
   const source = actor();
   const flags = { kind: "move", moveDefinition: moves.find(move => move.id === "bind") };
-  const item = createFlagDocument({ flags: { [MODULE_ID]: flags },
-    system: { uses: { spent: 7 }, description: { value: "Custom" }, activities: new Map() } });
+  const item = createFlagDocument({
+    flags: { [MODULE_ID]: flags },
+    system: { uses: { spent: 7 }, description: { value: "Custom" }, activities: new Map() },
+  });
   item.update = async updates => {
     for (const [key, value] of Object.entries(updates)) {
-      if (key === `flags.${MODULE_ID}.bindingVersion`) {await item.setFlag(MODULE_ID, "bindingVersion", value);}
-      else {item.system.activities.set(key, value);}
+      if (key === `flags.${MODULE_ID}.bindingVersion`) {
+        await item.setFlag(MODULE_ID, "bindingVersion", value);
+      } else {
+        item.system.activities.set(key, value);
+      }
     }
   };
   item.createEmbeddedDocuments = async (_type, sources) => {

@@ -1,8 +1,5 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  getTrainerLevelUpPreview,
-  levelUpTrainer
-} from "./trainer-level-up-service.mjs";
+import { getTrainerLevelUpPreview, levelUpTrainer } from "./trainer-level-up-service.mjs";
 
 import {
   MAX_SUPPORTED_TRAINER_LEVEL,
@@ -11,74 +8,31 @@ import {
   TRAINER_SKILLS,
   TRAINER_SPECIALIZATIONS,
   getTrainerProgressionLimits,
-  missingPathRequirement
+  missingPathRequirement,
 } from "./trainer-rules.mjs";
 
-import {
-  getTrainerProgressionState
-} from "./trainer-progression-service.mjs";
+import { getTrainerProgressionState } from "./trainer-progression-service.mjs";
 import { getLanguage, byLanguage } from "../core/i18n.mjs";
 
+const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
-const ABILITY_IDS = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-];
+function abilityScoreIncreaseMarkup(preview, language) {
+  const asi = preview.abilityScoreIncrease;
 
-
-function abilityScoreIncreaseMarkup(
-  preview,
-  language
-) {
-
-  const asi =
-    preview
-      .abilityScoreIncrease;
-
-
-  if (
-    !asi?.required
-  ) {
-
+  if (!asi?.required) {
     return "";
   }
 
+  const fields = ABILITY_IDS.map(abilityId => {
+    const current = Number(asi.currentScores[abilityId] ?? 10);
 
-  const fields =
-    ABILITY_IDS.map(
-      abilityId => {
+    const maximumIncrease = Math.min(2, Math.max(0, asi.cap - current));
 
-        const current =
-          Number(
-            asi.currentScores[
-              abilityId
-            ] ??
-            10
-          );
-
-
-        const maximumIncrease =
-          Math.min(
-            2,
-            Math.max(
-              0,
-              asi.cap -
-              current
-            )
-          );
-
-
-        return `
+    return `
           <label class="poke5e-pokemon-level-up__asi-field">
 
             <span>
-              ${escapeHtml(
-                abilityId.toUpperCase()
-              )}
+              ${escapeHtml(abilityId.toUpperCase())}
             </span>
 
             <strong>
@@ -100,10 +54,7 @@ function abilityScoreIncreaseMarkup(
 
           </label>
         `;
-      }
-    )
-    .join("");
-
+  }).join("");
 
   return `
     <section class="poke5e-level-up-dialog__section">
@@ -118,11 +69,7 @@ function abilityScoreIncreaseMarkup(
         <div>
 
           <h3>
-            ${
-              language === "en"
-                ? "Ability Score Improvement"
-                : "Mejora de características"
-            }
+            ${language === "en" ? "Ability Score Improvement" : "Mejora de características"}
           </h3>
 
           <p>
@@ -148,31 +95,16 @@ function abilityScoreIncreaseMarkup(
   `;
 }
 
-function pathOptions(
-  language
-) {
+function pathOptions(language) {
+  return Object.values(TRAINER_PATHS)
+    .map(path => {
+      const blocked = Boolean(missingPathRequirement(path));
 
-  return Object.values(
-    TRAINER_PATHS
-  )
-    .map(
-      path => {
+      const suffix = blocked
+        ? byLanguage(language, ` — Requires ${path.requires}`, ` — Requiere ${path.requires}`)
+        : "";
 
-        const blocked =
-          Boolean(
-            missingPathRequirement(
-              path
-            )
-          );
-
-
-        const suffix =
-          blocked
-            ? byLanguage(language, ` — Requires ${path.requires}`, ` — Requiere ${path.requires}`)
-            : "";
-
-
-        return `
+      return `
           <option
             value="${escapeHtml(path.id)}"
             ${blocked ? " disabled" : ""}
@@ -180,155 +112,71 @@ function pathOptions(
             ${escapeHtml(path.name)}${escapeHtml(suffix)}
           </option>
         `;
-      }
-    )
+    })
     .join("");
 }
 
-
-function specializationOptions(
-  primaryId
-) {
-
-  return Object.values(
-    TRAINER_SPECIALIZATIONS
-  )
-    .filter(
-      specialization =>
-        specialization.id !==
-        primaryId
-    )
+function specializationOptions(primaryId) {
+  return Object.values(TRAINER_SPECIALIZATIONS)
+    .filter(specialization => specialization.id !== primaryId)
     .map(
       specialization => `
         <option value="${escapeHtml(specialization.id)}">
           ${escapeHtml(specialization.name)}
         </option>
-      `
+      `,
     )
     .join("");
 }
 
+function hobbyistExistingSkillIds(progression) {
+  const origin = TRAINER_ORIGINS[progression?.origin?.id];
 
-function hobbyistExistingSkillIds(
-  progression
-) {
+  const existing = new Set([
+    "ani",
 
-  const origin =
-    TRAINER_ORIGINS[
-      progression
-        ?.origin
-        ?.id
-    ];
+    ...(progression?.classSkillIds ?? []),
 
+    ...(origin?.skillProficiencies ?? []),
+  ]);
 
-  const existing =
-    new Set([
-      "ani",
-
-      ...(
-        progression
-          ?.classSkillIds ??
-        []
-      ),
-
-      ...(
-        origin
-          ?.skillProficiencies ??
-        []
-      )
-    ]);
-
-
-  if (
-    origin?.id ===
-      "unovan"
-  ) {
-
-    for (
-      const skillId
-      of progression
-        ?.origin
-        ?.choices
-        ?.unovanExtraSkillIds ??
-      []
-    ) {
-
-      existing.add(
-        skillId
-      );
+  if (origin?.id === "unovan") {
+    for (const skillId of progression?.origin?.choices?.unovanExtraSkillIds ?? []) {
+      existing.add(skillId);
     }
   }
-
 
   return existing;
 }
 
+function skillOptions(progression, language) {
+  const existing = hobbyistExistingSkillIds(progression);
 
-function skillOptions(
-  progression,
-  language
-) {
-
-  const existing =
-    hobbyistExistingSkillIds(
-      progression
-    );
-
-
-  return Object.entries(
-    TRAINER_SKILLS
-  )
-    .filter(
-      ([skillId]) =>
-        !existing.has(
-          skillId
-        )
-    )
+  return Object.entries(TRAINER_SKILLS)
+    .filter(([skillId]) => !existing.has(skillId))
     .map(
-      ([
-        id,
-        labels
-      ]) => `
+      ([id, labels]) => `
         <option value="${escapeHtml(id)}">
-          ${escapeHtml(
-            labels[
-              language
-            ] ??
-            labels.en ??
-            id
-          )}
+          ${escapeHtml(labels[language] ?? labels.en ?? id)}
         </option>
-      `
+      `,
     )
     .join("");
 }
 
-function higherLevelChoiceMarkup(
-  preview,
-  progression,
-  language
-) {
-
+function higherLevelChoiceMarkup(preview, progression, language) {
   const sections = [];
 
-
-  if (
-    preview.requiresSpecialization
-  ) {
-
-    const options =
-      Object.values(
-        TRAINER_SPECIALIZATIONS
-      )
-        .map(
-          specialization => `
+  if (preview.requiresSpecialization) {
+    const options = Object.values(TRAINER_SPECIALIZATIONS)
+      .map(
+        specialization => `
             <option value="${escapeHtml(specialization.id)}">
               ${escapeHtml(specialization.name)}
             </option>
-          `
-        )
-        .join("");
-
+          `,
+      )
+      .join("");
 
     sections.push(`
       <section class="poke5e-level-up-dialog__section">
@@ -377,23 +225,14 @@ function higherLevelChoiceMarkup(
     `);
   }
 
-
-  if (
-    preview.pathFeatureChoice ===
-    "ace-trainer-ability"
-  ) {
-
-    const abilityOptions =
-      ABILITY_IDS
-        .map(
-          abilityId => `
+  if (preview.pathFeatureChoice === "ace-trainer-ability") {
+    const abilityOptions = ABILITY_IDS.map(
+      abilityId => `
             <option value="${escapeHtml(abilityId)}">
               ${escapeHtml(abilityId.toUpperCase())}
             </option>
-          `
-        )
-        .join("");
-
+          `,
+    ).join("");
 
     sections.push(`
       <section class="poke5e-level-up-dialog__section">
@@ -442,47 +281,24 @@ function higherLevelChoiceMarkup(
     `);
   }
 
+  if (preview.pathFeatureChoice === "type-master-resistance") {
+    const specializationTypes = [
+      ...new Set(
+        (progression?.specializationIds ?? [])
+          .map(specializationId => TRAINER_SPECIALIZATIONS[specializationId]?.type)
+          .filter(Boolean),
+      ),
+    ];
 
-  if (
-    preview.pathFeatureChoice ===
-    "type-master-resistance"
-  ) {
-
-    const specializationTypes =
-      [
-        ...new Set(
-          (
-            progression
-              ?.specializationIds ??
-            []
-          )
-            .map(
-              specializationId =>
-                TRAINER_SPECIALIZATIONS[
-                  specializationId
-                ]?.type
-            )
-            .filter(Boolean)
-        )
-      ];
-
-
-    const typeOptions =
-      specializationTypes
-        .map(
-          type => `
+    const typeOptions = specializationTypes
+      .map(
+        type => `
             <option value="${escapeHtml(type)}">
-              ${escapeHtml(
-                String(type)
-                  .charAt(0)
-                  .toUpperCase() +
-                String(type).slice(1)
-              )}
+              ${escapeHtml(String(type).charAt(0).toUpperCase() + String(type).slice(1))}
             </option>
-          `
-        )
-        .join("");
-
+          `,
+      )
+      .join("");
 
     sections.push(`
       <section class="poke5e-level-up-dialog__section">
@@ -512,11 +328,7 @@ function higherLevelChoiceMarkup(
         <label class="poke5e-level-up-dialog__field">
 
           <span>
-            ${
-              language === "en"
-                ? "Resistance Type"
-                : "Tipo de resistencia"
-            }
+            ${language === "en" ? "Resistance Type" : "Tipo de resistencia"}
           </span>
 
           <select name="pathFeatureResistanceType">
@@ -535,36 +347,18 @@ function higherLevelChoiceMarkup(
     `);
   }
 
+  if (preview.requiresTrainerResolveSave) {
+    const existingSaveIds = new Set(progression?.managedSaveIds ?? []);
 
-  if (
-    preview.requiresTrainerResolveSave
-  ) {
-
-    const existingSaveIds =
-      new Set(
-        progression
-          ?.managedSaveIds ??
-        []
-      );
-
-
-    const saveOptions =
-      ABILITY_IDS
-        .filter(
-          abilityId =>
-            !existingSaveIds.has(
-              abilityId
-            )
-        )
-        .map(
-          abilityId => `
+    const saveOptions = ABILITY_IDS.filter(abilityId => !existingSaveIds.has(abilityId))
+      .map(
+        abilityId => `
             <option value="${escapeHtml(abilityId)}">
               ${escapeHtml(abilityId.toUpperCase())}
             </option>
-          `
-        )
-        .join("");
-
+          `,
+      )
+      .join("");
 
     sections.push(`
       <section class="poke5e-level-up-dialog__section">
@@ -613,10 +407,7 @@ function higherLevelChoiceMarkup(
     `);
   }
 
-  if (
-    preview.requiresEpicBoon
-  ) {
-
+  if (preview.requiresEpicBoon) {
     sections.push(`
       <section class="poke5e-level-up-dialog__section">
 
@@ -649,11 +440,7 @@ function higherLevelChoiceMarkup(
         <label class="poke5e-level-up-dialog__field">
 
           <span>
-            ${
-              language === "en"
-                ? "Chosen Feat"
-                : "Feat elegido"
-            }
+            ${language === "en" ? "Chosen Feat" : "Feat elegido"}
           </span>
 
           <input
@@ -672,50 +459,27 @@ function higherLevelChoiceMarkup(
   return sections.join("");
 }
 
-function trainerLevelUpContent(
-  trainer,
-  preview,
-  progression,
-  language
-) {
+function trainerLevelUpContent(trainer, preview, progression, language) {
+  const requiresPath = preview.requiresPath;
 
-  const requiresPath =
-    preview.requiresPath;
+  const primarySpecializationId = progression.specializationIds[0];
 
+  const currentLimits = getTrainerProgressionLimits({
+    level: preview.currentLevel,
 
-  const primarySpecializationId =
-    progression
-      .specializationIds[0];
+    pathId: progression.path?.id ?? null,
+  });
 
+  const nextLimits = preview.pathId
+    ? getTrainerProgressionLimits({
+        level: preview.nextLevel,
 
-  const currentLimits =
-    getTrainerProgressionLimits({
-      level:
-        preview.currentLevel,
+        pathId: preview.pathId,
+      })
+    : null;
 
-      pathId:
-        progression
-          .path
-          ?.id ??
-        null
-    });
-
-
-  const nextLimits =
-    preview.pathId
-      ? getTrainerProgressionLimits({
-          level:
-            preview.nextLevel,
-
-          pathId:
-            preview.pathId
-        })
-      : null;
-
-
-  const pathMarkup =
-    requiresPath
-      ? `
+  const pathMarkup = requiresPath
+    ? `
         <section class="poke5e-level-up-dialog__section">
 
           <header>
@@ -751,16 +515,10 @@ function trainerLevelUpContent(
               data-level-up-role="path"
             >
               <option value="">
-                ${
-                  language === "en"
-                    ? "Choose a Path"
-                    : "Elige un Path"
-                }
+                ${language === "en" ? "Choose a Path" : "Elige un Path"}
               </option>
 
-              ${pathOptions(
-                language
-              )}
+              ${pathOptions(language)}
             </select>
 
           </label>
@@ -788,11 +546,7 @@ function trainerLevelUpContent(
             <label class="poke5e-level-up-dialog__field">
 
               <span>
-                ${
-                  language === "en"
-                    ? "Additional Specialization"
-                    : "Specialization adicional"
-                }
+                ${language === "en" ? "Additional Specialization" : "Specialization adicional"}
               </span>
 
               <select
@@ -802,9 +556,7 @@ function trainerLevelUpContent(
                   —
                 </option>
 
-                ${specializationOptions(
-                  primarySpecializationId
-                )}
+                ${specializationOptions(primarySpecializationId)}
               </select>
 
             </label>
@@ -815,11 +567,7 @@ function trainerLevelUpContent(
               <label class="poke5e-level-up-dialog__field">
 
                 <span>
-                  ${
-                    language === "en"
-                      ? "New Skill 1"
-                      : "Nueva Skill 1"
-                  }
+                  ${language === "en" ? "New Skill 1" : "Nueva Skill 1"}
                 </span>
 
                 <select
@@ -829,10 +577,7 @@ function trainerLevelUpContent(
                     —
                   </option>
 
-                  ${skillOptions(
-                    progression,
-                    language
-                  )}
+                  ${skillOptions(progression, language)}
                 </select>
 
               </label>
@@ -841,11 +586,7 @@ function trainerLevelUpContent(
               <label class="poke5e-level-up-dialog__field">
 
                 <span>
-                  ${
-                    language === "en"
-                      ? "New Skill 2"
-                      : "Nueva Skill 2"
-                  }
+                  ${language === "en" ? "New Skill 2" : "Nueva Skill 2"}
                 </span>
 
                 <select
@@ -855,10 +596,7 @@ function trainerLevelUpContent(
                     —
                   </option>
 
-                  ${skillOptions(
-                    progression,
-                    language
-                  )}
+                  ${skillOptions(progression, language)}
                 </select>
 
               </label>
@@ -869,7 +607,7 @@ function trainerLevelUpContent(
 
         </section>
       `
-      : `
+    : `
         <section class="poke5e-level-up-dialog__section">
 
           <header>
@@ -896,20 +634,13 @@ function trainerLevelUpContent(
           <div class="poke5e-level-up-dialog__value">
 
             <strong>
-              ${escapeHtml(
-                TRAINER_PATHS[
-                  preview.pathId
-                ]?.name ??
-                preview.pathId ??
-                "—"
-              )}
+              ${escapeHtml(TRAINER_PATHS[preview.pathId]?.name ?? preview.pathId ?? "—")}
             </strong>
 
           </div>
 
         </section>
       `;
-
 
   return `
     <div
@@ -933,9 +664,7 @@ function trainerLevelUpContent(
           </small>
 
           <h2>
-            ${escapeHtml(
-              trainer.name
-            )}
+            ${escapeHtml(trainer.name)}
           </h2>
 
         </div>
@@ -944,11 +673,7 @@ function trainerLevelUpContent(
         <div class="poke5e-level-up-dialog__levels">
 
           <span>
-            ${
-              language === "en"
-                ? "Lv."
-                : "Nv."
-            }
+            ${language === "en" ? "Lv." : "Nv."}
             ${preview.currentLevel}
           </span>
 
@@ -958,11 +683,7 @@ function trainerLevelUpContent(
           ></i>
 
           <strong>
-            ${
-              language === "en"
-                ? "Lv."
-                : "Nv."
-            }
+            ${language === "en" ? "Lv." : "Nv."}
             ${preview.nextLevel}
           </strong>
 
@@ -973,11 +694,7 @@ function trainerLevelUpContent(
 
       ${pathMarkup}
 
-      ${higherLevelChoiceMarkup(
-        preview,
-        progression,
-        language
-      )}
+      ${higherLevelChoiceMarkup(preview, progression, language)}
 
       <section class="poke5e-level-up-dialog__section">
 
@@ -991,11 +708,7 @@ function trainerLevelUpContent(
           <div>
 
             <h3>
-              ${
-                language === "en"
-                  ? "Hit Points"
-                  : "Puntos de Golpe"
-              }
+              ${language === "en" ? "Hit Points" : "Puntos de Golpe"}
             </h3>
 
             <p>
@@ -1014,11 +727,7 @@ function trainerLevelUpContent(
         <label class="poke5e-level-up-dialog__field">
 
           <span>
-            ${
-              language === "en"
-                ? "HP Gain"
-                : "Ganancia de HP"
-            }
+            ${language === "en" ? "HP Gain" : "Ganancia de HP"}
           </span>
 
           <select name="hpMode">
@@ -1038,10 +747,7 @@ function trainerLevelUpContent(
       </section>
 
 
-      ${abilityScoreIncreaseMarkup(
-        preview,
-        language
-      )}
+      ${abilityScoreIncreaseMarkup(preview, language)}
 
 
       <section class="poke5e-level-up-dialog__section">
@@ -1054,11 +760,7 @@ function trainerLevelUpContent(
 
           <div>
             <h3>
-              ${
-                language === "en"
-                  ? "Progression"
-                  : "Progresión"
-              }
+              ${language === "en" ? "Progression" : "Progresión"}
             </h3>
 
             <p>
@@ -1079,11 +781,7 @@ function trainerLevelUpContent(
 
             <strong>
               ${preview.currentLevel + currentLimits.controlLevelBonus}
-              ${
-                nextLimits
-                  ? ` → ${preview.nextLevel + nextLimits.controlLevelBonus}`
-                  : ""
-              }
+              ${nextLimits ? ` → ${preview.nextLevel + nextLimits.controlLevelBonus}` : ""}
             </strong>
           </span>
 
@@ -1093,11 +791,7 @@ function trainerLevelUpContent(
 
             <strong>
               ${currentLimits.pokeslots}
-              ${
-                nextLimits
-                  ? ` → ${nextLimits.pokeslots}`
-                  : ""
-              }
+              ${nextLimits ? ` → ${nextLimits.pokeslots}` : ""}
             </strong>
           </span>
 
@@ -1109,380 +803,161 @@ function trainerLevelUpContent(
   `;
 }
 
-function syncTrainerLevelUpDialog(
-  dialog
-) {
-
-  const root =
-    dialog?.element;
-
+function syncTrainerLevelUpDialog(dialog) {
+  const root = dialog?.element;
 
   if (!root) {
-
     return;
   }
 
+  const pathSelect = root.querySelector('[data-level-up-role="path"]');
 
-  const pathSelect =
-    root.querySelector(
-      '[data-level-up-role="path"]'
-    );
+  const hobbyist = root.querySelector('[data-level-up-role="hobbyist"]');
 
-
-  const hobbyist =
-    root.querySelector(
-      '[data-level-up-role="hobbyist"]'
-    );
-
-
-  if (
-    !pathSelect ||
-    !hobbyist
-  ) {
-
+  if (!pathSelect || !hobbyist) {
     return;
   }
 
+  const hobbyistSelects = hobbyist.querySelectorAll("select");
 
-  const hobbyistSelects =
-    hobbyist.querySelectorAll(
-      "select"
-    );
+  const sync = () => {
+    const active = pathSelect.value === "hobbyist";
 
+    hobbyist.hidden = !active;
 
-  const sync =
-    () => {
+    for (const select of hobbyistSelects) {
+      select.disabled = !active;
+    }
+  };
 
-      const active =
-        pathSelect.value ===
-        "hobbyist";
-
-
-      hobbyist.hidden =
-        !active;
-
-
-      for (
-        const select
-        of hobbyistSelects
-      ) {
-
-        select.disabled =
-          !active;
-      }
-    };
-
-
-  pathSelect.addEventListener(
-    "change",
-    sync
-  );
-
+  pathSelect.addEventListener("change", sync);
 
   sync();
 }
 
-function readAbilityScoreIncreases(
-  form,
-  preview
-) {
-
-  if (
-    !preview
-      .abilityScoreIncrease
-      .required
-  ) {
-
+function readAbilityScoreIncreases(form, preview) {
+  if (!preview.abilityScoreIncrease.required) {
     return {};
   }
 
-
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      abilityId => {
+    ABILITY_IDS.map(abilityId => {
+      const input = form.elements.namedItem(`asi-${abilityId}`);
 
-        const input =
-          form.elements
-            .namedItem(
-              `asi-${abilityId}`
-            );
-
-
-        return [
-          abilityId,
-
-          Number(
-            input?.value ??
-            0
-          )
-        ];
-      }
-    )
+      return [abilityId, Number(input?.value ?? 0)];
+    }),
   );
 }
 
-function readTrainerChoices(
-  button,
-  preview,
-  language
-) {
+function readTrainerChoices(button, preview, language) {
+  const form = button.form;
 
-  const form =
-    button.form;
+  const hpMode = String(form.elements.hpMode?.value ?? "fixed");
 
-  const hpMode =
-    String(
-      form.elements
-        .hpMode
-        ?.value ??
-      "fixed"
-    );
-
-
-  if (
-    hpMode !== "fixed" &&
-    hpMode !== "roll"
-  ) {
-
+  if (hpMode !== "fixed" && hpMode !== "roll") {
     throw new Error(
       language === "en"
         ? "You must choose a valid HP gain method."
-        : "Debes elegir un método válido para la ganancia de HP."
+        : "Debes elegir un método válido para la ganancia de HP.",
     );
   }
 
+  const abilityScoreIncreases = readAbilityScoreIncreases(form, preview);
 
-  const abilityScoreIncreases =
-    readAbilityScoreIncreases(
-      form,
-      preview
-    );
+  const specializationId = preview.requiresSpecialization
+    ? String(form.elements.namedItem("levelSpecializationId")?.value ?? "")
+    : null;
 
-  const specializationId =
-    preview.requiresSpecialization
-      ? String(
-          form.elements
-            .namedItem(
-              "levelSpecializationId"
-            )
-            ?.value ??
-          ""
-        )
-      : null;
-
-
-  if (
-    preview.requiresSpecialization &&
-    !specializationId
-  ) {
-
+  if (preview.requiresSpecialization && !specializationId) {
     throw new Error(
       language === "en"
         ? "You must choose a Specialization."
-        : "Debes seleccionar una Specialization."
+        : "Debes seleccionar una Specialization.",
     );
   }
 
+  const trainerResolveSaveId = preview.requiresTrainerResolveSave
+    ? String(form.elements.namedItem("trainerResolveSaveId")?.value ?? "")
+    : null;
 
-  const trainerResolveSaveId =
-    preview.requiresTrainerResolveSave
-      ? String(
-          form.elements
-            .namedItem(
-              "trainerResolveSaveId"
-            )
-            ?.value ??
-          ""
-        )
-      : null;
-
-
-  if (
-    preview.requiresTrainerResolveSave &&
-    !trainerResolveSaveId
-  ) {
-
+  if (preview.requiresTrainerResolveSave && !trainerResolveSaveId) {
     throw new Error(
       language === "en"
         ? "Trainer's Resolve requires a new Saving Throw proficiency."
-        : "Trainer's Resolve requiere elegir una nueva Saving Throw proficiency."
+        : "Trainer's Resolve requiere elegir una nueva Saving Throw proficiency.",
     );
   }
 
-  const epicBoonFeatName =
-    preview.requiresEpicBoon
-      ? String(
-          form.elements
-            .namedItem(
-              "epicBoonFeatName"
-            )
-            ?.value ??
-          ""
-        ).trim()
-      : null;
+  const epicBoonFeatName = preview.requiresEpicBoon
+    ? String(form.elements.namedItem("epicBoonFeatName")?.value ?? "").trim()
+    : null;
 
-
-  if (
-    preview.requiresEpicBoon &&
-    !epicBoonFeatName
-  ) {
-
+  if (preview.requiresEpicBoon && !epicBoonFeatName) {
     throw new Error(
       language === "en"
         ? "Epic Boon requires choosing a feat."
-        : "Epic Boon requiere seleccionar un feat."
+        : "Epic Boon requiere seleccionar un feat.",
     );
   }
 
-  const pathId =
-    preview.requiresPath
-      ? String(
-          form.elements
-            .pathId
-            .value ??
-          ""
-        )
-      : preview.pathId;
+  const pathId = preview.requiresPath ? String(form.elements.pathId.value ?? "") : preview.pathId;
 
-
-  if (
-    preview.requiresPath &&
-    !pathId
-  ) {
-
+  if (preview.requiresPath && !pathId) {
     throw new Error(
-      language === "en"
-        ? "You must choose a Trainer Path."
-        : "Debes seleccionar un Trainer Path."
+      language === "en" ? "You must choose a Trainer Path." : "Debes seleccionar un Trainer Path.",
     );
   }
-
 
   const pathChoices = {};
 
+  if (preview.requiresPath && pathId === "hobbyist") {
+    const hobbyistChoiceId = String(form.elements.hobbyistSpecializationId?.value ?? "");
 
-  if (
-    preview.requiresPath &&
-    pathId ===
-      "hobbyist"
-  ) {
+    const skill1 = String(form.elements.hobbyistSkill1?.value ?? "");
 
-    const hobbyistChoiceId =
-      String(
-        form.elements
-          .hobbyistSpecializationId
-          ?.value ??
-        ""
-      );
+    const skill2 = String(form.elements.hobbyistSkill2?.value ?? "");
 
-
-    const skill1 =
-      String(
-        form.elements
-          .hobbyistSkill1
-          ?.value ??
-        ""
-      );
-
-
-    const skill2 =
-      String(
-        form.elements
-          .hobbyistSkill2
-          ?.value ??
-        ""
-      );
-
-
-    if (
-      !hobbyistChoiceId ||
-      !skill1 ||
-      !skill2 ||
-      skill1 ===
-        skill2
-    ) {
-
+    if (!hobbyistChoiceId || !skill1 || !skill2 || skill1 === skill2) {
       throw new Error(
         language === "en"
           ? "Hobbyist requires an additional Specialization and two different new Skills."
-          : "Hobbyist requiere una Specialization adicional y dos Skills nuevas diferentes."
+          : "Hobbyist requiere una Specialization adicional y dos Skills nuevas diferentes.",
       );
     }
 
+    pathChoices.hobbyistSpecializationId = hobbyistChoiceId;
 
-    pathChoices
-      .hobbyistSpecializationId =
-        hobbyistChoiceId;
-
-
-    pathChoices
-      .hobbyistSkillIds = [
-        skill1,
-        skill2
-      ];
+    pathChoices.hobbyistSkillIds = [skill1, skill2];
   }
 
-  if (
-    preview.pathFeatureChoice ===
-    "ace-trainer-ability"
-  ) {
-
-    const abilityId =
-      String(
-        form.elements
-          .namedItem(
-            "pathFeatureAbilityId"
-          )
-          ?.value ??
-        ""
-      );
-
+  if (preview.pathFeatureChoice === "ace-trainer-ability") {
+    const abilityId = String(form.elements.namedItem("pathFeatureAbilityId")?.value ?? "");
 
     if (!abilityId) {
-
       throw new Error(
         language === "en"
           ? "Tactical Mastery requires an Ability Score."
-          : "Tactical Mastery requiere seleccionar un Ability Score."
+          : "Tactical Mastery requiere seleccionar un Ability Score.",
       );
     }
 
-
-    pathChoices
-      .tacticalMasteryAbilityId =
-        abilityId;
+    pathChoices.tacticalMasteryAbilityId = abilityId;
   }
 
-
-  if (
-    preview.pathFeatureChoice ===
-    "type-master-resistance"
-  ) {
-
-    const resistanceType =
-      String(
-        form.elements
-          .namedItem(
-            "pathFeatureResistanceType"
-          )
-          ?.value ??
-        ""
-      );
-
+  if (preview.pathFeatureChoice === "type-master-resistance") {
+    const resistanceType = String(
+      form.elements.namedItem("pathFeatureResistanceType")?.value ?? "",
+    );
 
     if (!resistanceType) {
-
       throw new Error(
         language === "en"
           ? "Storing Power requires a resistance type."
-          : "Storing Power requiere seleccionar un tipo de resistencia."
+          : "Storing Power requiere seleccionar un tipo de resistencia.",
       );
     }
 
-
-    pathChoices
-      .storingPowerResistanceType =
-        resistanceType;
+    pathChoices.storingPowerResistanceType = resistanceType;
   }
 
   return {
@@ -1492,123 +967,65 @@ function readTrainerChoices(
     trainerResolveSaveId,
     epicBoonFeatName,
     hpMode,
-    abilityScoreIncreases
+    abilityScoreIncreases,
   };
 }
 
+export async function openTrainerLevelUpDialog(trainer) {
+  const language = getLanguage();
 
-export async function openTrainerLevelUpDialog(
-  trainer
-) {
+  const preview = getTrainerLevelUpPreview(trainer);
 
-  const language =
-    getLanguage();
-
-
-  const preview =
-    getTrainerLevelUpPreview(
-      trainer
-    );
-
-
-  if (
-    !preview.canLevelUp
-  ) {
-
+  if (!preview.canLevelUp) {
     ui.notifications.warn(
       language === "en"
         ? `Trainer progression is currently implemented up to level ${MAX_SUPPORTED_TRAINER_LEVEL}.`
-        : `La progresión de Trainer está implementada actualmente hasta nivel ${MAX_SUPPORTED_TRAINER_LEVEL}.`
+        : `La progresión de Trainer está implementada actualmente hasta nivel ${MAX_SUPPORTED_TRAINER_LEVEL}.`,
     );
 
     return null;
   }
 
+  const progression = getTrainerProgressionState(trainer);
 
-  const progression =
-    getTrainerProgressionState(
-      trainer
-    );
+  const choices = await foundry.applications.api.DialogV2.prompt({
+    classes: ["poke5e-level-up-window", "poke5e-trainer-level-up-window"],
 
+    position: {
+      width: 680,
+    },
 
-  const choices =
-    await foundry.applications.api
-      .DialogV2.prompt({
+    window: {
+      title: language === "en" ? "Trainer Level Up" : "Subir nivel de Trainer",
+    },
 
-        classes: [
-          "poke5e-level-up-window",
-          "poke5e-trainer-level-up-window"
-        ],
+    content: trainerLevelUpContent(trainer, preview, progression, language),
 
-        position: {
-          width:
-            680
-        },
+    rejectClose: false,
 
-        window: {
-          title:
-            language === "en"
-              ? "Trainer Level Up"
-              : "Subir nivel de Trainer"
-        },
+    render: (event, dialog) => {
+      syncTrainerLevelUpDialog(dialog);
+    },
 
-        content:
-          trainerLevelUpContent(
-            trainer,
-            preview,
-            progression,
-            language
-          ),
+    ok: {
+      label:
+        language === "en" ? `Level Up to ${preview.nextLevel}` : `Subir a Nv. ${preview.nextLevel}`,
 
-        rejectClose:
-          false,
-
-        render: (
-          event,
-          dialog
-        ) => {
-
-          syncTrainerLevelUpDialog(
-            dialog
-          );
-        },
-
-        ok: {
-          label:
-            language === "en"
-              ? `Level Up to ${preview.nextLevel}`
-              : `Subir a Nv. ${preview.nextLevel}`,
-
-          callback:
-            (...args) =>
-              readTrainerChoices(
-                args[1],
-                preview,
-                language
-              )
-        }
-      });
-
+      callback: (...args) => readTrainerChoices(args[1], preview, language),
+    },
+  });
 
   if (!choices) {
-
     return null;
   }
 
-
-  const result =
-    await levelUpTrainer(
-      trainer,
-      choices
-    );
-
+  const result = await levelUpTrainer(trainer, choices);
 
   ui.notifications.info(
     language === "en"
       ? `${trainer.name} reached level ${result.level}.`
-      : `${trainer.name} alcanzó Nv. ${result.level}.`
+      : `${trainer.name} alcanzó Nv. ${result.level}.`,
   );
-
 
   return result;
 }
