@@ -1,5 +1,16 @@
 # Poke5e Local
 
+[![Última versión](https://img.shields.io/badge/dynamic/json.svg?url=https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json&label=versi%C3%B3n&prefix=v&query=$.version&colorB=c0392b&style=for-the-badge)](https://github.com/Naturalsoul/poke5e-local/releases/latest)
+[![Foundry mínimo](https://img.shields.io/badge/dynamic/json.svg?url=https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json&label=Foundry%20m%C3%ADnimo&query=$.compatibility.minimum&colorB=e67e22&style=for-the-badge)](https://foundryvtt.com)
+[![Foundry probado](https://img.shields.io/badge/dynamic/json.svg?url=https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json&label=Foundry%20probado&query=$.compatibility.verified&colorB=27ae60&style=for-the-badge)](https://foundryvtt.com)
+[![Descargas](https://img.shields.io/github/downloads/Naturalsoul/poke5e-local/latest/module.zip?label=descargas&color=2b82fc&style=for-the-badge)](https://github.com/Naturalsoul/poke5e-local/releases/latest)
+
+Módulo de Foundry VTT para jugar **[Pokémon 5e](https://poke5e.app)** sobre el sistema **D&D5e**. Importa
+Pokémon, Moves, Abilities y objetos, da hojas propias a Pokémon y entrenadores, y automatiza la mayor parte del
+combate: tipos, STAB, estados, Abilities, rasgos de entrenador y capturas.
+
+![Escena de combate con seis Pokémon en el mapa, Dragonite seleccionado, el HUD del equipo arriba y sus Moves en la barra de macros](assets/screenshots/hero.png)
+
 ## Créditos
 
 **Todo el contenido de juego de este módulo viene de [Pokémon 5e (poke5e.app)](https://poke5e.app).** Las reglas,
@@ -23,56 +34,31 @@ vende ni se cobra por él. Pokémon y sus nombres son marcas de Nintendo, Game F
 Company; Dungeons & Dragons es de Wizards of the Coast. Este proyecto no está afiliado a ninguno de ellos ni
 cuenta con su respaldo.
 
-## Qué es
+## Contenido
 
-Módulo de Foundry VTT para jugar **Pokémon 5e** ([poke5e.app](https://poke5e.app)) sobre el sistema **D&D5e**.
-Importa Pokémon, Moves, Abilities y objetos, da hojas propias a Pokémon y entrenadores, y automatiza la mayor
-parte de las reglas de combate: tipos, STAB, estados, Abilities, rasgos de entrenador, capturas y más.
-
-- **Versión:** 1.0.0
-- **Requisitos:** Foundry VTT 13 (13.351 o superior) o 14 (probado en 14.365), y D&D5e 5.3.3 o superior.
-- **Idiomas:** español e inglés (ajuste del módulo `language`).
-
-Los cambios están en el [CHANGELOG](CHANGELOG.md).
-
-## Capturas
-
-**PC Pokémon:** las cajas de cada entrenador, con 8 cajas de 30 casillas. Los Pokémon se mueven entre cajas y party con
-el ratón o el teclado.
-
-![PC Pokémon con una caja abierta, la ficha de un Magnezone y la party del entrenador](assets/screenshots/pc.png)
-
-**Hoja de Pokémon:** tipos, naturaleza, HP, EXP y estados arriba; más abajo, objeto, Ability, debilidades y Moves con sus PP.
-
-![Parte superior de la hoja de un Dragonite shiny](assets/screenshots/pokemon.png)
-
-![Parte inferior de la hoja de un Charmeleon, con su Ability, sus debilidades y sus Moves](assets/screenshots/pokemon-moves.png)
-
-**Hoja de entrenador:** equipo, Pokémon en campo y rasgos de su camino.
-
-![Hoja de entrenador con su party y los botones para desplegar](assets/screenshots/trainer.png)
-
-**Importador:** busca entre todos los Pokémon y los crea con su nivel, Moves y Ability.
-
-![Importador filtrando los Pokémon que contienen "char"](assets/screenshots/importer.png)
-
-**Planificador de encuentros:** compón o genera un encuentro y mira su EXP y su dificultad antes de crearlo.
-
-![Planificador de encuentros con varios Pokémon salvajes](assets/screenshots/planner.png)
-
-**Fakemon Studio:** crea y edita especies propias.
-
-![Fakemon Studio editando una especie](assets/screenshots/studio.png)
+- [Instalación](#instalación)
+- [Primeros pasos](#primeros-pasos)
+- [Qué incluye](#qué-incluye)
+- [Ajustes del módulo](#ajustes-del-módulo)
+- [Problemas frecuentes](#problemas-frecuentes)
+- [Límites conocidos](#límites-conocidos)
+- [Para desarrolladores](#para-desarrolladores)
 
 ## Instalación
 
+**Requisitos:** Foundry VTT 13 (13.351 o superior) o 14 (probado en 14.365), y D&D5e 5.3.3 o superior.
+
 1. En la pantalla de inicio de Foundry, abre **Add-on Modules → Install Module** y pega en «Manifest URL»:
-   `https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json`.
-   Foundry avisará de cada versión nueva desde ahí. También puedes copiar la carpeta `poke5e-local` en
-   `Data/modules/` a mano.
+
+   ```
+   https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json
+   ```
+
+   Foundry avisará de cada versión nueva desde ahí. También puedes descargar `module.zip` del
+   [último Release](https://github.com/Naturalsoul/poke5e-local/releases/latest) y descomprimirlo en
+   `Data/modules/poke5e-local/`.
 2. Activa el módulo en un mundo de D&D5e.
-3. Recarga el mundo. Al cargar, el módulo pone al día los Pokémon existentes (velocidad de vuelo estacionario y
-   tamaño de la especie) y sincroniza el compendio de objetos.
+3. Recarga el mundo. Al cargar, el módulo pone al día los Pokémon existentes y sincroniza el compendio de objetos.
 
 ### Módulos opcionales
 
@@ -84,34 +70,73 @@ el ratón o el teclado.
 
 Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
 
+## Primeros pasos
+
+1. **Crea los entrenadores.** En la pestaña de Actores, el DM pulsa «Crear Entrenador»: un asistente pide
+   identidad, características, origen, especialización, habilidades y camino. «Gestionar Trainers», al lado,
+   reparte party y PC de cada uno.
+2. **Importa Pokémon.** En los controles de token, el botón «Importador Pokémon» (solo DM) busca entre todos los
+   Pokémon y los crea con su nivel, sus stats y Forcejeo. Los Moves y la Ability se agregan después en su hoja.
+3. **Dale cada Pokémon a su entrenador** desde «Gestionar Trainers». Después, el botón «Trainer» de la hoja del
+   Pokémon abre la de su entrenador.
+4. **Juega.** Los jugadores abren el PC, la Pokédex y la Mochila desde los controles de token, y ven su equipo en el
+   HUD de arriba a la izquierda. Al seleccionar un Pokémon, la barra de macros muestra sus Moves.
+
 ## Qué incluye
 
-### Base de datos e importación
-- **1151 Pokémon, 830 Moves, 330 Abilities y 458 objetos** normalizados en `data/normalized/`.
-- **Importador Pokémon** (botón de Poké Ball en los controles de token, solo DM): crea Pokémon con su nivel, sus
-  stats y Forcejeo. Los Moves y la Ability se agregan después.
-- Catálogo de objetos sincronizado con un compendio y descripciones adaptadas.
+### Hojas de Pokémon
 
-### Pokémon
-- Hoja propia: tipos y su tabla de debilidades, PP de cada Move, objeto equipado, Ability, estados y
-  modificadores de stats.
-- Subida de nivel, experiencia, evolución, aprendizaje de Moves, Centro Pokémon y descanso.
+Tipos y su tabla de debilidades, naturaleza, PS, EXP, estados, PP de cada Move, objeto equipado y Ability. El DM
+elige entre tres diseños en «Poke5e - Hoja de Pokémon»:
+
+| Pixel Team Rocket | Pixel Base | Clásica |
+|---|---|---|
+| ![Hoja Pixel Team Rocket de un Aron con sus Moves](assets/screenshots/pokemon.png) | ![Hoja Pixel Base del mismo Aron](assets/screenshots/pokemon-pixel-base.png) | ![Hoja clásica del mismo Aron con sus estadísticas](assets/screenshots/pokemon-classic.png) |
+
+Subida de nivel, experiencia, evolución, aprendizaje de Moves, Centro Pokémon y descanso salen de la misma hoja.
+
+### Entrenadores
+
+![Hoja de entrenador Pixel Team Rocket con su party de cinco Pokémon y los botones para desplegar](assets/screenshots/trainer.png)
+
+- Hoja con party, Pokémon en campo, despliegue, retirada y cambio. Tiene dos diseños, Pixel Team Rocket y
+  [Pixel Base](assets/screenshots/trainer-pixel-base.png), que el DM elige en «Poke5e - Hoja de entrenador».
+- **Todos los caminos de entrenador están automatizados** salvo Pokémon Breeder. Incluye las reacciones de
+  combate (Battle Die, Sabotage, Raise Your Defenses…), el suplemento de Bonds (básico) y el camino Commander.
+- **Rango en el Team Rocket** bajo el nombre ("TEAM ROCKET // RECLUTA"): el DM lo elige entre Recluta, Alto Rango
+  Recluta, Ejecutivo, Administrador y Administrador Jefe; el jugador solo lo ve.
+- Los entrenadores no entran en la iniciativa: las reglas de "su próximo turno" usan los turnos de sus Pokémon.
+- **Captura:** lanzar una Poké Ball tira la captura, gasta la ball y manda el Pokémon capturado al equipo o al PC.
+
+### PC Pokémon
+
+8 cajas de 30 casillas por entrenador. Los Pokémon se mueven entre cajas y party con el ratón o el teclado.
+
+![PC Pokémon con la primera caja abierta, la ficha de un Hitmonlee y el equipo del entrenador al lado](assets/screenshots/pc.png)
+
+### Mochila
+
+Los objetos del entrenador por bolsillo, con el monedero y la party abajo. Una baya o un objeto se le da a un
+Pokémon arrastrándolo sobre él, y una Poké Ball se lanza desde su etiqueta.
+
+![Mochila con los bolsillos de Poké Balls, Medicina, Bayas, Objetos y Equipo, y la Dusk Ball seleccionada](assets/screenshots/bag.png)
+
+### Pokédex
+
+Todas las especies con su búsqueda, orden y filtros. Cada entrada tiene datos, estadísticas, Abilities, Moves,
+tipos y evoluciones, con su grito. El DM marca qué especies vio o capturó el grupo.
+
+![Pokédex abierta en Charizard, con su descripción, regiones, biomas y grupos huevo](assets/screenshots/pokedex.png)
+
+### HUD del equipo y barra de combate
+
+- **HUD del equipo:** arriba a la izquierda, el entrenador y su party con PS y EXP. Clic abre la ficha; clic
+  derecho despliega, cambia o retira. El DM ve el equipo del token seleccionado.
 - **Barra de combate:** al seleccionar un Pokémon, la página 1 de la barra de macros muestra sus Moves (con los PP
   que quedan), su Ability activable y las acciones de su entrenador. Con un Pokémon salvaje, el DM ve sus Moves.
 
-### Entrenadores
-- Hoja de entrenador, equipo y PC, despliegue, retirada y cambio de Pokémon, y centro de mando.
-- **Mochila** con el aspecto del PC. La hoja de entrenador tiene dos diseños, Pixel Base y Pixel Team Rocket, que el DM
-  elige en la opción «Poke5e - Hoja de entrenador».
-- **Todos los caminos de entrenador están automatizados** salvo Pokémon Breeder, que está aparcado (ver
-  `tasks/backlog.md`). Incluye las reacciones de combate (Battle Die, Sabotage, Raise Your Defenses…).
-- Suplemento de Bonds (básico) y el camino Commander.
-- **Rango en el Team Rocket** bajo el nombre del entrenador ("TEAM ROCKET // RECLUTA"): el DM lo elige entre
-  Recluta, Alto Rango Recluta, Ejecutivo, Administrador y Administrador Jefe; el jugador solo lo ve.
-- Los entrenadores no entran en la iniciativa: las reglas de "su próximo turno" usan los turnos de sus Pokémon.
-- **Captura:** lanzar una Poké Ball tira la captura, gasta la ball y mueve el Pokémon capturado al equipo o al PC.
-
 ### Combate automatizado
+
 - **Daño:** efectividad de tipos, STAB, MOVE y LEVEL en las fórmulas, críticos, daño dinámico, drenaje,
   retroceso, autodaño, multiobjetivo y Struggle.
 - **Estados:** Poisoned, Badly Poisoned, Burned, Frozen, Paralysis, Asleep, Confused y Flinched, con sus tiradas,
@@ -125,53 +150,99 @@ Sin ellos, el módulo funciona igual; solo se pierde la parte visual.
   - la familia Protect como reacción al recibir un golpe.
 - **Abilities:** las 311 del registro `scripts/abilities/ability-coverage.mjs` están automatizadas (256) o marcadas como
   manuales con su motivo (55). Incluye auras, cambios de forma, bayas, clima, terreno y entorno.
-- **Animaciones de Moves:** cada Move tiene una animación de JB2A según su tipo y su forma (proyectil, golpe,
-  explosión alrededor, cono o línea, mejora o perjuicio). Los ataques la reproducen al verse la tirada y, si fallan,
-  la desvían. Se apaga por jugador con el ajuste "Animaciones de Moves".
-- **Sonidos de Moves:** cada Move suena con su propio sonido de los juegos junto a su animación: 671 de los juegos
-  (sobre todo de Sol y Luna), 150 de Gen 8 y 9 del pack de Essentials; los 9 restantes suenan como un Move de su
-  tipo, y Growl, Roar, Howl y los de voz usan el grito del Pokémon. Van por el canal de
-  interfaz de Foundry, como los gritos, así que cada jugador regula su volumen con ese control, y cada uno puede
-  silenciarlos solo para sí con el ajuste "Sonidos de Moves".
+- **Animaciones y sonidos:** cada Move tiene una animación de JB2A según su tipo y su forma, y su propio sonido de los
+  juegos. Los ataques la reproducen al verse la tirada y, si fallan, la desvían. Al acertar, el objetivo destella y
+  retrocede; un crítico sacude la pantalla.
 - **Clima y terreno** por combate, con su panel en el registro de combate.
 - **Objetos equipados** y bayas.
 
-Lo que un Move automatizado aún deja al DM está en la nota de su entrada en `scripts/moves/move-coverage.mjs`. Al usar
-un Move pendiente o manual, su tarjeta avisa de que su efecto especial lo resuelve el DM; si está automatizado en
-parte, lo dice también, y el DM ve además la nota (en inglés).
+Al usar un Move pendiente o manual, su tarjeta avisa de que su efecto especial lo resuelve el DM; si está
+automatizado en parte, lo dice también, y el DM ve además la nota (en inglés).
 
-### Otras herramientas del DM
-- **Planificador de encuentros:** encuentros salvajes y de entrenadores con aleatorizado y XP.
-  - **Dificultad** (Fácil, Media, Difícil, Mortal) medida contra el grupo: uno por jugador, al nivel de su Pokémon
-    más fuerte, detectado de sus entrenadores y editable. La base es la de D&D 5e, porque el combate de poke5e es el
-    suyo: cada Pokémon pesa según su nivel y la cantidad en campo multiplica. En los combates de entrenador cuentan
-    los equipos enteros, los Pokémon en campo de cada lado y **los tipos**, como en los juegos.
-  - El generador salvaje busca una dificultad; el de entrenadores elige por **el rango del rival** (de ruta, Guay,
-    Líder de Gimnasio, Alto Mando, Campeón o Pokémon Dominante): el rango fija el estilo y la dificultad a la que
-    apunta, y cuántos Pokémon trae y saca a la vez se adapta al grupo (los jefes suman ayudantes del gimnasio solo si
-    hace falta). Los niveles quedan cerca de los del grupo para no inflar la campaña; los rangos altos traen +1/+2 a
-    las características, un Move súper eficaz contra el equipo de los jugadores y objetos o bayas.
-  - **Ajustar paso a paso:** desde un Entrenador de ruta (Fácil), sube la dificultad sobre el mismo encuentro con
-    "Subir a…" (los cambios más suaves primero; los niveles al final) o cambio a cambio, y "Bajar" deshace.
-  - **Mejores Moves:** los rivales pueden llevar su mejor combinación de Moves de nivel y huevo, y después de MT,
-    con cobertura súper eficaz; se ven en la composición antes de crear las hojas.
-  - **Experiencia:** la regla de poke5e (200 × Nivel × SR por Pokémon derrotado, un quinto si se captura), dividida
-    entre los Pokémon que participan. El power creep lo frena el tope de nivel por Entrenador.
-  - **Obligatorios y opcionales:** cada encuentro puede ser opcional; cada ubicación resume su ruta (cuántos de cada
-    tipo y cuánto avanzan).
-  - **Recompensa:** "Publicar recompensa" marca los Pokémon que participaron y publica en el chat la XP de cada uno.
-    Cada jugador pulsa "Recibir" en sus Pokémon y ve la barra de EXP llenarse (con sonido; si puede subir de nivel,
-    destella y ofrece subir). Solo XP: el dinero y el botín los decide el DM.
-  - **Avance:** cuánto de un nivel le da el encuentro al Pokémon más fuerte de los jugadores, con la XP dividida
-    entre los Pokémon que participan, y cuántos encuentros así le faltan para subir. Opcional, la XP según
-    diferencia de nivel de la Gen V (Configuración → Poke5e - Experiencia según la diferencia de nivel).
-- **Tope de nivel:** los Pokémon de un Entrenador suben de nivel solo hasta el nivel del Entrenador (la XP de más se
-  pierde) y el Entrenador controla Pokémon hasta su nivel (Guru: uno más). El SR solo cuenta para la XP y la captura.
-- **Diseño de las hojas** (Configuración → Poke5e - Diseño de las hojas, por jugador): Team Rocket o D&D 5e.
-- **Fakemon Studio:** crea Pokémon propios con asistente, evoluciones, Moves y copia de seguridad.
-- Transiciones de batalla con sonido.
+### Herramientas del DM
 
-## API
+**Importador:** busca por nombre, tipo o SR entre todas las especies y crea varias a la vez.
+
+![Importador filtrando los Pokémon que contienen "char"](assets/screenshots/importer.png)
+
+**Planificador de encuentros:** encuentros salvajes y de entrenadores, armados a mano o sorteados, con su
+dificultad y su EXP antes de crearlos.
+
+![Planificador con Gastly, Haunter y Misdreavus, la dificultad Fácil y la EXP de derrota y de captura](assets/screenshots/planner.png)
+
+- **Dificultad** (Fácil, Media, Difícil, Mortal) medida contra el grupo, con la base de D&D 5e: cada Pokémon pesa
+  según su nivel y la cantidad en campo multiplica. En los combates de entrenador cuentan los equipos enteros, los
+  Pokémon en campo de cada lado y los tipos.
+- **Rivales por rango:** de ruta, Guay, Líder de Gimnasio, Alto Mando, Campeón o Pokémon Dominante. El rango fija el
+  estilo y la dificultad; cuántos Pokémon trae se adapta al grupo. Los rangos altos suman +1/+2 a las
+  características, un Move súper eficaz contra el equipo de los jugadores, y objetos o bayas.
+- **Ajustar paso a paso:** «Subir a…» endurece el mismo encuentro (los niveles al final) y «Bajar» deshace.
+- **Experiencia:** la regla de poke5e (200 × Nivel × SR por Pokémon derrotado, un quinto si se captura), dividida
+  entre los que participan. «Publicar recompensa» deja la XP de cada Pokémon en el chat y cada jugador la recibe
+  con un botón.
+- **Tope de nivel:** un Pokémon sube solo hasta el nivel de su entrenador (la XP de más se pierde) y el entrenador
+  controla Pokémon hasta su nivel (Guru: uno más).
+
+**Fakemon Studio:** crea Pokémon propios con asistente, evoluciones, Moves y copia de seguridad.
+
+![Fakemon Studio editando a Maroghost, una especie Tierra y Fantasma](assets/screenshots/studio.png)
+
+También hay transiciones de batalla con sonido al cambiar de escena.
+
+## Ajustes del módulo
+
+En **Configure Settings → Poke5e Local**. Los de alcance «Mundo» los cambia el DM; los de «Cliente», cada jugador
+para sí.
+
+| Ajuste | Alcance | Por defecto | Qué hace |
+|---|---|---|---|
+| Idioma de importación | Mundo | Español | Idioma del importador y de los textos del módulo (español o inglés). |
+| Sprites animados | Mundo | Sí | Tokens con sprite animado cuando lo hay; si no, el estático. |
+| Hoja de Pokémon | Mundo | Clásica | Clásica, Pixel Base o Pixel Team Rocket. |
+| Hoja de entrenador | Mundo | Pixel Base | Pixel Base o Pixel Team Rocket. |
+| Diseño de las hojas | Cliente | Team Rocket | Team Rocket o D&D 5e. |
+| Experiencia según la diferencia de nivel | Mundo | No | Como en la quinta generación: vencer a Pokémon de menor nivel da menos EXP y a los de mayor nivel, más. |
+| Repartir Experiencia: regla casera | Mundo | No | El Pokémon con Repartir Experiencia cuenta como un participante más al dividir la EXP. |
+| Probabilidad Shiny | Mundo | 1 en 100 | Probabilidad al crear Pokémon salvajes. |
+| Cries de Pokémon | Mundo | Sí | El grito del Pokémon al desplegarlo o cambiarlo. |
+| Bonds | Mundo | No | Suplemento Bonds: Bond Level y Bond Points en cada Pokémon (lo necesita el camino Commander). |
+| Efectos de clima y terreno | Mundo | Sí | Muestra clima y terreno con FXMaster y JB2A. |
+| Transición al cambiar de escena | Mundo | Ninguna | La transición al activar o ver una escena; cada escena puede tener la suya. |
+| Duración de la transición de escena | Mundo | 1400 ms | Lo que tarda en cerrarse, y otro tanto en abrirse. |
+| HUD del equipo | Cliente | Sí | El equipo arriba a la izquierda; el DM ve el del token seleccionado. |
+| Animaciones de Moves | Cliente | Sí | Animación de JB2A de cada Move. |
+| Sonidos de Moves | Cliente | Sí | Van por el canal de interfaz de Foundry, como los gritos. |
+| Impacto de los golpes | Cliente | Sí | Destello y retroceso al acertar; sacudida en los críticos. |
+
+## Problemas frecuentes
+
+**Los Moves no tienen animación ni sonido.** Hacen falta Sequencer y JB2A activos, y el ajuste «Animaciones de
+Moves» encendido para ese jugador.
+
+**No veo el clima.** El clima funciona sin FXMaster, pero solo se ve con él.
+
+**Hay errores en la consola.** Algunos módulos de terceros aún no funcionan en Foundry 14 (por ejemplo, Weather
+FX); sus errores no vienen de este módulo. En Foundry 14, las áreas que duran dan avisos de obsoleto (ver abajo).
+
+**Encontré un error.** Ábrelo en [Issues](https://github.com/Naturalsoul/poke5e-local/issues) con la versión del
+módulo, la de Foundry y lo que hiciste antes de que pasara.
+
+## Límites conocidos
+
+- 208 Moves siguen pendientes: 140 de mecánicas especiales (Trick, Switcheroo…) y 68 de efectos de campo (Trick
+  Room, Tailwind, Gravity, trampas y pantallas). Otros 91 quedan manuales a propósito y 106 son solo daño.
+- El camino Pokémon Breeder y el suplemento de crianza no están.
+- Varias reacciones se resuelven en el cliente de quien ataca, que necesita permisos sobre el defensor.
+- Las automatizaciones están probadas con mocks; conviene probar en una partida antes de confiar en una nueva.
+- **Foundry 14:** las plantillas pasan a ser Regions. Las animaciones de Moves ya lo tienen en cuenta; las áreas
+  que duran (Poison Gas, Smog, Sludge Bomb) siguen usando las plantillas por la compatibilidad que v14 mantiene
+  hasta la versión 16, y dan avisos de obsoleto en la consola.
+
+Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
+
+## Para desarrolladores
+
+### API
 
 Desde la consola, en `game.modules.get("poke5e-local").api`:
 
@@ -197,36 +268,27 @@ al terminar:
 await Poke5eRegression.cleanupFixtures();                // si Foundry se cerró a mitad de una prueba
 ```
 
-## Desarrollo
+### Desarrollo
+
+El código es `.mjs` sin compilar.
 
 ```bash
 npm install
 npm test                  # pruebas con node --test
 npm run lint              # ESLint
 npm run format            # Prettier sobre scripts/ y tests/
+npm run package           # arma module.zip del commit actual para el Release
 ```
 
 - `scripts/main.mjs` registra todo; cada motor (`*-engine.mjs`, `*-moves.mjs`) se registra con sus hooks.
 - Las reglas viven en tablas (`MOVE_STATUS_EFFECTS` en `status-effects.mjs`, `ACTIVE_ABILITIES`…) y los motores
   las aplican.
-- Los tests (`tests/`, 725 en este momento) usan los mocks de Foundry de `tests/helpers/foundry-mocks.mjs`.
+- Los tests (`tests/`) usan los mocks de Foundry de `tests/helpers/foundry-mocks.mjs`.
 - Los registros de cobertura (`move-coverage.mjs`, `ability-coverage.mjs`) tienen sus tests: un Move que un
   motor automatiza tiene que estar marcado como automatizado.
+- Base de datos: 1151 Pokémon, 830 Moves, 330 Abilities y 458 objetos normalizados en `data/normalized/`.
 - Documentos de diseño: `SPEC-move-coverage.md`, `SPEC-stat-modifiers.md`, `CAPABILITY-MAP-moves.md`,
-  `HELD_ITEMS.md`.
-- `tasks/backlog.md` guarda el trabajo aparcado.
+  `HELD_ITEMS.md`. `tasks/backlog.md` guarda el trabajo aparcado.
 - `tools/build-move-sounds.py "<carpeta de la colección de BellBlitzKing>" "<carpeta del Gen 9 Move Animation Project>"`
   regenera `data/move-sounds.json` y `assets/audio/moves/` (necesita ffmpeg).
-
-## Límites conocidos
-
-- 208 Moves siguen pendientes: 140 de mecánicas especiales (Trick, Switcheroo…) y 68 de efectos de campo (Trick
-  Room, Tailwind, Gravity, trampas y pantallas). Otros 91 quedan manuales a propósito y 106 son solo daño.
-- El camino Pokémon Breeder y el suplemento de crianza no están (faltan grupos huevo y proporción de géneros).
-- Varias reacciones se resuelven en el cliente de quien ataca, que necesita permisos sobre el defensor.
-- Las automatizaciones están probadas con mocks; conviene probar en una partida antes de confiar en una nueva.
-- **Foundry 14:** las plantillas pasan a ser Regions. Las animaciones de Moves ya lo tienen en cuenta; las áreas
-  que duran (Poison Gas, Smog, Sludge Bomb) siguen usando las plantillas por la compatibilidad que v14 mantiene
-  hasta la versión 16, y dan avisos de obsoleto en la consola.
-- Algunos módulos opcionales de terceros aún no funcionan en Foundry 14 (por ejemplo, Weather FX); sus errores
-  en la consola no vienen de este módulo.
+- Para publicar una versión: `npm run package`, etiqueta `vX.Y.Z` y un Release con `module.json` y `module.zip`.
