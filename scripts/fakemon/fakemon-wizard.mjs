@@ -32,14 +32,6 @@ export async function runFakemonDesignWizard({ database, customSpecies = [], lan
     return null;
   }
 
-  const evolutionSources =
-    mode === "evolution"
-      ? listFakemonEvolutionSourceSpecies({
-          database,
-          customSpecies,
-        })
-      : [];
-
   const state = {
     mode,
 
@@ -48,8 +40,6 @@ export async function runFakemonDesignWizard({ database, customSpecies = [], lan
     evolutionSetup: null,
 
     evolutionSource: null,
-
-    step: 1,
 
     concept: null,
 
@@ -66,286 +56,241 @@ export async function runFakemonDesignWizard({ database, customSpecies = [], lan
     evolutionRule: null,
 
     recommendationSignature: null,
+
+    evolutionDesign: null,
+
+    review: null,
   };
 
-  if (mode === "evolution") {
-    const configured = await configureEvolutionSetup({
-      species: evolutionSources,
+  const evolutionSources =
+    mode === "evolution" ? listFakemonEvolutionSourceSpecies({ database, customSpecies }) : [];
 
-      language,
-    });
+  const context = { state, database, evolutionSources, language };
 
-    if (!configured) {
+  if (mode === "evolution" && !(await chooseEvolutionSource(context))) {
+    return null;
+  }
+
+  const steps = [
+    runConceptStep,
+    runRoleStep,
+    runPriorityStep,
+    runRecommendationStep,
+    runCatalogStep,
+    ...(mode === "evolution" ? [runEvolutionRuleStep] : []),
+    runReviewStep,
+  ];
+
+  let index = 0;
+
+  while (index < steps.length) {
+    const move = await steps[index](context);
+
+    if (!move) {
       return null;
     }
 
-    state.evolutionSetup = configured.value;
+    index += STEP_OFFSETS[move];
+  }
 
-    state.evolutionSource = configured.species;
+  return {
+    mode: state.mode,
 
+    concept: state.concept,
+
+    intent: state.recommendation.intent,
+
+    recommendation: state.recommendation,
+
+    catalogRecommendations: state.catalogRecommendations,
+
+    selections: state.selections,
+
+    evolutionDesign: state.evolutionDesign,
+
+    pendingEvolution: state.evolutionDesign?.pendingEvolution ?? null,
+
+    review: state.review,
+  };
+}
+
+/*
+ * Each step stores its answers in the state and returns where to go next,
+ * or null when the user closes the window.
+ */
+const STEP_OFFSETS = { back: -1, repeat: 0, next: 1 };
+
+function stepMove(result) {
+  if (!result) {
+    return null;
+  }
+
+  return result.action === "back" ? "back" : "next";
+}
+
+/** Asks for the source Pokémon. A new one restarts the concept from its types. */
+async function chooseEvolutionSource({ state, evolutionSources, language }) {
+  const configured = await configureEvolutionSetup({
+    species: evolutionSources,
+
+    initialValue: state.evolutionSetup,
+
+    language,
+  });
+
+  if (!configured) {
+    return false;
+  }
+
+  if (evolutionSetupSignature(state.evolutionSetup) !== evolutionSetupSignature(configured.value)) {
+    state.evolutionRule = null;
+  }
+
+  if (String(configured.species?.id ?? "") !== String(state.evolutionSource?.id ?? "")) {
     state.concept = seedEvolutionConcept(configured.species);
   }
 
-  while (true) {
-    if (state.step === 1) {
-      const result = await promptConceptStep(language, state.concept, {
-        allowBack: state.mode === "evolution",
-      });
+  state.evolutionSetup = configured.value;
 
-      if (!result) {
-        return null;
-      }
+  state.evolutionSource = configured.species;
 
-      if (result.value) {
-        state.concept = result.value;
-      }
+  return true;
+}
 
-      if (result.action === "back") {
-        const previousSourceId = String(state.evolutionSource?.id ?? "");
-        const previousSetupSignature = evolutionSetupSignature(state.evolutionSetup);
-        const configured = await configureEvolutionSetup({
-          species: evolutionSources,
+async function runConceptStep(context) {
+  const { state, language } = context;
 
-          initialValue: state.evolutionSetup,
+  const result = await promptConceptStep(language, state.concept, {
+    allowBack: state.mode === "evolution",
+  });
 
-          language,
-        });
-
-        if (!configured) {
-          return null;
-        }
-
-        state.evolutionSetup = configured.value;
-
-        if (previousSetupSignature !== evolutionSetupSignature(configured.value)) {
-          state.evolutionRule = null;
-        }
-
-        state.evolutionSource = configured.species;
-
-        if (String(configured.species?.id ?? "") !== previousSourceId) {
-          /*
-           * Nuevo origen:
-           * los tipos vuelven a partir del source.
-           */
-          state.concept = seedEvolutionConcept(configured.species);
-        }
-
-        continue;
-      }
-
-      if (!Array.isArray(state.concept?.types) || !state.concept.types.length) {
-        ui.notifications.warn(
-          language === "en"
-            ? "Choose at least one Pokémon type."
-            : "Selecciona al menos un tipo Pokémon.",
-        );
-
-        continue;
-      }
-
-      state.step = 2;
-
-      continue;
-    }
-
-    if (state.step === 2) {
-      const result = await promptRoleStep(language, state.roles);
-
-      if (!result) {
-        return null;
-      }
-
-      if (result.value) {
-        state.roles = result.value;
-      }
-
-      if (result.action === "back") {
-        state.step = 1;
-
-        continue;
-      }
-
-      state.step = 3;
-
-      continue;
-    }
-
-    if (state.step === 3) {
-      const result = await promptPriorityStep(language, state.priorities);
-
-      if (!result) {
-        return null;
-      }
-
-      if (result.value) {
-        state.priorities = result.value;
-      }
-
-      if (result.action === "back") {
-        state.step = 2;
-
-        continue;
-      }
-
-      state.step = 4;
-
-      continue;
-    }
-
-    if (state.step === 4) {
-      if (
-        !ensureWizardRecommendations({
-          state,
-          database,
-          language,
-        })
-      ) {
-        return null;
-      }
-
-      const result = await promptRecommendationStep({
-        concept: state.concept,
-
-        recommendation: state.recommendation,
-
-        language,
-      });
-
-      if (!result) {
-        return null;
-      }
-
-      state.step = result.action === "back" ? 3 : 5;
-
-      continue;
-    }
-
-    if (state.step === 5) {
-      const result = await promptFakemonCatalogRecommendations({
-        database,
-
-        recommendations: state.catalogRecommendations,
-
-        initialSelections: state.selections,
-
-        language,
-      });
-
-      if (!result) {
-        return null;
-      }
-
-      if (result.selections) {
-        state.selections = result.selections;
-      }
-
-      if (result.action === "back") {
-        state.step = 4;
-
-        continue;
-      }
-
-      state.step = 6;
-
-      continue;
-    }
-
-    if (state.step === 6 && state.mode === "evolution") {
-      state.evolutionRule ??= buildEvolutionRulePreset({
-        database,
-        state,
-      });
-
-      const result = await promptFakemonWizardEvolutionRuleStep({
-        database,
-
-        initialValue: state.evolutionRule,
-
-        language,
-      });
-
-      if (!result) {
-        return null;
-      }
-
-      if (result.value) {
-        state.evolutionRule = result.value;
-      }
-
-      if (result.action === "back") {
-        state.step = 5;
-
-        continue;
-      }
-
-      state.step = 7;
-
-      continue;
-    }
-
-    if (
-      (state.step === 6 && state.mode !== "evolution") ||
-      (state.step === 7 && state.mode === "evolution")
-    ) {
-      const evolutionDesign = buildWizardEvolutionDesign(state);
-
-      const review = buildFakemonWizardReview({
-        database,
-
-        concept: state.concept,
-
-        recommendation: state.recommendation,
-
-        catalogRecommendations: state.catalogRecommendations,
-
-        selections: state.selections,
-
-        evolutionDesign,
-      });
-
-      const result = await promptFakemonWizardReview({
-        database,
-        review,
-
-        catalogRecommendations: state.catalogRecommendations,
-
-        selections: state.selections,
-
-        language,
-      });
-
-      if (!result) {
-        return null;
-      }
-
-      if (result.action === "back") {
-        state.step = state.mode === "evolution" ? 6 : 5;
-
-        continue;
-      }
-
-      return {
-        mode: state.mode,
-
-        concept: state.concept,
-
-        intent: state.recommendation.intent,
-
-        recommendation: state.recommendation,
-
-        catalogRecommendations: state.catalogRecommendations,
-
-        selections: state.selections,
-
-        evolutionDesign,
-
-        pendingEvolution: evolutionDesign?.pendingEvolution ?? null,
-
-        review,
-      };
-    }
+  if (!result) {
+    return null;
   }
+
+  if (result.value) {
+    state.concept = result.value;
+  }
+
+  if (result.action === "back") {
+    return (await chooseEvolutionSource(context)) ? "repeat" : null;
+  }
+
+  if (!Array.isArray(state.concept?.types) || !state.concept.types.length) {
+    ui.notifications.warn(
+      language === "en"
+        ? "Choose at least one Pokémon type."
+        : "Selecciona al menos un tipo Pokémon.",
+    );
+
+    return "repeat";
+  }
+
+  return "next";
+}
+
+async function runRoleStep({ state, language }) {
+  const result = await promptRoleStep(language, state.roles);
+
+  if (result?.value) {
+    state.roles = result.value;
+  }
+
+  return stepMove(result);
+}
+
+async function runPriorityStep({ state, language }) {
+  const result = await promptPriorityStep(language, state.priorities);
+
+  if (result?.value) {
+    state.priorities = result.value;
+  }
+
+  return stepMove(result);
+}
+
+async function runRecommendationStep({ state, database, language }) {
+  if (!ensureWizardRecommendations({ state, database, language })) {
+    return null;
+  }
+
+  return stepMove(
+    await promptRecommendationStep({
+      concept: state.concept,
+
+      recommendation: state.recommendation,
+
+      language,
+    }),
+  );
+}
+
+async function runCatalogStep({ state, database, language }) {
+  const result = await promptFakemonCatalogRecommendations({
+    database,
+
+    recommendations: state.catalogRecommendations,
+
+    initialSelections: state.selections,
+
+    language,
+  });
+
+  if (result?.selections) {
+    state.selections = result.selections;
+  }
+
+  return stepMove(result);
+}
+
+async function runEvolutionRuleStep({ state, database, language }) {
+  state.evolutionRule ??= buildEvolutionRulePreset({ database, state });
+
+  const result = await promptFakemonWizardEvolutionRuleStep({
+    database,
+
+    initialValue: state.evolutionRule,
+
+    language,
+  });
+
+  if (result?.value) {
+    state.evolutionRule = result.value;
+  }
+
+  return stepMove(result);
+}
+
+async function runReviewStep({ state, database, language }) {
+  state.evolutionDesign = buildWizardEvolutionDesign(state);
+
+  state.review = buildFakemonWizardReview({
+    database,
+
+    concept: state.concept,
+
+    recommendation: state.recommendation,
+
+    catalogRecommendations: state.catalogRecommendations,
+
+    selections: state.selections,
+
+    evolutionDesign: state.evolutionDesign,
+  });
+
+  return stepMove(
+    await promptFakemonWizardReview({
+      database,
+
+      review: state.review,
+
+      catalogRecommendations: state.catalogRecommendations,
+
+      selections: state.selections,
+
+      language,
+    }),
+  );
 }
 
 function ensureWizardRecommendations({ state, database, language }) {
