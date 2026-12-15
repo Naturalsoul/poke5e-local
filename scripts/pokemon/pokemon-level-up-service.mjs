@@ -522,6 +522,20 @@ function assertLevelUpInvariants(pokemon, snapshot, expectedLevel) {
  * PREVIEW
  * ============================================================ */
 
+function evolutionChoices(evolution, evolutionLevel) {
+  return {
+    evolutionKey: evolution.evolutionKey,
+
+    evolutionLevel,
+
+    abilityScoreIncreases: evolution.abilityScoreIncreases ?? {},
+
+    manualConditionKeys: evolution.manualConditionKeys ?? [],
+
+    activeAbilityId: evolution.activeAbilityId ?? null,
+  };
+}
+
 export async function getPokemonLevelUpPreview(pokemon, { evolution = null } = {}) {
   assertTrainerPokemon(pokemon);
 
@@ -548,17 +562,10 @@ export async function getPokemonLevelUpPreview(pokemon, { evolution = null } = {
   let evolutionPreview = null;
 
   if (evolution?.evolve === true) {
-    const evolutionResolution = await resolvePokemonEvolutionForLevelUp(pokemon, {
-      evolutionKey: evolution.evolutionKey,
-
-      evolutionLevel: nextLevel,
-
-      abilityScoreIncreases: evolution.abilityScoreIncreases ?? {},
-
-      manualConditionKeys: evolution.manualConditionKeys ?? [],
-
-      activeAbilityId: evolution.activeAbilityId ?? null,
-    });
+    const evolutionResolution = await resolvePokemonEvolutionForLevelUp(
+      pokemon,
+      evolutionChoices(evolution, nextLevel),
+    );
 
     source = evolutionResolution.candidate.targetSpecies;
 
@@ -641,18 +648,7 @@ export async function getPokemonLevelUpPreview(pokemon, { evolution = null } = {
  * LEVEL UP
  * ============================================================ */
 
-export async function levelUpPokemon(
-  pokemon,
-  {
-    abilityScoreIncreases = {},
-
-    evolution = null,
-  } = {},
-) {
-  const preview = await getPokemonLevelUpPreview(pokemon, {
-    evolution,
-  });
-
+function assertLevelUpAllowed(pokemon, preview) {
   if (!preview.levelSupported) {
     throw new Error(
       `Pokémon Level Up está implementado actualmente hasta nivel ${MAX_SUPPORTED_LEVEL}.`,
@@ -672,6 +668,182 @@ export async function levelUpPokemon(
         `para subir a Nv. ${preview.nextLevel}.`,
     );
   }
+}
+
+function nextLevelUpProgression({ previous, preview, beforeHp, hpRoll, abilityScoreIncreases }) {
+  const levelKey = String(preview.nextLevel);
+
+  const hpGains = foundry.utils.deepClone(previous.hpGains ?? {});
+
+  hpGains[levelKey] = {
+    dieSides: hpRoll.dieSides,
+
+    dieResult: hpRoll.dieResult,
+  };
+
+  const abilityScoreIncreaseHistory = foundry.utils.deepClone(
+    previous.abilityScoreIncreaseHistory ?? {},
+  );
+
+  if (preview.abilityScoreIncrease.required) {
+    abilityScoreIncreaseHistory[levelKey] = {
+      kind: preview.abilityScoreIncrease.kind,
+
+      increases: foundry.utils.deepClone(abilityScoreIncreases),
+
+      points: preview.abilityScoreIncrease.points,
+
+      cap: preview.abilityScoreIncrease.cap,
+
+      evolutionStages: preview.abilityScoreIncrease.evolutionStages,
+
+      sourceSr: preview.abilityScoreIncrease.sourceSr,
+    };
+  }
+
+  return {
+    ...previous,
+
+    version: PROGRESSION_VERSION,
+
+    baseLevel: previous.baseLevel ?? preview.currentLevel,
+
+    baseHpMax: previous.baseHpMax ?? beforeHp.max,
+
+    hpGains,
+
+    abilityScoreGains: mergeAbilityScoreGains(
+      progressionAbilityScoreGains(previous),
+      abilityScoreIncreases,
+    ),
+
+    abilityScoreIncreaseHistory,
+  };
+}
+
+/*
+ * Si Evolution ocurrió, sourceId ya es el
+ * de la nueva especie y level ya es nextLevel.
+ *
+ * Reimportar al MISMO nivel aplica únicamente
+ * los ASI normales y reconstruye derivados.
+ */
+async function reimportAtLevel(pokemon, level, abilityScoreGains) {
+  const { uuid } = pokemon;
+
+  const sourceId = String(pokemon.getFlag(MODULE_ID, "sourceId") ?? "");
+
+  if (!sourceId) {
+    throw new Error(`${pokemon.name} no posee sourceId.`);
+  }
+
+  const importResult = await importPokemon(sourceId, {
+    updateExisting: true,
+
+    targetActor: pokemon,
+
+    level,
+
+    abilityScoreGains,
+  });
+
+  const updatedPokemon = importResult?.actor ?? pokemon;
+
+  if (updatedPokemon.uuid !== uuid) {
+    throw new Error(
+      `${pokemon.name}: Importer no actualizó la instancia esperada durante Level Up.`,
+    );
+  }
+
+  return updatedPokemon;
+}
+
+/*
+ * Beneficios normales del nivel: HP, ASI y Moves.
+ *
+ * Los snapshots se toman aquí, DESPUÉS de Evolution:
+ * la Ability y los HP que ella cambió son el estado
+ * que Level Up debe preservar.
+ */
+async function applyLevelUpBenefits(pokemon, preview, abilityScoreIncreases) {
+  const preservedState = levelUpStateSnapshot(pokemon);
+
+  const beforeHp = hpSnapshot(pokemon);
+
+  const previousConModifier = abilityModifier(pokemon.system?.abilities?.con?.value);
+
+  /*
+   * El preview ya utiliza el Hit Die de la
+   * especie evolucionada cuando corresponde.
+   */
+  const hpRoll = await rollPokemonHpGain(pokemon, preview.hitDieSides);
+
+  const previousProgression = foundry.utils.deepClone(
+    pokemon.getFlag(MODULE_ID, "pokemonProgression") ?? {},
+  );
+
+  const nextProgression = nextLevelUpProgression({
+    previous: previousProgression,
+    preview,
+    beforeHp,
+    hpRoll,
+    abilityScoreIncreases,
+  });
+
+  const updatedPokemon = await reimportAtLevel(
+    pokemon,
+    preview.nextLevel,
+    nextProgression.abilityScoreGains,
+  );
+
+  const hpResult = await applyPokemonLevelHp(updatedPokemon, beforeHp, hpRoll, {
+    progression: previousProgression,
+
+    currentLevel: preview.currentLevel,
+
+    previousConModifier,
+
+    nextConModifier: abilityModifier(updatedPokemon.system?.abilities?.con?.value),
+  });
+
+  await updatedPokemon.setFlag(MODULE_ID, "pokemonProgression", nextProgression);
+
+  const moveRefresh = await refreshPokemonMoves(updatedPokemon);
+
+  assertLevelUpInvariants(updatedPokemon, preservedState, preview.nextLevel);
+
+  return { pokemon: updatedPokemon, hpResult, movesRefreshed: moveRefresh.refreshed };
+}
+
+function evolutionSummary(transaction, consumedItems) {
+  return {
+    from: transaction.candidate.from,
+
+    to: transaction.candidate.to,
+
+    evolutionPoints: transaction.candidate.evolutionPoints,
+
+    hpBonus: transaction.hp.hpBonus,
+
+    activeAbilityId: transaction.activeAbilityId,
+
+    consumedItems,
+  };
+}
+
+export async function levelUpPokemon(
+  pokemon,
+  {
+    abilityScoreIncreases = {},
+
+    evolution = null,
+  } = {},
+) {
+  const preview = await getPokemonLevelUpPreview(pokemon, {
+    evolution,
+  });
+
+  assertLevelUpAllowed(pokemon, preview);
 
   const resolvedAbilityScoreIncreases = resolveAbilityScoreIncreases(
     preview,
@@ -682,173 +854,34 @@ export async function levelUpPokemon(
 
   try {
     /*
-     * ========================================================
-     * EVOLUTION
-     *
-     * Poke5e:
-     * ocurre antes de los beneficios normales del Level Up.
-     * ========================================================
+     * Poke5e: Evolution ocurre antes de los
+     * beneficios normales del Level Up.
      */
-
     if (evolution?.evolve === true) {
-      evolutionTransaction = await evolvePokemonForLevelUp(pokemon, {
-        evolutionKey: evolution.evolutionKey,
-
-        evolutionLevel: preview.nextLevel,
-
-        abilityScoreIncreases: evolution.abilityScoreIncreases ?? {},
-
-        manualConditionKeys: evolution.manualConditionKeys ?? [],
-
-        activeAbilityId: evolution.activeAbilityId ?? null,
-      });
-    }
-
-    const workingPokemon = evolutionTransaction?.actor ?? pokemon;
-
-    /*
-     * El snapshot normal de Level Up se toma
-     * DESPUÉS de Evolution.
-     *
-     * Así una Ability cambiada legítimamente por
-     * Evolution pasa a ser el estado que Level Up
-     * debe preservar.
-     */
-
-    const preservedState = levelUpStateSnapshot(workingPokemon);
-
-    /*
-     * Si hubo Evolution, este HP ya contiene:
-     *
-     * - bonus 2 × nivel;
-     * - ajuste retroactivo por CON de Evolution.
-     */
-
-    const beforeHp = hpSnapshot(workingPokemon);
-
-    const previousConModifier = abilityModifier(workingPokemon.system?.abilities?.con?.value);
-
-    /*
-     * El preview ya utiliza el Hit Die de la
-     * especie evolucionada cuando corresponde.
-     */
-
-    const hpRoll = await rollPokemonHpGain(workingPokemon, preview.hitDieSides);
-
-    const previousProgression = foundry.utils.deepClone(
-      workingPokemon.getFlag(MODULE_ID, "pokemonProgression") ?? {},
-    );
-
-    const previousAbilityScoreGains = progressionAbilityScoreGains(previousProgression);
-
-    const nextAbilityScoreGains = mergeAbilityScoreGains(
-      previousAbilityScoreGains,
-      resolvedAbilityScoreIncreases,
-    );
-
-    const hpGains = foundry.utils.deepClone(previousProgression.hpGains ?? {});
-
-    hpGains[String(preview.nextLevel)] = {
-      dieSides: hpRoll.dieSides,
-
-      dieResult: hpRoll.dieResult,
-    };
-
-    const abilityScoreIncreaseHistory = foundry.utils.deepClone(
-      previousProgression.abilityScoreIncreaseHistory ?? {},
-    );
-
-    if (preview.abilityScoreIncrease.required) {
-      abilityScoreIncreaseHistory[String(preview.nextLevel)] = {
-        kind: preview.abilityScoreIncrease.kind,
-
-        increases: foundry.utils.deepClone(resolvedAbilityScoreIncreases),
-
-        points: preview.abilityScoreIncrease.points,
-
-        cap: preview.abilityScoreIncrease.cap,
-
-        evolutionStages: preview.abilityScoreIncrease.evolutionStages,
-
-        sourceSr: preview.abilityScoreIncrease.sourceSr,
-      };
-    }
-
-    /*
-     * Si Evolution ocurrió, sourceId ya es el
-     * de la nueva especie y level ya es nextLevel.
-     *
-     * Reimportar al MISMO nivel aplica únicamente
-     * los ASI normales y reconstruye derivados.
-     */
-
-    const sourceId = String(workingPokemon.getFlag(MODULE_ID, "sourceId") ?? "");
-
-    if (!sourceId) {
-      throw new Error(`${workingPokemon.name} no posee sourceId.`);
-    }
-
-    const importResult = await importPokemon(sourceId, {
-      updateExisting: true,
-
-      targetActor: workingPokemon,
-
-      level: preview.nextLevel,
-
-      abilityScoreGains: nextAbilityScoreGains,
-    });
-
-    const updatedPokemon = importResult?.actor ?? workingPokemon;
-
-    if (updatedPokemon.uuid !== preservedState.actorUuid) {
-      throw new Error(
-        `${workingPokemon.name}: Importer no actualizó la instancia esperada durante Level Up.`,
+      evolutionTransaction = await evolvePokemonForLevelUp(
+        pokemon,
+        evolutionChoices(evolution, preview.nextLevel),
       );
     }
 
-    const nextConModifier = abilityModifier(updatedPokemon.system?.abilities?.con?.value);
-
-    const hpResult = await applyPokemonLevelHp(updatedPokemon, beforeHp, hpRoll, {
-      progression: previousProgression,
-
-      currentLevel: preview.currentLevel,
-
-      previousConModifier,
-
-      nextConModifier,
-    });
-
-    const nextProgression = {
-      ...previousProgression,
-
-      version: PROGRESSION_VERSION,
-
-      baseLevel: previousProgression.baseLevel ?? preview.currentLevel,
-
-      baseHpMax: previousProgression.baseHpMax ?? beforeHp.max,
-
-      hpGains,
-
-      abilityScoreGains: nextAbilityScoreGains,
-
-      abilityScoreIncreaseHistory,
-    };
-
-    await updatedPokemon.setFlag(MODULE_ID, "pokemonProgression", nextProgression);
-
-    const moveRefresh = await refreshPokemonMoves(updatedPokemon);
-
-    assertLevelUpInvariants(updatedPokemon, preservedState, preview.nextLevel);
+    const {
+      pokemon: updatedPokemon,
+      hpResult,
+      movesRefreshed,
+    } = await applyLevelUpBenefits(
+      evolutionTransaction?.actor ?? pokemon,
+      preview,
+      resolvedAbilityScoreIncreases,
+    );
 
     /*
      * Evolution Item se consume AL FINAL.
      *
      * Si todo lo anterior falló, nunca desaparece.
      */
-
-    const consumedEvolutionItems = evolutionTransaction
-      ? await evolutionTransaction.consumeRequiredItems()
-      : [];
+    const evolutionResult = evolutionTransaction
+      ? evolutionSummary(evolutionTransaction, await evolutionTransaction.consumeRequiredItems())
+      : null;
 
     return {
       pokemon: updatedPokemon,
@@ -865,7 +898,7 @@ export async function levelUpPokemon(
 
       abilityScoreIncreases: resolvedAbilityScoreIncreases,
 
-      movesRefreshed: moveRefresh.refreshed,
+      movesRefreshed,
 
       proficiencyBonus: Number(
         updatedPokemon.getFlag(MODULE_ID, "proficiencyBonus") ??
@@ -875,21 +908,7 @@ export async function levelUpPokemon(
 
       progression: updatedPokemon.getFlag(MODULE_ID, "pokemonProgression"),
 
-      evolution: evolutionTransaction
-        ? {
-            from: evolutionTransaction.candidate.from,
-
-            to: evolutionTransaction.candidate.to,
-
-            evolutionPoints: evolutionTransaction.candidate.evolutionPoints,
-
-            hpBonus: evolutionTransaction.hp.hpBonus,
-
-            activeAbilityId: evolutionTransaction.activeAbilityId,
-
-            consumedItems: consumedEvolutionItems,
-          }
-        : null,
+      evolution: evolutionResult,
     };
   } catch (error) {
     if (evolutionTransaction) {
