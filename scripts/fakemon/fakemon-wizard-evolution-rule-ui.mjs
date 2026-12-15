@@ -1,3 +1,4 @@
+import { renderProgress, wizardTitle } from "./fakemon-wizard-progress.mjs";
 import { byLanguage } from "../core/i18n.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import {
@@ -49,6 +50,7 @@ export async function promptFakemonWizardEvolutionRuleStep({
   database,
   initialValue,
   language = "es",
+  totalSteps,
 }) {
   let current = cloneRule(initialValue);
 
@@ -57,10 +59,7 @@ export async function promptFakemonWizardEvolutionRuleStep({
       classes: ["poke5e-fakemon-wizard-dialog"],
 
       window: {
-        title:
-          language === "en"
-            ? "Fakemon Wizard · Evolution Requirements"
-            : "Fakemon Wizard · Requisitos de Evolution",
+        title: wizardTitle(language, 6, totalSteps),
       },
 
       position: {
@@ -71,6 +70,8 @@ export async function promptFakemonWizardEvolutionRuleStep({
         database,
         value: current,
         language,
+
+        totalSteps,
       }),
 
       buttons: buildButtons(current, language),
@@ -181,11 +182,13 @@ function buildButtons(current, language) {
   return buttons;
 }
 
-function renderEvolutionRuleStep({ database, value, language }) {
+function renderEvolutionRuleStep({ database, value, language, totalSteps }) {
   const tradeoff = value.abilityScoreMode === "tradeoff";
 
   return `
     <div class="fakemon-wizard fakemon-wizard--evolution-rule">
+
+      ${renderProgress(6, totalSteps, language)}
 
       <div class="fakemon-wizard__intro">
 

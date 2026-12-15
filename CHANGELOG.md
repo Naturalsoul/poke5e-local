@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.14] — 2026-12-15
+
+- **El asistente de Fakemon cuenta bien los pasos:** al diseñar una evolución decía "Paso 5/6" y luego "Paso 7/7".
+  Ahora son siete desde el principio, y la ventana de requisitos también muestra su número y su barra.
+
 ## [1.1.13] — 2026-12-15
 
 - **Asistente de Fakemon más ordenado por dentro:** cada paso va en su propia función y hay pruebas automáticas de

@@ -1,3 +1,4 @@
+import { renderProgress, wizardTitle } from "./fakemon-wizard-progress.mjs";
 import { byLanguage } from "../core/i18n.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import { POKEMON_TYPES } from "../pokemon/types.mjs";
@@ -11,15 +12,14 @@ export async function promptFakemonWizardReview({
   catalogRecommendations,
   selections,
   language = "es",
+  totalSteps,
 }) {
   const evolutionFlow = Boolean(review?.summary?.evolution?.rule);
   return DialogV2.wait({
     classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title: evolutionFlow
-        ? byLanguage(language, "Fakemon Wizard · Step 7/7", "Fakemon Wizard · Paso 7/7")
-        : byLanguage(language, "Fakemon Wizard · Step 6/6", "Fakemon Wizard · Paso 6/6"),
+      title: wizardTitle(language, totalSteps, totalSteps),
     },
 
     position: {
@@ -32,6 +32,8 @@ export async function promptFakemonWizardReview({
       catalogRecommendations,
       selections,
       language,
+
+      totalSteps,
     }),
 
     buttons: [
@@ -70,7 +72,14 @@ export async function promptFakemonWizardReview({
   });
 }
 
-function renderReview({ database, review, catalogRecommendations, selections, language }) {
+function renderReview({
+  database,
+  review,
+  catalogRecommendations,
+  selections,
+  language,
+  totalSteps,
+}) {
   const abilityById = catalogById(database?.abilities);
 
   const moveById = catalogById(database?.moves);
@@ -90,7 +99,7 @@ function renderReview({ database, review, catalogRecommendations, selections, la
   return `
     <div class="fakemon-wizard fakemon-wizard--review">
 
-      ${renderProgress(language)}
+      ${renderProgress(totalSteps, totalSteps, language)}
 
 
       <div class="fakemon-wizard__review-header">
@@ -1141,25 +1150,4 @@ function localizedName(entry, language, fallback) {
   }
 
   return String(value ?? fallback);
-}
-
-function renderProgress(language) {
-  return `
-    <div class="fakemon-wizard__progress">
-
-      <span>
-        ${language === "en" ? "Step 6 of 6" : "Paso 6 de 6"}
-      </span>
-
-      <div>
-        ${Array.from(
-          {
-            length: 6,
-          },
-          () => `<i class="is-active" aria-hidden="true"></i>`,
-        ).join("")}
-      </div>
-
-    </div>
-  `;
 }
