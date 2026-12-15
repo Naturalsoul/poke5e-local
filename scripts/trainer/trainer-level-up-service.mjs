@@ -211,195 +211,115 @@ async function resolveTrainerHpBase(mode) {
  * CONFIGURATION
  * ============================================================ */
 
-function nextTrainerConfiguration(
-  trainer,
-  {
-    pathId = null,
-    pathChoices = {},
-    specializationId = null,
-    trainerResolveSaveId = null,
-    epicBoonFeatName = null,
-    hpGains = {},
-    abilityScoreGains = {},
-    abilityScoreIncreaseHistory = {},
-  } = {},
-) {
-  const preview = getTrainerLevelUpPreview(trainer);
-
-  if (!preview.canLevelUp) {
-    throw new Error(
-      `Trainer Level Up está implementado actualmente hasta nivel ${MAX_SUPPORTED_TRAINER_LEVEL}.`,
-    );
-  }
-
-  const progression = getTrainerProgressionState(trainer);
-
+function resolvePathId(progression, requested) {
   const existingPathId = progression.path?.id ?? null;
 
-  const requestedPathId = pathId ? String(pathId) : null;
+  const requestedPathId = requested ? String(requested) : null;
 
   if (existingPathId && requestedPathId && requestedPathId !== existingPathId) {
     throw new Error("El Trainer Path no puede cambiarse durante un Level Up.");
   }
 
-  const resolvedPathId = preview.nextLevel >= 2 ? (existingPathId ?? requestedPathId) : null;
+  const pathId = existingPathId ?? requestedPathId;
 
-  if (preview.nextLevel >= 2 && !resolvedPathId) {
+  if (!pathId) {
     throw new Error("Al alcanzar nivel 2 debes seleccionar un Trainer Path.");
   }
 
-  const resolvedPathChoices = {
-    ...foundry.utils.deepClone(progression.path?.choices ?? {}),
+  return pathId;
+}
 
-    ...foundry.utils.deepClone(pathChoices ?? {}),
-  };
-
-  const specializationIds = [...(progression.specializationIds ?? [])];
-
-  if (preview.requiresSpecialization) {
-    const specialization = getTrainerSpecialization(specializationId);
-
-    if (!specialization) {
-      throw new Error(
-        `Al alcanzar nivel ${preview.nextLevel} debes seleccionar una Specialization válida.`,
-      );
-    }
-
-    /*
-     * Poke5e permite stackear Specializations,
-     * por lo que no eliminamos duplicados.
-     */
-
-    specializationIds.push(specialization.id);
+function resolveSpecializationIds(preview, progression, requested) {
+  if (!preview.requiresSpecialization) {
+    return progression.specializationIds;
   }
 
-  let resolvedTrainerResolveSaveId = progression?.trainerResolveSaveId ?? null;
+  const specialization = getTrainerSpecialization(requested);
 
-  if (preview.requiresTrainerResolveSave) {
-    resolvedTrainerResolveSaveId = String(trainerResolveSaveId ?? "").trim();
-
-    if (!resolvedTrainerResolveSaveId) {
-      throw new Error(
-        "Trainer's Resolve requiere seleccionar una Saving Throw proficiency adicional.",
-      );
-    }
+  if (!specialization) {
+    throw new Error(
+      `Al alcanzar nivel ${preview.nextLevel} debes seleccionar una Specialization válida.`,
+    );
   }
 
-  let resolvedEpicBoonFeatName = progression?.epicBoonFeatName ?? null;
+  /*
+   * Poke5e permite stackear Specializations,
+   * por lo que no eliminamos duplicados.
+   */
 
-  if (preview.requiresEpicBoon) {
-    resolvedEpicBoonFeatName = String(epicBoonFeatName ?? "").trim();
+  return [...progression.specializationIds, specialization.id];
+}
 
-    if (!resolvedEpicBoonFeatName) {
-      throw new Error("Epic Boon requiere seleccionar un Feat.");
-    }
+// A choice made at one level stays as stored at every other level.
+function resolveLevelChoice(required, requested, stored, missingMessage) {
+  if (!required) {
+    return stored ?? null;
   }
 
+  const choice = String(requested ?? "").trim();
+
+  if (!choice) {
+    throw new Error(missingMessage);
+  }
+
+  return choice;
+}
+
+function nextTrainerConfiguration(preview, progression, choices) {
   return {
     level: preview.nextLevel,
 
-    baseAbilityScores: foundry.utils.deepClone(progression.baseAbilityScores),
-
-    abilityScoreGains: foundry.utils.deepClone(abilityScoreGains),
-
-    abilityScoreIncreaseHistory: foundry.utils.deepClone(abilityScoreIncreaseHistory),
-
-    hpGains: foundry.utils.deepClone(hpGains),
+    baseAbilityScores: progression.baseAbilityScores,
 
     originId: progression.origin.id,
 
-    originChoices: foundry.utils.deepClone(progression.origin.choices ?? {}),
+    originChoices: progression.origin.choices,
 
-    classSkillIds: [...(progression.classSkillIds ?? [])],
+    classSkillIds: progression.classSkillIds,
 
-    specializationId: specializationIds[0],
+    pathId: resolvePathId(progression, choices.pathId),
 
-    specializationIds,
+    pathChoices: { ...progression.path?.choices, ...choices.pathChoices },
 
-    pathId: resolvedPathId,
+    specializationIds: resolveSpecializationIds(preview, progression, choices.specializationId),
 
-    pathChoices: resolvedPathChoices,
+    trainerResolveSaveId: resolveLevelChoice(
+      preview.requiresTrainerResolveSave,
+      choices.trainerResolveSaveId,
+      progression.trainerResolveSaveId,
+      "Trainer's Resolve requiere seleccionar una Saving Throw proficiency adicional.",
+    ),
 
-    trainerResolveSaveId: resolvedTrainerResolveSaveId,
-
-    epicBoonFeatName: resolvedEpicBoonFeatName,
+    epicBoonFeatName: resolveLevelChoice(
+      preview.requiresEpicBoon,
+      choices.epicBoonFeatName,
+      progression.epicBoonFeatName,
+      "Epic Boon requiere seleccionar un Feat.",
+    ),
   };
+}
+
+function nextAbilityScoreIncreaseHistory(preview, progression, increases) {
+  const history = { ...progression.abilityScoreIncreaseHistory };
+
+  if (preview.abilityScoreIncrease.required) {
+    const { points, cap } = preview.abilityScoreIncrease;
+
+    history[String(preview.nextLevel)] = { increases, points, cap };
+  }
+
+  return history;
 }
 
 /* ============================================================
  * LEVEL UP
  * ============================================================ */
 
-export async function levelUpTrainer(
-  trainer,
-  {
-    pathId = null,
-    pathChoices = {},
-    specializationId = null,
-    trainerResolveSaveId = null,
-    epicBoonFeatName = null,
-    hpMode = "fixed",
-    abilityScoreIncreases = {},
-  } = {},
-) {
-  const before = getTrainerLevelUpPreview(trainer);
-
-  if (!before.canLevelUp) {
-    throw new Error(
-      `Trainer Level Up está implementado actualmente hasta nivel ${MAX_SUPPORTED_TRAINER_LEVEL}.`,
-    );
-  }
-
-  const previous = getTrainerProgressionState(trainer);
-
-  const resolvedAbilityScoreIncreases = resolveAbilityScoreIncreases(before, abilityScoreIncreases);
-
-  const previousAbilityScoreGains = progressionAbilityScoreGains(previous);
-
-  const nextAbilityScoreGains = mergeAbilityScoreGains(
-    previousAbilityScoreGains,
-    resolvedAbilityScoreIncreases,
-  );
-
-  const abilityScoreIncreaseHistory = foundry.utils.deepClone(
-    previous?.abilityScoreIncreaseHistory ?? {},
-  );
-
-  if (before.abilityScoreIncrease.required) {
-    abilityScoreIncreaseHistory[String(before.nextLevel)] = {
-      increases: foundry.utils.deepClone(resolvedAbilityScoreIncreases),
-
-      points: before.abilityScoreIncrease.points,
-
-      cap: before.abilityScoreIncrease.cap,
-    };
-  }
-
-  const hpGain = await resolveTrainerHpBase(hpMode);
-
-  const hpGains = foundry.utils.deepClone(previous?.hpGains ?? {});
-
-  hpGains[String(before.nextLevel)] = hpGain;
-
-  const configuration = nextTrainerConfiguration(trainer, {
-    pathId,
-    pathChoices,
-    specializationId,
-    trainerResolveSaveId,
-    epicBoonFeatName,
-    hpGains,
-
-    abilityScoreGains: nextAbilityScoreGains,
-
-    abilityScoreIncreaseHistory,
-  });
-
+async function configureOrRestore(trainer, configuration) {
   const snapshot = trainer.toObject();
 
-  let progression = null;
-
   try {
-    progression = await configureTrainerProgression(trainer, configuration);
+    return await configureTrainerProgression(trainer, configuration);
   } catch (error) {
     try {
       await restoreActorState(trainer, snapshot, "trainerProgression");
@@ -413,6 +333,42 @@ export async function levelUpTrainer(
 
     throw error;
   }
+}
+
+/**
+ * Raises a trainer one level.
+ * @param {Actor} trainer - The trainer to level up.
+ * @param {object} [options] - `hpMode` ("fixed" or "roll"), `abilityScoreIncreases`, and what the
+ *   level asks for: `pathId`, `pathChoices`, `specializationId`, `trainerResolveSaveId`,
+ *   `epicBoonFeatName`.
+ */
+export async function levelUpTrainer(
+  trainer,
+  { hpMode = "fixed", abilityScoreIncreases = {}, ...choices } = {},
+) {
+  const before = getTrainerLevelUpPreview(trainer);
+
+  if (!before.canLevelUp) {
+    throw new Error(
+      `Trainer Level Up está implementado actualmente hasta nivel ${MAX_SUPPORTED_TRAINER_LEVEL}.`,
+    );
+  }
+
+  const previous = getTrainerProgressionState(trainer);
+
+  const increases = resolveAbilityScoreIncreases(before, abilityScoreIncreases);
+
+  const hpGain = await resolveTrainerHpBase(hpMode);
+
+  const progression = await configureOrRestore(trainer, {
+    ...nextTrainerConfiguration(before, previous, choices),
+
+    hpGains: { ...previous.hpGains, [before.nextLevel]: hpGain },
+
+    abilityScoreGains: mergeAbilityScoreGains(progressionAbilityScoreGains(previous), increases),
+
+    abilityScoreIncreaseHistory: nextAbilityScoreIncreaseHistory(before, previous, increases),
+  });
 
   const conModifier = abilityModifier(trainer.system?.abilities?.con?.value);
 
@@ -431,7 +387,7 @@ export async function levelUpTrainer(
       total: Math.max(1, hpGain.base + conModifier),
     },
 
-    abilityScoreIncreases: resolvedAbilityScoreIncreases,
+    abilityScoreIncreases: increases,
 
     progression,
   };

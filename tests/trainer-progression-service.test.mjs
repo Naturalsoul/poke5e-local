@@ -407,3 +407,45 @@ test("the migration repairs a speed of 0 once and keeps one typed by hand", asyn
   await migrateTrainerWalkSpeed(unconfigured);
   assert.deepEqual(unconfigured.calls, []);
 });
+
+test("each level asks for its own choice and refuses to go on without it", async () => {
+  const beginner = await configured();
+  await assert.rejects(levelUpTrainer(beginner), /debes seleccionar un Trainer Path/);
+
+  const refusals = [
+    [6, {}, /Al alcanzar nivel 7 debes seleccionar una Specialization/],
+    [17, { specializationId: "x" }, /Al alcanzar nivel 18 debes/],
+    [9, {}, /Trainer's Resolve requiere seleccionar/],
+    [9, { trainerResolveSaveId: "cha" }, /Saving Throw nueva/],
+    [18, { epicBoonFeatName: "  " }, /Epic Boon requiere seleccionar un Feat/],
+  ];
+  for (const [level, choices, message] of refusals) {
+    const trainer = await configured({ level, pathId: "guru", trainerResolveSaveId: "dex" });
+    const before = trainer.toObject();
+    await assert.rejects(levelUpTrainer(trainer, choices), message);
+    assert.deepEqual(trainer.toObject(), before);
+  }
+  await assert.rejects(levelUpTrainer(await blankTrainer()), /estado de progresión válido/);
+});
+
+test("a level up adds its choices to the ones already made", async () => {
+  const trainer = await configured({
+    level: 8,
+    pathId: "ace-trainer",
+    pathChoices: { first: "a" },
+    originId: "kantoan",
+    originChoices: { kantoAbilityIds: ["str", "wis"] },
+  });
+  // Choices that belong to another level are ignored.
+  const ignored = { specializationId: "punk", epicBoonFeatName: "Fate" };
+  await levelUpTrainer(trainer, { pathChoices: { second: "b" }, ...ignored });
+
+  const progression = progressionOf(trainer);
+  assert.deepEqual(progression.path, {
+    id: "ace-trainer",
+    choices: { first: "a", second: "b" },
+  });
+  assert.deepEqual(progression.origin.choices, { kantoAbilityIds: ["str", "wis"] });
+  assert.deepEqual(progression.specializationIds, ["hiker"]);
+  assert.equal(progression.epicBoonFeatName, null);
+});
