@@ -567,30 +567,62 @@ async function chat(actor, content) {
  * LEECH SEED
  * ============================================================ */
 
+// Temporary HP count: losing them is damage the target really took.
+function totalHp(actor) {
+  const hp = actor.system?.attributes?.hp;
+
+  return Number(hp?.value ?? 0) + Number(hp?.temp ?? 0);
+}
+
+/*
+ * Por ahora curamos automáticamente al usuario original.
+ *
+ * La transferencia a otro Pokémon del mismo entrenador llegará
+ * cuando tengamos el modelo Trainer/Switching.
+ */
+async function drainToSource(effect, drain, damage) {
+  const sourceActor = sourceActorForEffect(effect);
+
+  const hp = sourceActor?.system?.attributes?.hp;
+
+  const current = Number(hp?.value ?? 0);
+
+  if (!(current > 0)) {
+    return;
+  }
+
+  const missing = Math.max(0, Number(hp.max ?? 0) - current);
+
+  const healing = Math.min(Math.floor(damage * Number(drain.fraction ?? 0)), missing);
+
+  if (!(healing > 0)) {
+    return;
+  }
+
+  await sourceActor.applyDamage(-healing);
+
+  await chat(
+    sourceActor,
+    `
+      <strong>${sourceActor.name}</strong>
+      recupera
+      <strong>${healing} HP</strong>
+      gracias a
+      <strong>${effect.name}</strong>.
+    `,
+  );
+}
+
 async function processLeechSeed(target, effect, periodic) {
-  /* ==========================================================
-   * SI YA ESTÁ FUERA DE COMBATE / FAINTED
-   * ========================================================== */
-
-  const currentHp = Number(target.system?.attributes?.hp?.value ?? 0);
-
-  if (periodic.removeWhenFainted && currentHp <= 0) {
+  if (periodic.removeWhenFainted && Number(target.system?.attributes?.hp?.value ?? 0) <= 0) {
     await effect.delete();
 
     return;
   }
 
-  /* ==========================================================
-   * INMUNIDAD GRASS ESPECÍFICA DE LEECH SEED
-   * ========================================================== */
-
-  const immunities = periodic.damageImmunityTypes ?? [];
-
   const types = pokemonTypes(target);
 
-  const immune = immunities.some(type => types.includes(type));
-
-  if (immune) {
+  if ((periodic.damageImmunityTypes ?? []).some(type => types.includes(type))) {
     await chat(
       target,
       `
@@ -602,10 +634,6 @@ async function processLeechSeed(target, effect, periodic) {
 
     return;
   }
-
-  /* ==========================================================
-   * TIRADA
-   * ========================================================== */
 
   const formula = periodic.damage?.formula;
 
@@ -623,88 +651,20 @@ async function processLeechSeed(target, effect, periodic) {
     flavor: `${effect.name} — daño periódico`,
   });
 
-  /* ==========================================================
-   * MEDIR DAÑO REAL APLICADO
-   *
-   * Incluimos HP temporal porque también
-   * constituye daño realmente absorbido.
-   * ========================================================== */
+  const before = totalHp(target);
 
-  const hpBefore = Number(target.system?.attributes?.hp?.value ?? 0);
-
-  const tempBefore = Number(target.system?.attributes?.hp?.temp ?? 0);
-
-  /* ==========================================================
-   * DAÑO TIPADO GRASS
-   *
-   * D&D5e calculará resistencias,
-   * vulnerabilidades e inmunidades.
-   * ========================================================== */
-
+  // D&D5e applies resistances, vulnerabilities and immunities, so the drain uses the HP really lost.
   await target.applyDamage([
     {
       value: roll.total,
-
       type: periodic.damage.type ?? "grass",
     },
   ]);
 
-  const hpAfter = Number(target.system?.attributes?.hp?.value ?? 0);
+  const damage = before - totalHp(target);
 
-  const tempAfter = Number(target.system?.attributes?.hp?.temp ?? 0);
-
-  const actualDamage = Math.max(
-    0,
-
-    hpBefore + tempBefore - (hpAfter + tempAfter),
-  );
-
-  /* ==========================================================
-   * DRENAJE
-   * ========================================================== */
-
-  if (actualDamage > 0 && periodic.drain) {
-    const sourceActor = sourceActorForEffect(effect);
-
-    if (sourceActor) {
-      const sourceHp = sourceActor.system?.attributes?.hp;
-
-      /*
-       * Por ahora curamos automáticamente
-       * al usuario original.
-       *
-       * La transferencia a otro Pokémon
-       * del mismo entrenador llegará cuando
-       * tengamos el modelo Trainer/Switching.
-       */
-
-      if (Number(sourceHp?.value ?? 0) > 0) {
-        const requested = Math.floor(actualDamage * Number(periodic.drain.fraction ?? 0));
-
-        const missing = Math.max(
-          0,
-
-          Number(sourceHp?.max ?? 0) - Number(sourceHp?.value ?? 0),
-        );
-
-        const healing = Math.min(requested, missing);
-
-        if (healing > 0) {
-          await sourceActor.applyDamage(-healing);
-
-          await chat(
-            sourceActor,
-            `
-              <strong>${sourceActor.name}</strong>
-              recupera
-              <strong>${healing} HP</strong>
-              gracias a
-              <strong>${effect.name}</strong>.
-            `,
-          );
-        }
-      }
-    }
+  if (damage > 0 && periodic.drain) {
+    await drainToSource(effect, periodic.drain, damage);
   }
 
   // If Leech Seed made it faint, the faint sweep (pokemon-recovery-service) already removes the seed.
