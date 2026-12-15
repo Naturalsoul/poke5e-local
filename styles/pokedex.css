@@ -524,7 +524,6 @@
   border-color: #050507;
 }
 
-.poke5e-pokedex__size,
 .poke5e-pokedex__description,
 .poke5e-pokedex__muted {
   margin: 0;
@@ -2020,14 +2019,14 @@
   /* A new tab, or the next species stepped to, prints at once: a lookup should not wait on the show. */
   [data-enter="species"] .poke5e-pokedex__title,
   [data-enter="species"] .poke5e-pokedex__summary,
-  [data-enter] .poke5e-pokedex__page :is(.poke5e-pokedex__types, .poke5e-pokedex__size,
+  [data-enter] .poke5e-pokedex__page :is(.poke5e-pokedex__types,
     .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__evo-tree,
     .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves,
     .poke5e-pokedex__readouts, .poke5e-pokedex__traits, .poke5e-pokedex__tag-rows) {
     animation: poke5e-dex-print 0.2s steps(4) 0.3s both;
   }
 
-  [data-enter]:not([data-enter="species"]) .poke5e-pokedex__page :is(.poke5e-pokedex__types, .poke5e-pokedex__size,
+  [data-enter]:not([data-enter="species"]) .poke5e-pokedex__page :is(.poke5e-pokedex__types,
     .poke5e-pokedex__description, .poke5e-pokedex__facts, h4, .poke5e-pokedex__evo-tree,
     .poke5e-pokedex__ability-list, .poke5e-pokedex__move-lists, .poke5e-pokedex__moves,
     .poke5e-pokedex__readouts, .poke5e-pokedex__traits, .poke5e-pokedex__tag-rows) {

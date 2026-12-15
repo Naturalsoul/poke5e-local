@@ -407,7 +407,21 @@ test("Foundry fixtures: cleanup elimina fixtures abandonados", async () => {
 
   globals.actors.push(abandonedActor);
 
-  globals.scenes.push(abandonedScene);
+  const makeToken = flag => ({
+    getFlag: () => flag,
+
+    async delete() {
+      this.deleted = true;
+    },
+  });
+
+  const abandonedToken = makeToken(metadata);
+
+  const normalToken = makeToken(undefined);
+
+  const tableScene = { getFlag() {}, tokens: [normalToken, abandonedToken] };
+
+  globals.scenes.push(abandonedScene, tableScene);
 
   const module = await importFixtures();
 
@@ -418,6 +432,12 @@ test("Foundry fixtures: cleanup elimina fixtures abandonados", async () => {
   assert.equal(cleanup.actors, 1);
 
   assert.equal(cleanup.scenes, 1);
+
+  assert.equal(cleanup.tokens, 1);
+
+  assert.equal(abandonedToken.deleted, true);
+
+  assert.equal(normalToken.deleted, undefined);
 
   assert.deepEqual(cleanup.failures, []);
 
