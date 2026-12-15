@@ -33,7 +33,7 @@ export function parseSr(value) {
   return Number(value) || 0;
 }
 
-export const hasCaptureAdvantage = statuses => [...(statuses ?? [])].some(status => ADVANTAGE_STATUSES.has(status));
+const hasCaptureAdvantage = statuses => [...(statuses ?? [])].some(status => ADVANTAGE_STATUSES.has(status));
 
 // What keeps a ball from being thrown at all; null when it may be.
 export function captureBlock({ target, trainerLevel }) {

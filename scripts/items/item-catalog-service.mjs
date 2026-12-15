@@ -2382,7 +2382,7 @@ function getIndexSourceId(
     : null;
 }
 
-export async function syncPoke5eAbilityCompendium({
+async function syncPoke5eAbilityCompendium({
   force = false,
   notify = false
 } = {}) {

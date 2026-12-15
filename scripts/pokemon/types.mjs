@@ -610,7 +610,7 @@ export function pokemonTypeLabel(
  * por lo que reutilizamos su configuración.
  * ============================================================ */
 
-export function setPokemonDamageTypeLanguage(
+function setPokemonDamageTypeLanguage(
   language = "es"
 ) {
 

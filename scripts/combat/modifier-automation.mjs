@@ -129,7 +129,7 @@ async function applyDisplayedModifiers(message, record) {
   }
 }
 
-export function onRenderedMoveModifier(message, html) {
+function onRenderedMoveModifier(message, html) {
   if (!authority() || !live.has(message.id)) {return;}
   const previous = pending.get(message.id);
   if (previous) {
@@ -150,7 +150,7 @@ export function onRenderedMoveModifier(message, html) {
 }
 
 // Self buffs apply when the usage card is created; dnd5e has already started concentration by then.
-export async function onCreateUsageMessage(message) {
+async function onCreateUsageMessage(message) {
   if (!authority() || message.type !== "usage") {return;}
   const item = message.getAssociatedItem?.();
   if (item?.getFlag(MODULE_ID, "kind") !== "move" || !AUTOMATED_MODIFIER_MOVES.has(item.getFlag(MODULE_ID, "sourceId")) ||

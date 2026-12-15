@@ -106,7 +106,7 @@ export function createFakemonDraftFromOfficial({
 }
 
 
-export function generateAvailableVariantId(
+function generateAvailableVariantId(
   sourceId,
   occupiedIds = []
 ) {

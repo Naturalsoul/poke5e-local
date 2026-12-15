@@ -1,25 +1,5 @@
 import { normalizeId } from "../core/ids.mjs";
 
-export function listEncounterAbilities({
-  pokemon,
-  abilities,
-  includeHidden = false
-}) {
-  return listEncounterAbilityCandidates({
-    pokemon,
-    abilities
-  })
-    .filter(
-      candidate =>
-        includeHidden ||
-        !candidate.hidden
-    )
-    .map(
-      candidate =>
-        candidate.ability
-    );
-}
-
 
 export function selectEncounterAbility({
   pokemon,

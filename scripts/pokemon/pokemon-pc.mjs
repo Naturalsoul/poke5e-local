@@ -307,7 +307,7 @@ function boxStripMarkup(counts, current, settings) {
  * the move) and flies to its new slot, where it arrives in a flash. The spark lives on the window itself, outside the
  * content that renders replace. Nothing moves under reduced motion; a slot off screen just flashes.
  */
-export function playTransfer(root, from, slot) {
+function playTransfer(root, from, slot) {
   if (!slot || matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
   const arrive = () => slot.classList.add("is-arriving");
   const to = slot.getBoundingClientRect();
@@ -336,7 +336,7 @@ export function playTransfer(root, from, slot) {
   flight.finished.then(land, land);
 }
 
-export class PokemonPc extends foundry.applications.api.ApplicationV2 {
+class PokemonPc extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
     classes: ["poke5e-pc", "poke5e-pc--oled"],

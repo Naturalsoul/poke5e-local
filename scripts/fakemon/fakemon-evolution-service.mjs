@@ -30,7 +30,7 @@ export function evolutionIdentity(
 }
 
 
-export function evolutionRuleSignature(
+function evolutionRuleSignature(
   evolution
 ) {
   const conditions =

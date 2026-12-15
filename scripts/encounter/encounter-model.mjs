@@ -1,6 +1,6 @@
 import { clampInteger } from "../core/numbers.mjs";
 
-export const ENCOUNTER_TYPES = Object.freeze({
+const ENCOUNTER_TYPES = Object.freeze({
   WILD: "wild",
   TRAINER: "trainer"
 });
@@ -123,7 +123,7 @@ export function normalizeEncounterBoosts(boosts) {
   };
 }
 
-export function buildEncounterKey(
+function buildEncounterKey(
   location,
   name
 ) {

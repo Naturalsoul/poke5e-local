@@ -126,7 +126,7 @@ function refocus(content, focusKey, caret) {
   if (caret !== null && again.matches?.("input")) {again.setSelectionRange(caret, caret);}
 }
 
-export class RivalTrainerPanel extends foundry.applications.api.ApplicationV2 {
+class RivalTrainerPanel extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
     classes: ["poke5e-rivals"],
@@ -372,7 +372,7 @@ export class RivalTrainerPanel extends foundry.applications.api.ApplicationV2 {
 
 let panel = null;
 
-export function openRivalTrainerPanel() {
+function openRivalTrainerPanel() {
   panel ??= new RivalTrainerPanel();
   // Opened again, it looks for the scene's place anew: the last encounters are under Recent.
   if (!panel.rendered) {Object.assign(panel, { place: null, encounterKey: null, query: "", outgoingId: null });}

@@ -847,7 +847,7 @@ function showGroupHeadings(list) {
 const remembered = {};
 const REMEMBERED_KEYS = ["view", "selectedId", "tab", "moves", "query", "filters", "filtersOpen", "sort"];
 
-export class Pokedex extends foundry.applications.api.ApplicationV2 {
+class Pokedex extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
     classes: ["poke5e-pokedex"],

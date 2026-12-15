@@ -207,7 +207,7 @@ function findMoveLockByIdentity(
  * FIND LOCK
  * ============================================================ */
 
-export function findMoveLock(
+function findMoveLock(
   actor,
   item
 ) {

@@ -82,7 +82,7 @@ function getPokemonMoveItems(
 }
 
 
-export function getPokemonAvailableMoves(
+function getPokemonAvailableMoves(
   pokemon
 ) {
   return getPokemonMoveItems(

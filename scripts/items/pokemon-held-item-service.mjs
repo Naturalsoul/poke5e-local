@@ -274,7 +274,7 @@ export function transferTrainerBerryToPokemon(pokemon, trainer, itemId) {
 }
 
 
-export function isPokemonCarryableItem(
+function isPokemonCarryableItem(
   item
 ) {
 

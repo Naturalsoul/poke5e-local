@@ -56,7 +56,7 @@ export function rivalBallWeights({ level, types = [], archetypeId = null } = {})
 }
 
 // A number in [0, 1) that is always the same for the same text (FNV-1a, then one mulberry32 step).
-export function seededUnit(text) {
+function seededUnit(text) {
   let hash = 2166136261;
   for (const character of String(text)) {hash = Math.imul(hash ^ character.codePointAt(0), 16777619);}
   let t = (hash + 0x6d2b79f5) >>> 0;

@@ -9,7 +9,7 @@ import {
 export const BERSERK_ABILITY_ID =
   "berserk";
 
-export const BERSERK_HP_RATIO =
+const BERSERK_HP_RATIO =
   0.25;
 
 

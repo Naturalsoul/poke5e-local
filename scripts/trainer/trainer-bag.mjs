@@ -274,7 +274,7 @@ function statusText(giving) {
   return giving ? escapeHtml(text.giving(giving.name)) : text.keys;
 }
 
-export class TrainerBag extends foundry.applications.api.ApplicationV2 {
+class TrainerBag extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
     classes: ["poke5e-bag"],

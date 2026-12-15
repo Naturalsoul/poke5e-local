@@ -40,8 +40,8 @@ export const PUNCHING_MOVE_IDS = Object.freeze([
   "sky-uppercut", "surging-strikes", "thunder-punch", "wicked-blow"
 ]);
 
-export const THICK_CLUB_SPECIES = Object.freeze(["cubone", "marowak", "alolan-marowak"]);
-export const GRISEOUS_ORB_SPECIES = Object.freeze(["giratina-altered-forme", "giratina-origin-forme"]);
+const THICK_CLUB_SPECIES = Object.freeze(["cubone", "marowak", "alolan-marowak"]);
+const GRISEOUS_ORB_SPECIES = Object.freeze(["giratina-altered-forme", "giratina-origin-forme"]);
 
 // moveModifier: MOVE del movimiento, o null si su daño no lo usa; stab: bono STAB si es elegible.
 export function heldItemDamageBonus(sourceId, { type, scope, proficiency, moveId, moveModifier = 0, stab = 0, speciesId, metronome = 0 }) {
@@ -90,7 +90,7 @@ export function heldItemCriticalRange(sourceId, speciesId) {
   return 0;
 }
 
-export const METRONOME_MAX_BONUS = 3;
+const METRONOME_MAX_BONUS = 3;
 
 // Una racha cuenta los turnos (rondas) seguidos en que el mismo movimiento hizo daño en el mismo combate.
 function continues(record, { moveId, combatId, round }) {
