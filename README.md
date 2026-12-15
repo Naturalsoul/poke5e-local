@@ -66,7 +66,10 @@ el ratón o el teclado.
 
 ## Instalación
 
-1. Copia la carpeta `poke5e-local` en `Data/modules/` de Foundry.
+1. En la pantalla de inicio de Foundry, abre **Add-on Modules → Install Module** y pega en «Manifest URL»:
+   `https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json`.
+   Foundry avisará de cada versión nueva desde ahí. También puedes copiar la carpeta `poke5e-local` en
+   `Data/modules/` a mano.
 2. Activa el módulo en un mundo de D&D5e.
 3. Recarga el mundo. Al cargar, el módulo pone al día los Pokémon existentes (velocidad de vuelo estacionario y
    tamaño de la especie) y sincroniza el compendio de objetos.

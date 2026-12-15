@@ -210,7 +210,7 @@ export default [
   {
     name: "pokemon-foundry/node-tools",
 
-    files: ["scripts/**/*.{js,mjs}", "tests/**/*.{js,mjs}"],
+    files: ["scripts/**/*.{js,mjs}", "tests/**/*.{js,mjs}", "tools/**/*.{js,mjs}"],
 
     languageOptions: {
       globals: {

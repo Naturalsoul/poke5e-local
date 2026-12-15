@@ -11,6 +11,7 @@ Módulo de Foundry VTT para poke5e sobre dnd5e 5.3.3. El Foundry del usuario es 
 6. Commit en español, terminado en `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 7. Fusiona a `master` con `git merge --no-ff` solo cuando el usuario diga que sí, y borra la rama. Excepción: las tandas de automatización de Moves se pueden fusionar solas cada 3-4 tandas si pasan las pruebas.
 8. Nunca hagas push salvo que el usuario lo pida.
+9. Para publicar una versión (solo si el usuario lo pide), desde `master` ya fusionado: `npm run package` arma `module.zip` del commit actual; crea la etiqueta `vX.Y.Z`, súbela y crea el Release con `gh release create vX.Y.Z module.json module.zip --latest` y su entrada del CHANGELOG como notas. Sin esos dos archivos, Foundry no puede instalar ni actualizar.
 
 ### Código
 - Prettier (`.prettierrc.json`: ancho 100, flechas sin paréntesis) formatea `scripts/` y `tests/`. El commit del formateo está en `.git-blame-ignore-revs`.
