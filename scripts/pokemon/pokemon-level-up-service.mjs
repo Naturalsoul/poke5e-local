@@ -11,6 +11,8 @@ import { refreshPokemonMoves } from "../moves/pokemon-move-refresh-service.mjs";
 
 import { historicalPokemonConHpAdjustment, pokemonHpGainForRoll } from "./pokemon-hp-rules.mjs";
 
+import { restorePokemonState } from "./pokemon-state-restore.mjs";
+
 import {
   evolvePokemonForLevelUp,
   resolvePokemonEvolutionForLevelUp,
@@ -852,6 +854,8 @@ export async function levelUpPokemon(
 
   let evolutionTransaction = null;
 
+  let rollback = null;
+
   try {
     /*
      * Poke5e: Evolution ocurre antes de los
@@ -862,6 +866,12 @@ export async function levelUpPokemon(
         pokemon,
         evolutionChoices(evolution, preview.nextLevel),
       );
+
+      rollback = evolutionTransaction.rollback;
+    } else {
+      const snapshot = pokemon.toObject();
+
+      rollback = () => restorePokemonState(pokemon, snapshot);
     }
 
     const {
@@ -911,13 +921,13 @@ export async function levelUpPokemon(
       evolution: evolutionResult,
     };
   } catch (error) {
-    if (evolutionTransaction) {
+    if (rollback) {
       try {
-        await evolutionTransaction.rollback();
+        await rollback();
       } catch (rollbackError) {
         throw new AggregateError(
           [error, rollbackError],
-          `${pokemon.name}: Level Up falló después de Evolution y también falló el rollback.`,
+          `${pokemon.name}: Level Up falló y también falló el rollback.`,
         );
       }
     }
