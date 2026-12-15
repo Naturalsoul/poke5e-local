@@ -180,18 +180,21 @@ test("level ups that are not due are refused before anything is written", async 
   }
 });
 
-test("known Moves, spent PP, Ability, nickname and nature survive a level up", async () => {
-  const abra = await ownedPokemon("abra", 5, { abilityId: "synchronize" });
-  const definition = repository.moves.find(move => move.id === "tackle");
+async function teachTackle(pokemon) {
   const move = buildMoveItem(
-    definition,
+    repository.moves.find(entry => entry.id === "tackle"),
     { id: "abra", types: ["psychic"], primaryType: "psychic", combat: { attributes: {} } },
     5,
     "es",
   );
   move.flags[MODULE_ID].importManaged = false;
   move.system.uses.spent = 2;
-  const [created] = await abra.createEmbeddedDocuments("Item", [move]);
+  return (await pokemon.createEmbeddedDocuments("Item", [move]))[0];
+}
+
+test("known Moves, spent PP, Ability, nickname and nature survive a level up", async () => {
+  const abra = await ownedPokemon("abra", 5, { abilityId: "synchronize" });
+  const created = await teachTackle(abra);
   await abra.setFlag(MODULE_ID, "nickname", "Cuchara");
   await abra.setFlag(MODULE_ID, "nature", { id: "bold", roll: 12 });
   world.rolls.push(3);
@@ -286,4 +289,51 @@ test("a failed rollback reports both errors", async () => {
       return true;
     },
   );
+});
+
+test("a failure at any write of a level up without evolution restores the Pokémon", async () => {
+  const increases = { abilityScoreIncreases: { con: 1, dex: 2 } };
+  const prepare = async () => {
+    const vulpix = await ownedPokemon("alolan-vulpix", 7, {
+      abilityId: "snow-cloak",
+      hp: { value: 25, temp: 3 },
+    });
+    await teachTackle(vulpix);
+    vulpix.calls = [];
+    world.rolls.length = 0;
+    world.rolls.push(4);
+    return vulpix;
+  };
+  const sample = await prepare();
+  await levelUpPokemon(sample, increases);
+  const { calls } = sample;
+  assert.ok(calls.length > 5);
+
+  for (const [point, operation] of calls.entries()) {
+    // The importer recovers by itself when its own item deletion, the first one, fails.
+    if (point === calls.indexOf("deleteItem")) {
+      continue;
+    }
+    const vulpix = await prepare();
+    const before = visibleState(vulpix);
+    const ids = vulpix.items.map(item => item.id).sort();
+    vulpix.failOnce(() => vulpix.calls.length === point + 1, `boom ${point}`);
+    await assert.rejects(levelUpPokemon(vulpix, increases), { message: `boom ${point}` });
+    assert.deepEqual(visibleState(vulpix), before, `write ${point}: ${operation}`);
+    assert.deepEqual(vulpix.items.map(item => item.id).sort(), ids);
+  }
+});
+
+test("a level up whose restore also fails reports both errors", async () => {
+  const abra = await ownedPokemon("abra", 5);
+  world.rolls.push(5);
+  abra.failOnce((_operation, data) => data["system.attributes.hp.max"] === 44, "boom");
+  abra.failOnce(operation => operation === "update" && abra.failures.length === 1, "restore boom");
+  await assert.rejects(levelUpPokemon(abra), error => {
+    assert.deepEqual(
+      error.errors?.map(entry => entry.message),
+      ["boom", "restore boom"],
+    );
+    return true;
+  });
 });
