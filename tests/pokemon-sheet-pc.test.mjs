@@ -21,7 +21,8 @@ test("the PC design opens a smaller window than the classic one", () => {
 });
 
 test("every panel of the classic sheet lands in a tab, or it would vanish from the PC design", () => {
-  const sheet = readFileSync("scripts/pokemon/pokemon-sheet-ui.mjs", "utf8");
+  const sheet = ["ui", "data", "identity-markup", "stats-markup", "moves-markup"]
+    .map(part => readFileSync(`scripts/pokemon/pokemon-sheet-${part}.mjs`, "utf8")).join("\n");
   const layout = readFileSync("scripts/pokemon/pokemon-sheet-pc.mjs", "utf8");
   const panels = new Set(sheet.match(/poke5e-pokemon-panel--[a-z-]+/g));
   assert.ok(panels.size >= 7);
