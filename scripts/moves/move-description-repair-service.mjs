@@ -47,8 +47,15 @@ export function saveDamageUpdates(items, definitions) {
 
     const expected = resolveOnSaveMode(definition);
     for (const activity of item.system?.activities ?? []) {
-      if (activity.type === "save" && activity.damage?.onSave && activity.damage.onSave !== expected) {
-        updates.push({ _id: item.id, [`system.activities.${activity.id ?? activity._id}.damage.onSave`]: expected });
+      if (
+        activity.type === "save" &&
+        activity.damage?.onSave &&
+        activity.damage.onSave !== expected
+      ) {
+        updates.push({
+          _id: item.id,
+          [`system.activities.${activity.id ?? activity._id}.damage.onSave`]: expected,
+        });
       }
     }
   }

@@ -18,8 +18,10 @@ function pokemonActor(flags) {
     getFlag: (scope, key) => (scope === MODULE_ID ? flags[key] : undefined),
     async update(data) {
       actor.updates.push(data);
-      if (data["prototypeToken.texture.src"]) {actor.prototypeToken.texture.src = data["prototypeToken.texture.src"];}
-    }
+      if (data["prototypeToken.texture.src"]) {
+        actor.prototypeToken.texture.src = data["prototypeToken.texture.src"];
+      }
+    },
   };
   return actor;
 }
@@ -30,13 +32,21 @@ test("a Pokémon actor created mid-session gets its animated token without a rel
     user: { id: "gm", isGM: true },
     users: { activeGM: { id: "gm" } },
     modules: new Map([[MODULE_ID, { version: "test" }]]),
-    settings: { register() {}, get: (scope, key) => key === "useAnimatedPokemonTokens" }
+    settings: { register() {}, get: (scope, key) => key === "useAnimatedPokemonTokens" },
   };
   globalThis.canvas = { tokens: { placeables: [] } };
   globalThis.fetch = async () => ({
     ok: true,
-    json: async () => ({ entries: { bagon: { normal: { static: "assets/pokemon/bagon/sprite.png",
-      animated: "assets/pokemon/bagon/sprite-animated.webm" } } } })
+    json: async () => ({
+      entries: {
+        bagon: {
+          normal: {
+            static: "assets/pokemon/bagon/sprite.png",
+            animated: "assets/pokemon/bagon/sprite-animated.webm",
+          },
+        },
+      },
+    }),
   });
 
   const { registerPokemonShinyEngine } = await import("../scripts/pokemon/shiny-engine.mjs");
@@ -48,7 +58,9 @@ test("a Pokémon actor created mid-session gets its animated token without a rel
     handler(bagon);
     handler(trainer);
   }
-  await new Promise(resolve => { setTimeout(resolve, 0); });
+  await new Promise(resolve => {
+    setTimeout(resolve, 0);
+  });
 
   assert.equal(bagon.prototypeToken.texture.src, ANIMATED);
   assert.deepEqual(trainer.updates, []);

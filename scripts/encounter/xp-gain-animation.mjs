@@ -10,18 +10,31 @@ import { playPokemonCry } from "../pokemon/pokemon-cry-service.mjs";
 const MODULE_ID = "poke5e-local";
 
 const LABELS = {
-  es: { title: "¡Experiencia!", level: "Nv.", levelUp: "Subir de nivel", close: "Cerrar",
+  es: {
+    title: "¡Experiencia!",
+    level: "Nv.",
+    levelUp: "Subir de nivel",
+    close: "Cerrar",
     ready: (name, level) => `¡${name} puede subir al Nv. ${level}!`,
-    capped: (lost, level) => `Al nivel de su Entrenador (Nv. ${level}): ${lost.toLocaleString()} XP se pierden.` },
-  en: { title: "Experience!", level: "Lv.", levelUp: "Level up", close: "Close",
+    capped: (lost, level) =>
+      `Al nivel de su Entrenador (Nv. ${level}): ${lost.toLocaleString()} XP se pierden.`,
+  },
+  en: {
+    title: "Experience!",
+    level: "Lv.",
+    levelUp: "Level up",
+    close: "Close",
     ready: (name, level) => `${name} can grow to Lv. ${level}!`,
-    capped: (lost, level) => `At its trainer's level (Lv. ${level}): ${lost.toLocaleString()} XP are lost.` }
+    capped: (lost, level) =>
+      `At its trainer's level (Lv. ${level}): ${lost.toLocaleString()} XP are lost.`,
+  },
 };
 
 const escape = value => foundry.utils.escapeHTML(String(value ?? ""));
 
 // Many Pokémon are named "Toxel (Lv. 5)": where the level is shown apart, without it.
-export const withoutLevel = name => String(name ?? "").replace(/\s*\((?:Lv|Nv)\.?\s*\d+\)\s*$/i, "");
+export const withoutLevel = name =>
+  String(name ?? "").replace(/\s*\((?:Lv|Nv)\.?\s*\d+\)\s*$/i, "");
 
 function volume() {
   try {
@@ -35,7 +48,9 @@ function volume() {
 function createSounds() {
   const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   const level = volume() * 0.12;
-  if (!AudioContext || !level) {return { tick() {}, fanfare() {}, close() {} };}
+  if (!AudioContext || !level) {
+    return { tick() {}, fanfare() {}, close() {} };
+  }
   const context = new AudioContext();
   const note = (frequency, start, length, type = "square") => {
     const oscillator = context.createOscillator();
@@ -50,8 +65,11 @@ function createSounds() {
   };
   return {
     tick: progress => note(660 + progress * 440, 0, 0.04),
-    fanfare: () => [523, 659, 784, 1047].forEach((frequency, index) => note(frequency, index * 0.11, 0.22, "triangle")),
-    close: () => setTimeout(() => context.close().catch(() => {}), 1500)
+    fanfare: () =>
+      [523, 659, 784, 1047].forEach((frequency, index) =>
+        note(frequency, index * 0.11, 0.22, "triangle"),
+      ),
+    close: () => setTimeout(() => context.close().catch(() => {}), 1500),
   };
 }
 
@@ -80,7 +98,9 @@ export function showExperienceGain({ actor, before, after, gained, lost }) {
     const count = element.querySelector(".poke5e-xp-gain__count");
     const message = element.querySelector(".poke5e-xp-gain__message");
     const levelUp = element.querySelector('[data-action="level-up"]');
-    if (levelUp) {levelUp.disabled = true;}
+    if (levelUp) {
+      levelUp.disabled = true;
+    }
     const sounds = createSounds();
     const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const duration = reduced ? 0 : 900 + 900 * Math.min(1, Math.abs(to - from) / 100);
@@ -95,7 +115,9 @@ export function showExperienceGain({ actor, before, after, gained, lost }) {
         message.textContent = text.ready(withoutLevel(actor.name), before.level + 1);
         sounds.fanfare();
         void playPokemonCry(actor);
-        if (levelUp) {levelUp.disabled = false;}
+        if (levelUp) {
+          levelUp.disabled = false;
+        }
       } else if (lost > 0 && after.atLevelCap) {
         element.classList.add("is-capped");
         message.textContent = text.capped(lost, after.levelCap);
@@ -113,7 +135,11 @@ export function showExperienceGain({ actor, before, after, gained, lost }) {
         sounds.tick(eased);
         lastTick = now;
       }
-      if (t < 1) {requestAnimationFrame(frame);} else {finish();}
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        finish();
+      }
     };
     requestAnimationFrame(frame);
   };
@@ -125,11 +151,22 @@ export function showExperienceGain({ actor, before, after, gained, lost }) {
     content,
     render: (event, dialog) => animate(dialog.element),
     buttons: [
-      ...(ready ? [{ action: "level-up", label: text.levelUp, icon: "fa-solid fa-arrow-up",
-        // Loaded on click: the level-up dialog pulls in the whole importer.
-        callback: () => void import("../pokemon/pokemon-level-up-dialog.mjs").then(({ openPokemonLevelUpDialog }) => openPokemonLevelUpDialog(actor)) }] : []),
-      { action: "close", label: text.close, icon: "fa-solid fa-check", default: !ready }
+      ...(ready
+        ? [
+            {
+              action: "level-up",
+              label: text.levelUp,
+              icon: "fa-solid fa-arrow-up",
+              // Loaded on click: the level-up dialog pulls in the whole importer.
+              callback: () =>
+                void import("../pokemon/pokemon-level-up-dialog.mjs").then(
+                  ({ openPokemonLevelUpDialog }) => openPokemonLevelUpDialog(actor),
+                ),
+            },
+          ]
+        : []),
+      { action: "close", label: text.close, icon: "fa-solid fa-check", default: !ready },
     ],
-    rejectClose: false
+    rejectClose: false,
   });
 }

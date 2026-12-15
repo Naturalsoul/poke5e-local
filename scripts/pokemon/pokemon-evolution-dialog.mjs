@@ -1,150 +1,61 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  getPokemonEvolutionPreview
-} from "./pokemon-evolution-service.mjs";
+import { getPokemonEvolutionPreview } from "./pokemon-evolution-service.mjs";
 
 import {
   analyzeEvolutionAbilityScoreAllocation,
-  evolutionAbilityScorePolicy
+  evolutionAbilityScorePolicy,
 } from "./pokemon-evolution-rules.mjs";
 import { getLanguage, byLanguage } from "../core/i18n.mjs";
 
-const SKIP_EVOLUTION =
-  "__skip__";
+const SKIP_EVOLUTION = "__skip__";
 
-const ABILITY_IDS = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-];
+const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
-
-
-function localized(
-  value,
-  language,
-  fallback = ""
-) {
-
-  if (
-    typeof value ===
-      "string"
-  ) {
-
+function localized(value, language, fallback = "") {
+  if (typeof value === "string") {
     return value;
   }
 
-
-  if (
-    value &&
-    typeof value ===
-      "object"
-  ) {
-
-    return String(
-      value[
-        language
-      ] ??
-      value.en ??
-      value.es ??
-      fallback
-    );
+  if (value && typeof value === "object") {
+    return String(value[language] ?? value.en ?? value.es ?? fallback);
   }
 
-
-  return String(
-    fallback
-  );
+  return String(fallback);
 }
 
-
-function candidateName(
-  candidate,
-  language
-) {
-
-  return localized(
-    candidate.targetSpecies
-      ?.name,
-    language,
-    candidate.to
-  );
+function candidateName(candidate, language) {
+  return localized(candidate.targetSpecies?.name, language, candidate.to);
 }
 
-
-function abilityName(
-  choice,
-  language
-) {
-
-  return localized(
-    choice?.definition
-      ?.name,
-    language,
-    choice?.id ??
-    ""
-  );
+function abilityName(choice, language) {
+  return localized(choice?.definition?.name, language, choice?.id ?? "");
 }
 
-function abilityDescription(
-  choice,
-  language
-) {
+function abilityDescription(choice, language) {
+  const fallback = language === "en" ? "No description available." : "Descripción no disponible.";
 
-  const fallback =
-    language === "en"
-      ? "No description available."
-      : "Descripción no disponible.";
+  const description = localized(choice?.definition?.description, language, fallback).trim();
 
-
-  const description =
-    localized(
-      choice?.definition
-        ?.description,
-      language,
-      fallback
-    ).trim();
-
-
-  return description ||
-    fallback;
+  return description || fallback;
 }
 
 /* ============================================================
  * CANDIDATES
  * ============================================================ */
 
-function selectableCandidate(
-  candidate
-) {
-
+function selectableCandidate(candidate) {
   return Boolean(
     candidate.standard &&
     candidate.targetSpecies &&
     candidate.minimumLevelSatisfied &&
-    !candidate
-      .evaluation
-      .unsupported &&
-    candidate
-      .evaluation
-      .automaticSatisfied &&
-    candidate
-      .abilityChoices
-      .length >
-      0 &&
-    candidate
-      .abilityDefinitionsComplete
+    !candidate.evaluation.unsupported &&
+    candidate.evaluation.automaticSatisfied &&
+    candidate.abilityChoices.length > 0 &&
+    candidate.abilityDefinitionsComplete,
   );
 }
 
-
-function onDemandCandidateWarning(
-  candidate,
-  language
-) {
+function onDemandCandidateWarning(candidate, language) {
   if (
     !candidate.standard ||
     !candidate.targetSpecies ||
@@ -152,9 +63,7 @@ function onDemandCandidateWarning(
     !candidate.abilityChoices.length ||
     !candidate.abilityDefinitionsComplete
   ) {
-    return language === "en"
-      ? "Unsupported evolution"
-      : "Evolución no compatible";
+    return language === "en" ? "Unsupported evolution" : "Evolución no compatible";
   }
 
   if (!candidate.minimumLevelSatisfied) {
@@ -164,12 +73,9 @@ function onDemandCandidateWarning(
   }
 
   if (!candidate.evaluation.automaticSatisfied) {
-    const unmetLevel =
-      candidate.evaluation.conditions.find(
-        condition =>
-          condition.type === "level" &&
-          condition.satisfied === false
-      );
+    const unmetLevel = candidate.evaluation.conditions.find(
+      condition => condition.type === "level" && condition.satisfied === false,
+    );
 
     if (unmetLevel) {
       return language === "en"
@@ -177,52 +83,28 @@ function onDemandCandidateWarning(
         : `Requiere Nv. ${unmetLevel.value}`;
     }
 
-    return language === "en"
-      ? "Requirements missing"
-      : "Faltan requisitos";
+    return language === "en" ? "Requirements missing" : "Faltan requisitos";
   }
 
-  return language === "en"
-    ? "Requirements available"
-    : "Requisitos disponibles";
+  return language === "en" ? "Requirements available" : "Requisitos disponibles";
 }
 
-
-function evolutionChoiceContent(
-  pokemon,
-  candidates,
-  language,
-  {
-    onDemand = false
-  } = {}
-) {
-
-  const options =
-    candidates
-      .map(
-        candidate => `
+function evolutionChoiceContent(pokemon, candidates, language, { onDemand = false } = {}) {
+  const options = candidates
+    .map(
+      candidate => `
           <option
             value="${escapeHtml(candidate.key)}"
           >
-            ${escapeHtml(
-              candidateName(
-                candidate,
-                language
-              )
-            )}
+            ${escapeHtml(candidateName(candidate, language))}
             ·
-            ${escapeHtml(
-              candidate.evolutionPoints
-            )}
+            ${escapeHtml(candidate.evolutionPoints)}
             EP
-            ${onDemand
-              ? ` · ${escapeHtml(onDemandCandidateWarning(candidate, language))}`
-              : ""}
+            ${onDemand ? ` · ${escapeHtml(onDemandCandidateWarning(candidate, language))}` : ""}
           </option>
-        `
-      )
-      .join("");
-
+        `,
+    )
+    .join("");
 
   return `
     <div class="poke5e-level-up-dialog">
@@ -239,21 +121,19 @@ function evolutionChoiceContent(
           <div>
 
             <h3>
-              ${
-                language === "en"
-                  ? "Evolution available"
-                  : "Evolution disponible"
-              }
+              ${language === "en" ? "Evolution available" : "Evolution disponible"}
             </h3>
 
             <p>
-              ${
-                byLanguage(language, onDemand
-                      ? `Review the evolution requirements for ${escapeHtml(pokemon.name)} at its current level.`
-                      : `${escapeHtml(pokemon.name)} may evolve during this Level Up.`, onDemand
-                      ? `Revisa los requisitos de evolución de ${escapeHtml(pokemon.name)} en su nivel actual.`
-                      : `${escapeHtml(pokemon.name)} puede evolucionar durante esta subida de nivel.`)
-              }
+              ${byLanguage(
+                language,
+                onDemand
+                  ? `Review the evolution requirements for ${escapeHtml(pokemon.name)} at its current level.`
+                  : `${escapeHtml(pokemon.name)} may evolve during this Level Up.`,
+                onDemand
+                  ? `Revisa los requisitos de evolución de ${escapeHtml(pokemon.name)} en su nivel actual.`
+                  : `${escapeHtml(pokemon.name)} puede evolucionar durante esta subida de nivel.`,
+              )}
             </p>
 
           </div>
@@ -264,11 +144,7 @@ function evolutionChoiceContent(
         <label>
 
           <strong>
-            ${
-              language === "en"
-                ? "Evolution"
-                : "Evolución"
-            }
+            ${language === "en" ? "Evolution" : "Evolución"}
           </strong>
 
           <select
@@ -279,9 +155,11 @@ function evolutionChoiceContent(
               value="${SKIP_EVOLUTION}"
               selected
             >
-              ${
-                byLanguage(language, onDemand ? "Cancel evolution" : "Do not evolve at this level", onDemand ? "Cancelar evolución" : "No evolucionar en este nivel")
-              }
+              ${byLanguage(
+                language,
+                onDemand ? "Cancel evolution" : "Do not evolve at this level",
+                onDemand ? "Cancelar evolución" : "No evolucionar en este nivel",
+              )}
             </option>
 
             ${options}
@@ -292,13 +170,15 @@ function evolutionChoiceContent(
 
 
         <p class="hint">
-          ${
-            byLanguage(language, onDemand
-                  ? "Unavailable evolutions remain visible for inspection. Their requirements cannot be bypassed."
-                  : "Only evolutions whose automatically verifiable requirements are currently met are shown.", onDemand
-                  ? "Se muestran también las evoluciones pendientes para consultar sus requisitos, pero no se pueden forzar."
-                  : "Solo se muestran evoluciones cuyos requisitos verificables automáticamente se cumplen actualmente.")
-          }
+          ${byLanguage(
+            language,
+            onDemand
+              ? "Unavailable evolutions remain visible for inspection. Their requirements cannot be bypassed."
+              : "Only evolutions whose automatically verifiable requirements are currently met are shown.",
+            onDemand
+              ? "Se muestran también las evoluciones pendientes para consultar sus requisitos, pero no se pueden forzar."
+              : "Solo se muestran evoluciones cuyos requisitos verificables automáticamente se cumplen actualmente.",
+          )}
         </p>
 
       </section>
@@ -307,134 +187,69 @@ function evolutionChoiceContent(
   `;
 }
 
-
 /* ============================================================
  * CONDITIONS
  * ============================================================ */
 
-function conditionTypeLabel(
-  condition,
-  language
-) {
-
-  const type =
-    String(
-      condition?.type ??
-      ""
-    );
-
+function conditionTypeLabel(condition, language) {
+  const type = String(condition?.type ?? "");
 
   const labels = {
-
     es: {
-      level:
-        "Nivel",
+      level: "Nivel",
 
-      gender:
-        "Género",
+      gender: "Género",
 
-      move:
-        "Move conocido",
+      move: "Move conocido",
 
-      "move-type":
-        "Move de tipo",
+      "move-type": "Move de tipo",
 
-      item:
-        "Objeto requerido",
+      item: "Objeto requerido",
 
-      loyalty:
-        "Lealtad",
+      loyalty: "Lealtad",
 
-      time:
-        "Momento",
+      time: "Momento",
 
-      special:
-        "Condición especial"
+      special: "Condición especial",
     },
 
     en: {
-      level:
-        "Level",
+      level: "Level",
 
-      gender:
-        "Gender",
+      gender: "Gender",
 
-      move:
-        "Known Move",
+      move: "Known Move",
 
-      "move-type":
-        "Move type",
+      "move-type": "Move type",
 
-      item:
-        "Required Item",
+      item: "Required Item",
 
-      loyalty:
-        "Loyalty",
+      loyalty: "Loyalty",
 
-      time:
-        "Time",
+      time: "Time",
 
-      special:
-        "Special condition"
-    }
+      special: "Special condition",
+    },
   };
 
-
-  return (
-    labels[
-      language
-    ]?.[type] ??
-    type
-  );
+  return labels[language]?.[type] ?? type;
 }
 
+function conditionValue(condition) {
+  const value = String(condition?.value ?? "").trim();
 
-function conditionValue(
-  condition
-) {
-
-  const value =
-    String(
-      condition?.value ??
-      ""
-    ).trim();
-
-
-  return value ||
-    "—";
+  return value || "—";
 }
 
+function conditionsMarkup(candidate, language) {
+  return candidate.evaluation.conditions
+    .map(condition => {
+      const typeLabel = conditionTypeLabel(condition, language);
 
-function conditionsMarkup(
-  candidate,
-  language
-) {
+      const value = conditionValue(condition);
 
-  return candidate
-    .evaluation
-    .conditions
-    .map(
-      condition => {
-
-        const typeLabel =
-          conditionTypeLabel(
-            condition,
-            language
-          );
-
-
-        const value =
-          conditionValue(
-            condition
-          );
-
-
-        if (
-          condition.mode ===
-            "manual"
-        ) {
-
-          return `
+      if (condition.mode === "manual") {
+        return `
             <label
               class="
                 poke5e-pokemon-evolution__requirement
@@ -487,11 +302,7 @@ function conditionsMarkup(
                     data-manual-confirmed
                     hidden
                   >
-                    ${
-                      language === "en"
-                        ? "Confirmed by GM"
-                        : "Confirmado por el GM"
-                    }
+                    ${language === "en" ? "Confirmed by GM" : "Confirmado por el GM"}
                   </span>
 
                 </span>
@@ -500,23 +311,14 @@ function conditionsMarkup(
 
             </label>
           `;
-        }
+      }
 
+      const satisfied = Boolean(condition.satisfied);
 
-        const satisfied =
-          Boolean(
-            condition.satisfied
-          );
-
-
-        return `
+      return `
           <article
             class="poke5e-pokemon-evolution__requirement"
-            data-requirement-state="${
-              satisfied
-                ? "met"
-                : "blocked"
-            }"
+            data-requirement-state="${satisfied ? "met" : "blocked"}"
             data-condition-type="${escapeHtml(condition.type)}"
           >
 
@@ -526,11 +328,7 @@ function conditionsMarkup(
             >
 
               <i
-                class="fa-solid ${
-                  satisfied
-                    ? "fa-check"
-                    : "fa-xmark"
-                }"
+                class="fa-solid ${satisfied ? "fa-check" : "fa-xmark"}"
               ></i>
 
             </span>
@@ -550,12 +348,8 @@ function conditionsMarkup(
 
                 ${
                   satisfied
-                    ? (
-                        byLanguage(language, "Requirement met", "Requisito cumplido")
-                      )
-                    : (
-                        byLanguage(language, "Requirement not met", "Requisito no cumplido")
-                      )
+                    ? byLanguage(language, "Requirement met", "Requisito cumplido")
+                    : byLanguage(language, "Requirement not met", "Requisito no cumplido")
                 }
 
               </span>
@@ -564,101 +358,55 @@ function conditionsMarkup(
 
           </article>
         `;
-      }
-    )
+    })
     .join("");
 }
-
 
 /* ============================================================
  * EVOLUTION POINTS
  * ============================================================ */
 
-function pokemonAbilityScores(
-  pokemon
-) {
-
+function pokemonAbilityScores(pokemon) {
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      abilityId => [
-        abilityId,
+    ABILITY_IDS.map(abilityId => [
+      abilityId,
 
-        Number(
-          pokemon.system
-            ?.abilities
-            ?.[abilityId]
-            ?.value ??
-          10
-        )
-      ]
-    )
+      Number(pokemon.system?.abilities?.[abilityId]?.value ?? 10),
+    ]),
   );
 }
 
+function evolutionPointFields(pokemon, candidate, language) {
+  const scores = pokemonAbilityScores(pokemon);
 
-function evolutionPointFields(
-  pokemon,
-  candidate,
-  language
-) {
+  const policy = evolutionAbilityScorePolicy(candidate.abilityScoreMode);
 
-  const scores =
-    pokemonAbilityScores(
-      pokemon
+  return ABILITY_IDS.map(abilityId => {
+    const current = Number(scores[abilityId] ?? 10);
+
+    const maximumChange = Math.max(
+      0,
+
+      Math.min(
+        policy.maximumChange,
+
+        policy.cap - current,
+      ),
     );
 
+    const minimumChange = policy.allowsSacrifice
+      ? Math.max(
+          policy.minimumChange,
 
-  const policy =
-    evolutionAbilityScorePolicy(
-      candidate.abilityScoreMode
-    );
+          policy.minimumScore - current,
+        )
+      : 0;
 
+    const rangeLabel = policy.allowsSacrifice
+      ? `${minimumChange} / +${maximumChange}`
+      : byLanguage(language, `Maximum +${maximumChange}`, `Máximo +${maximumChange}`);
 
-  return ABILITY_IDS.map(
-    abilityId => {
-
-      const current =
-        Number(
-          scores[
-            abilityId
-          ] ??
-          10
-        );
-
-
-      const maximumChange =
-        Math.max(
-          0,
-
-          Math.min(
-            policy.maximumChange,
-
-            policy.cap -
-              current
-          )
-        );
-
-
-      const minimumChange =
-        policy.allowsSacrifice
-          ? Math.max(
-              policy.minimumChange,
-
-              policy.minimumScore -
-                current
-            )
-          : 0;
-
-
-      const rangeLabel =
-        policy.allowsSacrifice
-          ? `${minimumChange} / +${maximumChange}`
-          : (
-              byLanguage(language, `Maximum +${maximumChange}`, `Máximo +${maximumChange}`)
-            );
-
-
-      return `
+    return `
         <article
           class="poke5e-pokemon-level-up__asi-field"
           data-evolution-point-field
@@ -671,15 +419,11 @@ function evolutionPointFields(
           <header class="poke5e-pokemon-level-up__asi-field-header">
 
             <strong>
-              ${escapeHtml(
-                abilityId.toUpperCase()
-              )}
+              ${escapeHtml(abilityId.toUpperCase())}
             </strong>
 
             <small>
-              ${escapeHtml(
-                rangeLabel
-              )}
+              ${escapeHtml(rangeLabel)}
             </small>
 
           </header>
@@ -763,33 +507,18 @@ function evolutionPointFields(
 
         </article>
       `;
-    }
-  ).join("");
+  }).join("");
 }
 
 /* ============================================================
  * ABILITY
  * ============================================================ */
 
-function abilityCardMarkup(
-  choice,
-  language,
-  {
-    mode =
-      "new"
-  } = {}
-) {
-
+function abilityCardMarkup(choice, language, { mode = "new" } = {}) {
   const eyebrow =
-    mode ===
-      "retained"
-      ? (
-          byLanguage(language, "Ability retained", "Ability conservada")
-        )
-      : (
-          byLanguage(language, "New Ability", "Nueva Ability")
-        );
-
+    mode === "retained"
+      ? byLanguage(language, "Ability retained", "Ability conservada")
+      : byLanguage(language, "New Ability", "Nueva Ability");
 
   return `
     <article class="poke5e-pokemon-evolution__ability-card">
@@ -816,11 +545,7 @@ function abilityCardMarkup(
             choice.hidden
               ? `
                 <span>
-                  ${
-                    language === "en"
-                      ? "Hidden"
-                      : "Oculta"
-                  }
+                  ${language === "en" ? "Hidden" : "Oculta"}
                 </span>
               `
               : ""
@@ -830,22 +555,12 @@ function abilityCardMarkup(
 
 
         <strong>
-          ${escapeHtml(
-            abilityName(
-              choice,
-              language
-            )
-          )}
+          ${escapeHtml(abilityName(choice, language))}
         </strong>
 
 
         <p>
-          ${escapeHtml(
-            abilityDescription(
-              choice,
-              language
-            )
-          )}
+          ${escapeHtml(abilityDescription(choice, language))}
         </p>
 
       </div>
@@ -854,28 +569,12 @@ function abilityCardMarkup(
   `;
 }
 
-function abilitySelectionMarkup(
-  candidate,
-  language
-) {
+function abilitySelectionMarkup(candidate, language) {
+  const currentChoice = candidate.abilityChoices.find(
+    choice => choice.id === candidate.currentAbilityId,
+  );
 
-  const currentChoice =
-    candidate
-      .abilityChoices
-      .find(
-        choice =>
-          choice.id ===
-            candidate
-              .currentAbilityId
-      );
-
-
-  if (
-    candidate
-      .currentAbilityValid &&
-    currentChoice
-  ) {
-
+  if (candidate.currentAbilityValid && currentChoice) {
     return `
       <input
         type="hidden"
@@ -883,28 +582,14 @@ function abilitySelectionMarkup(
         value="${escapeHtml(currentChoice.id)}"
       >
 
-      ${abilityCardMarkup(
-        currentChoice,
-        language,
-        {
-          mode:
-            "retained"
-        }
-      )}
+      ${abilityCardMarkup(currentChoice, language, {
+        mode: "retained",
+      })}
     `;
   }
 
-
-  if (
-    candidate
-      .abilityChoices
-      .length === 1
-  ) {
-
-    const choice =
-      candidate
-        .abilityChoices[0];
-
+  if (candidate.abilityChoices.length === 1) {
+    const choice = candidate.abilityChoices[0];
 
     return `
       <input
@@ -913,57 +598,25 @@ function abilitySelectionMarkup(
         value="${escapeHtml(choice.id)}"
       >
 
-      ${abilityCardMarkup(
-        choice,
-        language
-      )}
+      ${abilityCardMarkup(choice, language)}
     `;
   }
 
-
-  const options =
-    candidate
-      .abilityChoices
-      .map(
-        choice => `
+  const options = candidate.abilityChoices
+    .map(
+      choice => `
           <option
             value="${escapeHtml(choice.id)}"
-            data-ability-name="${escapeHtml(
-              abilityName(
-                choice,
-                language
-              )
-            )}"
-            data-ability-description="${escapeHtml(
-              abilityDescription(
-                choice,
-                language
-              )
-            )}"
-            data-ability-hidden="${String(
-              Boolean(
-                choice.hidden
-              )
-            )}"
+            data-ability-name="${escapeHtml(abilityName(choice, language))}"
+            data-ability-description="${escapeHtml(abilityDescription(choice, language))}"
+            data-ability-hidden="${String(Boolean(choice.hidden))}"
           >
-            ${escapeHtml(
-              abilityName(
-                choice,
-                language
-              )
-            )}
-            ${
-              choice.hidden
-                ? (
-                    byLanguage(language, " (Hidden)", " (Oculta)")
-                  )
-                : ""
-            }
+            ${escapeHtml(abilityName(choice, language))}
+            ${choice.hidden ? byLanguage(language, " (Hidden)", " (Oculta)") : ""}
           </option>
-        `
-      )
-      .join("");
-
+        `,
+    )
+    .join("");
 
   return `
     <div class="poke5e-pokemon-evolution__ability-selection">
@@ -971,11 +624,7 @@ function abilitySelectionMarkup(
       <label>
 
         <strong>
-          ${
-            language === "en"
-              ? "Choose Ability"
-              : "Elegir Ability"
-          }
+          ${language === "en" ? "Choose Ability" : "Elegir Ability"}
         </strong>
 
         <select
@@ -987,11 +636,7 @@ function abilitySelectionMarkup(
             value=""
             selected
           >
-            ${
-              language === "en"
-                ? "Select an Ability"
-                : "Selecciona una Ability"
-            }
+            ${language === "en" ? "Select an Ability" : "Selecciona una Ability"}
           </option>
 
           ${options}
@@ -1020,22 +665,14 @@ function abilitySelectionMarkup(
           <div class="poke5e-pokemon-evolution__ability-heading">
 
             <small>
-              ${
-                language === "en"
-                  ? "Selected Ability"
-                  : "Ability seleccionada"
-              }
+              ${language === "en" ? "Selected Ability" : "Ability seleccionada"}
             </small>
 
             <span
               data-evolution-ability-hidden
               hidden
             >
-              ${
-                language === "en"
-                  ? "Hidden"
-                  : "Oculta"
-              }
+              ${language === "en" ? "Hidden" : "Oculta"}
             </span>
 
           </div>
@@ -1053,29 +690,14 @@ function abilitySelectionMarkup(
   `;
 }
 
-
 /* ============================================================
  * CONFIG CONTENT
  * ============================================================ */
 
-function evolutionConfigurationContent(
-  pokemon,
-  candidate,
-  language
-) {
+function evolutionConfigurationContent(pokemon, candidate, language) {
+  const conditions = candidate.evaluation.conditions;
 
-  const conditions =
-    candidate
-      .evaluation
-      .conditions;
-
-
-  const manualConditionCount =
-    conditions.filter(
-      condition =>
-        condition.mode ===
-          "manual"
-    ).length;
+  const manualConditionCount = conditions.filter(condition => condition.mode === "manual").length;
 
   return `
     <div
@@ -1102,12 +724,7 @@ function evolutionConfigurationContent(
           <div>
 
             <h3>
-              ${escapeHtml(
-                candidateName(
-                  candidate,
-                  language
-                )
-              )}
+              ${escapeHtml(candidateName(candidate, language))}
             </h3>
 
             <p>
@@ -1127,11 +744,7 @@ function evolutionConfigurationContent(
           <span>
 
             <small>
-              ${
-                language === "en"
-                  ? "Requirements"
-                  : "Requisitos"
-              }
+              ${language === "en" ? "Requirements" : "Requisitos"}
             </small>
 
             <strong>
@@ -1144,11 +757,7 @@ function evolutionConfigurationContent(
           <span>
 
             <small>
-              ${
-                language === "en"
-                  ? "GM confirmations"
-                  : "Confirmaciones GM"
-              }
+              ${language === "en" ? "GM confirmations" : "Confirmaciones GM"}
             </small>
 
             <strong>
@@ -1162,10 +771,7 @@ function evolutionConfigurationContent(
 
         <div class="poke5e-pokemon-evolution__requirements-grid">
 
-          ${conditionsMarkup(
-            candidate,
-            language
-          )}
+          ${conditionsMarkup(candidate, language)}
 
         </div>
 
@@ -1194,13 +800,16 @@ function evolutionConfigurationContent(
 
             <p>
               ${
-                candidate.abilityScoreMode ===
-                  "tradeoff"
-                  ? (
-                      byLanguage(language, `Reach a net balance of ${candidate.evolutionPoints} points. Individual changes may range from -4 to +4 and final scores may reach 24. Every new point above 20 requires one sacrificed point elsewhere.`, `Alcanza un balance neto de ${candidate.evolutionPoints} puntos. Los cambios individuales pueden ir de -4 a +4 y los scores finales pueden llegar a 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.`)
+                candidate.abilityScoreMode === "tradeoff"
+                  ? byLanguage(
+                      language,
+                      `Reach a net balance of ${candidate.evolutionPoints} points. Individual changes may range from -4 to +4 and final scores may reach 24. Every new point above 20 requires one sacrificed point elsewhere.`,
+                      `Alcanza un balance neto de ${candidate.evolutionPoints} puntos. Los cambios individuales pueden ir de -4 a +4 y los scores finales pueden llegar a 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.`,
                     )
-                  : (
-                      byLanguage(language, `Allocate exactly ${candidate.evolutionPoints} points. Maximum +4 to one Ability Score and maximum final score 20.`, `Distribuye exactamente ${candidate.evolutionPoints} puntos. Máximo +4 a una característica y puntuación final máxima 20.`)
+                  : byLanguage(
+                      language,
+                      `Allocate exactly ${candidate.evolutionPoints} points. Maximum +4 to one Ability Score and maximum final score 20.`,
+                      `Distribuye exactamente ${candidate.evolutionPoints} puntos. Máximo +4 a una característica y puntuación final máxima 20.`,
                     )
               }
             </p>
@@ -1215,11 +824,7 @@ function evolutionConfigurationContent(
           <span>
 
             <small>
-              ${
-                language === "en"
-                  ? "Assigned"
-                  : "Asignados"
-              }
+              ${language === "en" ? "Assigned" : "Asignados"}
             </small>
 
             <strong>
@@ -1238,11 +843,7 @@ function evolutionConfigurationContent(
           <span>
 
             <small>
-              ${
-                language === "en"
-                  ? "Remaining"
-                  : "Restantes"
-              }
+              ${language === "en" ? "Remaining" : "Restantes"}
             </small>
 
             <strong data-evolution-points-remaining>
@@ -1250,8 +851,7 @@ function evolutionConfigurationContent(
             </strong>
 
             ${
-              candidate.abilityScoreMode ===
-                "tradeoff"
+              candidate.abilityScoreMode === "tradeoff"
                 ? `
                     <span>
                       <small>
@@ -1265,11 +865,7 @@ function evolutionConfigurationContent(
 
                     <span>
                       <small>
-                        ${
-                          language === "en"
-                            ? "New points above 20"
-                            : "Puntos nuevos sobre 20"
-                        }
+                        ${language === "en" ? "New points above 20" : "Puntos nuevos sobre 20"}
                       </small>
 
                       <strong data-evolution-points-overcap>
@@ -1292,11 +888,7 @@ function evolutionConfigurationContent(
 
         <div class="poke5e-pokemon-level-up__asi-grid">
 
-          ${evolutionPointFields(
-            pokemon,
-            candidate,
-            language
-          )}
+          ${evolutionPointFields(pokemon, candidate, language)}
 
         </div>
 
@@ -1336,10 +928,7 @@ function evolutionConfigurationContent(
         </header>
 
 
-        ${abilitySelectionMarkup(
-          candidate,
-          language
-        )}
+        ${abilitySelectionMarkup(candidate, language)}
 
       </section>
 
@@ -1347,410 +936,159 @@ function evolutionConfigurationContent(
   `;
 }
 
-
 /* ============================================================
  * CONFIG UI
  * ============================================================ */
 
-function evolutionPointInput(
-  form,
-  abilityId
-) {
+function evolutionPointInput(form, abilityId) {
+  const input = form.elements.namedItem(`evolution-${abilityId}`);
 
-  const input =
-    form.elements.namedItem(
-      `evolution-${abilityId}`
-    );
-
-
-  return input instanceof
-    HTMLInputElement
-      ? input
-      : null;
+  return input instanceof HTMLInputElement ? input : null;
 }
 
-
-function evolutionPointChanges(
-  form
-) {
-
+function evolutionPointChanges(form) {
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      abilityId => [
-        abilityId,
+    ABILITY_IDS.map(abilityId => [
+      abilityId,
 
-        Number(
-          evolutionPointInput(
-            form,
-            abilityId
-          )?.value ??
-          0
-        )
-      ]
-    )
+      Number(evolutionPointInput(form, abilityId)?.value ?? 0),
+    ]),
   );
 }
 
-function evolutionCurrentScores(
-  root
-) {
-
+function evolutionCurrentScores(root) {
   return Object.fromEntries(
-    [
-      ...root.querySelectorAll(
-        "[data-evolution-point-field]"
-      )
-    ].map(
-      field => [
-        String(
-          field.dataset
-            .abilityId ??
-          ""
-        ),
+    [...root.querySelectorAll("[data-evolution-point-field]")].map(field => [
+      String(field.dataset.abilityId ?? ""),
 
-        Number(
-          field.dataset
-            .currentScore ??
-          0
-        )
-      ]
-    )
+      Number(field.dataset.currentScore ?? 0),
+    ]),
   );
 }
 
-function manualConditionsComplete(
-  form
-) {
+function manualConditionsComplete(form) {
+  const inputs = [...form.querySelectorAll("[data-evolution-manual-condition]")];
 
-  const inputs =
-    [
-      ...form.querySelectorAll(
-        "[data-evolution-manual-condition]"
-      )
-    ];
-
-
-  return inputs.every(
-    input =>
-      input instanceof
-        HTMLInputElement &&
-      input.checked
-  );
+  return inputs.every(input => input instanceof HTMLInputElement && input.checked);
 }
 
+function abilitySelectionComplete(form) {
+  const field = form.elements.namedItem("evolution-ability");
 
-function abilitySelectionComplete(
-  form
-) {
-
-  const field =
-    form.elements.namedItem(
-      "evolution-ability"
-    );
-
-
-  return Boolean(
-    String(
-      field?.value ??
-      ""
-    ).trim()
-  );
+  return Boolean(String(field?.value ?? "").trim());
 }
 
-function syncEvolutionAbilityPreview(
-  form,
-  root
-) {
+function syncEvolutionAbilityPreview(form, root) {
+  const select = form.querySelector("[data-evolution-ability]");
 
-  const select =
-    form.querySelector(
-      "[data-evolution-ability]"
-    );
+  const preview = root.querySelector("[data-evolution-ability-preview]");
 
-
-  const preview =
-    root.querySelector(
-      "[data-evolution-ability-preview]"
-    );
-
-
-  if (
-    !(
-      select instanceof
-        HTMLSelectElement
-    ) ||
-    !preview
-  ) {
-
+  if (!(select instanceof HTMLSelectElement) || !preview) {
     return;
   }
 
+  const option = select.selectedOptions[0];
 
-  const option =
-    select.selectedOptions[0];
+  const abilityId = String(option?.value ?? "").trim();
 
-
-  const abilityId =
-    String(
-      option?.value ??
-      ""
-    ).trim();
-
-
-  preview.hidden =
-    !abilityId;
-
+  preview.hidden = !abilityId;
 
   if (!abilityId) {
-
     return;
   }
 
+  const name = preview.querySelector("[data-evolution-ability-name]");
 
-  const name =
-    preview.querySelector(
-      "[data-evolution-ability-name]"
-    );
+  const description = preview.querySelector("[data-evolution-ability-description]");
 
-
-  const description =
-    preview.querySelector(
-      "[data-evolution-ability-description]"
-    );
-
-
-  const hiddenBadge =
-    preview.querySelector(
-      "[data-evolution-ability-hidden]"
-    );
-
+  const hiddenBadge = preview.querySelector("[data-evolution-ability-hidden]");
 
   if (name) {
-
-    name.textContent =
-      String(
-        option.dataset
-          .abilityName ??
-        option.textContent ??
-        ""
-      ).trim();
+    name.textContent = String(option.dataset.abilityName ?? option.textContent ?? "").trim();
   }
-
 
   if (description) {
-
-    description.textContent =
-      String(
-        option.dataset
-          .abilityDescription ??
-        ""
-      );
+    description.textContent = String(option.dataset.abilityDescription ?? "");
   }
 
-
   if (hiddenBadge) {
-
-    hiddenBadge.hidden =
-      option.dataset
-        .abilityHidden !==
-      "true";
+    hiddenBadge.hidden = option.dataset.abilityHidden !== "true";
   }
 }
 
+function syncEvolutionConfigurationUi(form, root) {
+  const points = Number(root.dataset.evolutionPoints ?? 0);
 
-function syncEvolutionConfigurationUi(
-  form,
-  root
-) {
+  const mode = String(root.dataset.evolutionAbilityScoreMode ?? "standard");
 
-  const points =
-    Number(
-      root.dataset
-        .evolutionPoints ??
-      0
-    );
+  for (const field of root.querySelectorAll("[data-evolution-point-field]")) {
+    const abilityId = String(field.dataset.abilityId ?? "");
 
-
-  const mode =
-    String(
-      root.dataset
-        .evolutionAbilityScoreMode ??
-      "standard"
-    );
-
-
-  for (
-    const field
-    of root.querySelectorAll(
-      "[data-evolution-point-field]"
-    )
-  ) {
-
-    const abilityId =
-      String(
-        field.dataset
-          .abilityId ??
-        ""
-      );
-
-
-    const input =
-      evolutionPointInput(
-        form,
-        abilityId
-      );
-
+    const input = evolutionPointInput(form, abilityId);
 
     if (!input) {
       continue;
     }
 
+    const current = Number(field.dataset.currentScore ?? 0);
 
-    const current =
-      Number(
-        field.dataset
-          .currentScore ??
-        0
-      );
+    const minimumChange = Number(field.dataset.minChange ?? 0);
 
+    const maximumChange = Number(field.dataset.maxChange ?? 0);
 
-    const minimumChange =
-      Number(
-        field.dataset
-          .minChange ??
-        0
-      );
+    const change = Math.max(
+      minimumChange,
 
+      Math.min(
+        maximumChange,
 
-    const maximumChange =
-      Number(
-        field.dataset
-          .maxChange ??
-        0
-      );
+        Number(input.value ?? 0),
+      ),
+    );
 
+    input.value = String(change);
 
-    const change =
-      Math.max(
-        minimumChange,
+    const result = field.querySelector("[data-evolution-point-result]");
 
-        Math.min(
-          maximumChange,
-
-          Number(
-            input.value ??
-            0
-          )
-        )
-      );
-
-
-    input.value =
-      String(
-        change
-      );
-
-
-    const result =
-      field.querySelector(
-        "[data-evolution-point-result]"
-      );
-
-
-    const output =
-      field.querySelector(
-        "[data-evolution-point-value]"
-      );
-
+    const output = field.querySelector("[data-evolution-point-value]");
 
     if (result) {
-
-      result.textContent =
-        String(
-          current +
-          change
-        );
+      result.textContent = String(current + change);
     }
-
 
     if (output) {
-
-      output.textContent =
-        formatAbilityScoreChange(
-          change
-        );
+      output.textContent = formatAbilityScoreChange(change);
     }
 
+    const decreaseButton = field.querySelector('[data-evolution-point-action="decrease"]');
 
-    const decreaseButton =
-      field.querySelector(
-        '[data-evolution-point-action="decrease"]'
-      );
+    const increaseButton = field.querySelector('[data-evolution-point-action="increase"]');
 
-
-    const increaseButton =
-      field.querySelector(
-        '[data-evolution-point-action="increase"]'
-      );
-
-
-    if (
-      decreaseButton instanceof
-        HTMLButtonElement
-    ) {
-
-      decreaseButton.disabled =
-        change <=
-          minimumChange;
+    if (decreaseButton instanceof HTMLButtonElement) {
+      decreaseButton.disabled = change <= minimumChange;
     }
 
-
-    if (
-      increaseButton instanceof
-        HTMLButtonElement
-    ) {
-
-      increaseButton.disabled =
-        change >=
-          maximumChange;
+    if (increaseButton instanceof HTMLButtonElement) {
+      increaseButton.disabled = change >= maximumChange;
     }
   }
-
 
   let allocation;
 
-
   try {
+    allocation = analyzeEvolutionAbilityScoreAllocation({
+      currentScores: evolutionCurrentScores(root),
 
-    allocation =
-      analyzeEvolutionAbilityScoreAllocation({
-        currentScores:
-          evolutionCurrentScores(
-            root
-          ),
+      requestedChanges: evolutionPointChanges(form),
 
-        requestedChanges:
-          evolutionPointChanges(
-            form
-          ),
-
-        points,
-        mode
-      });
-
+      points,
+      mode,
+    });
   } catch {
-
-    allocation =
-      null;
+    allocation = null;
   }
 
-
-  const netPoints =
-    Number(
-      allocation?.netPoints ??
-      0
-    );
-
+  const netPoints = Number(allocation?.netPoints ?? 0);
 
   /*
    * En Standard mantenemos la UX anterior:
@@ -1761,568 +1099,267 @@ function syncEvolutionConfigurationUi(
    * el total positivo porque luego debe compensarse
    * con sacrificios.
    */
-  if (
-    mode ===
-      "standard" &&
-    netPoints >=
-      points
-  ) {
-
-    for (
-      const button
-      of root.querySelectorAll(
-        '[data-evolution-point-action="increase"]'
-      )
-    ) {
-
-      if (
-        button instanceof
-          HTMLButtonElement
-      ) {
-
-        button.disabled =
-          true;
+  if (mode === "standard" && netPoints >= points) {
+    for (const button of root.querySelectorAll('[data-evolution-point-action="increase"]')) {
+      if (button instanceof HTMLButtonElement) {
+        button.disabled = true;
       }
     }
   }
 
+  const difference = points - netPoints;
 
-  const difference =
-    points -
-    netPoints;
+  const spentElement = root.querySelector("[data-evolution-points-spent]");
 
+  const remainingElement = root.querySelector("[data-evolution-points-remaining]");
 
-  const spentElement =
-    root.querySelector(
-      "[data-evolution-points-spent]"
-    );
+  const sacrificedElement = root.querySelector("[data-evolution-points-sacrificed]");
 
-
-  const remainingElement =
-    root.querySelector(
-      "[data-evolution-points-remaining]"
-    );
-
-
-  const sacrificedElement =
-    root.querySelector(
-      "[data-evolution-points-sacrificed]"
-    );
-
-
-  const overcapElement =
-    root.querySelector(
-      "[data-evolution-points-overcap]"
-    );
-
+  const overcapElement = root.querySelector("[data-evolution-points-overcap]");
 
   if (spentElement) {
-
-    spentElement.textContent =
-      String(
-        netPoints
-      );
+    spentElement.textContent = String(netPoints);
   }
-
 
   if (remainingElement) {
-
-    remainingElement.textContent =
-      formatAbilityScoreChange(
-        difference
-      );
+    remainingElement.textContent = formatAbilityScoreChange(difference);
   }
-
 
   if (sacrificedElement) {
-
-    sacrificedElement.textContent =
-      String(
-        allocation
-          ?.sacrificedPoints ??
-        0
-      );
+    sacrificedElement.textContent = String(allocation?.sacrificedPoints ?? 0);
   }
-
 
   if (overcapElement) {
-
-    overcapElement.textContent =
-      String(
-        allocation
-          ?.overcapPoints ??
-        0
-      );
+    overcapElement.textContent = String(allocation?.overcapPoints ?? 0);
   }
 
+  const tradeoffStatus = root.querySelector("[data-evolution-tradeoff-status]");
 
-  const tradeoffStatus =
-    root.querySelector(
-      "[data-evolution-tradeoff-status]"
-    );
+  if (tradeoffStatus && mode === "tradeoff") {
+    const requiredSacrifice = Number(allocation?.overcapPoints ?? 0);
 
+    const sacrificed = Number(allocation?.sacrificedPoints ?? 0);
 
-  if (
-    tradeoffStatus &&
-    mode ===
-      "tradeoff"
-  ) {
-
-    const requiredSacrifice =
-      Number(
-        allocation?.overcapPoints ??
-        0
-      );
-
-
-    const sacrificed =
-      Number(
-        allocation?.sacrificedPoints ??
-        0
-      );
-
-
-    const language =
-      getLanguage();
-
+    const language = getLanguage();
 
     tradeoffStatus.textContent =
-      requiredSacrifice >
-        sacrificed
-        ? (
-            byLanguage(language, `${requiredSacrifice - sacrificed} additional sacrifice point(s) are required to sustain the new scores above 20.`, `Faltan ${requiredSacrifice - sacrificed} punto(s) de sacrificio para sostener los scores nuevos sobre 20.`)
+      requiredSacrifice > sacrificed
+        ? byLanguage(
+            language,
+            `${requiredSacrifice - sacrificed} additional sacrifice point(s) are required to sustain the new scores above 20.`,
+            `Faltan ${requiredSacrifice - sacrificed} punto(s) de sacrificio para sostener los scores nuevos sobre 20.`,
           )
-        : (
-            byLanguage(language, "The sacrifice covers the new points above 20.", "El sacrificio cubre los puntos nuevos sobre 20.")
+        : byLanguage(
+            language,
+            "The sacrifice covers the new points above 20.",
+            "El sacrificio cubre los puntos nuevos sobre 20.",
           );
   }
 
-
-  syncEvolutionAbilityPreview(
-    form,
-    root
-  );
-
+  syncEvolutionAbilityPreview(form, root);
 
   const complete =
-    allocation?.valid ===
-      true &&
-    manualConditionsComplete(
-      form
-    ) &&
-    abilitySelectionComplete(
-      form
-    );
+    allocation?.valid === true && manualConditionsComplete(form) && abilitySelectionComplete(form);
 
+  const confirmButton = form.querySelector("footer button");
 
-  const confirmButton =
-    form.querySelector(
-      "footer button"
-    );
-
-
-  if (
-    confirmButton instanceof
-      HTMLButtonElement
-  ) {
-
-    confirmButton.disabled =
-      !complete;
+  if (confirmButton instanceof HTMLButtonElement) {
+    confirmButton.disabled = !complete;
   }
 }
 
-function formatAbilityScoreChange(
-  value
-) {
+function formatAbilityScoreChange(value) {
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
+  if (!Number.isFinite(numeric)) {
     return "0";
   }
 
-
-  return numeric >
-    0
-    ? `+${numeric}`
-    : String(
-        numeric
-      );
+  return numeric > 0 ? `+${numeric}` : String(numeric);
 }
 
-function activateEvolutionConfigurationUi(
-  dialog
-) {
+function activateEvolutionConfigurationUi(dialog) {
+  const form = dialog?.form ?? dialog?.element?.querySelector("form");
 
-  const form =
-    dialog?.form ??
-    dialog?.element
-      ?.querySelector(
-        "form"
-      );
-
-
-  if (
-    !(form instanceof
-      HTMLFormElement)
-  ) {
-
+  if (!(form instanceof HTMLFormElement)) {
     return;
   }
 
-
-  const root =
-    form.querySelector(
-      "[data-evolution-config]"
-    );
-
+  const root = form.querySelector("[data-evolution-config]");
 
   if (!root) {
-
     return;
   }
 
+  root.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
 
-  root.addEventListener(
-    "click",
-    event => {
+    const button = event.target.closest("button[data-evolution-point-action]");
 
-      if (
-        !(event.target instanceof
-          Element)
-      ) {
+    if (!(button instanceof HTMLButtonElement)) {
+      return;
+    }
 
+    const abilityId = String(button.dataset.abilityId ?? "");
+
+    const input = evolutionPointInput(form, abilityId);
+
+    const field = button.closest("[data-evolution-point-field]");
+
+    if (!input || !field) {
+      return;
+    }
+
+    const value = Number(input.value ?? 0);
+
+    const minimumChange = Number(field.dataset.minChange ?? 0);
+
+    const maximumChange = Number(field.dataset.maxChange ?? 0);
+
+    const action = String(button.dataset.evolutionPointAction ?? "");
+
+    const mode = String(root.dataset.evolutionAbilityScoreMode ?? "standard");
+
+    if (action === "increase") {
+      if (value >= maximumChange) {
         return;
       }
 
+      if (mode === "standard") {
+        const allocation = analyzeEvolutionAbilityScoreAllocation({
+          currentScores: evolutionCurrentScores(root),
 
-      const button =
-        event.target.closest(
-          "button[data-evolution-point-action]"
-        );
+          requestedChanges: evolutionPointChanges(form),
 
+          points: Number(root.dataset.evolutionPoints ?? 0),
 
-      if (
-        !(button instanceof
-          HTMLButtonElement)
-      ) {
+          mode,
+        });
 
-        return;
-      }
-
-
-      const abilityId =
-        String(
-          button.dataset
-            .abilityId ??
-          ""
-      );
-
-
-      const input =
-        evolutionPointInput(
-          form,
-          abilityId
-        );
-
-
-      const field =
-        button.closest(
-          "[data-evolution-point-field]"
-        );
-
-
-      if (
-        !input ||
-        !field
-      ) {
-
-        return;
-      }
-
-
-      const value =
-        Number(
-          input.value ??
-          0
-        );
-
-
-      const minimumChange =
-        Number(
-          field.dataset
-            .minChange ??
-          0
-        );
-
-
-      const maximumChange =
-        Number(
-          field.dataset
-            .maxChange ??
-          0
-        );
-
-
-      const action =
-        String(
-          button.dataset
-            .evolutionPointAction ??
-          ""
-        );
-
-
-      const mode =
-        String(
-          root.dataset
-            .evolutionAbilityScoreMode ??
-          "standard"
-        );
-
-
-      if (
-        action ===
-          "increase"
-      ) {
-
-        if (
-          value >=
-            maximumChange
-        ) {
+        if (allocation.netPoints >= allocation.points) {
           return;
         }
-
-
-        if (
-          mode ===
-            "standard"
-        ) {
-
-          const allocation =
-            analyzeEvolutionAbilityScoreAllocation({
-              currentScores:
-                evolutionCurrentScores(
-                  root
-                ),
-
-              requestedChanges:
-                evolutionPointChanges(
-                  form
-                ),
-
-              points:
-                Number(
-                  root.dataset
-                    .evolutionPoints ??
-                  0
-                ),
-
-              mode
-            });
-
-
-          if (
-            allocation.netPoints >=
-              allocation.points
-          ) {
-            return;
-          }
-        }
-
-
-        input.value =
-          String(
-            value +
-            1
-          );
-
-      } else if (
-        action ===
-          "decrease"
-      ) {
-
-        if (
-          value <=
-            minimumChange
-        ) {
-          return;
-        }
-
-
-        input.value =
-          String(
-            value -
-            1
-          );
       }
 
+      input.value = String(value + 1);
+    } else if (action === "decrease") {
+      if (value <= minimumChange) {
+        return;
+      }
 
-      syncEvolutionConfigurationUi(
-        form,
-        root
-      );
-
-
-      syncEvolutionConfigurationUi(
-        form,
-        root
-      );
+      input.value = String(value - 1);
     }
-  );
 
+    syncEvolutionConfigurationUi(form, root);
 
-  form.addEventListener(
-    "change",
-    () => {
+    syncEvolutionConfigurationUi(form, root);
+  });
 
-      syncEvolutionConfigurationUi(
-        form,
-        root
-      );
-    }
-  );
+  form.addEventListener("change", () => {
+    syncEvolutionConfigurationUi(form, root);
+  });
 
-
-  syncEvolutionConfigurationUi(
-    form,
-    root
-  );
+  syncEvolutionConfigurationUi(form, root);
 }
-
 
 /* ============================================================
  * READ CONFIG
  * ============================================================ */
 
-function readEvolutionPointIncreases(
-  form
-) {
-
+function readEvolutionPointIncreases(form) {
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      abilityId => [
-        abilityId,
+    ABILITY_IDS.map(abilityId => [
+      abilityId,
 
-        Number(
-          evolutionPointInput(
-            form,
-            abilityId
-          )?.value ??
-          0
-        )
-      ]
-    )
+      Number(evolutionPointInput(form, abilityId)?.value ?? 0),
+    ]),
   );
 }
 
-
-function readManualConditionKeys(
-  form
-) {
-
-  return [
-    ...form.querySelectorAll(
-      "[data-evolution-manual-condition]:checked"
-    )
-  ].map(
-    input =>
-      String(
-        input.value
-      )
+function readManualConditionKeys(form) {
+  return [...form.querySelectorAll("[data-evolution-manual-condition]:checked")].map(input =>
+    String(input.value),
   );
 }
-
 
 /* ============================================================
  * ON-DEMAND WARNINGS
  * ============================================================ */
 
-function candidateBlockers(
-  candidate,
-  level,
-  language
-) {
+function candidateBlockers(candidate, level, language) {
   const messages = [];
 
   if (!candidate.standard) {
-    messages.push(language === "en"
-      ? "This evolution requires a special handler."
-      : "Esta evolución requiere un handler especial.");
+    messages.push(
+      language === "en"
+        ? "This evolution requires a special handler."
+        : "Esta evolución requiere un handler especial.",
+    );
   }
 
   if (!candidate.targetSpecies) {
-    messages.push(language === "en"
-      ? "Target species is not available in the database."
-      : "La especie de destino no está en la base de datos.");
+    messages.push(
+      language === "en"
+        ? "Target species is not available in the database."
+        : "La especie de destino no está en la base de datos.",
+    );
   }
 
   if (!candidate.minimumLevelSatisfied) {
-    messages.push(language === "en"
-      ? `Minimum level: ${candidate.minimumLevel}. Current level: ${level}.`
-      : `Nivel mínimo: ${candidate.minimumLevel}. Nivel actual: ${level}.`);
+    messages.push(
+      language === "en"
+        ? `Minimum level: ${candidate.minimumLevel}. Current level: ${level}.`
+        : `Nivel mínimo: ${candidate.minimumLevel}. Nivel actual: ${level}.`,
+    );
   }
 
   for (const condition of candidate.evaluation.conditions) {
     if (condition.mode === "automatic" && !condition.satisfied) {
-      messages.push(
-        `${conditionTypeLabel(condition, language)}: ${conditionValue(condition)}`
-      );
+      messages.push(`${conditionTypeLabel(condition, language)}: ${conditionValue(condition)}`);
     }
   }
 
   if (candidate.evaluation.unsupported) {
-    messages.push(language === "en"
-      ? "An evolution condition is not implemented."
-      : "Existe una condición de evolución no implementada.");
+    messages.push(
+      language === "en"
+        ? "An evolution condition is not implemented."
+        : "Existe una condición de evolución no implementada.",
+    );
   }
 
   if (!candidate.abilityChoices.length || !candidate.abilityDefinitionsComplete) {
-    messages.push(language === "en"
-      ? "Target Ability data is incomplete."
-      : "Los datos de Ability del destino están incompletos.");
+    messages.push(
+      language === "en"
+        ? "Target Ability data is incomplete."
+        : "Los datos de Ability del destino están incompletos.",
+    );
   }
 
   return messages;
 }
 
+async function showOnDemandEvolutionWarning(candidate, level, language) {
+  const messages = candidateBlockers(candidate, level, language);
 
-async function showOnDemandEvolutionWarning(
-  candidate,
-  level,
-  language
-) {
-  const messages =
-    candidateBlockers(candidate, level, language);
-
-  const items = messages.map(
-    message => `<li>${escapeHtml(message)}</li>`
-  ).join("");
+  const items = messages.map(message => `<li>${escapeHtml(message)}</li>`).join("");
 
   await foundry.applications.api.DialogV2.prompt({
-    classes: [
-      "poke5e-level-up-window",
-      "poke5e-pokemon-level-up-window"
-    ],
+    classes: ["poke5e-level-up-window", "poke5e-pokemon-level-up-window"],
     position: { width: 620 },
     window: {
-      title: language === "en"
-        ? "Evolution requirements not met"
-        : "Requisitos de evolución pendientes"
+      title:
+        language === "en" ? "Evolution requirements not met" : "Requisitos de evolución pendientes",
     },
     content: `
       <div class="poke5e-level-up-dialog">
         <section class="poke5e-level-up-dialog__section">
-          <p>${language === "en"
-            ? "This Pokémon cannot evolve yet:"
-            : "Este Pokémon todavía no puede evolucionar:"}</p>
+          <p>${
+            language === "en"
+              ? "This Pokémon cannot evolve yet:"
+              : "Este Pokémon todavía no puede evolucionar:"
+          }</p>
           <ul>${items}</ul>
         </section>
       </div>
@@ -2330,261 +1367,136 @@ async function showOnDemandEvolutionWarning(
     rejectClose: false,
     ok: {
       label: language === "en" ? "Close" : "Cerrar",
-      callback: () => null
-    }
+      callback: () => null,
+    },
   });
 }
-
 
 /* ============================================================
  * PUBLIC
  * ============================================================ */
 
-export async function openPokemonEvolutionDialog(
-  pokemon,
-  {
+export async function openPokemonEvolutionDialog(pokemon, { evolutionLevel, onDemand = false }) {
+  const language = getLanguage();
+
+  const preview = await getPokemonEvolutionPreview(pokemon, {
     evolutionLevel,
-    onDemand = false
-  }
-) {
+    onDemand,
+  });
 
-  const language =
-    getLanguage();
-
-
-  const preview =
-    await getPokemonEvolutionPreview(
-      pokemon,
-      {
-        evolutionLevel,
-        onDemand
-      }
-    );
-
-
-  const candidates =
-    onDemand
-      ? preview.candidates
-      : preview.candidates.filter(selectableCandidate);
-
+  const candidates = onDemand ? preview.candidates : preview.candidates.filter(selectableCandidate);
 
   if (!candidates.length) {
     if (onDemand) {
       ui.notifications.warn(
         language === "en"
           ? "This Pokémon has no registered evolutions."
-          : "Este Pokémon no tiene evoluciones registradas."
+          : "Este Pokémon no tiene evoluciones registradas.",
       );
     }
 
     return {
-      evolve: false
+      evolve: false,
     };
   }
 
+  const selectedKey = await foundry.applications.api.DialogV2.prompt({
+    classes: ["poke5e-level-up-window", "poke5e-pokemon-level-up-window"],
 
-  const selectedKey =
-    await foundry.applications.api
-      .DialogV2.prompt({
+    position: {
+      width: 620,
+    },
 
-        classes: [
-          "poke5e-level-up-window",
-          "poke5e-pokemon-level-up-window"
-        ],
+    window: {
+      title: language === "en" ? "Pokémon Evolution" : "Evolución Pokémon",
+    },
 
-        position: {
-          width:
-            620
-        },
+    content: evolutionChoiceContent(pokemon, candidates, language, { onDemand }),
 
-        window: {
-          title:
-            language === "en"
-              ? "Pokémon Evolution"
-              : "Evolución Pokémon"
-        },
+    rejectClose: false,
 
-        content:
-          evolutionChoiceContent(
-            pokemon,
-            candidates,
-            language,
-            { onDemand }
-          ),
+    ok: {
+      label: language === "en" ? "Continue" : "Continuar",
 
-        rejectClose:
-          false,
+      callback: (...args) => {
+        const button = args[1];
 
-        ok: {
-          label:
-            language === "en"
-              ? "Continue"
-              : "Continuar",
+        return String(button.form?.elements?.namedItem("evolution-key")?.value ?? SKIP_EVOLUTION);
+      },
+    },
+  });
 
-          callback:
-            (...args) => {
-
-              const button =
-                args[1];
-
-
-              return String(
-                button.form
-                  ?.elements
-                  ?.namedItem(
-                    "evolution-key"
-                  )
-                  ?.value ??
-                SKIP_EVOLUTION
-              );
-            }
-        }
-      });
-
-
-  if (
-    selectedKey == null
-  ) {
-
+  if (selectedKey == null) {
     return null;
   }
 
-
-  if (
-    selectedKey ===
-      SKIP_EVOLUTION
-  ) {
-
+  if (selectedKey === SKIP_EVOLUTION) {
     return {
-      evolve:
-        false
+      evolve: false,
     };
   }
 
-
-  const candidate =
-    candidates.find(
-      entry =>
-        entry.key ===
-          selectedKey
-    );
-
+  const candidate = candidates.find(entry => entry.key === selectedKey);
 
   if (!candidate) {
-
-    throw new Error(
-      "No se pudo resolver la Evolution seleccionada."
-    );
+    throw new Error("No se pudo resolver la Evolution seleccionada.");
   }
 
-
   if (onDemand) {
-    const blockers =
-      candidateBlockers(candidate, preview.currentLevel, language);
+    const blockers = candidateBlockers(candidate, preview.currentLevel, language);
 
     if (blockers.length) {
-      await showOnDemandEvolutionWarning(
-        candidate,
-        preview.currentLevel,
-        language
-      );
+      await showOnDemandEvolutionWarning(candidate, preview.currentLevel, language);
 
       return { evolve: false };
     }
   }
 
+  const choices = await foundry.applications.api.DialogV2.prompt({
+    classes: ["poke5e-level-up-window", "poke5e-pokemon-level-up-window"],
 
-  const choices =
-    await foundry.applications.api
-      .DialogV2.prompt({
+    position: {
+      width: 720,
+    },
 
-        classes: [
-          "poke5e-level-up-window",
-          "poke5e-pokemon-level-up-window"
-        ],
+    window: {
+      title:
+        language === "en"
+          ? `Evolve into ${candidateName(candidate, language)}`
+          : `Evolucionar a ${candidateName(candidate, language)}`,
+    },
 
-        position: {
-          width:
-            720
-        },
+    content: evolutionConfigurationContent(pokemon, candidate, language),
 
-        window: {
-          title:
-            language === "en"
-              ? `Evolve into ${candidateName(candidate, language)}`
-              : `Evolucionar a ${candidateName(candidate, language)}`
-        },
+    rejectClose: false,
 
-        content:
-          evolutionConfigurationContent(
-            pokemon,
-            candidate,
-            language
-          ),
+    render: (...args) => {
+      activateEvolutionConfigurationUi(args[1]);
+    },
 
-        rejectClose:
-          false,
+    ok: {
+      label: language === "en" ? "Evolve" : "Evolucionar",
 
-        render:
-          (
-            ...args
-          ) => {
+      callback: (...args) => {
+        const button = args[1];
 
-            activateEvolutionConfigurationUi(
-              args[1]
-            );
-          },
+        const form = button.form;
 
-        ok: {
-          label:
-            language === "en"
-              ? "Evolve"
-              : "Evolucionar",
+        return {
+          evolve: true,
 
-          callback:
-            (...args) => {
+          evolutionKey: candidate.key,
 
-              const button =
-                args[1];
+          abilityScoreIncreases: readEvolutionPointIncreases(form),
 
+          manualConditionKeys: readManualConditionKeys(form),
 
-              const form =
-                button.form;
+          activeAbilityId:
+            String(form.elements.namedItem("evolution-ability")?.value ?? "") || null,
+        };
+      },
+    },
+  });
 
-
-              return {
-                evolve:
-                  true,
-
-                evolutionKey:
-                  candidate.key,
-
-                abilityScoreIncreases:
-                  readEvolutionPointIncreases(
-                    form
-                  ),
-
-                manualConditionKeys:
-                  readManualConditionKeys(
-                    form
-                  ),
-
-                activeAbilityId:
-                  String(
-                    form.elements
-                      .namedItem(
-                        "evolution-ability"
-                      )
-                      ?.value ??
-                    ""
-                  ) ||
-                  null
-              };
-            }
-        }
-      });
-
-
-  return choices ??
-    null;
+  return choices ?? null;
 }

@@ -34,89 +34,53 @@ import { registerTrainerReactionService } from "./trainer/trainer-reaction-servi
 import { registerTrainerPathActions } from "./trainer/trainer-path-actions.mjs";
 import { Poke5eImporter } from "./import/importer.mjs";
 import { loadDatabase } from "./import/pokemon-repository.mjs";
-import { migratePokemonHoverMovement, migratePokemonSpeciesSizes, SPECIES_SIZES_SETTING } from "./import/pokemon-data-migrations.mjs";
-
 import {
-  PokemonEncounterPlanner
-} from "./encounter/encounter-planner.mjs";
+  migratePokemonHoverMovement,
+  migratePokemonSpeciesSizes,
+  SPECIES_SIZES_SETTING,
+} from "./import/pokemon-data-migrations.mjs";
 
-import {
-  registerPokemonDamageTypes
-} from "./pokemon/types.mjs";
+import { PokemonEncounterPlanner } from "./encounter/encounter-planner.mjs";
 
-import {
-  registerPokemonStatuses
-} from "./combat/status-effects.mjs";
+import { registerPokemonDamageTypes } from "./pokemon/types.mjs";
 
-import {
-  registerPokemonTurnEngine
-} from "./combat/turn-engine.mjs";
+import { registerPokemonStatuses } from "./combat/status-effects.mjs";
 
-import {
-  registerMoveRequirementEngine
-} from "./moves/move-requirement-engine.mjs";
+import { registerPokemonTurnEngine } from "./combat/turn-engine.mjs";
 
-import {
-  registerDynamicDamageEngine
-} from "./combat/dynamic-damage-engine.mjs";
+import { registerMoveRequirementEngine } from "./moves/move-requirement-engine.mjs";
 
-import {
-  registerPokemonDamageEngine
-} from "./combat/damage-engine.mjs";
+import { registerDynamicDamageEngine } from "./combat/dynamic-damage-engine.mjs";
+
+import { registerPokemonDamageEngine } from "./combat/damage-engine.mjs";
 
 import { registerHeldItemEngine } from "./items/held-item-engine.mjs";
 
-import {
-  registerPokemonNatureEngine
-} from "./pokemon/nature-engine.mjs";
+import { registerPokemonNatureEngine } from "./pokemon/nature-engine.mjs";
 
-import {
-  registerPokemonGenderEngine
-} from "./pokemon/gender-engine.mjs";
+import { registerPokemonGenderEngine } from "./pokemon/gender-engine.mjs";
 
-import {
-  registerPokemonShinyEngine
-} from "./pokemon/shiny-engine.mjs";
+import { registerPokemonShinyEngine } from "./pokemon/shiny-engine.mjs";
 
-import {
-  registerPokemonHpThresholdAbilityEngine
-} from "./abilities/hp-threshold-ability-engine.mjs";
+import { registerPokemonHpThresholdAbilityEngine } from "./abilities/hp-threshold-ability-engine.mjs";
 
-import {
-  registerPokemonSelfDamageEngine
-} from "./combat/self-damage-engine.mjs";
+import { registerPokemonSelfDamageEngine } from "./combat/self-damage-engine.mjs";
 
-import {
-  registerPokemonForcedRecoilEngine
-} from "./moves/forced-recoil-engine.mjs";
+import { registerPokemonForcedRecoilEngine } from "./moves/forced-recoil-engine.mjs";
 
-import {
-  registerAttackOutcomeEngine
-} from "./combat/attack-outcome-engine.mjs";
+import { registerAttackOutcomeEngine } from "./combat/attack-outcome-engine.mjs";
 
-import {
-  registerPokemonAttackStatusEngine
-} from "./combat/attack-status-engine.mjs";
+import { registerPokemonAttackStatusEngine } from "./combat/attack-status-engine.mjs";
 
-import {
-  registerPokemonAttackAbilityEngine
-} from "./abilities/attack-ability-engine.mjs";
+import { registerPokemonAttackAbilityEngine } from "./abilities/attack-ability-engine.mjs";
 
-import {
-  registerPokemonFlinchEngine
-} from "./combat/flinch-engine.mjs";
+import { registerPokemonFlinchEngine } from "./combat/flinch-engine.mjs";
 
-import {
-  registerPokemonReactiveHitAbilityEngine
-} from "./abilities/reactive-hit-ability-engine.mjs";
+import { registerPokemonReactiveHitAbilityEngine } from "./abilities/reactive-hit-ability-engine.mjs";
 
-import {
-  registerPokemonOffensiveHitAbilityEngine
-} from "./abilities/offensive-hit-ability-engine.mjs";
+import { registerPokemonOffensiveHitAbilityEngine } from "./abilities/offensive-hit-ability-engine.mjs";
 
-import {
-  registerPokemonModifierEngine
-} from "./combat/modifier-engine.mjs";
+import { registerPokemonModifierEngine } from "./combat/modifier-engine.mjs";
 import { registerMoveModifierAutomation } from "./combat/modifier-automation.mjs";
 import { registerCombatEndRecovery } from "./pokemon/pokemon-recovery-service.mjs";
 import { registerMoveCoverageNotice } from "./moves/move-coverage-notice.mjs";
@@ -126,127 +90,77 @@ import { registerCaptureService } from "./items/capture-service.mjs";
 import { registerDeployAnimation } from "./pokemon/deploy-animation.mjs";
 import { registerPartyHud } from "./trainer/party-hud.mjs";
 
-import {
-  registerPokemonTargetedModifierEngine
-} from "./combat/targeted-modifier-engine.mjs";
+import { registerPokemonTargetedModifierEngine } from "./combat/targeted-modifier-engine.mjs";
 
-import {
-  registerPokemonPeriodicEngine
-} from "./combat/periodic-engine.mjs";
+import { registerPokemonPeriodicEngine } from "./combat/periodic-engine.mjs";
 
-import {
-  registerMultiTargetEngine
-} from "./moves/multi-target-engine.mjs";
+import { registerMultiTargetEngine } from "./moves/multi-target-engine.mjs";
 
-import {
-  registerSaveOutcomeEngine
-} from "./combat/save-outcome-engine.mjs";
+import { registerSaveOutcomeEngine } from "./combat/save-outcome-engine.mjs";
 
-import {
-  registerSaveResultEngine
-} from "./combat/save-result-engine.mjs";
+import { registerSaveResultEngine } from "./combat/save-result-engine.mjs";
 
-import {
-  registerPokemonConfusionEngine
-} from "./combat/confusion-engine.mjs";
+import { registerPokemonConfusionEngine } from "./combat/confusion-engine.mjs";
 
-import {
-  registerFoundryRegressionRunner
-} from "./regression/foundry-regression-runner.mjs";
+import { registerFoundryRegressionRunner } from "./regression/foundry-regression-runner.mjs";
 
-import {
-  registerPokemonCrySettings
-} from "./pokemon/pokemon-cry-service.mjs";
+import { registerPokemonCrySettings } from "./pokemon/pokemon-cry-service.mjs";
 
-import {
-  registerTrainerFeatureEngine
-} from "./trainer/trainer-feature-engine.mjs";
+import { registerTrainerFeatureEngine } from "./trainer/trainer-feature-engine.mjs";
 
-import {
-  registerTrainerPathEffects
-} from "./trainer/trainer-path-effects.mjs";
+import { registerTrainerPathEffects } from "./trainer/trainer-path-effects.mjs";
 
-import {
-  registerTrainerBattleFeedback
-} from "./trainer/trainer-battle-feedback.mjs";
+import { registerTrainerBattleFeedback } from "./trainer/trainer-battle-feedback.mjs";
 
-import {
-  registerPokemonActorSheet
-} from "./pokemon/pokemon-actor-sheet.mjs";
+import { registerPokemonActorSheet } from "./pokemon/pokemon-actor-sheet.mjs";
 
-import {
-  registerPokemonSheetUi
-} from "./pokemon/pokemon-sheet-ui.mjs";
+import { registerPokemonSheetUi } from "./pokemon/pokemon-sheet-ui.mjs";
 
-import {
-  registerPokemonHeldItemTokenUi
-} from "./items/pokemon-held-item-token-ui.mjs";
+import { registerPokemonHeldItemTokenUi } from "./items/pokemon-held-item-token-ui.mjs";
 
-import {
-  registerTrainerActorSheet
-} from "./trainer/trainer-actor-sheet.mjs";
+import { registerTrainerActorSheet } from "./trainer/trainer-actor-sheet.mjs";
 
-import {
-  registerTrainerDirectoryUi
-} from "./trainer/trainer-directory-ui.mjs";
+import { registerTrainerDirectoryUi } from "./trainer/trainer-directory-ui.mjs";
 
-import {
-  registerTrainerSheetUi
-} from "./trainer/trainer-sheet-ui.mjs";
+import { registerTrainerSheetUi } from "./trainer/trainer-sheet-ui.mjs";
 
 import {
   registerPoke5eItemCatalogSettings,
-  syncPoke5eItemCompendium
+  syncPoke5eItemCompendium,
 } from "./items/item-catalog-service.mjs";
 
-import {
-  registerPoke5eItemConsumptionService
-} from "./items/item-consumption-service.mjs";
+import { registerPoke5eItemConsumptionService } from "./items/item-consumption-service.mjs";
 
-import {
-  registerTrainerOwnershipService
-} from "./trainer/trainer-ownership-service.mjs";
+import { registerTrainerOwnershipService } from "./trainer/trainer-ownership-service.mjs";
 
-import {
-  registerTrainerSwitchAuthorityService
-} from "./trainer/trainer-switch-authority-service.mjs";
+import { registerTrainerSwitchAuthorityService } from "./trainer/trainer-switch-authority-service.mjs";
 
 import {
   playBattleTransition,
-  registerBattleTransitionService
+  registerBattleTransitionService,
 } from "./ui/battle-transition-service.mjs";
 
 import {
   changeSceneWithTransition,
-  registerSceneTransitionService
+  registerSceneTransitionService,
 } from "./ui/scene-transition-service.mjs";
 
 import {
   fakemonRepository,
-  registerFakemonRepositorySettings
+  registerFakemonRepositorySettings,
 } from "./fakemon/fakemon-repository.mjs";
 
-import {
-  openFakemonStudio
-} from "./fakemon/fakemon-studio.mjs";
+import { openFakemonStudio } from "./fakemon/fakemon-studio.mjs";
 
-import {
-  ANIMATED_TOKEN_SETTING
-} from "./pokemon/pokemon-token-media-service.mjs";
+import { ANIMATED_TOKEN_SETTING } from "./pokemon/pokemon-token-media-service.mjs";
 
-import {
-  synchronizeAllPokemonShinyArtwork
-} from "./pokemon/shiny-runtime.mjs";
+import { synchronizeAllPokemonShinyArtwork } from "./pokemon/shiny-runtime.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const EXPECTED_SYSTEM =
-  "dnd5e";
+const EXPECTED_SYSTEM = "dnd5e";
 
-const EXPECTED_VERSION =
-  "5.3.3";
-
+const EXPECTED_VERSION = "5.3.3";
 
 /* ============================================================
  * DATABASE ACCESS
@@ -256,257 +170,184 @@ function getDatabase() {
   return loadDatabase();
 }
 
-
 /* ============================================================
  * INIT
  * ============================================================ */
 
-Hooks.once(
-  "init",
-  () => {
+Hooks.once("init", () => {
+  console.log(`[${MODULE_ID}] Inicializando Poke5e Local 0.18.8`);
 
-    console.log(
-      `[${MODULE_ID}] Inicializando Poke5e Local 0.18.8`
-    );
+  /*
+   * Mantenemos la configuración
+   * que ya tenías.
+   */
 
+  game.settings.register(MODULE_ID, "language", {
+    name: "Poke5e - Idioma de importación",
 
-    /*
-     * Mantenemos la configuración
-     * que ya tenías.
-     */
+    hint: "Idioma predeterminado para el importador Pokémon.",
 
-    game.settings.register(
-      MODULE_ID,
-      "language",
-      {
+    scope: "world",
 
-        name:
-          "Poke5e - Idioma de importación",
+    config: true,
 
-        hint:
-          "Idioma predeterminado para el importador Pokémon.",
+    type: String,
 
-        scope:
-          "world",
+    choices: {
+      es: "Español",
+      en: "English",
+    },
 
-        config:
-          true,
+    default: "es",
+  });
 
-        type:
-          String,
+  game.settings.register(MODULE_ID, SPECIES_SIZES_SETTING, {
+    scope: "world",
+    config: false,
+    type: String,
+    default: "",
+  });
 
-        choices: {
-          es: "Español",
-          en: "English"
-        },
+  game.settings.register(MODULE_ID, ANIMATED_TOKEN_SETTING, {
+    name: "Poke5e - Sprites animados",
 
-        default:
-          "es"
+    hint: "Usa sprites animados WebM para los Tokens Pokémon cuando estén disponibles. Los Pokémon sin animación continúan usando automáticamente su sprite estático.",
+
+    scope: "world",
+
+    config: true,
+
+    type: Boolean,
+
+    default: true,
+
+    onChange: () => {
+      if (!game.ready || !game.user.isGM) {
+        return;
       }
-    );
 
-    game.settings.register(MODULE_ID, SPECIES_SIZES_SETTING, { scope: "world", config: false, type: String, default: "" });
+      void synchronizeAllPokemonShinyArtwork({
+        notify: true,
+      }).catch(error => {
+        console.error(`[${MODULE_ID}] Error cambiando el modo de sprites Pokémon.`, error);
 
-    game.settings.register(
-      MODULE_ID,
-      ANIMATED_TOKEN_SETTING,
-      {
+        ui.notifications.error("No se pudieron sincronizar todos los sprites Pokémon.");
+      });
+    },
+  });
 
-        name:
-          "Poke5e - Sprites animados",
+  registerFakemonRepositorySettings();
+  registerPoke5eItemCatalogSettings();
+  registerEncounterXpSettings();
+  registerSheetDesign();
+  registerPokemonSheetDesign();
+  registerTrainerSheetDesign();
+  registerPoke5eItemConsumptionService();
+  registerBattleTransitionService();
+  registerSceneTransitionService();
 
-        hint:
-          "Usa sprites animados WebM para los Tokens Pokémon cuando estén disponibles. Los Pokémon sin animación continúan usando automáticamente su sprite estático.",
+  const module = game.modules.get(MODULE_ID);
 
-        scope:
-          "world",
+  if (module) {
+    module.api = {
+      ...(module.api ?? {}),
 
-        config:
-          true,
+      syncItemCatalog: syncPoke5eItemCompendium,
 
-        type:
-          Boolean,
-
-        default:
-          true,
-
-        onChange:
-          () => {
-
-            if (
-              !game.ready ||
-              !game.user.isGM
-            ) {
-
-              return;
-            }
-
-
-            void synchronizeAllPokemonShinyArtwork({
-              notify:
-                true
-            }).catch(
-              error => {
-
-                console.error(
-                  `[${MODULE_ID}] Error cambiando el modo de sprites Pokémon.`,
-                  error
-                );
-
-
-                ui.notifications.error(
-                  "No se pudieron sincronizar todos los sprites Pokémon."
-                );
-              }
-            );
-          }
-      }
-    );
-
-    registerFakemonRepositorySettings();
-    registerPoke5eItemCatalogSettings();
-    registerEncounterXpSettings();
-    registerSheetDesign();
-    registerPokemonSheetDesign();
-    registerTrainerSheetDesign();
-    registerPoke5eItemConsumptionService();
-    registerBattleTransitionService();
-    registerSceneTransitionService();
-
-    const module =
-      game.modules.get(
-        MODULE_ID
-      );
-
-
-    if (module) {
-
-      module.api = {
-        ...(module.api ?? {}),
-
-        syncItemCatalog:
-          syncPoke5eItemCompendium,
-
-        loadDatabase,
-        migratePokemonHoverMovement,
-        fakemonRepository,
-        openFakemonStudio,
-        playBattleTransition,
-        changeScene:
-          changeSceneWithTransition,
-        useBattleHotbarMacro
-      };
-    }
-
-    const language =
-      game.settings.get(
-        MODULE_ID,
-        "language"
-      );
-
-
-    registerPokemonStatuses(
-
-      language === "en"
-
-        ? "en"
-
-        : "es"
-    );
-
-    const configuredLanguage =
-      game.settings.get(
-        MODULE_ID,
-        "language"
-      );
-
-
-    registerPokemonDamageTypes(
-      configuredLanguage === "en"
-
-        ? "en"
-
-        : "es"
-    );
-
-    registerPokemonTurnEngine();
-    registerMoveRequirementEngine();
-    registerPokemonConfusionEngine();
-    registerDynamicDamageEngine();
-    registerPokemonDamageEngine();
-    registerPokemonNatureEngine();
-    registerPokemonShinyEngine();
-    registerPokemonGenderEngine();
-    registerPokemonHpThresholdAbilityEngine();
-    registerPokemonSelfDamageEngine();
-    registerPokemonForcedRecoilEngine();
-    registerAttackOutcomeEngine();
-    registerPokemonAttackStatusEngine();
-    registerPokemonAttackAbilityEngine();
-    registerPokemonFlinchEngine();
-    registerPokemonReactiveHitAbilityEngine();
-    registerPokemonOffensiveHitAbilityEngine();
-    registerHeldItemEngine();
-    registerPokemonModifierEngine();
-    registerMoveModifierAutomation();
-    registerMoveCoverageNotice();
-    registerEncounterReward();
-    registerChatHtmlGuard();
-    registerPokemonTargetedModifierEngine();
-    registerPokemonPeriodicEngine();
-    registerCombatEndRecovery();
-    registerMultiTargetEngine();
-    registerSaveOutcomeEngine();
-    registerSaveResultEngine();
-    registerFoundryRegressionRunner();
-    registerPokemonCrySettings();
-    registerPartyHud();
-    registerTrainerFeatureEngine();
-    registerTrainerPathEffects();
-    registerTrainerPathActions();
-    registerTrainerReactionService();
-    registerTrainerCombatReactions();
-    registerPokemonBondService();
-    registerPokemonPc();
-    registerPokedex();
-    registerTrainerBag();
-    registerCaptureService();
-    registerDeployAnimation();
-    registerBattleHotbar();
-    registerPassiveAbilityEngine();
-    registerActiveAbilityService();
-    registerIllusionAbilityService();
-    registerDeployInitiativePrompt();
-    registerRerollAbilityEngine();
-    registerBerryAbilityEngine();
-    registerRiderAbilityEngine();
-        registerEventAbilityEngine();
-        registerSelfStatusMoves();
-    registerConditionRiders();
-    registerMoveRiders();
-    registerLingeringAreaMoves();
-    registerStatusFieldMoves();
-    registerSleepMoves();
-    registerReactionMoveReminders();
-    registerBattlefieldService();
-    registerRivalTrainerPanel();
-    registerBattlefieldEffects();
-    registerMoveAnimations();
-    registerAuraAbilityEngine();
-    registerFormAbilityEngine();
-    registerPokemonAbilityIcons();
-    registerTrainerOwnershipService();
-    registerTrainerSwitchAuthorityService();
-    registerPokemonActorSheet();
-    registerPokemonSheetUi();
-    registerPokemonHeldItemTokenUi();
-    registerTrainerActorSheet();
-    registerTrainerDirectoryUi();
-    registerTrainerSheetUi();
-    registerTrainerBattleFeedback();
+      loadDatabase,
+      migratePokemonHoverMovement,
+      fakemonRepository,
+      openFakemonStudio,
+      playBattleTransition,
+      changeScene: changeSceneWithTransition,
+      useBattleHotbarMacro,
+    };
   }
-);
 
+  const language = game.settings.get(MODULE_ID, "language");
+
+  registerPokemonStatuses(language === "en" ? "en" : "es");
+
+  const configuredLanguage = game.settings.get(MODULE_ID, "language");
+
+  registerPokemonDamageTypes(configuredLanguage === "en" ? "en" : "es");
+
+  registerPokemonTurnEngine();
+  registerMoveRequirementEngine();
+  registerPokemonConfusionEngine();
+  registerDynamicDamageEngine();
+  registerPokemonDamageEngine();
+  registerPokemonNatureEngine();
+  registerPokemonShinyEngine();
+  registerPokemonGenderEngine();
+  registerPokemonHpThresholdAbilityEngine();
+  registerPokemonSelfDamageEngine();
+  registerPokemonForcedRecoilEngine();
+  registerAttackOutcomeEngine();
+  registerPokemonAttackStatusEngine();
+  registerPokemonAttackAbilityEngine();
+  registerPokemonFlinchEngine();
+  registerPokemonReactiveHitAbilityEngine();
+  registerPokemonOffensiveHitAbilityEngine();
+  registerHeldItemEngine();
+  registerPokemonModifierEngine();
+  registerMoveModifierAutomation();
+  registerMoveCoverageNotice();
+  registerEncounterReward();
+  registerChatHtmlGuard();
+  registerPokemonTargetedModifierEngine();
+  registerPokemonPeriodicEngine();
+  registerCombatEndRecovery();
+  registerMultiTargetEngine();
+  registerSaveOutcomeEngine();
+  registerSaveResultEngine();
+  registerFoundryRegressionRunner();
+  registerPokemonCrySettings();
+  registerPartyHud();
+  registerTrainerFeatureEngine();
+  registerTrainerPathEffects();
+  registerTrainerPathActions();
+  registerTrainerReactionService();
+  registerTrainerCombatReactions();
+  registerPokemonBondService();
+  registerPokemonPc();
+  registerPokedex();
+  registerTrainerBag();
+  registerCaptureService();
+  registerDeployAnimation();
+  registerBattleHotbar();
+  registerPassiveAbilityEngine();
+  registerActiveAbilityService();
+  registerIllusionAbilityService();
+  registerDeployInitiativePrompt();
+  registerRerollAbilityEngine();
+  registerBerryAbilityEngine();
+  registerRiderAbilityEngine();
+  registerEventAbilityEngine();
+  registerSelfStatusMoves();
+  registerConditionRiders();
+  registerMoveRiders();
+  registerLingeringAreaMoves();
+  registerStatusFieldMoves();
+  registerSleepMoves();
+  registerReactionMoveReminders();
+  registerBattlefieldService();
+  registerRivalTrainerPanel();
+  registerBattlefieldEffects();
+  registerMoveAnimations();
+  registerAuraAbilityEngine();
+  registerFormAbilityEngine();
+  registerPokemonAbilityIcons();
+  registerTrainerOwnershipService();
+  registerTrainerSwitchAuthorityService();
+  registerPokemonActorSheet();
+  registerPokemonSheetUi();
+  registerPokemonHeldItemTokenUi();
+  registerTrainerActorSheet();
+  registerTrainerDirectoryUi();
+  registerTrainerSheetUi();
+  registerTrainerBattleFeedback();
+});
 
 /* ============================================================
  * SCENE CONTROL BUTTON
@@ -514,360 +355,214 @@ Hooks.once(
  * Botón visible únicamente para GM.
  * ============================================================ */
 
-Hooks.on(
-  "getSceneControlButtons",
-  controls => {
-
-    if (
-      !controls.tokens
-    ) {
-      return;
-    }
-
-
-    controls.tokens.tools
-      .poke5eImporter = {
-
-        name:
-          "poke5eImporter",
-
-        title:
-          "Importador Pokémon",
-
-        icon:
-          "poke5e-icon-pokeball",
-
-        order:
-          Object.keys(
-            controls.tokens.tools
-          ).length,
-
-        button:
-          true,
-
-        visible:
-          game.user.isGM,
-
-
-        onChange:
-          async () => {
-
-            const existing =
-              foundry.applications
-                .instances
-                .get(
-                  "poke5e-importer"
-                );
-
-
-            /*
-             * Si ya está abierto,
-             * cerramos.
-             */
-
-            if (existing) {
-
-              await existing.close();
-
-              return;
-            }
-
-
-            try {
-
-              const database =
-                await getDatabase();
-
-
-              const app =
-                new Poke5eImporter(
-                  database
-                );
-
-
-              await app.render({
-                force: true
-              });
-
-            } catch (error) {
-
-              console.error(
-                `[${MODULE_ID}] Error cargando importador`,
-                error
-              );
-
-
-              ui.notifications.error(
-                "No se pudo abrir el Importador Pokémon."
-              );
-            }
-          }
-      };
-
-      controls.tokens.tools
-        .poke5eEncounterPlanner = {
-
-          name:
-            "poke5eEncounterPlanner",
-
-          title:
-            "Planificador de Encuentros Pokémon",
-
-          icon:
-            "poke5e-icon-ultraball",
-
-          order:
-            Object.keys(
-              controls.tokens.tools
-            ).length,
-
-          button:
-            true,
-
-          visible:
-            game.user.isGM,
-
-
-          onChange:
-            async () => {
-
-              const existing =
-                foundry.applications
-                  .instances
-                  .get(
-                    "poke5e-encounter-planner"
-                  );
-
-
-              if (existing) {
-                await existing.close();
-
-                return;
-              }
-
-
-              try {
-                const database =
-                  await getDatabase();
-
-
-                const app =
-                  new PokemonEncounterPlanner(
-                    database
-                  );
-
-
-                await app.render({
-                  force:
-                    true
-                });
-
-              } catch (
-                error
-              ) {
-                console.error(
-                  `[${MODULE_ID}] Error cargando Planificador de Encuentros`,
-                  error
-                );
-
-
-                ui.notifications.error(
-                  "No se pudo abrir el Planificador de Encuentros Pokémon."
-                );
-              }
-            }
-        };
-
-      controls.tokens.tools
-        .poke5eFakemonStudio = {
-
-          name:
-            "poke5eFakemonStudio",
-
-          title:
-            "Fakemon Studio",
-
-          icon:
-            "poke5e-icon-pokedex",
-
-          order:
-            Object.keys(
-              controls.tokens.tools
-            ).length,
-
-          button:
-            true,
-
-          visible:
-            game.user.isGM,
-
-          onChange:
-            () => {
-
-              openFakemonStudio();
-            }
-        };
-
-      controls.tokens.tools.poke5ePc = {
-        name: "poke5ePc",
-        title: "PC Pokémon",
-        icon: "poke5e-icon-pc",
-        order: Object.keys(controls.tokens.tools).length,
-        button: true,
-        visible: true,
-        onChange: togglePokemonPc
-      };
-
-      controls.tokens.tools.poke5ePokedex = {
-        name: "poke5ePokedex",
-        title: "Pokédex",
-        icon: "poke5e-icon-dex",
-        order: Object.keys(controls.tokens.tools).length,
-        button: true,
-        visible: true,
-        onChange: togglePokedex
-      };
-
-      controls.tokens.tools.poke5eBag = {
-        name: "poke5eBag",
-        title: game.settings.get("poke5e-local", "language") === "en" ? "Bag" : "Mochila",
-        icon: "poke5e-icon-bag",
-        order: Object.keys(controls.tokens.tools).length,
-        button: true,
-        visible: true,
-        onChange: toggleTrainerBag
-      };
+Hooks.on("getSceneControlButtons", controls => {
+  if (!controls.tokens) {
+    return;
   }
-);
 
+  controls.tokens.tools.poke5eImporter = {
+    name: "poke5eImporter",
+
+    title: "Importador Pokémon",
+
+    icon: "poke5e-icon-pokeball",
+
+    order: Object.keys(controls.tokens.tools).length,
+
+    button: true,
+
+    visible: game.user.isGM,
+
+    onChange: async () => {
+      const existing = foundry.applications.instances.get("poke5e-importer");
+
+      /*
+       * Si ya está abierto,
+       * cerramos.
+       */
+
+      if (existing) {
+        await existing.close();
+
+        return;
+      }
+
+      try {
+        const database = await getDatabase();
+
+        const app = new Poke5eImporter(database);
+
+        await app.render({
+          force: true,
+        });
+      } catch (error) {
+        console.error(`[${MODULE_ID}] Error cargando importador`, error);
+
+        ui.notifications.error("No se pudo abrir el Importador Pokémon.");
+      }
+    },
+  };
+
+  controls.tokens.tools.poke5eEncounterPlanner = {
+    name: "poke5eEncounterPlanner",
+
+    title: "Planificador de Encuentros Pokémon",
+
+    icon: "poke5e-icon-ultraball",
+
+    order: Object.keys(controls.tokens.tools).length,
+
+    button: true,
+
+    visible: game.user.isGM,
+
+    onChange: async () => {
+      const existing = foundry.applications.instances.get("poke5e-encounter-planner");
+
+      if (existing) {
+        await existing.close();
+
+        return;
+      }
+
+      try {
+        const database = await getDatabase();
+
+        const app = new PokemonEncounterPlanner(database);
+
+        await app.render({
+          force: true,
+        });
+      } catch (error) {
+        console.error(`[${MODULE_ID}] Error cargando Planificador de Encuentros`, error);
+
+        ui.notifications.error("No se pudo abrir el Planificador de Encuentros Pokémon.");
+      }
+    },
+  };
+
+  controls.tokens.tools.poke5eFakemonStudio = {
+    name: "poke5eFakemonStudio",
+
+    title: "Fakemon Studio",
+
+    icon: "poke5e-icon-pokedex",
+
+    order: Object.keys(controls.tokens.tools).length,
+
+    button: true,
+
+    visible: game.user.isGM,
+
+    onChange: () => {
+      openFakemonStudio();
+    },
+  };
+
+  controls.tokens.tools.poke5ePc = {
+    name: "poke5ePc",
+    title: "PC Pokémon",
+    icon: "poke5e-icon-pc",
+    order: Object.keys(controls.tokens.tools).length,
+    button: true,
+    visible: true,
+    onChange: togglePokemonPc,
+  };
+
+  controls.tokens.tools.poke5ePokedex = {
+    name: "poke5ePokedex",
+    title: "Pokédex",
+    icon: "poke5e-icon-dex",
+    order: Object.keys(controls.tokens.tools).length,
+    button: true,
+    visible: true,
+    onChange: togglePokedex,
+  };
+
+  controls.tokens.tools.poke5eBag = {
+    name: "poke5eBag",
+    title: game.settings.get("poke5e-local", "language") === "en" ? "Bag" : "Mochila",
+    icon: "poke5e-icon-bag",
+    order: Object.keys(controls.tokens.tools).length,
+    button: true,
+    visible: true,
+    onChange: toggleTrainerBag,
+  };
+});
 
 /* ============================================================
  * READY
  * ============================================================ */
 
-Hooks.once(
-  "ready",
-  async () => {
+Hooks.once("ready", async () => {
+  if (!game.user.isGM) {
+    return;
+  }
 
-    if (
-      !game.user.isGM
-    ) {
-      return;
-    }
+  if (game.system.id !== EXPECTED_SYSTEM) {
+    ui.notifications.error("Poke5e Local requiere D&D5e.");
 
+    return;
+  }
 
-    if (
-      game.system.id !==
-      EXPECTED_SYSTEM
-    ) {
-
-      ui.notifications.error(
-        "Poke5e Local requiere D&D5e."
-      );
-
-      return;
-    }
-
-
-    if (
-      game.system.version !==
-      EXPECTED_VERSION
-    ) {
-
-      ui.notifications.warn(
-        `Poke5e Local fue validado con D&D5e ${EXPECTED_VERSION}. ` +
-        `Versión actual: ${game.system.version}`
-      );
-    }
-
-    try {
-      await migratePokemonHoverMovement({ notify: true });
-    } catch (error) {
-      console.error(`[${MODULE_ID}] Error migrando velocidades de levitación.`, error);
-    }
-
-    try {
-      await migratePokemonSpeciesSizes({ notify: true });
-    } catch (error) {
-      console.error(`[${MODULE_ID}] Error actualizando tamaños de especie.`, error);
-    }
-
-    try {
-
-      await synchronizeAllPokemonShinyArtwork();
-
-    } catch (error) {
-
-      console.error(
-        `[${MODULE_ID}] Error sincronizando sprites Pokémon al iniciar.`,
-        error
-      );
-    }
-
-    try {
-
-      await syncPoke5eItemCompendium({
-        notify:
-          true
-      });
-
-    } catch (error) {
-
-      console.error(
-        `[${MODULE_ID}] Error sincronizando catálogo de Items Poke5e.`,
-        error
-      );
-
-
-      ui.notifications.error(
-        "No se pudo sincronizar el Compendium de Items Poke5e."
-      );
-    }
-
-    /*
-    * Limpiar colores antiguos de carpetas SR
-    * creadas por Poke5e Local.
-    */
-
-    const srFolders =
-      game.folders.filter(
-        folder =>
-
-          folder.type === "Actor" &&
-
-          folder.getFlag(
-            MODULE_ID,
-            "kind"
-          ) === "pokemon-sr" &&
-
-          folder.color !== null
-      );
-
-
-    if (srFolders.length) {
-
-      await Folder.updateDocuments(
-
-        srFolders.map(
-          folder => ({
-            _id:
-              folder.id,
-
-            color:
-              null
-          })
-        )
-      );
-
-
-      console.log(
-        `[${MODULE_ID}] Colores eliminados de ${srFolders.length} carpetas SR.`
-      );
-    }
-
-
-    console.log(
-      `[${MODULE_ID}] Listo. Usa el botón Importador Pokémon en los controles de Tokens.`
+  if (game.system.version !== EXPECTED_VERSION) {
+    ui.notifications.warn(
+      `Poke5e Local fue validado con D&D5e ${EXPECTED_VERSION}. ` +
+        `Versión actual: ${game.system.version}`,
     );
   }
-);
+
+  try {
+    await migratePokemonHoverMovement({ notify: true });
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error migrando velocidades de levitación.`, error);
+  }
+
+  try {
+    await migratePokemonSpeciesSizes({ notify: true });
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error actualizando tamaños de especie.`, error);
+  }
+
+  try {
+    await synchronizeAllPokemonShinyArtwork();
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error sincronizando sprites Pokémon al iniciar.`, error);
+  }
+
+  try {
+    await syncPoke5eItemCompendium({
+      notify: true,
+    });
+  } catch (error) {
+    console.error(`[${MODULE_ID}] Error sincronizando catálogo de Items Poke5e.`, error);
+
+    ui.notifications.error("No se pudo sincronizar el Compendium de Items Poke5e.");
+  }
+
+  /*
+   * Limpiar colores antiguos de carpetas SR
+   * creadas por Poke5e Local.
+   */
+
+  const srFolders = game.folders.filter(
+    folder =>
+      folder.type === "Actor" &&
+      folder.getFlag(MODULE_ID, "kind") === "pokemon-sr" &&
+      folder.color !== null,
+  );
+
+  if (srFolders.length) {
+    await Folder.updateDocuments(
+      srFolders.map(folder => ({
+        _id: folder.id,
+
+        color: null,
+      })),
+    );
+
+    console.log(`[${MODULE_ID}] Colores eliminados de ${srFolders.length} carpetas SR.`);
+  }
+
+  console.log(`[${MODULE_ID}] Listo. Usa el botón Importador Pokémon en los controles de Tokens.`);
+});

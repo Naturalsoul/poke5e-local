@@ -1,90 +1,55 @@
 import { hasPokemonAbility } from "./status-runtime.mjs";
 import {
   activeDamageDiceModifier,
-  consumeActiveMoveModifier
+  consumeActiveMoveModifier,
 } from "../moves/move-modifier-runtime.mjs";
-import {
-  resolveStabAbilityBoost
-} from "../abilities/stab-ability-runtime.mjs";
-import {
-  BERSERK_ABILITY_ID,
-  hasActiveBerserk
-} from "../abilities/berserk-runtime.mjs";
+import { resolveStabAbilityBoost } from "../abilities/stab-ability-runtime.mjs";
+import { BERSERK_ABILITY_ID, hasActiveBerserk } from "../abilities/berserk-runtime.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { fractionalAmount } from "../core/numbers.mjs";
 import { actorFromUuid } from "../core/foundry-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
-
+const MODULE_ID = "poke5e-local";
 
 /* ============================================================
  * LABELS
  * ============================================================ */
 
 const LABELS = {
-
   es: {
+    thawFire: "se descongela al recibir daño de tipo Fuego",
 
-    thawFire:
-      "se descongela al recibir daño de tipo Fuego",
+    thawBurnMove: "se descongela al recibir daño de un movimiento capaz de Quemar",
 
-    thawBurnMove:
-      "se descongela al recibir daño de un movimiento capaz de Quemar",
+    damageDiceBoost: "potencia los dados de daño",
 
-    damageDiceBoost:
-      "potencia los dados de daño",
+    stabBoost: "duplica su bonificador STAB",
 
-    stabBoost:
-      "duplica su bonificador STAB",
+    withAbility: "con",
 
-    withAbility:
-      "con",
-
-    forMove:
-      "para"
+    forMove: "para",
   },
 
-
   en: {
+    thawFire: "thaws after taking Fire-type damage",
 
-    thawFire:
-      "thaws after taking Fire-type damage",
+    thawBurnMove: "thaws after taking damage from a move capable of inflicting Burned",
 
-    thawBurnMove:
-      "thaws after taking damage from a move capable of inflicting Burned",
+    damageDiceBoost: "empowers the damage dice",
 
-    damageDiceBoost:
-      "empowers the damage dice",
+    stabBoost: "doubles its STAB bonus",
 
-    stabBoost:
-      "doubles its STAB bonus",
+    withAbility: "with",
 
-    withAbility:
-      "with",
-
-    forMove:
-      "for"
-  }
+    forMove: "for",
+  },
 };
 
-
-function label(
-  key
-) {
-
-  return (
-    LABELS[
-      language()
-    ]?.[key] ??
-    key
-  );
+function label(key) {
+  return LABELS[language()]?.[key] ?? key;
 }
-
 
 /* ============================================================
  * POKEMON ACTOR
@@ -94,102 +59,42 @@ function label(
  * IDENTIFICAR STATUS
  * ============================================================ */
 
-function pokemonStatus(
-  effect
-) {
-
+function pokemonStatus(effect) {
   if (!effect) {
-
     return null;
   }
 
-
-  const flagged =
-
-    effect.getFlag?.(
-      MODULE_ID,
-      "status"
-    ) ??
-
-    effect.flags
-      ?.[MODULE_ID]
-      ?.status;
-
+  const flagged = effect.getFlag?.(MODULE_ID, "status") ?? effect.flags?.[MODULE_ID]?.status;
 
   if (flagged) {
-
-    return String(
-      flagged
-    );
+    return String(flagged);
   }
 
+  const statuses = effect.statuses ?? new Set();
 
-  const statuses =
-    effect.statuses ??
-    new Set();
+  const has = status =>
+    typeof statuses.has === "function"
+      ? statuses.has(status)
+      : Array.from(statuses).includes(status);
 
-
-  const has =
-    status =>
-
-      typeof statuses.has ===
-      "function"
-
-        ? statuses.has(
-            status
-          )
-
-        : Array.from(
-            statuses
-          ).includes(
-            status
-          );
-
-
-  if (
-    has(
-      "poke5e-burned"
-    )
-  ) {
-
+  if (has("poke5e-burned")) {
     return "burned";
   }
 
-
-  if (
-    has(
-      "poke5e-frozen"
-    )
-  ) {
-
+  if (has("poke5e-frozen")) {
     return "frozen";
   }
 
-
   return null;
 }
-
 
 /* ============================================================
  * BUSCAR STATUS
  * ============================================================ */
 
-function findStatusEffect(
-  actor,
-  status
-) {
-
-  return actor?.effects.find(
-    effect =>
-
-      !effect.disabled &&
-
-      pokemonStatus(
-        effect
-      ) === status
-  );
+function findStatusEffect(actor, status) {
+  return actor?.effects.find(effect => !effect.disabled && pokemonStatus(effect) === status);
 }
-
 
 /* ============================================================
  * ¿ES HEALING?
@@ -197,55 +102,24 @@ function findStatusEffect(
  * Quemado solo altera DAMAGE rolls.
  * ============================================================ */
 
-function isHealingRoll(
-  roll
-) {
-
-  const type =
-    roll?.options
-      ?.type;
-
+function isHealingRoll(roll) {
+  const type = roll?.options?.type;
 
   if (!type) {
-
     return false;
   }
 
-
-  return Boolean(
-    CONFIG.DND5E
-      ?.healingTypes
-      ?.[type]
-  );
+  return Boolean(CONFIG.DND5E?.healingTypes?.[type]);
 }
 
-function abilityDisplayName(
-  actor,
-  abilityId
-) {
-
-  const ability =
-    actor?.items.find(
-      item =>
-
-        item.getFlag?.(
-          MODULE_ID,
-          "kind"
-        ) ===
-          "ability" &&
-
-        item.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        ) ===
-          abilityId
-    );
-
-
-  return (
-    ability?.name ??
-    abilityId
+function abilityDisplayName(actor, abilityId) {
+  const ability = actor?.items.find(
+    item =>
+      item.getFlag?.(MODULE_ID, "kind") === "ability" &&
+      item.getFlag?.(MODULE_ID, "sourceId") === abilityId,
   );
+
+  return ability?.name ?? abilityId;
 }
 
 /* ============================================================
@@ -260,95 +134,34 @@ function abilityDisplayName(
  * Añadimos solo el bonus adicional; no duplicamos MOVE ni dados.
  * ============================================================ */
 
-function formulaHasTrailingStabBonus(
-  formula,
-  stabBonus
-) {
+function formulaHasTrailingStabBonus(formula, stabBonus) {
+  const match = String(formula ?? "")
+    .trim()
+    .match(/\+\s*(\d+(?:\.\d+)?)\s*$/);
 
-  const match =
-    String(
-      formula ??
-      ""
-    ).trim().match(
-      /\+\s*(\d+(?:\.\d+)?)\s*$/
-    );
-
-
-  return Boolean(
-    match &&
-    Number(
-      match[1]
-    ) ===
-      stabBonus
-  );
+  return Boolean(match && Number(match[1]) === stabBonus);
 }
 
-
-function usesDeferredOutrageStab(
-  roll
-) {
-
-  return (
-    roll?.options?.[
-      MODULE_ID
-    ]?.dynamicDamage
-      ?.kind ===
-    "outrage"
-  );
+function usesDeferredOutrageStab(roll) {
+  return roll?.options?.[MODULE_ID]?.dynamicDamage?.kind === "outrage";
 }
 
+function applyThresholdStabBoost(rolls, activity, actor) {
+  const item = activity?.item;
 
-function applyThresholdStabBoost(
-  rolls,
-  activity,
-  actor
-) {
-
-  const item =
-    activity?.item;
-
-
-  if (
-    !item ||
-    item.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "move"
-  ) {
-
+  if (!item || item.getFlag?.(MODULE_ID, "kind") !== "move") {
     return;
   }
 
+  const stab = item.getFlag?.(MODULE_ID, "stab");
 
-  const stab =
-    item.getFlag?.(
-      MODULE_ID,
-      "stab"
-    );
+  const baseBonus = stab?.eligible ? Number(stab.bonus ?? 0) : 0;
 
-
-  const baseBonus =
-    stab?.eligible
-      ? Number(
-          stab.bonus ??
-          0
-        )
-      : 0;
-
-
-  const boost =
-    resolveStabAbilityBoost(
-      actor,
-      baseBonus
-    );
-
+  const boost = resolveStabAbilityBoost(actor, baseBonus);
 
   if (!boost) {
-
     return;
   }
-
 
   /*
    * El builder actual coloca STAB una sola vez
@@ -360,75 +173,36 @@ function applyThresholdStabBoost(
    * por objetivo en Dynamic Damage Engine.
    */
 
-  const index =
-    rolls.findIndex(
-      roll =>
-        roll &&
-        !isHealingRoll(
-          roll
-        ) &&
-        !usesDeferredOutrageStab(
-          roll
-        ) &&
-        !roll.options?.[
-          MODULE_ID
-        ]?.stabAbilityBoost &&
-        formulaHasTrailingStabBonus(
-          roll.formula,
-          boost.baseBonus
-        )
-    );
+  const index = rolls.findIndex(
+    roll =>
+      roll &&
+      !isHealingRoll(roll) &&
+      !usesDeferredOutrageStab(roll) &&
+      !roll.options?.[MODULE_ID]?.stabAbilityBoost &&
+      formulaHasTrailingStabBonus(roll.formula, boost.baseBonus),
+  );
 
-
-  if (
-    index < 0
-  ) {
-
+  if (index < 0) {
     return;
   }
 
+  const roll = rolls[index];
 
-  const roll =
-    rolls[
-      index
-    ];
-
-
-  const originalFormula =
-    String(
-      roll.formula ??
-      ""
-    ).trim();
-
+  const originalFormula = String(roll.formula ?? "").trim();
 
   if (!originalFormula) {
-
     return;
   }
 
+  const options = foundry.utils.deepClone(roll.options ?? {});
 
-  const options =
-    foundry.utils.deepClone(
-      roll.options ??
-      {}
-    );
-
-
-  options[
-    MODULE_ID
-  ] = {
-    ...(
-      options[
-        MODULE_ID
-      ] ??
-      {}
-    ),
+  options[MODULE_ID] = {
+    ...(options[MODULE_ID] ?? {}),
 
     stabAbilityBoost: {
-      ...boost
-    }
+      ...boost,
+    },
   };
-
 
   /*
    * Ejemplo:
@@ -444,37 +218,18 @@ function applyThresholdStabBoost(
    * 2 × (2d6 + MOVE + 2)
    */
 
-  const boostedFormula =
-    `${originalFormula} + ${boost.extraBonus}`;
+  const boostedFormula = `${originalFormula} + ${boost.extraBonus}`;
 
+  const ReplacementRoll = roll.constructor;
 
-  const ReplacementRoll =
-    roll.constructor;
+  rolls.splice(index, 1, new ReplacementRoll(boostedFormula, roll.data, options));
 
-
-  rolls.splice(
-    index,
-    1,
-    new ReplacementRoll(
-      boostedFormula,
-      roll.data,
-      options
-    )
-  );
-
-
-  const abilityName =
-    abilityDisplayName(
-      actor,
-      boost.sourceAbility
-    );
-
+  const abilityName = abilityDisplayName(actor, boost.sourceAbility);
 
   void ChatMessage.create({
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
     content: `
       <div class="poke5e-turn-message">
@@ -492,172 +247,71 @@ function applyThresholdStabBoost(
         <strong>+${boost.baseBonus} -> +${boost.totalBonus}</strong>.
 
       </div>
-    `
-  }).catch(
-    error => {
-
-      console.error(
-        `[${MODULE_ID}] Error mostrando STAB boost:`,
-        error
-      );
-    }
-  );
+    `,
+  }).catch(error => {
+    console.error(`[${MODULE_ID}] Error mostrando STAB boost:`, error);
+  });
 }
 
-function applyActiveDamageDiceModifier(
-  rolls,
-  activity,
-  actor
-) {
+function applyActiveDamageDiceModifier(rolls, activity, actor) {
+  const item = activity?.item;
 
-  const item =
-    activity?.item;
-
-
-  if (
-    !item ||
-
-    item.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "move"
-  ) {
-
+  if (!item || item.getFlag?.(MODULE_ID, "kind") !== "move") {
     return;
   }
 
-
-  const modifier =
-    activeDamageDiceModifier(
-      actor
-    );
-
+  const modifier = activeDamageDiceModifier(actor);
 
   if (!modifier) {
-
     return;
   }
 
+  const multiplier = Math.max(1, Number(modifier.damageDiceMultiplier ?? 1));
 
-  const multiplier =
-    Math.max(
-      1,
-      Number(
-        modifier.damageDiceMultiplier ??
-        1
-      )
-    );
-
-
-  if (
-    multiplier <= 1
-  ) {
-
+  if (multiplier <= 1) {
     return;
   }
 
+  let changed = false;
 
-  let changed =
-    false;
+  for (let index = 0; index < rolls.length; index++) {
+    const roll = rolls[index];
 
-
-  for (
-    let index = 0;
-    index < rolls.length;
-    index++
-  ) {
-
-    const roll =
-      rolls[
-        index
-      ];
-
-
-    if (
-      !roll ||
-
-      isHealingRoll(
-        roll
-      ) ||
-
-      roll.isDeterministic
-    ) {
-
+    if (!roll || isHealingRoll(roll) || roll.isDeterministic) {
       continue;
     }
 
+    const altered = roll.alter(multiplier, 0, false);
 
-    const altered =
-      roll.alter(
-        multiplier,
-        0,
-        false
-      );
+    altered.options ??= {};
 
-
-    altered.options ??=
-      {};
-
-
-    altered.options[
-      MODULE_ID
-    ] = {
-
-      ...(
-        altered.options[
-          MODULE_ID
-        ] ??
-        {}
-      ),
+    altered.options[MODULE_ID] = {
+      ...(altered.options[MODULE_ID] ?? {}),
 
       moveModifier: {
+        sourceAbility: modifier.sourceAbility,
 
-        sourceAbility:
-          modifier.sourceAbility,
-
-        damageDiceMultiplier:
-          multiplier
-      }
+        damageDiceMultiplier: multiplier,
+      },
     };
 
+    rolls[index] = altered;
 
-    rolls[
-      index
-    ] =
-      altered;
-
-
-    changed =
-      true;
+    changed = true;
   }
 
-
   if (!changed) {
-
     return;
   }
 
+  consumeActiveMoveModifier(actor, modifier.sourceAbility);
 
-  consumeActiveMoveModifier(
-    actor,
-    modifier.sourceAbility
-  );
-
-
-  const abilityName =
-    abilityDisplayName(
-      actor,
-      modifier.sourceAbility
-    );
-
+  const abilityName = abilityDisplayName(actor, modifier.sourceAbility);
 
   void ChatMessage.create({
-
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
     content: `
       <div class="poke5e-turn-message">
@@ -675,18 +329,11 @@ function applyActiveDamageDiceModifier(
         <strong>×${multiplier}</strong>.
 
       </div>
-    `
-  }).catch(
-    error => {
-
-      console.error(
-        `[${MODULE_ID}] Error mostrando move modifier:`,
-        error
-      );
-    }
-  );
+    `,
+  }).catch(error => {
+    console.error(`[${MODULE_ID}] Error mostrando move modifier:`, error);
+  });
 }
-
 
 /* ============================================================
  * BURNED DAMAGE
@@ -700,196 +347,97 @@ function applyActiveDamageDiceModifier(
  * el Roll pero antes de evaluarlo.
  * ============================================================ */
 
-function onPostRollConfiguration(
-  rolls,
-  config
-) {
-
-  if (
-    !Array.isArray(
-      rolls
-    )
-  ) {
-
+function onPostRollConfiguration(rolls, config) {
+  if (!Array.isArray(rolls)) {
     return;
   }
 
-
-  const hookNames =
-    Array.from(
-      config?.hookNames ??
-      []
-    );
-
+  const hookNames = Array.from(config?.hookNames ?? []);
 
   /*
    * Solo procesos de Damage.
    */
 
-  if (
-    !hookNames.includes(
-      "damage"
-    )
-  ) {
-
+  if (!hookNames.includes("damage")) {
     return;
   }
 
+  const activity = config?.subject;
 
-  const activity =
-    config?.subject;
+  const actor = activity?.actor ?? activity?.item?.actor ?? null;
 
-
-  const actor =
-
-    activity?.actor ??
-
-    activity?.item
-      ?.actor ??
-
-    null;
-
-
-  if (
-    !actor ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+  if (!actor || !isPokemonActor(actor)) {
     return;
   }
 
   /* ==========================================================
-  * HP THRESHOLD STAB
-  *
-  * Blaze / Torrent / Overgrow / Swarm
-  * ========================================================== */
+   * HP THRESHOLD STAB
+   *
+   * Blaze / Torrent / Overgrow / Swarm
+   * ========================================================== */
 
-  applyThresholdStabBoost(
-    rolls,
-    activity,
-    actor
-  );
+  applyThresholdStabBoost(rolls, activity, actor);
 
-
-    /* ==========================================================
+  /* ==========================================================
    * MODIFICADORES DE DADOS
    *
    * Anger Point
    * ========================================================== */
 
-  applyActiveDamageDiceModifier(
-    rolls,
-    activity,
-    actor
-  );
-
+  applyActiveDamageDiceModifier(rolls, activity, actor);
 
   // Guts: a burn does not reduce its damage.
-  if (
-    hasPokemonAbility(
-      actor,
-      "guts"
-    )
-  ) {
+  if (hasPokemonAbility(actor, "guts")) {
     return;
   }
-
 
   /*
    * Solo si está Quemado.
    */
 
-  if (
-    !findStatusEffect(
-      actor,
-      "burned"
-    )
-  ) {
-
+  if (!findStatusEffect(actor, "burned")) {
     return;
   }
-
 
   /*
    * Solo si está Quemado.
    */
 
-  if (
-    !findStatusEffect(
-      actor,
-      "burned"
-    )
-  ) {
-
+  if (!findStatusEffect(actor, "burned")) {
     return;
   }
 
+  let changed = false;
 
-  let changed =
-    false;
-
-
-  for (
-    let index = 0;
-    index < rolls.length;
-    index++
-  ) {
-
-    const roll =
-      rolls[
-        index
-      ];
-
+  for (let index = 0; index < rolls.length; index++) {
+    const roll = rolls[index];
 
     if (!roll) {
-
       continue;
     }
-
 
     /*
      * Curación no recibe la penalización.
      */
 
-    if (
-      isHealingRoll(
-        roll
-      )
-    ) {
-
+    if (isHealingRoll(roll)) {
       continue;
     }
-
 
     /*
      * Protección contra aplicar esta
      * transformación dos veces.
      */
 
-    if (
-      roll.options
-        ?.[MODULE_ID]
-        ?.burnedKeepLower
-    ) {
-
+    if (roll.options?.[MODULE_ID]?.burnedKeepLower) {
       continue;
     }
 
-
-    const originalFormula =
-      String(
-        roll.formula ??
-        ""
-      ).trim();
-
+    const originalFormula = String(roll.formula ?? "").trim();
 
     if (!originalFormula) {
-
       continue;
     }
-
 
     /*
      * DAMAGE DETERMINISTA
@@ -913,13 +461,9 @@ function onPostRollConfiguration(
      * existe nada aleatorio que volver a tirar.
      */
 
-    if (
-      roll.isDeterministic
-    ) {
-
+    if (roll.isDeterministic) {
       continue;
     }
-
 
     /*
      * Conservamos las opciones originales
@@ -932,32 +476,15 @@ function onPostRollConfiguration(
      * - etc.
      */
 
-    const options =
-      foundry.utils.deepClone(
-        roll.options ??
-        {}
-      );
+    const options = foundry.utils.deepClone(roll.options ?? {});
 
+    options[MODULE_ID] = {
+      ...(options[MODULE_ID] ?? {}),
 
-    options[
-      MODULE_ID
-    ] = {
+      burnedKeepLower: true,
 
-      ...(
-        options[
-          MODULE_ID
-        ] ??
-        {}
-      ),
-
-
-      burnedKeepLower:
-        true,
-
-
-      originalFormula
+      originalFormula,
     };
-
 
     /*
      * Solo los DamageRoll que contienen
@@ -971,9 +498,7 @@ function onPostRollConfiguration(
      * kl = Keep Lowest.
      */
 
-    const burnedFormula =
-      `{${originalFormula}, ${originalFormula}}kl`;
-
+    const burnedFormula = `{${originalFormula}, ${originalFormula}}kl`;
 
     /*
      * Conservamos la clase original.
@@ -981,43 +506,25 @@ function onPostRollConfiguration(
      * DamageRoll sigue siendo DamageRoll.
      */
 
-    const ReplacementRoll =
-      roll.constructor;
+    const ReplacementRoll = roll.constructor;
 
+    const replacement = new ReplacementRoll(
+      burnedFormula,
 
-    const replacement =
-      new ReplacementRoll(
+      roll.data,
 
-        burnedFormula,
-
-        roll.data,
-
-        options
-      );
-
-
-    rolls.splice(
-      index,
-      1,
-      replacement
+      options,
     );
 
+    rolls.splice(index, 1, replacement);
 
-    changed =
-      true;
+    changed = true;
   }
 
-
-  if (
-    changed
-  ) {
-
-    console.debug(
-      `[${MODULE_ID}] Burned damage aplicado a ${actor.name}.`
-    );
+  if (changed) {
+    console.debug(`[${MODULE_ID}] Burned damage aplicado a ${actor.name}.`);
   }
 }
-
 
 /* ============================================================
  * MOVE QUE ORIGINÓ EL DAMAGE
@@ -1028,91 +535,45 @@ function onPostRollConfiguration(
  * ChatMessage5e sabe resolver el Item original.
  * ============================================================ */
 
-export function originatingMoveItem(
-  options
-) {
-
-  const message =
-    options
-      ?.originatingMessage;
-
+export function originatingMoveItem(options) {
+  const message = options?.originatingMessage;
 
   if (!message) {
-
     return null;
   }
-
 
   /* ==========================================================
    * MÉTODO NATIVO D&D5e 5.3.x
    * ========================================================== */
 
-  const associated =
-    message
-      .getAssociatedItem
-      ?.();
+  const associated = message.getAssociatedItem?.();
 
-
-  if (
-    associated
-      ?.documentName ===
-    "Item"
-  ) {
-
+  if (associated?.documentName === "Item") {
     return associated;
   }
-
 
   /* ==========================================================
    * FALLBACK
    * ========================================================== */
 
-  const uuid =
-    foundry.utils.getProperty(
+  const uuid = foundry.utils.getProperty(
+    message,
 
-      message,
-
-      "flags.dnd5e.item.uuid"
-    );
-
+    "flags.dnd5e.item.uuid",
+  );
 
   if (!uuid) {
-
     return null;
   }
 
-
   try {
+    const item = fromUuidSync(uuid, {
+      strict: false,
+    });
 
-    const item =
-      fromUuidSync(
-        uuid,
-        {
-          strict:
-            false
-        }
-      );
-
-
-    return (
-      item?.documentName ===
-      "Item"
-
-        ? item
-
-        : null
-    );
-
-  } catch (
-    error
-  ) {
-
-    console.debug(
-      `[${MODULE_ID}] No se pudo resolver Item origen:`,
-      uuid,
-      error
-    );
-
+    return item?.documentName === "Item" ? item : null;
+  } catch (error) {
+    console.debug(`[${MODULE_ID}] No se pudo resolver Item origen:`, uuid, error);
 
     return null;
   }
@@ -1128,36 +589,16 @@ export function originatingMoveItem(
  * - Save damage
  * ============================================================ */
 
-function originatingMoveActivity(
-  options
-) {
-
-  const damageMessage =
-    options?.originatingMessage;
-
+function originatingMoveActivity(options) {
+  const damageMessage = options?.originatingMessage;
 
   if (!damageMessage) {
-
     return null;
   }
 
+  const usageMessage = damageMessage.getOriginatingMessage?.() ?? damageMessage;
 
-  const usageMessage =
-    damageMessage
-      .getOriginatingMessage
-      ?.() ??
-    damageMessage;
-
-
-  return (
-    usageMessage
-      ?.getAssociatedActivity
-      ?.() ??
-    damageMessage
-      .getAssociatedActivity
-      ?.() ??
-    null
-  );
+  return usageMessage?.getAssociatedActivity?.() ?? damageMessage.getAssociatedActivity?.() ?? null;
 }
 
 /* ============================================================
@@ -1177,136 +618,62 @@ function originatingMoveActivity(
  * Struggle conserva su contrato noAmplification.
  * ============================================================ */
 
-function onPreCalculateBerserkDamage(
-  actor,
-  damages,
-  options
-) {
+function onPreCalculateBerserkDamage(actor, damages, options) {
+  const item = originatingMoveItem(options);
 
-  const item =
-    originatingMoveItem(
-      options
-    );
-
-
-  const sourceActor =
-    item?.actor;
-
+  const sourceActor = item?.actor;
 
   if (
     !item ||
-    item.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "move" ||
+    item.getFlag?.(MODULE_ID, "kind") !== "move" ||
     !sourceActor ||
-    !hasActiveBerserk(
-      sourceActor
-    )
+    !hasActiveBerserk(sourceActor)
   ) {
-
     return;
   }
 
+  const activity = originatingMoveActivity(options);
 
-  const activity =
-    originatingMoveActivity(
-      options
-    );
-
-
-  if (
-    activity?.type !==
-      "attack"
-  ) {
-
+  if (activity?.type !== "attack") {
     return;
   }
 
+  const struggle = item.getFlag?.(MODULE_ID, "struggle");
 
-  const struggle =
-    item.getFlag?.(
-      MODULE_ID,
-      "struggle"
-    );
-
-
-  if (
-    struggle?.noAmplification ===
-    true
-  ) {
-
+  if (struggle?.noAmplification === true) {
     return;
   }
 
+  let changed = false;
 
-  let changed =
-    false;
+  for (const damage of damages ?? []) {
+    const value = Number(damage?.value);
 
-
-  for (
-    const damage
-    of damages ??
-      []
-  ) {
-
-    const value =
-      Number(
-        damage?.value
-      );
-
-
-    if (
-      !Number.isFinite(
-        value
-      ) ||
-      value <= 0
-    ) {
-
+    if (!Number.isFinite(value) || value <= 0) {
       continue;
     }
 
+    damage.value = value * 2;
 
-    damage.value =
-      value * 2;
-
-
-    changed =
-      true;
+    changed = true;
   }
 
-
   if (!changed) {
-
     return;
   }
 
+  options[MODULE_ID] ??= {};
 
-  options[
-    MODULE_ID
-  ] ??=
-    {};
+  options[MODULE_ID].berserkDamage = {
+    sourceAbility: BERSERK_ABILITY_ID,
 
+    sourceActorUuid: sourceActor.uuid,
 
-  options[
-    MODULE_ID
-  ].berserkDamage = {
+    itemUuid: item.uuid,
 
-    sourceAbility:
-      BERSERK_ABILITY_ID,
-
-    sourceActorUuid:
-      sourceActor.uuid,
-
-    itemUuid:
-      item.uuid,
-
-    multiplier:
-      2
+    multiplier: 2,
   };
 }
-
 
 /* ============================================================
  * ¿EL MOVE PUEDE QUEMAR?
@@ -1317,78 +684,37 @@ function onPreCalculateBerserkDamage(
  * un ActiveEffect Poke5e de Burned.
  * ============================================================ */
 
-function moveCanBurn(
-  options
-) {
-
-  const item =
-    originatingMoveItem(
-      options
-    );
-
+function moveCanBurn(options) {
+  const item = originatingMoveItem(options);
 
   if (!item) {
-
     return {
+      canBurn: false,
 
-      canBurn:
-        false,
-
-      item:
-        null
+      item: null,
     };
   }
-
 
   /*
    * Solo movimientos generados por nuestro módulo.
    */
 
-  if (
-    item.getFlag(
-      MODULE_ID,
-      "kind"
-    ) !==
-    "move"
-  ) {
-
+  if (item.getFlag(MODULE_ID, "kind") !== "move") {
     return {
+      canBurn: false,
 
-      canBurn:
-        false,
-
-      item
+      item,
     };
   }
 
+  const effects = item.effects?.contents ?? Array.from(item.effects ?? []);
 
-  const effects =
-
-    item.effects
-      ?.contents ??
-
-    Array.from(
-      item.effects ??
-      []
-    );
-
-
-  const canBurn =
-    effects.some(
-      effect =>
-
-        pokemonStatus(
-          effect
-        ) ===
-        "burned"
-    );
-
+  const canBurn = effects.some(effect => pokemonStatus(effect) === "burned");
 
   return {
-
     canBurn,
 
-    item
+    item,
   };
 }
 
@@ -1404,75 +730,38 @@ function moveCanBurn(
  * Todavía NO curamos.
  * ============================================================ */
 
-function onPreApplyDamage(
-  actor,
-  amount,
-  updates,
-  options
-) {
-
-  if (
-    Number(
-      amount
-    ) <= 0
-  ) {
-
+function onPreApplyDamage(actor, amount, updates, options) {
+  if (Number(amount) <= 0) {
     return;
   }
 
-
-  const item =
-    originatingMoveItem(
-      options
-    );
-
+  const item = originatingMoveItem(options);
 
   if (!item) {
-
     return;
   }
-
 
   /* ==========================================================
    * MECÁNICAS DEL MOVE
    * ========================================================== */
 
-  const drain =
-    item.getFlag(
-      MODULE_ID,
-      "instantDrain"
-    );
+  const drain = item.getFlag(MODULE_ID, "instantDrain");
 
-
-  const recoil =
-    item.getFlag(
-      MODULE_ID,
-      "instantRecoil"
-    );
-
+  const recoil = item.getFlag(MODULE_ID, "instantRecoil");
 
   /*
    * No tiene ninguna consecuencia posterior.
    */
 
-  if (
-    !drain &&
-    !recoil
-  ) {
-
+  if (!drain && !recoil) {
     return;
   }
 
-
-  const sourceActor =
-    item.actor;
-
+  const sourceActor = item.actor;
 
   if (!sourceActor) {
-
     return;
   }
-
 
   /* ==========================================================
    * DAÑO REAL
@@ -1480,140 +769,77 @@ function onPreApplyDamage(
    * Ya existe esta función desde v0.16.
    * ========================================================== */
 
-  const actualDamage =
-    actualDamageFromUpdates(
-      actor,
-      updates
-    );
+  const actualDamage = actualDamageFromUpdates(actor, updates);
 
-
-  if (
-    actualDamage <= 0
-  ) {
-
+  if (actualDamage <= 0) {
     return;
   }
 
-
-  options[
-    MODULE_ID
-  ] ??=
-    {};
-
+  options[MODULE_ID] ??= {};
 
   /* ==========================================================
    * DRAIN
    * ========================================================== */
 
-  if (
-    drain?.kind ===
-    "instant-drain"
-  ) {
+  if (drain?.kind === "instant-drain") {
+    options[MODULE_ID].instantDrain = {
+      sourceActorUuid: sourceActor.uuid,
 
-    options[
-      MODULE_ID
-    ].instantDrain = {
+      sourceActorName: sourceActor.name,
 
-      sourceActorUuid:
-        sourceActor.uuid,
+      itemUuid: item.uuid,
 
-      sourceActorName:
-        sourceActor.name,
+      itemName: item.name,
 
-      itemUuid:
-        item.uuid,
+      itemSourceId: item.getFlag(MODULE_ID, "sourceId"),
 
-      itemName:
-        item.name,
+      fraction: Number(drain.fraction ?? 0),
 
-      itemSourceId:
-        item.getFlag(
-          MODULE_ID,
-          "sourceId"
-        ),
+      round: drain.round ?? "floor",
 
-      fraction:
-        Number(
-          drain.fraction ??
-          0
-        ),
-
-      round:
-        drain.round ??
-        "floor",
-
-      actualDamage
+      actualDamage,
     };
   }
-
 
   /* ==========================================================
    * RECOIL
    * ========================================================== */
 
-  if (
-    recoil?.kind ===
-    "instant-recoil"
-  ) {
+  if (recoil?.kind === "instant-recoil") {
+    options[MODULE_ID].instantRecoil = {
+      sourceActorUuid: sourceActor.uuid,
 
-    options[
-      MODULE_ID
-    ].instantRecoil = {
+      sourceActorName: sourceActor.name,
 
-      sourceActorUuid:
-        sourceActor.uuid,
+      itemUuid: item.uuid,
 
-      sourceActorName:
-        sourceActor.name,
+      itemName: item.name,
 
-      itemUuid:
-        item.uuid,
+      itemSourceId: item.getFlag(MODULE_ID, "sourceId"),
 
-      itemName:
-        item.name,
+      fraction: Number(recoil.fraction ?? 0),
 
-      itemSourceId:
-        item.getFlag(
-          MODULE_ID,
-          "sourceId"
-        ),
+      round: recoil.round ?? "floor",
 
-      fraction:
-        Number(
-          recoil.fraction ??
-          0
-        ),
+      damageType: recoil.damageType ?? "typeless",
 
-      round:
-        recoil.round ??
-        "floor",
-
-      damageType:
-        recoil.damageType ??
-        "typeless",
-
-      actualDamage
+      actualDamage,
     };
 
-
     console.debug(
-
       `[${MODULE_ID}] Recoil preparado:`,
 
       item.name,
 
       {
-        source:
-          sourceActor.name,
+        source: sourceActor.name,
 
-        target:
-          actor.name,
+        target: actor.name,
 
         actualDamage,
 
-        fraction:
-          recoil.fraction
-      }
+        fraction: recoil.fraction,
+      },
     );
   }
 }
@@ -1638,168 +864,68 @@ function onPreApplyDamage(
  * entrado realmente los 10.
  * ============================================================ */
 
-function actualDamageFromUpdates(
-  actor,
-  updates
-) {
-
-  const hp =
-    actor.system
-      ?.attributes
-      ?.hp;
-
+function actualDamageFromUpdates(actor, updates) {
+  const hp = actor.system?.attributes?.hp;
 
   if (!hp) {
-
     return 0;
   }
 
+  const beforeValue = Number(hp.value ?? 0);
 
-  const beforeValue =
-    Number(
-      hp.value ??
-      0
-    );
+  const beforeTemp = Number(hp.temp ?? 0);
 
+  const afterValue = Number(updates["system.attributes.hp.value"] ?? beforeValue);
 
-  const beforeTemp =
-    Number(
-      hp.temp ??
-      0
-    );
-
-
-  const afterValue =
-    Number(
-
-      updates[
-        "system.attributes.hp.value"
-      ]
-
-      ??
-
-      beforeValue
-    );
-
-
-  const afterTemp =
-    Number(
-
-      updates[
-        "system.attributes.hp.temp"
-      ]
-
-      ??
-
-      beforeTemp
-    );
-
+  const afterTemp = Number(updates["system.attributes.hp.temp"] ?? beforeTemp);
 
   return Math.max(
-
     0,
 
-    (
-      beforeValue +
-      beforeTemp
-    )
-
-    -
-
-    (
-      afterValue +
-      afterTemp
-    )
+    beforeValue + beforeTemp - (afterValue + afterTemp),
   );
 }
-
 
 /* ============================================================
  * INSTANT DRAIN
  * ============================================================ */
 
-async function processInstantDrain(
-  marker
-) {
-
+async function processInstantDrain(marker) {
   if (!marker) {
-
     return;
   }
 
+  const actualDamage = Math.max(0, Number(marker.actualDamage ?? 0));
 
-  const actualDamage =
-    Math.max(
-      0,
-      Number(
-        marker.actualDamage ??
-        0
-      )
-    );
-
-
-  if (
-    actualDamage <= 0
-  ) {
-
+  if (actualDamage <= 0) {
     return;
   }
 
-
-  const source =
-    actorFromUuid(
-      marker.sourceActorUuid
-    );
-
+  const source = actorFromUuid(marker.sourceActorUuid);
 
   if (!source) {
-
-    console.warn(
-      `[${MODULE_ID}] No se encontró Actor origen para ${marker.itemName}.`
-    );
-
+    console.warn(`[${MODULE_ID}] No se encontró Actor origen para ${marker.itemName}.`);
 
     return;
   }
-
 
   /* ==========================================================
    * NO REVIVIR AUTOMÁTICAMENTE
    * ========================================================== */
 
-  const hp =
-    source.system
-      ?.attributes
-      ?.hp;
-
+  const hp = source.system?.attributes?.hp;
 
   if (!hp) {
-
     return;
   }
 
+  const current = Number(hp.value ?? 0);
 
-  const current =
-    Number(
-      hp.value ??
-      0
-    );
+  const maximum = Number(hp.max ?? current);
 
-
-  const maximum =
-    Number(
-      hp.max ??
-      current
-    );
-
-
-  if (
-    current <= 0
-  ) {
-
+  if (current <= 0) {
     return;
   }
-
 
   /*
    * Ya está a HP máximo.
@@ -1808,55 +934,33 @@ async function processInstantDrain(
    * no mostramos "recupera 0".
    */
 
-  if (
-    current >= maximum
-  ) {
-
+  if (current >= maximum) {
     return;
   }
-
 
   /* ==========================================================
    * CURACIÓN SOLICITADA
    * ========================================================== */
 
-  const requested =
-    fractionalAmount(
-      actualDamage,
-      marker.fraction,
-      marker.round
-    );
+  const requested = fractionalAmount(actualDamage, marker.fraction, marker.round);
 
-
-  if (
-    requested <= 0
-  ) {
-
+  if (requested <= 0) {
     return;
   }
-
 
   /* ==========================================================
    * NO SUPERAR HP MAX
    * ========================================================== */
 
-  const healing =
-    Math.min(
+  const healing = Math.min(
+    requested,
 
-      requested,
+    maximum - current,
+  );
 
-      maximum -
-      current
-    );
-
-
-  if (
-    healing <= 0
-  ) {
-
+  if (healing <= 0) {
     return;
   }
-
 
   /* ==========================================================
    * HEAL
@@ -1864,22 +968,16 @@ async function processInstantDrain(
    * Daño numérico negativo = curación directa.
    * ========================================================== */
 
-  await source.applyDamage(
-    -healing
-  );
-
+  await source.applyDamage(-healing);
 
   /* ==========================================================
    * CHAT
    * ========================================================== */
 
   await ChatMessage.create({
-
-    speaker:
-      ChatMessage.getSpeaker({
-        actor:
-          source
-      }),
+    speaker: ChatMessage.getSpeaker({
+      actor: source,
+    }),
 
     content: `
       <div class="poke5e-turn-message">
@@ -1895,16 +993,14 @@ async function processInstantDrain(
         </small>
 
       </div>
-    `
+    `,
   });
 
-
   console.debug(
-
     `[${MODULE_ID}] ` +
-    `${marker.itemName}: ` +
-    `${source.name} recupera ${healing} HP ` +
-    `de ${actualDamage} de daño real.`
+      `${marker.itemName}: ` +
+      `${source.name} recupera ${healing} HP ` +
+      `de ${actualDamage} de daño real.`,
   );
 }
 
@@ -1917,45 +1013,21 @@ async function processInstantDrain(
  * NO pase por resistencias Pokémon.
  * ============================================================ */
 
-async function processInstantRecoil(
-  marker
-) {
-
+async function processInstantRecoil(marker) {
   if (!marker) {
-
     return;
   }
 
+  const actualDamage = Math.max(0, Number(marker.actualDamage ?? 0));
 
-  const actualDamage =
-    Math.max(
-      0,
-      Number(
-        marker.actualDamage ??
-        0
-      )
-    );
-
-
-  if (
-    actualDamage <= 0
-  ) {
-
+  if (actualDamage <= 0) {
     return;
   }
 
-
-  const source =
-    actorFromUuid(
-      marker.sourceActorUuid
-    );
-
+  const source = actorFromUuid(marker.sourceActorUuid);
 
   if (!source) {
-
-    console.warn(
-      `[${MODULE_ID}] No se encontró el usuario de ${marker.itemName}.`
-    );
+    console.warn(`[${MODULE_ID}] No se encontró el usuario de ${marker.itemName}.`);
 
     return;
   }
@@ -1965,21 +1037,17 @@ async function processInstantRecoil(
     return;
   }
 
-
   /* ==========================================================
    * CALCULAR RECOIL
    * ========================================================== */
 
-  const recoil =
-    fractionalAmount(
+  const recoil = fractionalAmount(
+    actualDamage,
 
-      actualDamage,
+    marker.fraction,
 
-      marker.fraction,
-
-      marker.round
-    );
-
+    marker.round,
+  );
 
   /*
    * Poke5e indica rounded down.
@@ -1987,13 +1055,9 @@ async function processInstantRecoil(
    * Si 1/4 da 0, entonces recibe 0.
    */
 
-  if (
-    recoil <= 0
-  ) {
-
+  if (recoil <= 0) {
     return;
   }
-
 
   /* ==========================================================
    * TYPELESS DAMAGE
@@ -2005,22 +1069,16 @@ async function processInstantRecoil(
    * vulnerabilidades o inmunidades.
    * ========================================================== */
 
-  await source.applyDamage(
-    recoil
-  );
-
+  await source.applyDamage(recoil);
 
   /* ==========================================================
    * CHAT
    * ========================================================== */
 
   await ChatMessage.create({
-
-    speaker:
-      ChatMessage.getSpeaker({
-        actor:
-          source
-      }),
+    speaker: ChatMessage.getSpeaker({
+      actor: source,
+    }),
 
     content: `
       <div class="poke5e-turn-message">
@@ -2037,18 +1095,13 @@ async function processInstantRecoil(
         </small>
 
       </div>
-    `
+    `,
   });
 
-
   console.debug(
-
-    `[${MODULE_ID}] ` +
-    `${marker.itemName}: ` +
-    `${source.name} recibe ${recoil} recoil.`
+    `[${MODULE_ID}] ` + `${marker.itemName}: ` + `${source.name} recibe ${recoil} recoil.`,
   );
 }
-
 
 /* ============================================================
  * CALCULATE DAMAGE
@@ -2065,84 +1118,34 @@ async function processInstantRecoil(
  * entró daño Fire.
  * ============================================================ */
 
-function onCalculateDamage(
-  actor,
-  damages,
-  options
-) {
-
-  if (
-    !actor ||
-    !isPokemonActor(
-      actor
-    )
-  ) {
-
+function onCalculateDamage(actor, damages, options) {
+  if (!actor || !isPokemonActor(actor)) {
     return;
   }
-
 
   /*
    * Si no está Frozen no hay nada que hacer.
    */
 
-  if (
-    !findStatusEffect(
-      actor,
-      "frozen"
-    )
-  ) {
-
+  if (!findStatusEffect(actor, "frozen")) {
     return;
   }
-
 
   /* ==========================================================
    * FIRE DAMAGE REAL
    * ========================================================== */
 
-  const fireDamage =
-    Array.from(
-      damages ??
-      []
-    )
-      .some(
-        damage =>
-
-          String(
-            damage.type ??
-            ""
-          )
-            .toLowerCase() ===
-          "fire"
-
-          &&
-
-          Number(
-            damage.value ??
-            0
-          ) >
-          0
-      );
-
+  const fireDamage = Array.from(damages ?? []).some(
+    damage => String(damage.type ?? "").toLowerCase() === "fire" && Number(damage.value ?? 0) > 0,
+  );
 
   /* ==========================================================
    * MOVE QUE PUEDE QUEMAR
    * ========================================================== */
 
-  const burnSource =
-    moveCanBurn(
-      options
-    );
+  const burnSource = moveCanBurn(options);
 
-
-  const totalDamage =
-    Number(
-      damages
-        ?.amount ??
-      0
-    );
-
+  const totalDamage = Number(damages?.amount ?? 0);
 
   /*
    * La regla dice DAMAGE from a move capable
@@ -2151,22 +1154,11 @@ function onCalculateDamage(
    * Si hizo 0 de daño, no descongela.
    */
 
-  const burnMoveDamage =
+  const burnMoveDamage = burnSource.canBurn && totalDamage > 0;
 
-    burnSource.canBurn &&
-
-    totalDamage >
-    0;
-
-
-  if (
-    !fireDamage &&
-    !burnMoveDamage
-  ) {
-
+  if (!fireDamage && !burnMoveDamage) {
     return;
   }
-
 
   /* ==========================================================
    * MARCAR PARA DESCONGELAR DESPUÉS DE APLICAR DAMAGE
@@ -2177,89 +1169,45 @@ function onCalculateDamage(
    * sea realmente actualizado.
    * ========================================================== */
 
-  options[
-    MODULE_ID
-  ] ??=
-    {};
+  options[MODULE_ID] ??= {};
 
+  options[MODULE_ID].frozenThaw = {
+    reason: fireDamage ? "fire" : "burn-move",
 
-  options[
-    MODULE_ID
-  ].frozenThaw = {
+    itemName: burnSource.item?.name ?? null,
 
-    reason:
-
-      fireDamage
-
-        ? "fire"
-
-        : "burn-move",
-
-
-    itemName:
-      burnSource.item
-        ?.name ??
-      null,
-
-
-    itemSourceId:
-      burnSource.item
-        ?.getFlag(
-          MODULE_ID,
-          "sourceId"
-        ) ??
-      null
+    itemSourceId: burnSource.item?.getFlag(MODULE_ID, "sourceId") ?? null,
   };
 }
-
 
 /* ============================================================
  * CHAT
  * ============================================================ */
 
-async function chat(
-  actor,
-  content
-) {
-
+async function chat(actor, content) {
   await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
-
-    content:
-      `<div class="poke5e-turn-message">${content}</div>`
+    content: `<div class="poke5e-turn-message">${content}</div>`,
   });
 }
-
 
 /* ============================================================
  * DESCONGELAR
  * ============================================================ */
 
-async function thawFrozen(
-  actor,
-  marker
-) {
-
-  const effect =
-    findStatusEffect(
-      actor,
-      "frozen"
-    );
-
+async function thawFrozen(actor, marker) {
+  const effect = findStatusEffect(actor, "frozen");
 
   /*
    * Puede haber sido eliminado por otra regla.
    */
 
   if (!effect) {
-
     return;
   }
-
 
   /*
    * Esto también dispara el deleteActiveEffect
@@ -2269,139 +1217,81 @@ async function thawFrozen(
 
   await effect.delete();
 
-
-  if (
-    marker.reason ===
-    "fire"
-  ) {
-
+  if (marker.reason === "fire") {
     await chat(
-
       actor,
 
       `
         <strong>${actor.name}</strong>
         ${label("thawFire")}.
-      `
+      `,
     );
-
 
     return;
   }
 
-
-  const moveText =
-    marker.itemName
-
-      ? ` (${marker.itemName})`
-
-      : "";
-
+  const moveText = marker.itemName ? ` (${marker.itemName})` : "";
 
   await chat(
-
     actor,
 
     `
       <strong>${actor.name}</strong>
       ${label("thawBurnMove")}${moveText}.
-    `
+    `,
   );
 }
-
 
 /* ============================================================
  * POST DAMAGE PIPELINE
  * ============================================================ */
 
-async function processAppliedPokemonDamage(
-  actor,
-  amount,
-  options
-) {
-
-  if (
-    Number(
-      amount
-    ) <= 0
-  ) {
-
+async function processAppliedPokemonDamage(actor, amount, options) {
+  if (Number(amount) <= 0) {
     return;
   }
 
-
-  const moduleData =
-    options
-      ?.[MODULE_ID] ??
-    {};
-
+  const moduleData = options?.[MODULE_ID] ?? {};
 
   /* ==========================================================
    * FROZEN THAW
    * ========================================================== */
 
-  if (
-    moduleData.frozenThaw
-  ) {
-
+  if (moduleData.frozenThaw) {
     await thawFrozen(
-
       actor,
 
-      moduleData.frozenThaw
+      moduleData.frozenThaw,
     );
   }
-
 
   /* ==========================================================
    * RECOIL
    * ========================================================== */
 
-  if (
-    moduleData.instantRecoil
-  ) {
-
-    await processInstantRecoil(
-      moduleData.instantRecoil
-    );
+  if (moduleData.instantRecoil) {
+    await processInstantRecoil(moduleData.instantRecoil);
   }
-
 
   /* ==========================================================
    * DRAIN
    * ========================================================== */
 
-  if (
-    moduleData.instantDrain
-  ) {
-
-    await processInstantDrain(
-      moduleData.instantDrain
-    );
+  if (moduleData.instantDrain) {
+    await processInstantDrain(moduleData.instantDrain);
   }
 }
-
 
 /* ============================================================
  * APPLY DAMAGE
  * ============================================================ */
 
-function onApplyDamage(
-  actor,
-  amount,
-  options
-) {
-
-  const moduleData =
-    options
-      ?.[MODULE_ID];
-
+function onApplyDamage(actor, amount, options) {
+  const moduleData = options?.[MODULE_ID];
 
   if (!moduleData) {
-
     return;
   }
-
 
   /*
    * Frozen / Drain comparten ahora
@@ -2409,87 +1299,50 @@ function onApplyDamage(
    */
 
   void processAppliedPokemonDamage(
-
     actor,
 
     amount,
 
-    options
-
-  ).catch(
-    error => {
-
-      console.error(
-        `[${MODULE_ID}] Error procesando daño Pokémon:`,
-        error
-      );
-    }
-  );
+    options,
+  ).catch(error => {
+    console.error(`[${MODULE_ID}] Error procesando daño Pokémon:`, error);
+  });
 }
-
 
 /* ============================================================
  * REGISTRO
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonDamageEngine() {
-
-  if (
-    registered
-  ) {
-
+  if (registered) {
     return;
   }
 
-
-  registered =
-    true;
-
+  registered = true;
 
   /* ==========================================================
    * BURNED
    * ========================================================== */
 
-  Hooks.on(
-    "dnd5e.postRollConfiguration",
-    onPostRollConfiguration
-  );
-
+  Hooks.on("dnd5e.postRollConfiguration", onPostRollConfiguration);
 
   /* ==========================================================
-  * BERSERK
-  * ========================================================== */
+   * BERSERK
+   * ========================================================== */
 
-  Hooks.on(
-    "dnd5e.preCalculateDamage",
-    onPreCalculateBerserkDamage
-  );
+  Hooks.on("dnd5e.preCalculateDamage", onPreCalculateBerserkDamage);
 
   /* ==========================================================
    * FROZEN
    * ========================================================== */
 
-  Hooks.on(
-    "dnd5e.calculateDamage",
-    onCalculateDamage
-  );
+  Hooks.on("dnd5e.calculateDamage", onCalculateDamage);
 
-  Hooks.on(
-    "dnd5e.preApplyDamage",
-    onPreApplyDamage
-  );
+  Hooks.on("dnd5e.preApplyDamage", onPreApplyDamage);
 
-  Hooks.on(
-    "dnd5e.applyDamage",
-    onApplyDamage
-  );
+  Hooks.on("dnd5e.applyDamage", onApplyDamage);
 
-
-  console.log(
-    `[${MODULE_ID}] Motor Pokemon de daño registrado.`
-  );
+  console.log(`[${MODULE_ID}] Motor Pokemon de daño registrado.`);
 }

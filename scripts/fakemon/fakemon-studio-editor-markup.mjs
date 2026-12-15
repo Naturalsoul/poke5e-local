@@ -1,11 +1,28 @@
 import { escapeHtml } from "../core/html.mjs";
 import { renderFakemonMediaEditor } from "./fakemon-media-editor.mjs";
 import { renderFakemonEditorIdentity } from "./fakemon-identity-ui.mjs";
-import { renderFakemonProficiencies, renderFakemonSenseRow, renderFakemonSpeedRow, renderFakemonStatsDatalists } from "./fakemon-stats-editor.mjs";
+import {
+  renderFakemonProficiencies,
+  renderFakemonSenseRow,
+  renderFakemonSpeedRow,
+  renderFakemonStatsDatalists,
+} from "./fakemon-stats-editor.mjs";
 import { renderFakemonAbilityEditor } from "./fakemon-moves-abilities-ui.mjs";
-import { renderFakemonEggMoveEditor, renderFakemonLevelMoveEditor, renderFakemonTmEditor } from "./fakemon-move-editor-ui.mjs";
+import {
+  renderFakemonEggMoveEditor,
+  renderFakemonLevelMoveEditor,
+  renderFakemonTmEditor,
+} from "./fakemon-move-editor-ui.mjs";
 import { POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
-import { ABILITY_IDS, SIZE_OPTIONS, STUDIO_TABS, pokemonTypeLabel, renderCatalogDatalists, renderStudioTabs, renderValidation } from "./fakemon-studio-markup.mjs";
+import {
+  ABILITY_IDS,
+  SIZE_OPTIONS,
+  STUDIO_TABS,
+  pokemonTypeLabel,
+  renderCatalogDatalists,
+  renderStudioTabs,
+  renderValidation,
+} from "./fakemon-studio-markup.mjs";
 
 export function renderEditor({
   draft,
@@ -18,47 +35,25 @@ export function renderEditor({
   moves,
   abilities,
   evolutionMarkup,
-  busy
+  busy,
 }) {
-
   const levelMoves =
     draft.levelMoves ??
-    draft.learnset
-      ?.level
-      ?.flatMap(
-        group =>
-          (
-            group.moveIds ??
-            []
-          ).map(
-            moveId => ({
-              level:
-                group.level,
+    draft.learnset?.level?.flatMap(group =>
+      (group.moveIds ?? []).map(moveId => ({
+        level: group.level,
 
-              moveId
-            })
-          )
-      ) ??
+        moveId,
+      })),
+    ) ??
     [];
 
-  const selectedTab =
-    STUDIO_TABS.has(
-      activeTab
-    )
-      ? activeTab
-      : "general";
-
+  const selectedTab = STUDIO_TABS.has(activeTab) ? activeTab : "general";
 
   return `
-    ${renderCatalogDatalists(
-      moves,
-      abilities,
-      language
-    )}
+    ${renderCatalogDatalists(moves, abilities, language)}
 
-    ${renderFakemonStatsDatalists(
-      language
-    )}
+    ${renderFakemonStatsDatalists(language)}
 
     <form
       class="fakemon-studio__editor"
@@ -70,7 +65,7 @@ export function renderEditor({
         ${renderFakemonEditorIdentity({
           draft,
           originalId,
-          language
+          language,
         })}
 
 
@@ -98,13 +93,7 @@ export function renderEditor({
                 <button
                   type="button"
                   data-action="import-species"
-                  ${
-                    busy ||
-                    options.enabled ===
-                      false
-                      ? "disabled"
-                      : ""
-                  }
+                  ${busy || options.enabled === false ? "disabled" : ""}
                 >
                   <i class="fa-solid fa-file-import"></i>
                   Importar
@@ -138,13 +127,9 @@ export function renderEditor({
 
       </header>
 
-      ${renderStudioTabs(
-        selectedTab
-      )}
+      ${renderStudioTabs(selectedTab)}
 
-      ${renderValidation(
-        validation
-      )}
+      ${renderValidation(validation)}
 
 
       <section
@@ -162,142 +147,98 @@ export function renderEditor({
         <div class="fakemon-studio__grid fakemon-studio__grid--4">
 
           ${renderField({
-            label:
-              "Nombre",
+            label: "Nombre",
 
-            role:
-              "species-name",
+            role: "species-name",
 
-            value:
-              draft.name
+            value: draft.name,
           })}
 
 
           ${renderField({
-            label:
-              "ID canónico",
+            label: "ID canónico",
 
-            role:
-              "species-id",
+            role: "species-id",
 
-            value:
-              draft.id,
+            value: draft.id,
 
-            readonly:
-              Boolean(
-                originalId
-              ),
+            readonly: Boolean(originalId),
 
-            hint:
-              originalId
-                ? "Bloqueado para preservar referencias."
-                : "Inglés, minúsculas y guiones."
+            hint: originalId
+              ? "Bloqueado para preservar referencias."
+              : "Inglés, minúsculas y guiones.",
           })}
 
 
           ${renderNumberField({
-            label:
-              "Pokédex #",
+            label: "Pokédex #",
 
-            role:
-              "dex-number",
+            role: "dex-number",
 
-            value:
-              draft.dexNumber ??
-              0,
+            value: draft.dexNumber ?? 0,
 
-            min:
-              0
+            min: 0,
           })}
 
 
           ${renderNumberField({
-            label:
-              "SR",
+            label: "SR",
 
-            role:
-              "sr",
+            role: "sr",
 
-            value:
-              draft.sr ??
-              0,
+            value: draft.sr ?? 0,
 
-            min:
-              0,
+            min: 0,
 
-            step:
-              "any"
+            step: "any",
           })}
 
 
           ${renderTypeSelect({
-            label:
-              "Tipo primario",
+            label: "Tipo primario",
 
-            role:
-              "primary-type",
+            role: "primary-type",
 
-            value:
-              draft.primaryType ??
-              draft.types?.[0] ??
-              "normal",
+            value: draft.primaryType ?? draft.types?.[0] ?? "normal",
 
-            language
+            language,
           })}
 
 
           ${renderSecondaryTypeSelect({
-            role:
-              "secondary-type",
+            role: "secondary-type",
 
-            value:
-              draft.types?.[1] ??
-              "",
+            value: draft.types?.[1] ?? "",
 
-            language
+            language,
           })}
 
 
           ${renderSelectField({
-            label:
-              "Tamaño",
+            label: "Tamaño",
 
-            role:
-              "size",
+            role: "size",
 
-            value:
-              draft.size ??
-              "medium",
+            value: draft.size ?? "medium",
 
-            options:
-              SIZE_OPTIONS.map(
-                size => ({
-                  value:
-                    size,
+            options: SIZE_OPTIONS.map(size => ({
+              value: size,
 
-                  label:
-                    size
-                })
-              )
+              label: size,
+            })),
           })}
 
 
           ${renderNumberField({
-            label:
-              "Nivel mínimo",
+            label: "Nivel mínimo",
 
-            role:
-              "minimum-level",
+            role: "minimum-level",
 
-            value:
-              draft.minimumLevel ??
-              1,
+            value: draft.minimumLevel ?? 1,
 
-            min:
-              1,
+            min: 1,
 
-            max:
-              20
+            max: 20,
           })}
 
         </div>
@@ -306,28 +247,20 @@ export function renderEditor({
         <div class="fakemon-studio__grid fakemon-studio__grid--2">
 
           ${renderTextarea({
-            label:
-              "Descripción ES",
+            label: "Descripción ES",
 
-            role:
-              "description-es",
+            role: "description-es",
 
-            value:
-              draft.description?.es ??
-              ""
+            value: draft.description?.es ?? "",
           })}
 
 
           ${renderTextarea({
-            label:
-              "Description EN",
+            label: "Description EN",
 
-            role:
-              "description-en",
+            role: "description-en",
 
-            value:
-              draft.description?.en ??
-              ""
+            value: draft.description?.en ?? "",
           })}
 
         </div>
@@ -346,40 +279,24 @@ export function renderEditor({
         <div class="fakemon-studio__grid fakemon-studio__grid--2">
 
           ${renderField({
-            label:
-              "Egg Groups",
+            label: "Egg Groups",
 
-            role:
-              "egg-groups",
+            role: "egg-groups",
 
-            value:
-              (
-                draft.biology
-                  ?.eggGroups ??
-                []
-              ).join(
-                ", "
-              ),
+            value: (draft.biology?.eggGroups ?? []).join(", "),
 
-            hint:
-              "Grupos separados por coma."
+            hint: "Grupos separados por coma.",
           })}
 
 
           ${renderField({
-            label:
-              "Gender Ratio",
+            label: "Gender Ratio",
 
-            role:
-              "gender-ratio",
+            role: "gender-ratio",
 
-            value:
-              draft.biology
-                ?.genderRatio ??
-              "1:1",
+            value: draft.biology?.genderRatio ?? "1:1",
 
-            hint:
-              "Formato Poke5e, por ejemplo 1:1 o 1:7."
+            hint: "Formato Poke5e, por ejemplo 1:1 o 1:7.",
           })}
 
         </div>
@@ -435,10 +352,7 @@ export function renderEditor({
               data-role="ac"
               min="1"
               step="1"
-              value="${escapeHtml(
-                draft.combat?.ac ??
-                10
-              )}"
+              value="${escapeHtml(draft.combat?.ac ?? 10)}"
             >
 
           </label>
@@ -469,10 +383,7 @@ export function renderEditor({
               data-role="hp"
               min="1"
               step="1"
-              value="${escapeHtml(
-                draft.combat?.hp ??
-                10
-              )}"
+              value="${escapeHtml(draft.combat?.hp ?? 10)}"
             >
 
           </label>
@@ -500,38 +411,18 @@ export function renderEditor({
 
             <select data-role="hit-die">
 
-              ${
-                [
-                  "d4",
-                  "d6",
-                  "d8",
-                  "d10",
-                  "d12",
-                  "d20"
-                ]
-                  .map(
-                    die => `
+              ${["d4", "d6", "d8", "d10", "d12", "d20"]
+                .map(
+                  die => `
                       <option
                         value="${die}"
-                        ${
-                          die ===
-                            (
-                              draft.combat
-                                ?.hitDie ??
-                              "d6"
-                            )
-                            ? "selected"
-                            : ""
-                        }
+                        ${die === (draft.combat?.hitDie ?? "d6") ? "selected" : ""}
                       >
                         ${die}
                       </option>
-                    `
-                  )
-                  .join(
-                    ""
-                  )
-              }
+                    `,
+                )
+                .join("")}
 
             </select>
 
@@ -564,22 +455,9 @@ export function renderEditor({
 
           <div class="fakemon-studio__stat-grid">
 
-            ${
-              ABILITY_IDS
-                .map(
-                  abilityId =>
-                    renderAbilityStatCard(
-                      abilityId,
-                      draft.combat
-                        ?.attributes
-                        ?.[abilityId] ??
-                      10
-                    )
-                )
-                .join(
-                  ""
-                )
-            }
+            ${ABILITY_IDS.map(abilityId =>
+              renderAbilityStatCard(abilityId, draft.combat?.attributes?.[abilityId] ?? 10),
+            ).join("")}
 
           </div>
 
@@ -603,17 +481,11 @@ export function renderEditor({
           </div>
 
           ${renderFakemonProficiencies({
-            skills:
-              draft.combat
-                ?.skills ??
-              [],
+            skills: draft.combat?.skills ?? [],
 
-            savingThrows:
-              draft.combat
-                ?.savingThrows ??
-              [],
+            savingThrows: draft.combat?.savingThrows ?? [],
 
-            language
+            language,
           })}
 
         </div>
@@ -639,19 +511,13 @@ export function renderEditor({
 
 
             ${renderCollectionSection({
-              title:
-                "Velocidades",
+              title: "Velocidades",
 
-              addAction:
-                "add-speed",
+              addAction: "add-speed",
 
-              rows:
-                draft.combat
-                  ?.speed ??
-                [],
+              rows: draft.combat?.speed ?? [],
 
-              rowRenderer:
-                renderFakemonSpeedRow
+              rowRenderer: renderFakemonSpeedRow,
             })}
 
           </div>
@@ -675,19 +541,13 @@ export function renderEditor({
 
 
             ${renderCollectionSection({
-              title:
-                "Sentidos especiales",
+              title: "Sentidos especiales",
 
-              addAction:
-                "add-sense",
+              addAction: "add-sense",
 
-              rows:
-                draft.combat
-                  ?.senses ??
-                [],
+              rows: draft.combat?.senses ?? [],
 
-              rowRenderer:
-                renderFakemonSenseRow
+              rowRenderer: renderFakemonSenseRow,
             })}
 
           </div>
@@ -703,7 +563,7 @@ export function renderEditor({
         moves,
         abilities,
         language,
-        selectedTab
+        selectedTab,
       })}
 
 
@@ -722,52 +582,29 @@ export function renderEditor({
         <div class="fakemon-studio__grid fakemon-studio__grid--3">
 
           ${renderField({
-            label:
-              "Región nativa",
+            label: "Región nativa",
 
-            role:
-              "native-region",
+            role: "native-region",
 
-            value:
-              draft.habitat
-                ?.nativeRegion ??
-              ""
+            value: draft.habitat?.nativeRegion ?? "",
           })}
 
 
           ${renderField({
-            label:
-              "Regiones",
+            label: "Regiones",
 
-            role:
-              "regions",
+            role: "regions",
 
-            value:
-              (
-                draft.habitat
-                  ?.regions ??
-                []
-              ).join(
-                ", "
-              )
+            value: (draft.habitat?.regions ?? []).join(", "),
           })}
 
 
           ${renderField({
-            label:
-              "Biomas",
+            label: "Biomas",
 
-            role:
-              "biomes",
+            role: "biomes",
 
-            value:
-              (
-                draft.habitat
-                  ?.biomes ??
-                []
-              ).join(
-                ", "
-              )
+            value: (draft.habitat?.biomes ?? []).join(", "),
           })}
 
         </div>
@@ -776,29 +613,20 @@ export function renderEditor({
         <div class="fakemon-studio__toggles">
 
           ${renderCheckbox({
-            label:
-              "Especie habilitada",
+            label: "Especie habilitada",
 
-            role:
-              "enabled",
+            role: "enabled",
 
-            checked:
-              options.enabled !==
-              false
+            checked: options.enabled !== false,
           })}
 
 
           ${renderCheckbox({
-            label:
-              "Selección manual",
+            label: "Selección manual",
 
-            role:
-              "encounter-manual",
+            role: "encounter-manual",
 
-            checked:
-              options.encounters
-                ?.manual !==
-              false
+            checked: options.encounters?.manual !== false,
           })}
 
         </div>
@@ -813,41 +641,21 @@ export function renderEditor({
       </div>
 
       ${renderFakemonMediaEditor({
-        media:
-          draft.media,
+        media: draft.media,
 
-        visible:
-          selectedTab ===
-            "media"
+        visible: selectedTab === "media",
       })}
 
     </form>
   `;
 }
 
-function renderMovesWorkspace({
-  draft,
-  levelMoves,
-  moves,
-  abilities,
-  language,
-  selectedTab
-}) {
+function renderMovesWorkspace({ draft, levelMoves, moves, abilities, language, selectedTab }) {
+  const abilityRows = draft.abilities ?? [];
 
-  const abilityRows =
-    draft.abilities ??
-    [];
+  const tmRows = draft.learnset?.tms ?? [];
 
-  const tmRows =
-    draft.learnset
-      ?.tms ??
-    [];
-
-  const eggMoveIds =
-    draft.learnset
-      ?.eggMoveIds ??
-    [];
-
+  const eggMoveIds = draft.learnset?.eggMoveIds ?? [];
 
   return `
     <section
@@ -903,13 +711,11 @@ function renderMovesWorkspace({
 
 
           ${renderFakemonAbilityEditor({
-            abilityRefs:
-              abilityRows,
+            abilityRefs: abilityRows,
 
-            catalog:
-              abilities,
+            catalog: abilities,
 
-            language
+            language,
           })}
 
         </section>
@@ -955,13 +761,11 @@ function renderMovesWorkspace({
 
 
           ${renderFakemonEggMoveEditor({
-            moveIds:
-              eggMoveIds,
+            moveIds: eggMoveIds,
 
-            catalog:
-              moves,
+            catalog: moves,
 
-            language
+            language,
           })}
 
         </section>
@@ -996,13 +800,11 @@ function renderMovesWorkspace({
 
 
         ${renderFakemonLevelMoveEditor({
-          rows:
-            levelMoves,
+          rows: levelMoves,
 
-          catalog:
-            moves,
+          catalog: moves,
 
-          language
+          language,
         })}
 
       </section>
@@ -1035,13 +837,11 @@ function renderMovesWorkspace({
 
 
         ${renderFakemonTmEditor({
-          rows:
-            tmRows,
+          rows: tmRows,
 
-          catalog:
-            moves,
+          catalog: moves,
 
-          language
+          language,
         })}
 
       </section>
@@ -1054,30 +854,20 @@ function renderMovesWorkspace({
  * COLLECTION MARKUP
  * ============================================================ */
 
-function renderCollectionSection({
-  title,
-  addAction,
-  rows,
-  rowRenderer
-}) {
-
+function renderCollectionSection({ title, addAction, rows, rowRenderer }) {
   return `
     <div class="fakemon-studio__collection">
 
       <div class="fakemon-studio__collection-header">
 
         <strong>
-          ${escapeHtml(
-            title
-          )}
+          ${escapeHtml(title)}
         </strong>
 
 
         <button
           type="button"
-          data-action="${escapeHtml(
-            addAction
-          )}"
+          data-action="${escapeHtml(addAction)}"
         >
           <i class="fa-solid fa-plus"></i>
           Agregar
@@ -1090,21 +880,7 @@ function renderCollectionSection({
 
         ${
           rows.length
-            ? rows
-                .map(
-                  (
-                    row,
-                    index
-                  ) =>
-                    rowRenderer(
-                      row,
-                      index
-                    )
-                )
-                .join(
-                  ""
-                )
-
+            ? rows.map((row, index) => rowRenderer(row, index)).join("")
             : '<span class="hint">Sin entradas.</span>'
         }
 
@@ -1114,80 +890,50 @@ function renderCollectionSection({
   `;
 }
 
-function renderAbilityStatCard(
-  abilityId,
-  value
-) {
-
+function renderAbilityStatCard(abilityId, value) {
   const labels = {
-    str:
-      {
-        name:
-          "Strength",
+    str: {
+      name: "Strength",
 
-        icon:
-          "fa-solid fa-dumbbell"
-      },
+      icon: "fa-solid fa-dumbbell",
+    },
 
-    dex:
-      {
-        name:
-          "Dexterity",
+    dex: {
+      name: "Dexterity",
 
-        icon:
-          "fa-solid fa-person-running"
-      },
+      icon: "fa-solid fa-person-running",
+    },
 
-    con:
-      {
-        name:
-          "Constitution",
+    con: {
+      name: "Constitution",
 
-        icon:
-          "fa-solid fa-heart-pulse"
-      },
+      icon: "fa-solid fa-heart-pulse",
+    },
 
-    int:
-      {
-        name:
-          "Intelligence",
+    int: {
+      name: "Intelligence",
 
-        icon:
-          "fa-solid fa-brain"
-      },
+      icon: "fa-solid fa-brain",
+    },
 
-    wis:
-      {
-        name:
-          "Wisdom",
+    wis: {
+      name: "Wisdom",
 
-        icon:
-          "fa-solid fa-eye"
-      },
+      icon: "fa-solid fa-eye",
+    },
 
-    cha:
-      {
-        name:
-          "Charisma",
+    cha: {
+      name: "Charisma",
 
-        icon:
-          "fa-solid fa-comments"
-      }
+      icon: "fa-solid fa-comments",
+    },
   };
 
+  const definition = labels[abilityId] ?? {
+    name: abilityId,
 
-  const definition =
-    labels[
-      abilityId
-    ] ??
-    {
-      name:
-        abilityId,
-
-      icon:
-        "fa-solid fa-circle"
-    };
-
+    icon: "fa-solid fa-circle",
+  };
 
   return `
     <label class="fakemon-studio__stat-card">
@@ -1202,15 +948,11 @@ function renderAbilityStatCard(
       <span class="fakemon-studio__stat-card-copy">
 
         <strong>
-          ${escapeHtml(
-            abilityId.toUpperCase()
-          )}
+          ${escapeHtml(abilityId.toUpperCase())}
         </strong>
 
         <small>
-          ${escapeHtml(
-            definition.name
-          )}
+          ${escapeHtml(definition.name)}
         </small>
 
       </span>
@@ -1218,14 +960,10 @@ function renderAbilityStatCard(
 
       <input
         type="number"
-        data-role="attribute-${escapeHtml(
-          abilityId
-        )}"
+        data-role="attribute-${escapeHtml(abilityId)}"
         min="1"
         step="1"
-        value="${escapeHtml(
-          value
-        )}"
+        value="${escapeHtml(value)}"
       >
 
     </label>
@@ -1236,33 +974,19 @@ function renderAbilityStatCard(
  * GENERIC FIELDS
  * ============================================================ */
 
-function renderField({
-  label,
-  role,
-  value,
-  readonly = false,
-  hint = ""
-}) {
-
+function renderField({ label, role, value, readonly = false, hint = "" }) {
   return `
     <label class="fakemon-studio__field">
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
 
       <input
         type="text"
-        data-role="${escapeHtml(
-          role
-        )}"
-        value="${escapeHtml(
-          value ??
-          ""
-        )}"
+        data-role="${escapeHtml(role)}"
+        value="${escapeHtml(value ?? "")}"
         ${readonly ? "readonly" : ""}
       >
 
@@ -1271,9 +995,7 @@ function renderField({
         hint
           ? `
             <small>
-              ${escapeHtml(
-                hint
-              )}
+              ${escapeHtml(hint)}
             </small>
           `
           : ""
@@ -1283,131 +1005,71 @@ function renderField({
   `;
 }
 
-function renderNumberField({
-  label,
-  role,
-  value,
-  min = null,
-  max = null,
-  step = 1
-}) {
-
+function renderNumberField({ label, role, value, min = null, max = null, step = 1 }) {
   return `
     <label class="fakemon-studio__field">
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
 
       <input
         type="number"
-        data-role="${escapeHtml(
-          role
-        )}"
-        value="${escapeHtml(
-          value ??
-          ""
-        )}"
-        ${
-          min == null
-            ? ""
-            : `min="${min}"`
-        }
-        ${
-          max == null
-            ? ""
-            : `max="${max}"`
-        }
-        step="${escapeHtml(
-          step
-        )}"
+        data-role="${escapeHtml(role)}"
+        value="${escapeHtml(value ?? "")}"
+        ${min == null ? "" : `min="${min}"`}
+        ${max == null ? "" : `max="${max}"`}
+        step="${escapeHtml(step)}"
       >
 
     </label>
   `;
 }
 
-function renderTextarea({
-  label,
-  role,
-  value
-}) {
-
+function renderTextarea({ label, role, value }) {
   return `
     <label class="fakemon-studio__field">
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
 
       <textarea
-        data-role="${escapeHtml(
-          role
-        )}"
+        data-role="${escapeHtml(role)}"
         rows="4"
-      >${escapeHtml(
-        value ??
-        ""
-      )}</textarea>
+      >${escapeHtml(value ?? "")}</textarea>
 
     </label>
   `;
 }
 
-function renderSelectField({
-  label,
-  role,
-  value,
-  options
-}) {
-
+function renderSelectField({ label, role, value, options }) {
   return `
     <label class="fakemon-studio__field">
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
 
       <select
-        data-role="${escapeHtml(
-          role
-        )}"
+        data-role="${escapeHtml(role)}"
       >
 
-        ${
-          options
-            .map(
-              option => `
+        ${options
+          .map(
+            option => `
                 <option
-                  value="${escapeHtml(
-                    option.value
-                  )}"
-                  ${
-                    option.value ===
-                      value
-                      ? "selected"
-                      : ""
-                  }
+                  value="${escapeHtml(option.value)}"
+                  ${option.value === value ? "selected" : ""}
                 >
-                  ${escapeHtml(
-                    option.label
-                  )}
+                  ${escapeHtml(option.label)}
                 </option>
-              `
-            )
-            .join(
-              ""
-            )
-        }
+              `,
+          )
+          .join("")}
 
       </select>
 
@@ -1415,93 +1077,55 @@ function renderSelectField({
   `;
 }
 
-function renderTypeSelect({
-  label,
-  role,
-  value,
-  language
-}) {
-
+function renderTypeSelect({ label, role, value, language }) {
   return renderSelectField({
     label,
     role,
     value,
 
-    options:
-      POKEMON_TYPE_IDS.map(
-        type => ({
-          value:
-            type,
+    options: POKEMON_TYPE_IDS.map(type => ({
+      value: type,
 
-          label:
-            pokemonTypeLabel(
-              type,
-              language
-            )
-        })
-      )
+      label: pokemonTypeLabel(type, language),
+    })),
   });
 }
 
-function renderSecondaryTypeSelect({
-  role,
-  value,
-  language
-}) {
-
+function renderSecondaryTypeSelect({ role, value, language }) {
   return renderSelectField({
-    label:
-      "Tipo secundario",
+    label: "Tipo secundario",
 
     role,
     value,
 
     options: [
       {
-        value:
-          "",
+        value: "",
 
-        label:
-          "— Ninguno —"
+        label: "— Ninguno —",
       },
 
-      ...POKEMON_TYPE_IDS.map(
-        type => ({
-          value:
-            type,
+      ...POKEMON_TYPE_IDS.map(type => ({
+        value: type,
 
-          label:
-            pokemonTypeLabel(
-              type,
-              language
-            )
-        })
-      )
-    ]
+        label: pokemonTypeLabel(type, language),
+      })),
+    ],
   });
 }
 
-function renderCheckbox({
-  label,
-  role,
-  checked
-}) {
-
+function renderCheckbox({ label, role, checked }) {
   return `
     <label class="fakemon-studio__toggle">
 
       <input
         type="checkbox"
-        data-role="${escapeHtml(
-          role
-        )}"
+        data-role="${escapeHtml(role)}"
         ${checked ? "checked" : ""}
       >
 
       <span>
-        ${escapeHtml(
-          label
-        )}
+        ${escapeHtml(label)}
       </span>
 
     </label>

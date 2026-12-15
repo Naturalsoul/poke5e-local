@@ -2,323 +2,187 @@ import { byLanguage } from "../core/i18n.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import {
   FAKEMON_EVOLUTION_ABILITY_SCORE_MODES,
-  FAKEMON_EVOLUTION_CONDITION_TYPES
+  FAKEMON_EVOLUTION_CONDITION_TYPES,
 } from "./fakemon-model.mjs";
 
-import {
-  POKEMON_TYPE_IDS
-} from "../pokemon/types.mjs";
+import { POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
 
+const { DialogV2 } = foundry.applications.api;
 
-const {
-  DialogV2
-} =
-  foundry.applications.api;
+const CONDITION_LABELS = Object.freeze({
+  level: ["Nivel", "Level"],
 
+  gender: ["Género", "Gender"],
 
-const CONDITION_LABELS =
-  Object.freeze({
-    level:
-      ["Nivel", "Level"],
+  move: ["Move", "Move"],
 
-    gender:
-      ["Género", "Gender"],
+  "move-type": ["Tipo de Move", "Move Type"],
 
-    move:
-      ["Move", "Move"],
+  item: ["Item", "Item"],
 
-    "move-type":
-      ["Tipo de Move", "Move Type"],
+  loyalty: ["Loyalty", "Loyalty"],
 
-    item:
-      ["Item", "Item"],
+  time: ["Momento", "Time"],
 
-    loyalty:
-      ["Loyalty", "Loyalty"],
+  special: ["Especial", "Special"],
+});
 
-    time:
-      ["Momento", "Time"],
+const CONDITION_PLACEHOLDERS = Object.freeze({
+  level: "10",
 
-    special:
-      ["Especial", "Special"]
-  });
+  gender: "female",
 
+  move: "dragon-pulse",
 
-const CONDITION_PLACEHOLDERS =
-  Object.freeze({
-    level:
-      "10",
+  "move-type": "dragon",
 
-    gender:
-      "female",
+  item: "ice-stone",
 
-    move:
-      "dragon-pulse",
+  loyalty: "2",
 
-    "move-type":
-      "dragon",
+  time: "night",
 
-    item:
-      "ice-stone",
-
-    loyalty:
-      "2",
-
-    time:
-      "night",
-
-    special:
-      "team-rocket-experiment"
-  });
-
+  special: "team-rocket-experiment",
+});
 
 export async function promptFakemonWizardEvolutionRuleStep({
   database,
   initialValue,
-  language = "es"
+  language = "es",
 }) {
-
-  let current =
-    cloneRule(
-      initialValue
-    );
-
+  let current = cloneRule(initialValue);
 
   while (true) {
+    const result = await DialogV2.wait({
+      classes: ["poke5e-fakemon-wizard-dialog"],
 
-    const result =
-      await DialogV2.wait({
-        classes: [
-          "poke5e-fakemon-wizard-dialog"
-        ],
+      window: {
+        title:
+          language === "en"
+            ? "Fakemon Wizard · Evolution Requirements"
+            : "Fakemon Wizard · Requisitos de Evolution",
+      },
 
-        window: {
-          title:
-            language === "en"
-              ? "Fakemon Wizard · Evolution Requirements"
-              : "Fakemon Wizard · Requisitos de Evolution"
-        },
+      position: {
+        width: 820,
+      },
 
-        position: {
-          width:
-            820
-        },
+      content: renderEvolutionRuleStep({
+        database,
+        value: current,
+        language,
+      }),
 
-        content:
-          renderEvolutionRuleStep({
-            database,
-            value:
-              current,
-            language
-          }),
+      buttons: buildButtons(current, language),
 
-        buttons:
-          buildButtons(
-            current,
-            language
-          ),
+      rejectClose: false,
 
-        rejectClose:
-          false,
-
-        modal:
-          true
-      });
-
+      modal: true,
+    });
 
     if (!result) {
       return null;
     }
 
+    current = cloneRule(result.value);
 
-    current =
-      cloneRule(
-        result.value
-      );
-
-
-    if (
-      result.action ===
-        "back"
-    ) {
-
+    if (result.action === "back") {
       return {
-        action:
-          "back",
+        action: "back",
 
-        value:
-          current
+        value: current,
       };
     }
 
-
-    if (
-      result.action ===
-        "add-condition"
-    ) {
-
+    if (result.action === "add-condition") {
       current.conditions.push({
-        type:
-          "level",
+        type: "level",
 
-        value:
-          1
+        value: 1,
       });
 
       continue;
     }
 
-
-    if (
-      result.action ===
-        "remove-condition"
-    ) {
-
+    if (result.action === "remove-condition") {
       current.conditions.pop();
 
       continue;
     }
 
+    const validation = validateEvolutionRule({
+      rule: current,
 
-    const validation =
-      validateEvolutionRule({
-        rule:
-          current,
+      database,
+      language,
+    });
 
-        database,
-        language
-      });
-
-
-    if (
-      validation.ok
-    ) {
-
+    if (validation.ok) {
       return {
-        action:
-          "next",
+        action: "next",
 
-        value:
-          current
+        value: current,
       };
     }
 
-
-    ui.notifications.warn(
-      validation.message
-    );
+    ui.notifications.warn(validation.message);
   }
 }
 
-
-function buildButtons(
-  current,
-  language
-) {
-
+function buildButtons(current, language) {
   const capture =
     action =>
-      (...args) => ({
-        action,
+    (...args) => ({
+      action,
 
-        value:
-          readEvolutionRuleForm(
-            args[1].form,
-            current
-          )
-      });
-
+      value: readEvolutionRuleForm(args[1].form, current),
+    });
 
   const buttons = [
     {
-      action:
-        "back",
+      action: "back",
 
-      label:
-        language === "en"
-          ? "Back to Moves & Abilities"
-          : "Volver a Moves & Abilities",
+      label: language === "en" ? "Back to Moves & Abilities" : "Volver a Moves & Abilities",
 
-      callback:
-        capture(
-          "back"
-        )
-    }
+      callback: capture("back"),
+    },
   ];
 
-
-  if (
-    current.conditions.length >
-      1
-  ) {
-
+  if (current.conditions.length > 1) {
     buttons.push({
-      action:
-        "remove-condition",
+      action: "remove-condition",
 
-      label:
-        language === "en"
-          ? "Remove last condition"
-          : "Quitar última condición",
+      label: language === "en" ? "Remove last condition" : "Quitar última condición",
 
-      callback:
-        capture(
-          "remove-condition"
-        )
+      callback: capture("remove-condition"),
     });
   }
 
-
   buttons.push(
     {
-      action:
-        "add-condition",
+      action: "add-condition",
 
-      label:
-        language === "en"
-          ? "Add condition"
-          : "Agregar condición",
+      label: language === "en" ? "Add condition" : "Agregar condición",
 
-      callback:
-        capture(
-          "add-condition"
-        )
+      callback: capture("add-condition"),
     },
 
     {
-      action:
-        "next",
+      action: "next",
 
-      label:
-        language === "en"
-          ? "Continue to review"
-          : "Continuar a revisión",
+      label: language === "en" ? "Continue to review" : "Continuar a revisión",
 
-      default:
-        true,
+      default: true,
 
-      callback:
-        capture(
-          "next"
-        )
-    }
+      callback: capture("next"),
+    },
   );
-
 
   return buttons;
 }
 
-
-function renderEvolutionRuleStep({
-  database,
-  value,
-  language
-}) {
-
-  const tradeoff =
-    value.abilityScoreMode ===
-      "tradeoff";
-
+function renderEvolutionRuleStep({ database, value, language }) {
+  const tradeoff = value.abilityScoreMode === "tradeoff";
 
   return `
     <div class="fakemon-wizard fakemon-wizard--evolution-rule">
@@ -330,11 +194,7 @@ function renderEvolutionRuleStep({
         <div>
 
           <strong>
-            ${
-              language === "en"
-                ? "Evolution requirements"
-                : "Requisitos de Evolution"
-            }
+            ${language === "en" ? "Evolution requirements" : "Requisitos de Evolution"}
           </strong>
 
           <span>
@@ -363,9 +223,7 @@ function renderEvolutionRuleStep({
             name="evolutionPoints"
             min="0"
             step="1"
-            value="${escapeHtml(
-              value.evolutionPoints
-            )}"
+            value="${escapeHtml(value.evolutionPoints)}"
           >
 
           <small>
@@ -386,10 +244,7 @@ function renderEvolutionRuleStep({
           </span>
 
           <select name="abilityScoreMode">
-            ${renderModeOptions(
-              value.abilityScoreMode,
-              language
-            )}
+            ${renderModeOptions(value.abilityScoreMode, language)}
           </select>
 
           <small>
@@ -412,11 +267,15 @@ function renderEvolutionRuleStep({
         <span>
           ${
             tradeoff
-              ? (
-                  byLanguage(language, "Tradeoff: -4 to +4 per Ability Score, final maximum 24. Every newly created point above 20 requires one sacrificed point elsewhere.", "Tradeoff: -4 a +4 por Ability Score, máximo final 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.")
+              ? byLanguage(
+                  language,
+                  "Tradeoff: -4 to +4 per Ability Score, final maximum 24. Every newly created point above 20 requires one sacrificed point elsewhere.",
+                  "Tradeoff: -4 a +4 por Ability Score, máximo final 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.",
                 )
-              : (
-                  byLanguage(language, "Standard: only increases, maximum +4 per Ability Score and final maximum 20.", "Standard: solo aumentos, máximo +4 por Ability Score y máximo final 20.")
+              : byLanguage(
+                  language,
+                  "Standard: only increases, maximum +4 per Ability Score and final maximum 20.",
+                  "Standard: solo aumentos, máximo +4 por Ability Score y máximo final 20.",
                 )
           }
         </span>
@@ -446,17 +305,13 @@ function renderEvolutionRuleStep({
         <div class="fakemon-wizard__evolution-rule-condition-list">
 
           ${value.conditions
-            .map(
-              (
+            .map((condition, index) =>
+              renderConditionRow({
                 condition,
-                index
-              ) =>
-                renderConditionRow({
-                  condition,
-                  index,
-                  database,
-                  language
-                })
+                index,
+                database,
+                language,
+              }),
             )
             .join("")}
 
@@ -468,43 +323,24 @@ function renderEvolutionRuleStep({
   `;
 }
 
-
-function renderConditionRow({
-  condition,
-  index,
-  database,
-  language
-}) {
-
-  const type =
-    String(
-      condition?.type ??
-      "level"
-    );
-
+function renderConditionRow({ condition, index, database, language }) {
+  const type = String(condition?.type ?? "level");
 
   return `
     <div class="fakemon-wizard__evolution-rule-condition">
 
       <select name="condition-type-${index}">
 
-        ${FAKEMON_EVOLUTION_CONDITION_TYPES
-          .map(
-            option => `
+        ${FAKEMON_EVOLUTION_CONDITION_TYPES.map(
+          option => `
               <option
                 value="${escapeHtml(option)}"
                 ${option === type ? "selected" : ""}
               >
-                ${escapeHtml(
-                  conditionLabel(
-                    option,
-                    language
-                  )
-                )}
+                ${escapeHtml(conditionLabel(option, language))}
               </option>
-            `
-          )
-          .join("")}
+            `,
+        ).join("")}
 
       </select>
 
@@ -512,623 +348,267 @@ function renderConditionRow({
       <input
         type="text"
         name="condition-value-${index}"
-        value="${escapeHtml(
-          condition?.value ??
-          ""
-        )}"
-        placeholder="${escapeHtml(
-          CONDITION_PLACEHOLDERS[
-            type
-          ] ??
-          "value"
-        )}"
+        value="${escapeHtml(condition?.value ?? "")}"
+        placeholder="${escapeHtml(CONDITION_PLACEHOLDERS[type] ?? "value")}"
       >
 
 
       <small>
-        ${escapeHtml(
-          conditionHint(
-            type,
-            database,
-            language
-          )
-        )}
+        ${escapeHtml(conditionHint(type, database, language))}
       </small>
 
     </div>
   `;
 }
 
-
-function renderModeOptions(
-  selected,
-  language
-) {
-
+function renderModeOptions(selected, language) {
   const labels = {
-    standard:
-      language === "en"
-        ? "Standard Poke5e · maximum 20"
-        : "Standard Poke5e · máximo 20",
+    standard: language === "en" ? "Standard Poke5e · maximum 20" : "Standard Poke5e · máximo 20",
 
     tradeoff:
       language === "en"
         ? "Tradeoff · up to 24 with sacrifices"
-        : "Tradeoff · hasta 24 con sacrificios"
+        : "Tradeoff · hasta 24 con sacrificios",
   };
 
-
-  return FAKEMON_EVOLUTION_ABILITY_SCORE_MODES
-    .map(
-      mode => `
+  return FAKEMON_EVOLUTION_ABILITY_SCORE_MODES.map(
+    mode => `
         <option
           value="${escapeHtml(mode)}"
           ${mode === selected ? "selected" : ""}
         >
-          ${escapeHtml(
-            labels[
-              mode
-            ] ??
-            mode
-          )}
+          ${escapeHtml(labels[mode] ?? mode)}
         </option>
-      `
-    )
-    .join("");
+      `,
+  ).join("");
 }
 
-
-function readEvolutionRuleForm(
-  form,
-  previous
-) {
-
-  const fieldValue =
-    name =>
-      form?.elements
-        ?.namedItem(
-          name
-        )
-        ?.value ??
-      "";
-
+function readEvolutionRuleForm(form, previous) {
+  const fieldValue = name => form?.elements?.namedItem(name)?.value ?? "";
 
   return {
-    evolutionPoints:
-      Number(
-        fieldValue(
-          "evolutionPoints"
-        )
-      ),
+    evolutionPoints: Number(fieldValue("evolutionPoints")),
 
-    abilityScoreMode:
-      String(
-        fieldValue(
-          "abilityScoreMode"
-        ) ||
-        "standard"
-      ).trim(),
+    abilityScoreMode: String(fieldValue("abilityScoreMode") || "standard").trim(),
 
-    conditions:
-      previous.conditions.map(
-        (
-          condition,
-          index
-        ) => {
+    conditions: previous.conditions.map((condition, index) => {
+      const type = String(
+        fieldValue(`condition-type-${index}`) || condition.type || "level",
+      ).trim();
 
-          const type =
-            String(
-              fieldValue(
-                `condition-type-${index}`
-              ) ||
-              condition.type ||
-              "level"
-            ).trim();
+      const rawValue = String(fieldValue(`condition-value-${index}`)).trim();
 
+      return {
+        type,
 
-          const rawValue =
-            String(
-              fieldValue(
-                `condition-value-${index}`
-              )
-            ).trim();
-
-
-          return {
-            type,
-
-            value:
-              numericConditionValue(
-                type,
-                rawValue
-              )
-          };
-        }
-      )
+        value: numericConditionValue(type, rawValue),
+      };
+    }),
   };
 }
 
-
-function validateEvolutionRule({
-  rule,
-  database,
-  language
-}) {
-
-  if (
-    !Number.isInteger(
-      rule.evolutionPoints
-    ) ||
-    rule.evolutionPoints <
-      0
-  ) {
-
+function validateEvolutionRule({ rule, database, language }) {
+  if (!Number.isInteger(rule.evolutionPoints) || rule.evolutionPoints < 0) {
     return invalid(
       language === "en"
         ? "Evolution Points must be a non-negative integer."
-        : "Evolution Points debe ser un entero no negativo."
+        : "Evolution Points debe ser un entero no negativo.",
     );
   }
 
-
-  if (
-    !FAKEMON_EVOLUTION_ABILITY_SCORE_MODES.includes(
-      rule.abilityScoreMode
-    )
-  ) {
-
+  if (!FAKEMON_EVOLUTION_ABILITY_SCORE_MODES.includes(rule.abilityScoreMode)) {
     return invalid(
       language === "en"
         ? "Choose a valid Ability Score Mode."
-        : "Selecciona un Ability Score Mode válido."
+        : "Selecciona un Ability Score Mode válido.",
     );
   }
 
-
   if (!rule.conditions.length) {
-
     return invalid(
       language === "en"
         ? "Add at least one Evolution condition."
-        : "Agrega al menos una condición de Evolution."
+        : "Agrega al menos una condición de Evolution.",
     );
   }
 
+  const moveIds = catalogIds(database?.moves);
 
-  const moveIds =
-    catalogIds(
-      database?.moves
-    );
+  const itemIds = itemReferenceIds(database?.items);
 
+  for (const condition of rule.conditions) {
+    const type = String(condition?.type ?? "");
 
-  const itemIds =
-    itemReferenceIds(
-      database?.items
-    );
-
-
-  for (
-    const condition
-    of rule.conditions
-  ) {
-
-    const type =
-      String(
-        condition?.type ??
-        ""
-      );
-
-
-    if (
-      !FAKEMON_EVOLUTION_CONDITION_TYPES.includes(
-        type
-      )
-    ) {
-
+    if (!FAKEMON_EVOLUTION_CONDITION_TYPES.includes(type)) {
       return invalid(
-        `${language === "en"
-          ? "Unsupported Evolution condition"
-          : "Condición de Evolution no soportada"}: ${type}.`
+        `${
+          language === "en"
+            ? "Unsupported Evolution condition"
+            : "Condición de Evolution no soportada"
+        }: ${type}.`,
       );
     }
 
-
-    if (
-      condition?.value == null ||
-      condition.value ===
-        ""
-    ) {
-
+    if (condition?.value == null || condition.value === "") {
       return invalid(
         language === "en"
           ? `Complete the value for ${conditionLabel(type, language)}.`
-          : `Completa el valor de ${conditionLabel(type, language)}.`
+          : `Completa el valor de ${conditionLabel(type, language)}.`,
       );
     }
 
-
     if (
-      type ===
-        "level" &&
-      (
-        !Number.isInteger(
-          condition.value
-        ) ||
-        condition.value <
-          1 ||
-        condition.value >
-          20
-      )
+      type === "level" &&
+      (!Number.isInteger(condition.value) || condition.value < 1 || condition.value > 20)
     ) {
-
       return invalid(
         language === "en"
           ? "Evolution level must be 1–20."
-          : "El nivel de Evolution debe estar entre 1 y 20."
+          : "El nivel de Evolution debe estar entre 1 y 20.",
       );
     }
 
-
-    if (
-      type ===
-        "loyalty" &&
-      !Number.isFinite(
-        Number(
-          condition.value
-        )
-      )
-    ) {
-
-      return invalid(
-        language === "en"
-          ? "Loyalty must be numeric."
-          : "Loyalty debe ser numérico."
-      );
+    if (type === "loyalty" && !Number.isFinite(Number(condition.value))) {
+      return invalid(language === "en" ? "Loyalty must be numeric." : "Loyalty debe ser numérico.");
     }
 
+    const canonicalValue = canonicalId(condition.value);
 
-    const canonicalValue =
-      canonicalId(
-        condition.value
-      );
-
-
-    if (
-      type ===
-        "gender" &&
-      ![
-        "male",
-        "female"
-      ].includes(
-        canonicalValue
-      )
-    ) {
-
+    if (type === "gender" && !["male", "female"].includes(canonicalValue)) {
       return invalid(
         language === "en"
           ? `Invalid gender: ${condition.value}.`
-          : `Género no válido: ${condition.value}.`
+          : `Género no válido: ${condition.value}.`,
       );
     }
 
-
-    if (
-      type ===
-        "move" &&
-      !moveIds.has(
-        canonicalValue
-      )
-    ) {
-
+    if (type === "move" && !moveIds.has(canonicalValue)) {
       return invalid(
         language === "en"
           ? `Unknown Move: ${condition.value}.`
-          : `Move inexistente: ${condition.value}.`
+          : `Move inexistente: ${condition.value}.`,
       );
     }
 
-
-    if (
-      type ===
-        "move-type" &&
-      !POKEMON_TYPE_IDS.includes(
-        canonicalValue
-      )
-    ) {
-
+    if (type === "move-type" && !POKEMON_TYPE_IDS.includes(canonicalValue)) {
       return invalid(
         language === "en"
           ? `Invalid Move type: ${condition.value}.`
-          : `Tipo de Move no válido: ${condition.value}.`
+          : `Tipo de Move no válido: ${condition.value}.`,
       );
     }
 
-
-    if (
-      type ===
-        "item" &&
-      !itemIds.has(
-        canonicalValue
-      )
-    ) {
-
+    if (type === "item" && !itemIds.has(canonicalValue)) {
       return invalid(
         language === "en"
           ? `Unknown Evolution Item: ${condition.value}.`
-          : `Item de Evolution inexistente: ${condition.value}.`
+          : `Item de Evolution inexistente: ${condition.value}.`,
       );
     }
   }
 
-
   return {
-    ok:
-      true,
+    ok: true,
 
-    message:
-      ""
+    message: "",
   };
 }
 
-
-function conditionHint(
-  type,
-  database,
-  language
-) {
-
+function conditionHint(type, database, language) {
   const counts = {
-    moves:
-      Array.isArray(
-        database?.moves
-      )
-        ? database.moves.length
-        : 0,
+    moves: Array.isArray(database?.moves) ? database.moves.length : 0,
 
-    items:
-      Array.isArray(
-        database?.items
-      )
-        ? database.items.length
-        : 0
+    items: Array.isArray(database?.items) ? database.items.length : 0,
   };
 
-
   const hints = {
-    level: [
-      "Nivel mínimo, 1–20.",
-      "Minimum level, 1–20."
-    ],
+    level: ["Nivel mínimo, 1–20.", "Minimum level, 1–20."],
 
-    gender: [
-      "Valor canónico: male o female.",
-      "Canonical value: male or female."
-    ],
+    gender: ["Valor canónico: male o female.", "Canonical value: male or female."],
 
     move: [
       `ID canónico del Move. ${counts.moves} Moves cargados.`,
-      `Canonical Move ID. ${counts.moves} Moves loaded.`
+      `Canonical Move ID. ${counts.moves} Moves loaded.`,
     ],
 
-    "move-type": [
-      "ID canónico de tipo Pokémon.",
-      "Canonical Pokémon type ID."
-    ],
+    "move-type": ["ID canónico de tipo Pokémon.", "Canonical Pokémon type ID."],
 
     item: [
       `ID canónico del Evolution Item. ${counts.items} Items cargados.`,
-      `Canonical Evolution Item ID. ${counts.items} Items loaded.`
+      `Canonical Evolution Item ID. ${counts.items} Items loaded.`,
     ],
 
     loyalty: [
       "Valor de Loyalty usado por la Evolution; confirmación manual.",
-      "Loyalty value used by the Evolution; manual confirmation."
+      "Loyalty value used by the Evolution; manual confirmation.",
     ],
 
-    time: [
-      "Ej.: morning, afternoon, day, night.",
-      "E.g. morning, afternoon, day, night."
-    ],
+    time: ["Ej.: morning, afternoon, day, night.", "E.g. morning, afternoon, day, night."],
 
     special: [
       "Condición custom confirmada manualmente por el GM.",
-      "Custom condition manually confirmed by the GM."
-    ]
+      "Custom condition manually confirmed by the GM.",
+    ],
   };
 
-
-  return (
-    hints[
-      type
-    ]?.[
-      language === "en"
-        ? 1
-        : 0
-    ] ??
-    ""
-  );
+  return hints[type]?.[language === "en" ? 1 : 0] ?? "";
 }
 
-
-function conditionLabel(
-  type,
-  language
-) {
-
-  return (
-    CONDITION_LABELS[
-      type
-    ]?.[
-      language === "en"
-        ? 1
-        : 0
-    ] ??
-    type
-  );
+function conditionLabel(type, language) {
+  return CONDITION_LABELS[type]?.[language === "en" ? 1 : 0] ?? type;
 }
 
-
-function numericConditionValue(
-  type,
-  value
-) {
-
-  if (
-    ![
-      "level",
-      "loyalty"
-    ].includes(
-      type
-    )
-  ) {
+function numericConditionValue(type, value) {
+  if (!["level", "loyalty"].includes(type)) {
     return value;
   }
 
-
-  return value
-    ? Number(
-        value
-      )
-    : "";
+  return value ? Number(value) : "";
 }
 
-
-function cloneRule(
-  value = {}
-) {
-
+function cloneRule(value = {}) {
   return {
-    evolutionPoints:
-      Number(
-        value.evolutionPoints ??
-        0
-      ),
+    evolutionPoints: Number(value.evolutionPoints ?? 0),
 
-    abilityScoreMode:
-      String(
-        value.abilityScoreMode ??
-        "standard"
-      ),
+    abilityScoreMode: String(value.abilityScoreMode ?? "standard"),
 
-    conditions:
-      (
-        Array.isArray(
-          value.conditions
-        )
-          ? value.conditions
-          : []
-      ).map(
-        condition => ({
-          type:
-            String(
-              condition?.type ??
-              "level"
-            ),
+    conditions: (Array.isArray(value.conditions) ? value.conditions : []).map(condition => ({
+      type: String(condition?.type ?? "level"),
 
-          value:
-            condition?.value ??
-            ""
-        })
-      )
+      value: condition?.value ?? "",
+    })),
   };
 }
 
-
-function catalogIds(
-  entries
-) {
-
+function catalogIds(entries) {
   return new Set(
-    (
-      Array.isArray(
-        entries
-      )
-        ? entries
-        : []
-    )
-      .map(
-        entry =>
-          canonicalId(
-            entry?.id
-          )
-      )
-      .filter(
-        Boolean
-      )
+    (Array.isArray(entries) ? entries : []).map(entry => canonicalId(entry?.id)).filter(Boolean),
   );
 }
 
-
-function itemReferenceIds(
-  entries
-) {
-
+function itemReferenceIds(entries) {
   return new Set(
-    (
-      Array.isArray(
-        entries
-      )
-        ? entries
-        : []
-    )
-      .flatMap(
-        entry => [
-          canonicalId(
-            entry?.id
-          ),
-
-          canonicalId(
-            entry?.name
-          )
-        ]
-      )
-      .filter(
-        Boolean
-      )
+    (Array.isArray(entries) ? entries : [])
+      .flatMap(entry => [canonicalId(entry?.id), canonicalId(entry?.name)])
+      .filter(Boolean),
   );
 }
 
-
-function canonicalId(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
+function canonicalId(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase()
-    .normalize(
-      "NFD"
-    )
-    .replace(
-      /[\u0300-\u036f]/g,
-      ""
-    )
-    .replace(
-      /[’']/g,
-      ""
-    )
-    .replace(
-      /[^a-z0-9]+/g,
-      "-"
-    )
-    .replace(
-      /^-+|-+$/g,
-      ""
-    );
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-
-function invalid(
-  message
-) {
-
+function invalid(message) {
   return {
-    ok:
-      false,
+    ok: false,
 
-    message
+    message,
   };
 }

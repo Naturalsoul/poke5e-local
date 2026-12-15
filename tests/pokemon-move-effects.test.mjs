@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPokemonMoveEffects, managePokemonMoveEffect, pokemonMoveEffectsMarkup } from "../scripts/moves/pokemon-move-effects.mjs";
+import {
+  getPokemonMoveEffects,
+  managePokemonMoveEffect,
+  pokemonMoveEffectsMarkup,
+} from "../scripts/moves/pokemon-move-effects.mjs";
 
 globalThis.game = { user: { isGM: true }, settings: { get: () => "es" } };
 
@@ -8,11 +12,26 @@ function fixture() {
   const changes = [];
   const pokemon = { effects: [], concentration: { effects: [{ id: "concentration" }] } };
   function effect(id, flags = {}, disabled = false) {
-    const result = { id, name: `Effect ${id}`, img: "icons/svg/aura.svg", disabled,
-      duration: { label: "3 turns" }, getFlag: (_namespace, key) => flags[key],
-      sheet: { render: show => { changes.push(["edit", id, show]); } },
-      update: async update => { Object.assign(result, update); changes.push(["update", id, update]); },
-      delete: async () => { pokemon.effects.splice(pokemon.effects.indexOf(result), 1); changes.push(["delete", id]); }
+    const result = {
+      id,
+      name: `Effect ${id}`,
+      img: "icons/svg/aura.svg",
+      disabled,
+      duration: { label: "3 turns" },
+      getFlag: (_namespace, key) => flags[key],
+      sheet: {
+        render: show => {
+          changes.push(["edit", id, show]);
+        },
+      },
+      update: async update => {
+        Object.assign(result, update);
+        changes.push(["update", id, update]);
+      },
+      delete: async () => {
+        pokemon.effects.splice(pokemon.effects.indexOf(result), 1);
+        changes.push(["delete", id]);
+      },
     };
     pokemon.effects.push(result);
     return result;
@@ -27,7 +46,10 @@ function fixture() {
 
 test("received move effects include paused effects without duplicating concentration or equipment/status panels", () => {
   const { pokemon } = fixture();
-  assert.deepEqual(getPokemonMoveEffects(pokemon).map(effect => effect.id), ["binding", "paused"]);
+  assert.deepEqual(
+    getPokemonMoveEffects(pokemon).map(effect => effect.id),
+    ["binding", "paused"],
+  );
   assert.deepEqual(getPokemonMoveEffects({}), []);
 });
 
@@ -73,8 +95,14 @@ test("GM controls edit the real effect, disable and resume it, and remove it fro
   await managePokemonMoveEffect(pokemon, binding.id, "toggle");
   assert.equal(binding.disabled, false);
   await managePokemonMoveEffect(pokemon, binding.id, "remove");
-  assert.equal(getPokemonMoveEffects(pokemon).some(effect => effect.id === binding.id), false);
-  await assert.rejects(managePokemonMoveEffect(pokemon, binding.id, "remove"), /ya no está disponible/);
+  assert.equal(
+    getPokemonMoveEffects(pokemon).some(effect => effect.id === binding.id),
+    false,
+  );
+  await assert.rejects(
+    managePokemonMoveEffect(pokemon, binding.id, "remove"),
+    /ya no está disponible/,
+  );
 });
 
 test("move effect controls cannot modify concentration, other actor effects or invalid actions", async () => {
@@ -82,21 +110,43 @@ test("move effect controls cannot modify concentration, other actor effects or i
   for (const id of ["concentration", "status", "equipment", "missing"]) {
     await assert.rejects(managePokemonMoveEffect(pokemon, id, "remove"), /ya no está disponible/);
   }
-  await assert.rejects(managePokemonMoveEffect(pokemon, "binding", "unknown"), /ya no está disponible/);
+  await assert.rejects(
+    managePokemonMoveEffect(pokemon, "binding", "unknown"),
+    /ya no está disponible/,
+  );
   assert.equal(changes.length, 0);
 });
 
 test("sheet clicks dispatch effect controls and refresh the affected Pokemon", async () => {
   globalThis.foundry = { applications: { api: { ApplicationV2: class {} } } };
-  const { activatePokemonSheetActions } = await import("../scripts/pokemon/pokemon-sheet-actions.mjs");
+  const { activatePokemonSheetActions } =
+    await import("../scripts/pokemon/pokemon-sheet-actions.mjs");
   const { pokemon, binding } = fixture();
   let listener;
   let refreshed = 0;
   let busy = false;
-  const root = { addEventListener: (type, handler) => { if (type === "click") {listener = handler;} },
-    contains: () => true, querySelectorAll: () => [],
-    classList: { contains: () => busy, toggle: (_name, value) => { busy = value; } } };
-  activatePokemonSheetActions({ root, pokemon, refresh: () => { refreshed++; } });
+  const root = {
+    addEventListener: (type, handler) => {
+      if (type === "click") {
+        listener = handler;
+      }
+    },
+    contains: () => true,
+    querySelectorAll: () => [],
+    classList: {
+      contains: () => busy,
+      toggle: (_name, value) => {
+        busy = value;
+      },
+    },
+  };
+  activatePokemonSheetActions({
+    root,
+    pokemon,
+    refresh: () => {
+      refreshed++;
+    },
+  });
   const button = { dataset: { pokemonSheetAction: "move-effect-toggle", effectId: binding.id } };
   await listener({ target: { closest: () => button } });
   assert.equal(binding.disabled, true);

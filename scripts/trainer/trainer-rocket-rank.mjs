@@ -15,7 +15,7 @@ export const ROCKET_RANKS = Object.freeze([
   { id: "senior-grunt", es: "Alto Rango Recluta", en: "Senior Grunt" },
   { id: "executive", es: "Ejecutivo", en: "Executive" },
   { id: "admin", es: "Administrador", en: "Admin" },
-  { id: "chief-admin", es: "Administrador Jefe", en: "Chief Admin" }
+  { id: "chief-admin", es: "Administrador Jefe", en: "Chief Admin" },
 ]);
 
 const language = () => (game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es");
@@ -33,7 +33,9 @@ export function rejectsRocketRankChange(changes, user) {
 
 export function renderRocketRank(element, trainer) {
   const host = element.querySelector(".sheet-header > .left");
-  if (!host) {return;}
+  if (!host) {
+    return;
+  }
   host.querySelector(`.${RANK_CLASS}`)?.remove();
   const lang = language();
   const current = getRocketRank(trainer);
@@ -50,12 +52,15 @@ export function renderRocketRank(element, trainer) {
   for (const rank of ROCKET_RANKS) {
     select.append(new Option(rank[lang], rank.id, false, rank.id === current.id));
   }
-  select.addEventListener("change", () => { void trainer.setFlag(MODULE_ID, FLAG, select.value); });
+  select.addEventListener("change", () => {
+    void trainer.setFlag(MODULE_ID, FLAG, select.value);
+  });
   line.append(select);
   host.append(line);
 }
 
 export function registerTrainerRocketRank() {
   Hooks.on("preUpdateActor", (_actor, changes, _options, userId) =>
-    (rejectsRocketRankChange(changes, game.users.get(userId)) ? false : undefined));
+    rejectsRocketRankChange(changes, game.users.get(userId)) ? false : undefined,
+  );
 }

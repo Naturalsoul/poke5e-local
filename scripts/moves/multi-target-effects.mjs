@@ -7,20 +7,17 @@ const MULTI_TARGET_EFFECTS = {
     recipient: "source",
     cap: {
       kind: "level-multiplier",
-      multiplier: 5
-    }
-  }
+      multiplier: 5,
+    },
+  },
 };
 
 export function buildMoveMultiTargetData(move) {
-  const definition =
-    MULTI_TARGET_EFFECTS[move?.id];
+  const definition = MULTI_TARGET_EFFECTS[move?.id];
 
   if (!definition) {
     return null;
   }
 
-  return foundry.utils.deepClone(
-    definition
-  );
+  return foundry.utils.deepClone(definition);
 }

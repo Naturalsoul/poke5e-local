@@ -1,10 +1,7 @@
 import { buildConditionEffects } from "./condition-riders.mjs";
-import {
-  endOfNextTurnFlags
-} from "./turn-duration-runtime.mjs";
+import { endOfNextTurnFlags } from "./turn-duration-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
-
 
 /* ============================================================
  * MOVIMIENTOS CON EFECTOS YA VALIDADOS
@@ -14,65 +11,62 @@ const MODULE_ID = "poke5e-local";
  * ============================================================ */
 
 const MOVE_STATUS_EFFECTS = {
-
   "poison-powder": [
     {
       status: "poisoned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "stun-spore": [
     {
       status: "paralysis",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "thunder-wave": [
     {
       status: "paralysis",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "sleep-powder": [
     {
       status: "asleep",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   toxic: [
     {
       status: "badly-poisoned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
-    /* ==========================================================
+  /* ==========================================================
    * BURNED
    * ========================================================== */
 
   "will-o-wisp": [
     {
       status: "burned",
-      trigger: "hit"
-    }
+      trigger: "hit",
+    },
   ],
 
   "lava-plume": [
     {
       status: "burned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
-  "scald": [
+  scald: [
     {
-
-      status:
-        "burned",
+      status: "burned",
 
       /*
        * Scald:
@@ -81,11 +75,9 @@ const MOVE_STATUS_EFFECTS = {
        * → Burned
        */
 
-      trigger:
-        "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
-
 
   /* ==========================================================
    * FROZEN
@@ -94,853 +86,848 @@ const MOVE_STATUS_EFFECTS = {
   "freezing-glare": [
     {
       status: "frozen",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   /* ==========================================================
-      * STATUS RIDERS (batch)
+   * STATUS RIDERS (batch)
    * ========================================================== */
 
-    "psycho-shift": [
+  "psycho-shift": [
     {
       status: "confused",
       trigger: "failed-save",
-      transferStatus: true
-    }
+      transferStatus: true,
+    },
   ],
 
   "toxic-spikes": [
     {
       status: "poisoned",
       trigger: "failed-save",
-      exceptBy5: true
+      exceptBy5: true,
     },
     {
       status: "badly-poisoned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "secret-power": [
     {
       table: ["poisoned", "burned", "confused", "frozen", "paralysis", "asleep"],
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   "tri-attack": [
     {
       table: ["burned", "burned", "frozen", "frozen", "paralysis", "paralysis"],
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "dire-claw": [
     {
       table: ["poisoned", "poisoned", "paralysis", "paralysis", "asleep", "asleep"],
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
-
 
   ember: [
     {
       status: "burned",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "signal-beam": [
     {
       status: "confused",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   inferno: [
     {
       status: "burned",
-      trigger: "hit"
-    }
+      trigger: "hit",
+    },
   ],
 
   "venom-drench": [
     {
       status: "poisoned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "air-slash": [
     {
       status: "flinched",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   astonish: [
     {
       status: "flinched",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   bite: [
     {
       status: "flinched",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "blaze-kick": [
     {
       status: "burned",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "bone-club": [
     {
       status: "flinched",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   bounce: [
     {
       status: "paralysis",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   confusion: [
     {
       status: "confused",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   "cross-poison": [
     {
       status: "poisoned",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "dark-pulse": [
     {
       status: "flinched",
-      trigger: "natural-attack-17+"
-    }
+      trigger: "natural-attack-17+",
+    },
   ],
 
   "dizzy-punch": [
     {
       status: "confused",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "double-iron-bash": [
     {
       status: "flinched",
-      trigger: "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
 
   "dragon-rush": [
     {
       status: "flinched",
-      trigger: "natural-attack-17+"
-    }
+      trigger: "natural-attack-17+",
+    },
   ],
 
   extrasensory: [
     {
       status: "flinched",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "fire-fang": [
     {
       status: "burned",
-      trigger: "natural-attack-19+"
+      trigger: "natural-attack-19+",
     },
     {
       status: "flinched",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "fire-punch": [
     {
       status: "burned",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "force-palm": [
     {
       status: "paralysis",
-      trigger: "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
 
   "freeze-dry": [
     {
       status: "frozen",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "freeze-shock": [
     {
       status: "paralysis",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   "gunk-shot": [
     {
       status: "poisoned",
-      trigger: "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
 
   "hyper-fang": [
     {
       status: "flinched",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "ice-fang": [
     {
       status: "frozen",
-      trigger: "natural-attack-19+"
+      trigger: "natural-attack-19+",
     },
     {
       status: "flinched",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "ice-punch": [
     {
       status: "frozen",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "icicle-crash": [
     {
       status: "flinched",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   "iron-head": [
     {
       status: "flinched",
-      trigger: "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
 
   lick: [
     {
       status: "paralysis",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "low-kick": [
     {
       status: "flinched",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "needle-arm": [
     {
       status: "flinched",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   "poison-jab": [
     {
       status: "poisoned",
-      trigger: "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
 
   "poison-sting": [
     {
       status: "poisoned",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "poison-tail": [
     {
       status: "poisoned",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "powder-snow": [
     {
       status: "frozen",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   psychic: [
     {
       status: "confused",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "rock-climb": [
     {
       status: "confused",
-      trigger: "natural-attack-17+"
-    }
+      trigger: "natural-attack-17+",
+    },
   ],
 
   "rolling-kick": [
     {
       status: "flinched",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "sacred-fire": [
     {
       status: "burned",
-      trigger: "natural-attack-10+"
-    }
+      trigger: "natural-attack-10+",
+    },
   ],
 
   spark: [
     {
       status: "paralysis",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   steamroller: [
     {
       status: "flinched",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   stomp: [
     {
       status: "flinched",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   "thunder-fang": [
     {
       status: "paralysis",
-      trigger: "natural-attack-19+"
+      trigger: "natural-attack-19+",
     },
     {
       status: "flinched",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   "thunder-punch": [
     {
       status: "paralysis",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   thunderbolt: [
     {
       status: "paralysis",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   twineedle: [
     {
       status: "poisoned",
-      trigger: "natural-attack-19+"
-    }
+      trigger: "natural-attack-19+",
+    },
   ],
 
   twister: [
     {
       status: "flinched",
-      trigger: "natural-attack-16+"
-    }
+      trigger: "natural-attack-16+",
+    },
   ],
 
   "water-pulse": [
     {
       status: "confused",
-      trigger: "natural-attack-17+"
-    }
+      trigger: "natural-attack-17+",
+    },
   ],
 
   "zap-cannon": [
     {
       status: "paralysis",
-      trigger: "natural-attack-15+"
-    }
+      trigger: "natural-attack-15+",
+    },
   ],
 
   "zen-headbutt": [
     {
       status: "flinched",
-      trigger: "natural-attack-17+"
-    }
+      trigger: "natural-attack-17+",
+    },
   ],
 
   "zing-zap": [
     {
       status: "flinched",
-      trigger: "natural-attack-18+"
-    }
+      trigger: "natural-attack-18+",
+    },
   ],
 
   chatter: [
     {
       status: "confused",
-      trigger: "hit"
-    }
+      trigger: "hit",
+    },
   ],
 
   "confuse-ray": [
     {
       status: "confused",
-      trigger: "hit"
-    }
+      trigger: "hit",
+    },
   ],
 
   "dynamic-punch": [
     {
       status: "confused",
-      trigger: "hit"
-    }
+      trigger: "hit",
+    },
   ],
 
   "fake-out": [
     {
       status: "flinched",
-      trigger: "hit"
-    }
+      trigger: "hit",
+    },
   ],
 
   "alluring-voice": [
     {
       status: "confused",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "axe-kick": [
     {
       status: "confused",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "infernal-parade": [
     {
       status: "burned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "malignant-chain": [
     {
       status: "badly-poisoned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "mountain-gale": [
     {
       status: "flinched",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   nuzzle: [
     {
       status: "paralysis",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "poison-fang": [
     {
       status: "badly-poisoned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "pyro-ball": [
     {
       status: "burned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "scorching-sands": [
     {
       status: "burned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "shell-side-arm": [
     {
       status: "poisoned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   sludge: [
     {
       status: "poisoned",
-      trigger: "hit-and-failed-save"
-    }
+      trigger: "hit-and-failed-save",
+    },
   ],
 
   "barb-barrage": [
     {
       status: "poisoned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "burn-up": [
     {
       status: "burned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "burning-jealousy": [
     {
       status: "burned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   confide: [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "dark-void": [
     {
       status: "asleep",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "eerie-impulse": [
     {
       status: "flinched",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "fiery-wrath": [
     {
       status: "flinched",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   flatter: [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "grass-whistle": [
     {
       status: "asleep",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   hypnosis: [
     {
       status: "asleep",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "lovely-kiss": [
     {
       status: "asleep",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "mortal-spin": [
     {
       status: "poisoned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   psywave: [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "sandsear-storm": [
     {
       status: "burned",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   spore: [
     {
       status: "asleep",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "strange-steam": [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   supersonic: [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   swagger: [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "sweet-kiss": [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "teeter-dance": [
     {
       status: "confused",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   tickle: [
     {
       status: "flinched",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   "wildbolt-storm": [
     {
       status: "paralysis",
-      trigger: "failed-save"
-    }
+      trigger: "failed-save",
+    },
   ],
 
   blizzard: [
     {
       status: "frozen",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "blue-flare": [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "bolt-strike": [
     {
       status: "paralysis",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   discharge: [
     {
       status: "paralysis",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "dragon-breath": [
     {
       status: "paralysis",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "fire-blast": [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   flamethrower: [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "heat-wave": [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   hurricane: [
     {
       status: "confused",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "ice-beam": [
     {
       status: "frozen",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "ice-burn": [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   psybeam: [
     {
       status: "confused",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "relic-song": [
     {
       status: "asleep",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "searing-shot": [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "sludge-wave": [
     {
       status: "poisoned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   "steam-eruption": [
     {
       status: "burned",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 
   thunder: [
     {
       status: "paralysis",
-      trigger: "failed-save-by-5"
-    }
+      trigger: "failed-save-by-5",
+    },
   ],
 };
-
 
 /* ============================================================
  * TEXTOS
  * ============================================================ */
 
 const STATUS_LABELS = {
-
-    poisoned: {
+  poisoned: {
     es: "Envenenado",
-    en: "Poisoned"
+    en: "Poisoned",
   },
 
   "badly-poisoned": {
     es: "Gravemente envenenado",
-    en: "Badly Poisoned"
+    en: "Badly Poisoned",
   },
-
 
   paralysis: {
     es: "Parálisis",
-    en: "Paralysis"
+    en: "Paralysis",
   },
 
   asleep: {
     es: "Dormido",
-    en: "Asleep"
+    en: "Asleep",
   },
 
   burned: {
-      es: "Quemado",
-      en: "Burned"
+    es: "Quemado",
+    en: "Burned",
   },
 
   frozen: {
-      es: "Congelado",
-      en: "Frozen"
+    es: "Congelado",
+    en: "Frozen",
   },
 
   confused: {
     es: "Confundido",
-    en: "Confused"
+    en: "Confused",
   },
 
   flinched: {
     es: "Retroceso",
-    en: "Flinched"
-  }
+    en: "Flinched",
+  },
 };
-
 
 /* ============================================================
  * ESTADOS POKEMON CUSTOM
@@ -952,207 +939,110 @@ const STATUS_LABELS = {
  * la parálisis de Poke5e.
  * ============================================================ */
 
-const STATUS_ASSET_BASE =
-  "modules/poke5e-local/assets/status";
-
+const STATUS_ASSET_BASE = "modules/poke5e-local/assets/status";
 
 const CUSTOM_STATUSES = {
-
   paralysis: {
+    id: "poke5e-paralysis",
 
-    id:
-      "poke5e-paralysis",
-
-    img:
-      `${STATUS_ASSET_BASE}/paralysis.png`
+    img: `${STATUS_ASSET_BASE}/paralysis.png`,
   },
 
   asleep: {
+    id: "poke5e-asleep",
 
-    id:
-      "poke5e-asleep",
-
-    img:
-      `${STATUS_ASSET_BASE}/asleep.png`
+    img: `${STATUS_ASSET_BASE}/asleep.png`,
   },
 
   burned: {
+    id: "poke5e-burned",
 
-    id:
-      "poke5e-burned",
-
-    img:
-      `${STATUS_ASSET_BASE}/burned.png`
+    img: `${STATUS_ASSET_BASE}/burned.png`,
   },
 
   frozen: {
+    id: "poke5e-frozen",
 
-    id:
-      "poke5e-frozen",
-
-    img:
-      `${STATUS_ASSET_BASE}/frozen.png`
+    img: `${STATUS_ASSET_BASE}/frozen.png`,
   },
 
   confused: {
+    id: "poke5e-confused",
 
-    id:
-      "poke5e-confused",
-
-    img:
-      `${STATUS_ASSET_BASE}/confused.png`
+    img: `${STATUS_ASSET_BASE}/confused.png`,
   },
 
   flinched: {
+    id: "poke5e-flinched",
 
-    id:
-      "poke5e-flinched",
-
-    img:
-      `${STATUS_ASSET_BASE}/flinched.png`
-  }
+    img: `${STATUS_ASSET_BASE}/flinched.png`,
+  },
 };
 
+const MANAGEABLE_STATUS_IDS = Object.freeze([
+  "poisoned",
+  "badly-poisoned",
+  "paralysis",
+  "asleep",
+  "burned",
+  "frozen",
+  "confused",
+  "flinched",
+]);
 
-const MANAGEABLE_STATUS_IDS =
-  Object.freeze([
-        "poisoned",
-    "badly-poisoned",
-    "paralysis",
-    "asleep",
-    "burned",
-    "frozen",
-    "confused",
-    "flinched"
-  ]);
+const STATUS_IMAGES = Object.freeze({
+  poisoned: `${STATUS_ASSET_BASE}/poisoned.png`,
 
+  "badly-poisoned": `${STATUS_ASSET_BASE}/poisoned.png`,
 
-const STATUS_IMAGES =
-  Object.freeze({
+  paralysis: CUSTOM_STATUSES.paralysis.img,
 
-        poisoned:
-      `${STATUS_ASSET_BASE}/poisoned.png`,
+  asleep: CUSTOM_STATUSES.asleep.img,
 
-    "badly-poisoned":
-      `${STATUS_ASSET_BASE}/poisoned.png`,
+  burned: CUSTOM_STATUSES.burned.img,
 
+  frozen: CUSTOM_STATUSES.frozen.img,
 
-    paralysis:
-      CUSTOM_STATUSES
-        .paralysis
-        .img,
+  confused: CUSTOM_STATUSES.confused.img,
 
-    asleep:
-      CUSTOM_STATUSES
-        .asleep
-        .img,
+  flinched: CUSTOM_STATUSES.flinched.img,
+});
 
-    burned:
-      CUSTOM_STATUSES
-        .burned
-        .img,
+export function listPokemonStatusDefinitions(language = "es") {
+  const lang = language === "en" ? "en" : "es";
 
-    frozen:
-      CUSTOM_STATUSES
-        .frozen
-        .img,
+  return MANAGEABLE_STATUS_IDS.map(statusId => ({
+    id: statusId,
 
-    confused:
-      CUSTOM_STATUSES
-        .confused
-        .img,
+    name: STATUS_LABELS[statusId]?.[lang] ?? statusId,
 
-    flinched:
-      CUSTOM_STATUSES
-        .flinched
-        .img
-  });
-
-
-export function listPokemonStatusDefinitions(
-  language = "es"
-) {
-
-  const lang =
-    language === "en"
-      ? "en"
-      : "es";
-
-
-  return MANAGEABLE_STATUS_IDS.map(
-    statusId => ({
-
-      id:
-        statusId,
-
-      name:
-        STATUS_LABELS[
-          statusId
-        ]?.[
-          lang
-        ] ??
-        statusId,
-
-      img:
-        STATUS_IMAGES[
-          statusId
-        ] ??
-        "icons/svg/mystery-man.svg"
-    })
-  );
+    img: STATUS_IMAGES[statusId] ?? "icons/svg/mystery-man.svg",
+  }));
 }
 
 /* ============================================================
  * ID ESTABLE
  * ============================================================ */
 
-function effectId(
-  moveId,
-  status
-) {
+function effectId(moveId, status) {
+  const raw = `P5e${moveId}${status}`.replace(/[^A-Za-z0-9]/g, "");
 
-  const raw =
-    `P5e${moveId}${status}`
-
-      .replace(
-        /[^A-Za-z0-9]/g,
-        ""
-      );
-
-
-  return raw
-    .padEnd(
-      16,
-      "0"
-    )
-    .slice(
-      0,
-      16
-    );
+  return raw.padEnd(16, "0").slice(0, 16);
 }
-
 
 /* ============================================================
  * CHANGE
  * ============================================================ */
 
-function change(
-  key,
-  mode,
-  value,
-  priority = 20
-) {
-
+function change(key, mode, value, priority = 20) {
   return {
     key,
     mode,
-    value:
-      String(value),
+    value: String(value),
 
-    priority
+    priority,
   };
 }
-
 
 /* ============================================================
  * DESVENTAJA EN SAVE
@@ -1163,49 +1053,31 @@ function change(
  *  -1 = disadvantage
  * ============================================================ */
 
-function saveDisadvantage(
-  ability
-) {
-
+function saveDisadvantage(ability) {
   return change(
-
     `system.abilities.${ability}.save.roll.mode`,
 
     CONST.ACTIVE_EFFECT_MODES.ADD,
 
-    -1
+    -1,
   );
 }
-
 
 /* ============================================================
  * MITAD DE VELOCIDAD
  * ============================================================ */
 
 function halfMovementChanges() {
+  return ["walk", "fly", "swim", "climb", "burrow"].map(movement =>
+    change(
+      `system.attributes.movement.${movement}`,
 
-  return [
+      CONST.ACTIVE_EFFECT_MODES.MULTIPLY,
 
-    "walk",
-    "fly",
-    "swim",
-    "climb",
-    "burrow"
-
-  ].map(
-    movement =>
-
-      change(
-
-        `system.attributes.movement.${movement}`,
-
-        CONST.ACTIVE_EFFECT_MODES.MULTIPLY,
-
-        0.5
-      )
+      0.5,
+    ),
   );
 }
-
 
 /* ============================================================
  * EFFECT: POISONED
@@ -1216,179 +1088,98 @@ function halfMovementChanges() {
  * mismo status "poisoned" (penalizaciones, inmunidades
  * y todo lo que reacciona a Poisoned) y badlyPoisoned: true.
  */
-function poisonedEffect(
-  move,
-  language,
-  badly = false
-) {
-
+function poisonedEffect(move, language, badly = false) {
   return {
+    _id: effectId(move.id, badly ? "badlypoisoned" : "poisoned"),
 
-    _id:
-      effectId(
-        move.id,
-        badly
-          ? "badlypoisoned"
-          : "poisoned"
-      ),
+    name: STATUS_LABELS[badly ? "badly-poisoned" : "poisoned"][language],
 
+    img: STATUS_IMAGES.poisoned,
 
-    name:
-      STATUS_LABELS[
-        badly
-          ? "badly-poisoned"
-          : "poisoned"
-      ][language],
+    disabled: false,
 
-
-    img:
-      STATUS_IMAGES
-        .poisoned,
-
-
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
+    transfer: false,
 
     /*
      * Usamos el status D&D5e nativo.
      */
 
-    statuses: [
-      "poisoned"
-    ],
+    statuses: ["poisoned"],
 
-
-    changes:
-      [],
-
+    changes: [],
 
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "poisoned",
 
-                status:
-          "poisoned",
+        badlyPoisoned: badly,
 
-        badlyPoisoned:
-          badly,
-
-        nonVolatile:
-          true,
+        nonVolatile: true,
 
         /*
          * Pendiente para automatización
          * de final de turno.
          */
 
-                endTurnDamage: {
-          formula:
-            badly
-              ? "2 * @prof"
-              : "@prof",
-          type:
-            "poison"
-        }
-      }
-    }
+        endTurnDamage: {
+          formula: badly ? "2 * @prof" : "@prof",
+          type: "poison",
+        },
+      },
+    },
   };
 }
-
 
 /* ============================================================
  * EFFECT: PARALYSIS
  * ============================================================ */
 
-function paralysisEffect(
-  move,
-  language
-) {
-
-  const status =
-    CUSTOM_STATUSES
-      .paralysis;
-
+function paralysisEffect(move, language) {
+  const status = CUSTOM_STATUSES.paralysis;
 
   return {
+    _id: effectId(move.id, "paralysis"),
 
-    _id:
-      effectId(
-        move.id,
-        "paralysis"
-      ),
+    name: STATUS_LABELS.paralysis[language],
 
+    img: status.img,
 
-    name:
-      STATUS_LABELS
-        .paralysis[language],
+    disabled: false,
 
+    transfer: false,
 
-    img:
-      status.img,
-
-
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
-
-    statuses: [
-      status.id
-    ],
-
+    statuses: [status.id],
 
     changes: [
-
       /*
        * STR save disadvantage
        */
 
-      saveDisadvantage(
-        "str"
-      ),
-
+      saveDisadvantage("str"),
 
       /*
        * DEX save disadvantage
        */
 
-      saveDisadvantage(
-        "dex"
-      ),
-
+      saveDisadvantage("dex"),
 
       /*
        * Todas las velocidades
        * existentes quedan a la mitad.
        */
 
-      ...halfMovementChanges()
+      ...halfMovementChanges(),
     ],
 
-
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "paralysis",
 
-        status:
-          "paralysis",
-
-        nonVolatile:
-          true,
-
+        nonVolatile: true,
 
         /*
          * Poke5e:
@@ -1404,73 +1195,34 @@ function paralysisEffect(
          */
 
         startTurnCheck: {
+          formula: "1d4",
 
-          formula:
-            "1d4",
-
-          incapacitatedOn:
-            1
-        }
-      }
-    }
+          incapacitatedOn: 1,
+        },
+      },
+    },
   };
 }
-
 
 /* ============================================================
  * EFFECT: ASLEEP
  * ============================================================ */
 
-function asleepEffect(
-  move,
-  language
-) {
+function asleepEffect(move, language) {
+  const status = CUSTOM_STATUSES.asleep;
 
-  const status =
-    CUSTOM_STATUSES
-      .asleep;
-
-
-  const saveChanges =
-    [
-
-      "str",
-      "dex",
-      "con",
-      "int",
-      "wis",
-      "cha"
-
-    ].map(
-      saveDisadvantage
-    );
-
+  const saveChanges = ["str", "dex", "con", "int", "wis", "cha"].map(saveDisadvantage);
 
   return {
+    _id: effectId(move.id, "asleep"),
 
-    _id:
-      effectId(
-        move.id,
-        "asleep"
-      ),
+    name: STATUS_LABELS.asleep[language],
 
+    img: status.img,
 
-    name:
-      STATUS_LABELS
-        .asleep[language],
+    disabled: false,
 
-
-    img:
-      status.img,
-
-
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
+    transfer: false,
 
     /*
      * Incapacitated + Restrained son
@@ -1481,19 +1233,9 @@ function asleepEffect(
      * una condición visual propia.
      */
 
-    statuses: [
+    statuses: [status.id, "incapacitated", "restrained"],
 
-      status.id,
-
-      "incapacitated",
-
-      "restrained"
-    ],
-
-
-    changes:
-      saveChanges,
-
+    changes: saveChanges,
 
     /*
      * Poke5e:
@@ -1501,25 +1243,16 @@ function asleepEffect(
      */
 
     duration: {
-
-      rounds:
-        3
+      rounds: 3,
     },
 
-
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "asleep",
 
-        status:
-          "asleep",
-
-        nonVolatile:
-          true,
-
+        nonVolatile: true,
 
         /*
          * Recuperación anticipada:
@@ -1532,15 +1265,12 @@ function asleepEffect(
          */
 
         recovery: {
+          formula: "1d20",
 
-          formula:
-            "1d20",
-
-          threshold:
-            11
-        }
-      }
-    }
+          threshold: 11,
+        },
+      },
+    },
   };
 }
 
@@ -1548,46 +1278,21 @@ function asleepEffect(
  * EFFECT: BURNED
  * ============================================================ */
 
-function burnedEffect(
-  move,
-  language
-) {
-
-  const status =
-    CUSTOM_STATUSES
-      .burned;
-
+function burnedEffect(move, language) {
+  const status = CUSTOM_STATUSES.burned;
 
   return {
+    _id: effectId(move.id, "burned"),
 
-    _id:
-      effectId(
-        move.id,
-        "burned"
-      ),
+    name: STATUS_LABELS.burned[language],
 
+    img: status.img,
 
-    name:
-      STATUS_LABELS
-        .burned[language],
+    disabled: false,
 
+    transfer: false,
 
-    img:
-      status.img,
-
-
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
-
-    statuses: [
-      status.id
-    ],
-
+    statuses: [status.id],
 
     /*
      * No existe un Active Effect nativo fiable
@@ -1597,23 +1302,15 @@ function burnedEffect(
      * específico posteriormente.
      */
 
-    changes:
-      [],
-
+    changes: [],
 
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "burned",
 
-        status:
-          "burned",
-
-        nonVolatile:
-          true,
-
+        nonVolatile: true,
 
         /*
          * Daño periódico:
@@ -1621,35 +1318,26 @@ function burnedEffect(
          */
 
         endTurnDamage: {
+          formula: "@prof",
 
-          formula:
-            "@prof",
-
-          direct:
-            true
+          direct: true,
         },
-
 
         /*
          * Regla que todavía queda manual.
          */
 
         damageRollRule: {
+          rolls: 2,
 
-          rolls:
-            2,
+          keep: "lower",
 
-          keep:
-            "lower",
+          automated: true,
 
-          automated:
-            true,
-
-          engine:
-            "dnd5e.postRollConfiguration"
-        }
-      }
-    }
+          engine: "dnd5e.postRollConfiguration",
+        },
+      },
+    },
   };
 }
 
@@ -1661,108 +1349,51 @@ function burnedEffect(
  * 10 + PB de quien produjo Frozen
  * ============================================================ */
 
-function frozenEffect(
-  move,
-  language,
-  context = {}
-) {
+function frozenEffect(move, language, context = {}) {
+  const status = CUSTOM_STATUSES.frozen;
 
-  const status =
-    CUSTOM_STATUSES
-      .frozen;
+  const sourceProficiency = Math.max(0, Number(context.sourceProficiency ?? 2));
 
-
-  const sourceProficiency =
-    Math.max(
-      0,
-      Number(
-        context.sourceProficiency ??
-        2
-      )
-    );
-
-
-  const recoveryDc =
-    10 +
-    sourceProficiency;
-
+  const recoveryDc = 10 + sourceProficiency;
 
   return {
+    _id: effectId(move.id, "frozen"),
 
-    _id:
-      effectId(
-        move.id,
-        "frozen"
-      ),
+    name: STATUS_LABELS.frozen[language],
 
+    img: status.img,
 
-    name:
-      STATUS_LABELS
-        .frozen[language],
+    disabled: false,
 
+    transfer: false,
 
-    img:
-      status.img,
+    statuses: [status.id, "incapacitated", "restrained"],
 
-
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
-
-    statuses: [
-
-      status.id,
-
-      "incapacitated",
-
-      "restrained"
-    ],
-
-
-    changes:
-      [],
-
+    changes: [],
 
     /*
      * Frozen puede durar hasta una hora.
      */
 
     duration: {
-
-      seconds:
-        3600
+      seconds: 3600,
     },
 
-
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "frozen",
 
-        status:
-          "frozen",
-
-        nonVolatile:
-          true,
-
+        nonVolatile: true,
 
         recovery: {
+          ability: "str",
 
-          ability:
-            "str",
+          dc: recoveryDc,
 
-          dc:
-            recoveryDc,
-
-          sourceProficiency
+          sourceProficiency,
         },
-
 
         /*
          * Lo conservamos ya preparado para
@@ -1770,16 +1401,12 @@ function frozenEffect(
          */
 
         thaw: {
+          damageTypes: ["fire"],
 
-          damageTypes: [
-            "fire"
-          ],
-
-          burnMove:
-            true
-        }
-      }
-    }
+          burnMove: true,
+        },
+      },
+    },
   };
 }
 
@@ -1789,168 +1416,87 @@ function frozenEffect(
  * Las reglas de tiradas pertenecen a flinch-engine.mjs.
  * ============================================================ */
 
-function flinchedEffect(
-  move,
-  language,
-  context = {}
-) {
-
-  const status =
-    CUSTOM_STATUSES
-      .flinched;
-
+function flinchedEffect(move, language, context = {}) {
+  const status = CUSTOM_STATUSES.flinched;
 
   return {
+    _id: effectId(move.id, "flinched"),
 
-    _id:
-      effectId(
-        move.id,
-        "flinched"
-      ),
+    name: STATUS_LABELS.flinched[language],
 
+    img: status.img,
 
-    name:
-      STATUS_LABELS
-        .flinched[
-          language
-        ],
+    disabled: false,
 
+    transfer: false,
 
-    img:
-      status.img,
+    statuses: [status.id],
 
-
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
-
-    statuses: [
-      status.id
-    ],
-
-
-    changes:
-      [],
-
+    changes: [],
 
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "flinched",
 
-        status:
-          "flinched",
+        volatile: true,
 
-        volatile:
-          true,
+        nonVolatile: false,
 
-        nonVolatile:
-          false,
+        sourceMove: context.sourceMove ?? null,
 
-        sourceMove:
-          context.sourceMove ??
-          null,
+        sourceReason: context.sourceReason ?? null,
 
-        sourceReason:
-          context.sourceReason ??
-          null,
-
-        ...endOfNextTurnFlags()
-      }
-    }
+        ...endOfNextTurnFlags(),
+      },
+    },
   };
 }
 
-export function buildConfusedStatusEffect(
-  language = "es",
-  context = {}
-) {
+export function buildConfusedStatusEffect(language = "es", context = {}) {
+  const lang = language === "en" ? "en" : "es";
 
-  const lang =
-    language === "en"
-      ? "en"
-      : "es";
-
-
-  const status =
-    CUSTOM_STATUSES.confused;
-
+  const status = CUSTOM_STATUSES.confused;
 
   return {
+    name: STATUS_LABELS.confused[lang],
 
-    name:
-      STATUS_LABELS
-        .confused[lang],
+    img: status.img,
 
+    disabled: false,
 
-    img:
-      status.img,
+    transfer: false,
 
+    statuses: [status.id],
 
-    disabled:
-      false,
-
-
-    transfer:
-      false,
-
-
-    statuses: [
-      status.id
-    ],
-
-
-    changes:
-      [],
-
+    changes: [],
 
     flags: {
-
       [MODULE_ID]: {
+        kind: "pokemon-status",
 
-        kind:
-          "pokemon-status",
+        status: "confused",
 
-        status:
-          "confused",
+        volatile: true,
 
-        volatile:
-          true,
+        nonVolatile: false,
 
-        nonVolatile:
-          false,
+        sourceMove: context.sourceMove ?? null,
 
-        sourceMove:
-          context.sourceMove ??
-          null,
-
-        sourceReason:
-          context.sourceReason ??
-          null,
-
+        sourceReason: context.sourceReason ?? null,
 
         confusion: {
+          formula: "1d8",
 
-          formula:
-            "1d8",
+          checks: 0,
 
-          checks:
-            0,
+          maxChecks: 3,
 
-          maxChecks:
-            3,
-
-          expireAfterTurn:
-            false
-        }
-      }
-    }
+          expireAfterTurn: false,
+        },
+      },
+    },
   };
 }
 
@@ -1958,124 +1504,56 @@ export function buildConfusedStatusEffect(
  * FACTORY
  * ============================================================ */
 
-
-export function createStatusEffect(
-  status,
-  move,
-  language,
-  context = {}
-) {
-
-  switch (
-    status
-  ) {
-
-        case "poisoned":
-      return poisonedEffect(
-        move,
-        language
-      );
+export function createStatusEffect(status, move, language, context = {}) {
+  switch (status) {
+    case "poisoned":
+      return poisonedEffect(move, language);
 
     case "badly-poisoned":
-      return poisonedEffect(
-        move,
-        language,
-        true
-      );
-
+      return poisonedEffect(move, language, true);
 
     case "paralysis":
-
-      return paralysisEffect(
-        move,
-        language
-      );
-
+      return paralysisEffect(move, language);
 
     case "asleep":
-
-      return asleepEffect(
-        move,
-        language
-      );
+      return asleepEffect(move, language);
 
     case "burned":
-
-      return burnedEffect(
-        move,
-        language
-      );
-
+      return burnedEffect(move, language);
 
     case "frozen":
-
-      return frozenEffect(
-        move,
-        language,
-        context
-      );
+      return frozenEffect(move, language, context);
 
     case "confused":
-
-      return buildConfusedStatusEffect(
-        language,
-        context
-      );
+      return buildConfusedStatusEffect(language, context);
 
     case "flinched":
-
-      return flinchedEffect(
-        move,
-        language,
-        context
-      );
-
+      return flinchedEffect(move, language, context);
 
     default:
-
       return null;
   }
 }
 
-export function buildPokemonStatusEffect(
-  status,
-  language = "es",
-  context = {}
-) {
-
-  const lang =
-    language === "en"
-      ? "en"
-      : "es";
-
+export function buildPokemonStatusEffect(status, language = "es", context = {}) {
+  const lang = language === "en" ? "en" : "es";
 
   const sourceId =
-    String(
-      context.sourceId ??
-      context.sourceAbility ??
-      status ??
-      "runtime-status"
-    )
-      .trim() ||
+    String(context.sourceId ?? context.sourceAbility ?? status ?? "runtime-status").trim() ||
     "runtime-status";
 
-
-  const effect =
-    createStatusEffect(
-      status,
-      {
-        id: sourceId
-      },
-      lang,
-      context
-    );
-
+  const effect = createStatusEffect(
+    status,
+    {
+      id: sourceId,
+    },
+    lang,
+    context,
+  );
 
   if (!effect) {
-
     return null;
   }
-
 
   /*
    * Las plantillas de Move necesitan un _id estable porque
@@ -2087,96 +1565,55 @@ export function buildPokemonStatusEffect(
 
   delete effect._id;
 
+  effect.flags[MODULE_ID] = {
+    ...(effect.flags?.[MODULE_ID] ?? {}),
 
-  effect.flags[
-    MODULE_ID
-  ] = {
+    sourceAbility: context.sourceAbility ?? null,
 
-    ...(
-      effect.flags?.[
-        MODULE_ID
-      ] ??
-      {}
-    ),
-
-    sourceAbility:
-      context.sourceAbility ??
-      null,
-
-    sourceReason:
-      context.sourceReason ??
-      null
+    sourceReason: context.sourceReason ?? null,
   };
-
 
   return effect;
 }
-
 
 /* ============================================================
  * EFECTOS DE UN MOVIMIENTO
  * ============================================================ */
 
-export function buildMoveStatusEffects(
-  move,
-  language = "es",
-  context = {}
-) {
+export function buildMoveStatusEffects(move, language = "es", context = {}) {
+  const definitions = MOVE_STATUS_EFFECTS[move.id] ?? [];
 
-  const definitions =
-    MOVE_STATUS_EFFECTS[
-      move.id
-    ] ??
-    [];
+  const effects = [];
 
+  for (const definition of definitions) {
+    const effect = createStatusEffect(
+      definition.table?.[0] ?? definition.status,
 
-  const effects =
-    [];
+      move,
 
+      language,
 
-  for (
-    const definition
-    of definitions
-  ) {
-
-        const effect =
-      createStatusEffect(
-
-        definition.table?.[0] ?? definition.status,
-
-        move,
-
-        language,
-
-        context
-      );
-
+      context,
+    );
 
     if (!effect) {
-
       continue;
     }
 
+    effect.flags[MODULE_ID].trigger = definition.trigger;
 
-    effect.flags[
-      MODULE_ID
-    ].trigger =
-      definition.trigger;
+    effect.flags[MODULE_ID].sourceMove = move.id;
 
-
-        effect.flags[
-      MODULE_ID
-    ].sourceMove =
-      move.id;
-
-        // Psycho Shift: the status applied is its user's own (the template's status is a placeholder).
+    // Psycho Shift: the status applied is its user's own (the template's status is a placeholder).
     if (definition.transferStatus) {
       effect.flags[MODULE_ID].transferStatus = true;
       effect.name = `${move.id} (→)`;
     }
 
     // Toxic Spikes: a fail by 5 gives the other (badly poisoned) template instead.
-    if (definition.exceptBy5) {effect.flags[MODULE_ID].exceptBy5 = true;}
+    if (definition.exceptBy5) {
+      effect.flags[MODULE_ID].exceptBy5 = true;
+    }
 
     // A d6 table: the status is rolled when the template is applied.
     if (definition.table) {
@@ -2184,135 +1621,79 @@ export function buildMoveStatusEffects(
       effect.name = `${move.id} (d6)`;
     }
 
-
-
-    effects.push(
-      effect
-    );
+    effects.push(effect);
   }
 
-
   // D&D conditions (frightened, blinded, grappled) ride along with their own kind.
-  effects.push(
-    ...buildConditionEffects(
-      move,
-      language
-    )
-  );
-
+  effects.push(...buildConditionEffects(move, language));
 
   return {
-
     effects,
 
-
-    activityEffects:
-
-      effects.map(
-        effect => ({
-          _id:
-            effect._id
-        })
-      )
+    activityEffects: effects.map(effect => ({
+      _id: effect._id,
+    })),
   };
 }
-
 
 /* ============================================================
  * REGISTRO DE STATUS EN FOUNDRY
  * ============================================================ */
 
-export function registerPokemonStatuses(
-  language = "es"
-) {
-
-  const lang =
-    language === "en"
-      ? "en"
-      : "es";
-
+export function registerPokemonStatuses(language = "es") {
+  const lang = language === "en" ? "en" : "es";
 
   const definitions = [
-
     {
       ...CUSTOM_STATUSES.paralysis,
 
-      name:
-        STATUS_LABELS
-          .paralysis[lang]
+      name: STATUS_LABELS.paralysis[lang],
     },
 
     {
       ...CUSTOM_STATUSES.asleep,
 
-      name:
-        STATUS_LABELS
-          .asleep[lang]
+      name: STATUS_LABELS.asleep[lang],
     },
 
     {
       ...CUSTOM_STATUSES.burned,
 
-      name:
-        STATUS_LABELS
-          .burned[lang]
+      name: STATUS_LABELS.burned[lang],
     },
 
     {
       ...CUSTOM_STATUSES.frozen,
 
-      name:
-        STATUS_LABELS
-          .frozen[lang]
+      name: STATUS_LABELS.frozen[lang],
     },
 
     {
       ...CUSTOM_STATUSES.confused,
 
-      name:
-        STATUS_LABELS
-          .confused[lang]
+      name: STATUS_LABELS.confused[lang],
     },
 
     {
       ...CUSTOM_STATUSES.flinched,
 
-      name:
-        STATUS_LABELS
-          .flinched[lang]
-    }
+      name: STATUS_LABELS.flinched[lang],
+    },
   ];
 
+  const sourceStatuses = CONFIG.DND5E?.statusEffects;
 
-  const sourceStatuses =
-    CONFIG.DND5E
-      ?.statusEffects;
-
-
-  const canRegisterSource =
-    Boolean(
-      sourceStatuses &&
-      typeof sourceStatuses ===
-        "object" &&
-      !Array.isArray(
-        sourceStatuses
-      )
-    );
-
+  const canRegisterSource = Boolean(
+    sourceStatuses && typeof sourceStatuses === "object" && !Array.isArray(sourceStatuses),
+  );
 
   if (!canRegisterSource) {
-
     console.warn(
-      `[${MODULE_ID}] CONFIG.DND5E.statusEffects no está disponible para registrar estados Pokémon.`
+      `[${MODULE_ID}] CONFIG.DND5E.statusEffects no está disponible para registrar estados Pokémon.`,
     );
   }
 
-
-  for (
-    const definition
-    of definitions
-  ) {
-
+  for (const definition of definitions) {
     /*
      * D&D5e 5.3.3 reconstruye CONFIG.statusEffects
      * durante i18nInit a partir de CONFIG.DND5E.statusEffects.
@@ -2322,23 +1703,14 @@ export function registerPokemonStatuses(
      */
 
     if (canRegisterSource) {
-
-      const {
-        id,
-        ...data
-      } = definition;
-
+      const { id, ...data } = definition;
 
       sourceStatuses[id] = {
-        ...(
-          sourceStatuses[id] ??
-          {}
-        ),
+        ...(sourceStatuses[id] ?? {}),
 
-        ...data
+        ...data,
       };
     }
-
 
     /*
      * Conservamos también sincronizado el registry
@@ -2349,57 +1721,30 @@ export function registerPokemonStatuses(
      * e imágenes si se llama posteriormente.
      */
 
-    if (
-      !Array.isArray(
-        CONFIG.statusEffects
-      )
-    ) {
-
+    if (!Array.isArray(CONFIG.statusEffects)) {
       continue;
     }
 
-
-    const existing =
-      CONFIG.statusEffects.find(
-        effect =>
-          effect.id ===
-            definition.id
-      );
-
+    const existing = CONFIG.statusEffects.find(effect => effect.id === definition.id);
 
     if (existing) {
+      existing.name = definition.name;
 
-      existing.name =
-        definition.name;
-
-      existing.img =
-        definition.img;
+      existing.img = definition.img;
 
       continue;
     }
 
-
-    CONFIG.statusEffects.push(
-      definition
-    );
+    CONFIG.statusEffects.push(definition);
   }
 
-
-  console.log(
-    `[${MODULE_ID}] Estados Pokemon registrados.`
-  );
+  console.log(`[${MODULE_ID}] Estados Pokemon registrados.`);
 }
-
 
 /* ============================================================
  * ACTUALIZAR IDIOMA
  * ============================================================ */
 
-export function setPokemonStatusLanguage(
-  language = "es"
-) {
-
-  registerPokemonStatuses(
-    language
-  );
+export function setPokemonStatusLanguage(language = "es") {
+  registerPokemonStatuses(language);
 }

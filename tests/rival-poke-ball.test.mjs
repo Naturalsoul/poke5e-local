@@ -20,7 +20,9 @@ test("the same Pokémon always comes out of the same ball", () => {
 test("no rival throws a Master, Safari or Dream Ball", () => {
   for (const level of [1, 8, 20]) {
     const weights = rivalBallWeights({ level, types: ["dragon"], archetypeId: "ace-trainer" });
-    for (const ball of ["master-ball", "safari-ball", "dream-ball"]) {assert.equal(weights[ball], undefined);}
+    for (const ball of ["master-ball", "safari-ball", "dream-ball"]) {
+      assert.equal(weights[ball], undefined);
+    }
   }
 });
 
@@ -35,8 +37,12 @@ test("its level sets the everyday ball", () => {
 test("about a third come out of a ball made for their type", () => {
   const water = share(draw({ level: 8, types: ["water"] }), ["dive-ball", "lure-ball", "net-ball"]);
   const fairy = share(draw({ level: 8, types: ["fairy"] }), ["moon-ball"]);
-  for (const value of [water, fairy]) {assert.ok(value > 0.28 && value < 0.39, String(value));}
-  assert.ok(share(draw({ level: 8, types: ["fire"] }), ["dive-ball", "lure-ball", "net-ball"]) < 0.06);
+  for (const value of [water, fairy]) {
+    assert.ok(value > 0.28 && value < 0.39, String(value));
+  }
+  assert.ok(
+    share(draw({ level: 8, types: ["fire"] }), ["dive-ball", "lure-ball", "net-ball"]) < 0.06,
+  );
 });
 
 test("the trainer's archetype leans towards its own balls", () => {

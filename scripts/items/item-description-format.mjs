@@ -1,6 +1,6 @@
 export const ADAPTED_ITEM_NOTICES = [
   "House rule adapted from the video games.",
-  "Regla casera adaptada de los videojuegos."
+  "Regla casera adaptada de los videojuegos.",
 ];
 
 export function adaptedItemSource(language = "es") {

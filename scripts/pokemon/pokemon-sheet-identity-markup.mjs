@@ -5,20 +5,20 @@ import { canCurrentUserRenamePokemon } from "./pokemon-name-service.mjs";
 import { canCurrentUserModifyPokemonGender } from "./gender-runtime.mjs";
 import { POKEMON_GENDER_IDS, localizedPokemonGenderName } from "./gender-rules.mjs";
 import { POKEMON_TYPE_IDS } from "./types.mjs";
-import { DEFAULT_IMAGE, cleanPokemonName, htmlToText, normalizeType, typeLabel } from "./pokemon-sheet-data.mjs";
+import {
+  DEFAULT_IMAGE,
+  cleanPokemonName,
+  htmlToText,
+  normalizeType,
+  typeLabel,
+} from "./pokemon-sheet-data.mjs";
 
 function heldItemMarkup(
   item,
   labels,
-  {
-    canTransfer = false,
-    canUse = false,
-    language = "es"
-  } = {}
+  { canTransfer = false, canUse = false, language = "es" } = {},
 ) {
-
   if (!item) {
-
     return `
       <div class="poke5e-pokemon-held-item-empty">
 
@@ -35,16 +35,9 @@ function heldItemMarkup(
     `;
   }
 
-
-  const description =
-    htmlToText(
-      item.system
-        ?.description
-        ?.value
-    );
+  const description = htmlToText(item.system?.description?.value);
 
   const useButtons = heldItemActionButtons(item, { language, canUse });
-
 
   return `
     <article class="poke5e-pokemon-held-item">
@@ -54,10 +47,7 @@ function heldItemMarkup(
         <div class="poke5e-pokemon-held-item__portrait">
 
           <img
-            src="${escapeHtml(
-              item.img ||
-              DEFAULT_IMAGE
-            )}"
+            src="${escapeHtml(item.img || DEFAULT_IMAGE)}"
             alt=""
           >
 
@@ -73,12 +63,8 @@ function heldItemMarkup(
             class="poke5e-pokemon-held-item__details"
             data-pokemon-sheet-action="item-open"
             data-item-id="${escapeHtml(item.id)}"
-            title="${escapeHtml(
-              `${labels.details}: ${item.name}`
-            )}"
-            aria-label="${escapeHtml(
-              `${labels.details}: ${item.name}`
-            )}"
+            title="${escapeHtml(`${labels.details}: ${item.name}`)}"
+            aria-label="${escapeHtml(`${labels.details}: ${item.name}`)}"
           >
 
             <span>
@@ -183,13 +169,8 @@ function heldItemMarkup(
 export function heldItemPanelMarkup(
   item,
   labels,
-  {
-    canTransfer = false,
-    canUse = false,
-    language = "es"
-  } = {}
+  { canTransfer = false, canUse = false, language = "es" } = {},
 ) {
-
   return `
     <section
       class="
@@ -212,13 +193,11 @@ export function heldItemPanelMarkup(
       </header>
 
 
-      ${heldItemMarkup(
-        item,
-        labels,
-        {
-          canTransfer, canUse, language
-        }
-      )}
+      ${heldItemMarkup(item, labels, {
+        canTransfer,
+        canUse,
+        language,
+      })}
 
     </section>
   `;
@@ -228,30 +207,12 @@ export function heldItemPanelMarkup(
  * NATURE
  * ============================================================ */
 
-function natureOptionLabel(
-  definition,
-  language,
-  labels
-) {
+function natureOptionLabel(definition, language, labels) {
+  const name = localizedNatureName(definition, language);
 
-  const name =
-    localizedNatureName(
-      definition,
-      language
-    );
-
-
-  if (
-    !definition.increase ||
-    !definition.decrease
-  ) {
-
-    return (
-      `${name} — ` +
-      labels.natureNeutral
-    );
+  if (!definition.increase || !definition.decrease) {
+    return `${name} — ` + labels.natureNeutral;
   }
-
 
   return (
     `${name} — ` +
@@ -260,13 +221,8 @@ function natureOptionLabel(
   );
 }
 
-function natureModifiersMarkup(
-  definition,
-  labels
-) {
-
+function natureModifiersMarkup(definition, labels) {
   if (!definition) {
-
     return `
       <span
         class="
@@ -279,12 +235,7 @@ function natureModifiersMarkup(
     `;
   }
 
-
-  if (
-    !definition.increase ||
-    !definition.decrease
-  ) {
-
+  if (!definition.increase || !definition.decrease) {
     return `
       <span
         class="
@@ -297,7 +248,6 @@ function natureModifiersMarkup(
     `;
   }
 
-
   return `
     <div class="poke5e-pokemon-nature__modifiers">
 
@@ -309,9 +259,7 @@ function natureModifiersMarkup(
         ></i>
 
         <strong>
-          ${escapeHtml(
-            definition.increase.toUpperCase()
-          )}
+          ${escapeHtml(definition.increase.toUpperCase())}
         </strong>
 
         <small>
@@ -329,9 +277,7 @@ function natureModifiersMarkup(
         ></i>
 
         <strong>
-          ${escapeHtml(
-            definition.decrease.toUpperCase()
-          )}
+          ${escapeHtml(definition.decrease.toUpperCase())}
         </strong>
 
         <small>
@@ -344,36 +290,15 @@ function natureModifiersMarkup(
   `;
 }
 
-export function natureMarkup(
-  nature,
-  labels,
-  language
-) {
+export function natureMarkup(nature, labels, language) {
+  const definition = nature?.definition ?? null;
 
-  const definition =
-    nature?.definition ??
-    null;
+  const currentId = String(nature?.id ?? "");
 
+  const currentName = definition ? localizedNatureName(definition, language) : labels.noNature;
 
-  const currentId =
-    String(
-      nature?.id ??
-      ""
-    );
-
-
-  const currentName =
-    definition
-      ? localizedNatureName(
-          definition,
-          language
-        )
-      : labels.noNature;
-
-
-  const controlMarkup =
-    game.user.isGM
-      ? `
+  const controlMarkup = game.user.isGM
+    ? `
         <select
           data-pokemon-sheet-field="nature"
           data-nature-current="${escapeHtml(currentId)}"
@@ -395,40 +320,26 @@ export function natureMarkup(
               `
           }
 
-          ${
-            listNatureDefinitions()
-              .map(
-                natureDefinition => `
+          ${listNatureDefinitions()
+            .map(
+              natureDefinition => `
                   <option
                     value="${escapeHtml(natureDefinition.id)}"
-                    ${
-                      natureDefinition.id ===
-                        currentId
-                        ? "selected"
-                        : ""
-                    }
+                    ${natureDefinition.id === currentId ? "selected" : ""}
                   >
-                    ${escapeHtml(
-                      natureOptionLabel(
-                        natureDefinition,
-                        language,
-                        labels
-                      )
-                    )}
+                    ${escapeHtml(natureOptionLabel(natureDefinition, language, labels))}
                   </option>
-                `
-              )
-              .join("")
-          }
+                `,
+            )
+            .join("")}
 
         </select>
       `
-      : `
+    : `
         <strong class="poke5e-pokemon-nature__name">
           ${escapeHtml(currentName)}
         </strong>
       `;
-
 
   return `
     <div
@@ -455,10 +366,7 @@ export function natureMarkup(
       </div>
 
 
-      ${natureModifiersMarkup(
-        definition,
-        labels
-      )}
+      ${natureModifiersMarkup(definition, labels)}
 
     </div>
   `;
@@ -469,50 +377,31 @@ export function natureMarkup(
  * ============================================================ */
 
 export function shinyStateId(resolved, isShiny) {
-  if (!resolved) {return "unresolved";}
+  if (!resolved) {
+    return "unresolved";
+  }
   return isShiny ? "shiny" : "normal";
 }
 
-export function shinyMarkup(
-  shinyState,
-  labels
-) {
+export function shinyMarkup(shinyState, labels) {
+  const resolved = Boolean(shinyState);
 
-  const resolved =
-    Boolean(
-      shinyState
-    );
-
-
-  const isShiny =
-    shinyState?.isShiny ===
-    true;
-
+  const isShiny = shinyState?.isShiny === true;
 
   /*
    * Para Players solo mostramos información
    * cuando el Pokémon realmente es Shiny.
    */
-  if (
-    !game.user.isGM &&
-    !isShiny
-  ) {
-
+  if (!game.user.isGM && !isShiny) {
     return "";
   }
 
-
-  const stateId =
-    shinyStateId(resolved, isShiny);
-
+  const stateId = shinyStateId(resolved, isShiny);
 
   /*
    * Player: badge informativo.
    */
-  if (
-    !game.user.isGM
-  ) {
-
+  if (!game.user.isGM) {
     return `
       <span
         class="poke5e-pokemon-shiny-badge"
@@ -530,20 +419,13 @@ export function shinyMarkup(
     `;
   }
 
-
   /*
    * GM: selector explícito.
    *
    * No confundimos un estado no resuelto
    * con "Normal".
    */
-  const currentValue =
-    resolved
-      ? String(
-          isShiny
-        )
-      : "";
-
+  const currentValue = resolved ? String(isShiny) : "";
 
   return `
     <label
@@ -601,23 +483,10 @@ export function shinyMarkup(
  * NAME
  * ============================================================ */
 
-export function pokemonNameMarkup(
-  pokemon,
-  labels
-) {
+export function pokemonNameMarkup(pokemon, labels) {
+  const displayName = cleanPokemonName(pokemon.name);
 
-  const displayName =
-    cleanPokemonName(
-      pokemon.name
-    );
-
-
-  if (
-    !canCurrentUserRenamePokemon(
-      pokemon
-    )
-  ) {
-
+  if (!canCurrentUserRenamePokemon(pokemon)) {
     return `
       <h2
         class="
@@ -633,7 +502,6 @@ export function pokemonNameMarkup(
       </h2>
     `;
   }
-
 
   return `
     <h2 class="poke5e-pokemon-nickname">
@@ -672,68 +540,35 @@ export function pokemonNameMarkup(
  * GENDER
  * ============================================================ */
 
-function pokemonGenderSymbol(
-  genderId
-) {
-
-  if (
-    genderId ===
-      "male"
-  ) {
-
+function pokemonGenderSymbol(genderId) {
+  if (genderId === "male") {
     return "♂";
   }
 
-
-  if (
-    genderId ===
-      "female"
-  ) {
-
+  if (genderId === "female") {
     return "♀";
   }
-
 
   return "○";
 }
 
-export function pokemonGenderMarkup(
-  pokemon,
-  gender,
-  labels,
-  language
-) {
+export function pokemonGenderMarkup(pokemon, gender, labels, language) {
+  const canModify = canCurrentUserModifyPokemonGender(pokemon);
 
-  const canModify =
-    canCurrentUserModifyPokemonGender(
-      pokemon
-    );
-
-
-  if (
-    !gender &&
-    !canModify
-  ) {
-
+  if (!gender && !canModify) {
     return "";
   }
-
 
   /*
    * Player:
    * badge informativo compacto.
    */
   if (!canModify) {
-
-    const genderId =
-      gender?.id;
-
+    const genderId = gender?.id;
 
     if (!genderId) {
-
       return "";
     }
-
 
     return `
       <span
@@ -748,37 +583,24 @@ export function pokemonGenderMarkup(
           class="poke5e-pokemon-gender__symbol"
           aria-hidden="true"
         >
-          ${escapeHtml(
-            pokemonGenderSymbol(
-              genderId
-            )
-          )}
+          ${escapeHtml(pokemonGenderSymbol(genderId))}
         </span>
 
 
         <span class="poke5e-pokemon-gender__name">
-          ${escapeHtml(
-            localizedPokemonGenderName(
-              genderId,
-              language
-            )
-          )}
+          ${escapeHtml(localizedPokemonGenderName(genderId, language))}
         </span>
 
       </span>
     `;
   }
 
-
   /*
    * GM:
    * mismo lenguaje visual,
    * pero con selector editable.
    */
-  const currentId =
-    gender?.id ??
-    "";
-
+  const currentId = gender?.id ?? "";
 
   return `
     <label
@@ -786,23 +608,14 @@ export function pokemonGenderMarkup(
         poke5e-pokemon-gender
         poke5e-pokemon-gender--editable
       "
-      data-gender="${escapeHtml(
-        currentId ||
-        "unresolved"
-      )}"
+      data-gender="${escapeHtml(currentId || "unresolved")}"
     >
 
       <span
         class="poke5e-pokemon-gender__symbol"
         aria-hidden="true"
       >
-        ${escapeHtml(
-          currentId
-            ? pokemonGenderSymbol(
-                currentId
-              )
-            : "?"
-        )}
+        ${escapeHtml(currentId ? pokemonGenderSymbol(currentId) : "?")}
       </span>
 
 
@@ -828,25 +641,16 @@ export function pokemonGenderMarkup(
             `
         }
 
-        ${
-          POKEMON_GENDER_IDS
-            .map(
-              genderId => `
+        ${POKEMON_GENDER_IDS.map(
+          genderId => `
                 <option
                   value="${escapeHtml(genderId)}"
                   ${genderId === currentId ? "selected" : ""}
                 >
-                  ${escapeHtml(
-                    localizedPokemonGenderName(
-                      genderId,
-                      language
-                    )
-                  )}
+                  ${escapeHtml(localizedPokemonGenderName(genderId, language))}
                 </option>
-              `
-            )
-            .join("")
-        }
+              `,
+        ).join("")}
 
       </select>
 
@@ -854,18 +658,8 @@ export function pokemonGenderMarkup(
   `;
 }
 
-export function typeBadgeMarkup(
-  type,
-  language,
-  multiplier = null,
-  title = null
-) {
-
-  const normalized =
-    normalizeType(
-      type
-    );
-
+export function typeBadgeMarkup(type, language, multiplier = null, title = null) {
+  const normalized = normalizeType(type);
 
   const multiplierMarkup =
     multiplier == null
@@ -876,19 +670,13 @@ export function typeBadgeMarkup(
         </small>
       `;
 
-
   return `
     <span
       class="poke5e-pokemon-type-badge"
       data-type="${escapeHtml(normalized)}"
       ${title ? `title="${escapeHtml(title)}"` : ""}
     >
-      ${escapeHtml(
-        typeLabel(
-          normalized,
-          language
-        )
-      )}
+      ${escapeHtml(typeLabel(normalized, language))}
 
       ${multiplierMarkup}
     </span>
@@ -900,12 +688,10 @@ function typeSelectOptionsMarkup({
   disabledType = null,
   language,
   includeEmpty = false,
-  emptyLabel = ""
+  emptyLabel = "",
 }) {
-
-  const emptyOption =
-    includeEmpty
-      ? `
+  const emptyOption = includeEmpty
+    ? `
         <option
           value=""
           ${selected ? "" : "selected"}
@@ -913,72 +699,36 @@ function typeSelectOptionsMarkup({
           ${escapeHtml(emptyLabel)}
         </option>
       `
-      : "";
+    : "";
 
-
-  const options =
-    POKEMON_TYPE_IDS
-      .map(
-        type => `
+  const options = POKEMON_TYPE_IDS.map(
+    type => `
           <option
             value="${escapeHtml(type)}"
             ${type === selected ? "selected" : ""}
             ${type === disabledType ? "disabled" : ""}
           >
-            ${escapeHtml(
-              typeLabel(
-                type,
-                language
-              )
-            )}
+            ${escapeHtml(typeLabel(type, language))}
           </option>
-        `
-      )
-      .join("");
+        `,
+  ).join("");
 
-
-  return (
-    emptyOption +
-    options
-  );
+  return emptyOption + options;
 }
 
-export function pokemonTypesMarkup(
-  types,
-  language,
-  labels
-) {
-
+export function pokemonTypesMarkup(types, language, labels) {
   /*
    * Players siguen viendo los badges.
    *
    * No reciben controles de edición.
    */
-  if (
-    !game.user.isGM
-  ) {
-
-    return types
-      .map(
-        type =>
-          typeBadgeMarkup(
-            type,
-            language
-          )
-      )
-      .join("");
+  if (!game.user.isGM) {
+    return types.map(type => typeBadgeMarkup(type, language)).join("");
   }
 
+  const primary = types[0] ?? "normal";
 
-  const primary =
-    types[0] ??
-    "normal";
-
-
-  const secondary =
-    types[1] ??
-    "";
-
+  const secondary = types[1] ?? "";
 
   return `
     <div
@@ -1021,14 +771,11 @@ export function pokemonTypesMarkup(
             aria-label="${escapeHtml(labels.primaryType)}"
           >
             ${typeSelectOptionsMarkup({
-              selected:
-                primary,
+              selected: primary,
 
-              disabledType:
-                secondary ||
-                null,
+              disabledType: secondary || null,
 
-              language
+              language,
             })}
           </select>
 
@@ -1042,10 +789,7 @@ export function pokemonTypesMarkup(
           poke5e-pokemon-type-control
           poke5e-pokemon-type-control--secondary
         "
-        data-type="${escapeHtml(
-          secondary ||
-          "typeless"
-        )}"
+        data-type="${escapeHtml(secondary || "typeless")}"
       >
 
         <span class="poke5e-pokemon-type-control__label">
@@ -1075,19 +819,15 @@ export function pokemonTypesMarkup(
             aria-label="${escapeHtml(labels.secondaryType)}"
           >
             ${typeSelectOptionsMarkup({
-              selected:
-                secondary,
+              selected: secondary,
 
-              disabledType:
-                primary,
+              disabledType: primary,
 
               language,
 
-              includeEmpty:
-                true,
+              includeEmpty: true,
 
-              emptyLabel:
-                labels.noSecondaryType
+              emptyLabel: labels.noSecondaryType,
             })}
           </select>
 

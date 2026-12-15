@@ -1,284 +1,156 @@
-import {
-  composeFakemonLevelLearnset
-} from "./fakemon-learnset-composer.mjs";
+import { composeFakemonLevelLearnset } from "./fakemon-learnset-composer.mjs";
 
-import {
-  evaluateFakemonMoveMechanics
-} from "./fakemon-move-role-scorer.mjs";
+import { evaluateFakemonMoveMechanics } from "./fakemon-move-role-scorer.mjs";
 import { normalizeId } from "../core/ids.mjs";
 
-const PHYSICAL_POWER_ABILITIES =
-  new Set([
-    "str",
-    "dex"
-  ]);
+const PHYSICAL_POWER_ABILITIES = new Set(["str", "dex"]);
 
-const SPECIAL_POWER_ABILITIES =
-  new Set([
-    "int",
-    "wis",
-    "cha"
-  ]);
+const SPECIAL_POWER_ABILITIES = new Set(["int", "wis", "cha"]);
 
-const TYPE_PEER_LEVEL_WEIGHT =
-  0.2;
+const TYPE_PEER_LEVEL_WEIGHT = 0.2;
 
-const EXACT_TYPE_LEVEL_WEIGHT =
-  0.35;
+const EXACT_TYPE_LEVEL_WEIGHT = 0.35;
 
-const SOURCE_LEVEL_SAMPLE_WEIGHT =
-  0.25;
+const SOURCE_LEVEL_SAMPLE_WEIGHT = 0.25;
 
-const SOURCE_INHERITANCE_INFLUENCE =
-  Object.freeze({
-    continuity:
-      0.28,
+const SOURCE_INHERITANCE_INFLUENCE = Object.freeze({
+  continuity: 0.28,
 
-    moderate:
-      0.18,
+  moderate: 0.18,
 
-    radical:
-      0.08
-  });
+  radical: 0.08,
+});
 
-const PREFER_INHERITED_ABILITY_THRESHOLD =
-  0.18;
+const PREFER_INHERITED_ABILITY_THRESHOLD = 0.18;
 
-const MIN_POWER_BAND_PEERS =
-  4;
+const MIN_POWER_BAND_PEERS = 4;
 
-const MIN_EXACT_POWER_BAND_PEERS =
-  2;
+const MIN_EXACT_POWER_BAND_PEERS = 2;
 
-const TYPE_AFFINITY_SMOOTHING =
-  1;
+const TYPE_AFFINITY_SMOOTHING = 1;
 
-const MIN_ABILITY_TYPE_AFFINITY =
-  0.20;
+const MIN_ABILITY_TYPE_AFFINITY = 0.2;
 
+const ABILITY_SCORE_WEIGHTS = Object.freeze({
+  comparable: 0.52,
 
-const ABILITY_SCORE_WEIGHTS =
-  Object.freeze({
-    comparable:
-      0.52,
+  typeAffinity: 0.34,
 
-    typeAffinity:
-      0.34,
+  exactType: 0.14,
+});
 
-    exactType:
-      0.14
-  });
+const MOVE_SCORE_WEIGHTS = Object.freeze({
+  comparable: 0.34,
 
+  type: 0.15,
 
-const MOVE_SCORE_WEIGHTS =
-  Object.freeze({
-    comparable:
-      0.34,
+  exactType: 0.08,
 
-    type:
-      0.15,
+  stab: 0.13,
 
-    exactType:
-      0.08,
+  role: 0.12,
 
-    stab:
-      0.13,
+  mechanics: 0.18,
+});
 
-    role:
-      0.12,
+const MOVE_VISIBLE_TYPE_QUOTAS = Object.freeze({
+  level: 2,
 
-    mechanics:
-      0.18
-  });
+  egg: 1,
 
+  tm: 2,
+});
 
-const MOVE_VISIBLE_TYPE_QUOTAS =
-  Object.freeze({
-    level:
-      2,
+const MOVE_SELECTED_TYPE_QUOTAS = Object.freeze({
+  level: 1,
 
-    egg:
-      1,
+  egg: 0,
 
-    tm:
-      2
-  });
+  tm: 1,
+});
 
+const DEFAULT_LIMITS = Object.freeze({
+  abilities: 8,
 
-const MOVE_SELECTED_TYPE_QUOTAS =
-  Object.freeze({
-    level:
-      1,
+  levelMoves: 28,
 
-    egg:
-      0,
+  eggMoves: 8,
 
-    tm:
-      1
-  });
+  tms: 12,
+});
 
+const DEFAULT_SELECTION_COUNTS = Object.freeze({
+  eggMoves: 4,
 
-const DEFAULT_LIMITS =
-  Object.freeze({
-    abilities:
-      8,
-
-    levelMoves:
-      28,
-
-    eggMoves:
-      8,
-
-    tms:
-      12
-  });
-
-
-const DEFAULT_SELECTION_COUNTS =
-  Object.freeze({
-    eggMoves:
-      4,
-
-    tms:
-      8
-  });
-
+  tms: 8,
+});
 
 export function buildFakemonCatalogRecommendations({
   database,
   balanceRecommendation,
   evolutionContext = null,
-  limits = {}
+  limits = {},
 }) {
-  const intent =
-    balanceRecommendation?.intent;
-
+  const intent = balanceRecommendation?.intent;
 
   if (!intent) {
-
-    throw new Error(
-      "La recomendación de balance no contiene un DesignIntent válido."
-    );
+    throw new Error("La recomendación de balance no contiene un DesignIntent válido.");
   }
 
+  const officialSpecies = officialSpeciesFromDatabase(database);
 
-  const officialSpecies =
-    officialSpeciesFromDatabase(
-      database
-    );
+  const speciesById = new Map(officialSpecies.map(species => [normalizeId(species.id), species]));
 
+  const moveById = catalogById(database?.moves);
 
-  const speciesById =
-    new Map(
-      officialSpecies.map(
-        species => [
-          normalizeId(
-            species.id
-          ),
-          species
-        ]
-      )
-    );
+  const abilityById = catalogById(database?.abilities);
 
+  const evolution = buildEvolutionRecommendationContext({
+    evolutionContext,
+    balanceRecommendation,
+  });
 
-  const moveById =
-    catalogById(
-      database?.moves
-    );
-
-
-  const abilityById =
-    catalogById(
-      database?.abilities
-    );
-
-  const evolution =
-    buildEvolutionRecommendationContext({
-      evolutionContext,
-      balanceRecommendation
-    });
-
-  const comparables =
-    resolveComparables(
-      balanceRecommendation
-        ?.comparables,
-      speciesById
-    );
-
+  const comparables = resolveComparables(balanceRecommendation?.comparables, speciesById);
 
   if (!comparables.length) {
-
     throw new Error(
-      "No hay Pokémon Poke5e comparables disponibles para recomendar Moves y Abilities."
+      "No hay Pokémon Poke5e comparables disponibles para recomendar Moves y Abilities.",
     );
   }
 
+  const typePeerContext = buildTypePeerContext({
+    species: officialSpecies,
 
-  const typePeerContext =
-    buildTypePeerContext({
-      species:
-        officialSpecies,
+    targetTypes: intent.types,
 
-      targetTypes:
-        intent.types,
+    balanceRecommendation,
+  });
 
-      balanceRecommendation
-    });
-
-
-  const globalAbilityUsage =
-    buildGlobalAbilityUsage(
-      officialSpecies
-    );
-
+  const globalAbilityUsage = buildGlobalAbilityUsage(officialSpecies);
 
   const resolvedLimits = {
-    abilities:
-      positiveInteger(
-        limits.abilities,
-        DEFAULT_LIMITS.abilities
-      ),
+    abilities: positiveInteger(limits.abilities, DEFAULT_LIMITS.abilities),
 
-    levelMoves:
-      positiveInteger(
-        limits.levelMoves,
-        DEFAULT_LIMITS.levelMoves
-      ),
+    levelMoves: positiveInteger(limits.levelMoves, DEFAULT_LIMITS.levelMoves),
 
-    eggMoves:
-      positiveInteger(
-        limits.eggMoves,
-        DEFAULT_LIMITS.eggMoves
-      ),
+    eggMoves: positiveInteger(limits.eggMoves, DEFAULT_LIMITS.eggMoves),
 
-    tms:
-      positiveInteger(
-        limits.tms,
-        DEFAULT_LIMITS.tms
-      )
+    tms: positiveInteger(limits.tms, DEFAULT_LIMITS.tms),
   };
 
+  const abilities = recommendAbilities({
+    comparables,
+    typePeerContext,
+    abilityById,
+    globalAbilityUsage,
+    evolution,
 
-  const abilities =
-    recommendAbilities({
-      comparables,
-      typePeerContext,
-      abilityById,
-      globalAbilityUsage,
-      evolution,
-
-      limit:
-        resolvedLimits.abilities
-    });
-
+    limit: resolvedLimits.abilities,
+  });
 
   if (!abilities.length) {
-
-    throw new Error(
-      "No fue posible recomendar una Ability Poke5e para este perfil."
-    );
+    throw new Error("No fue posible recomendar una Ability Poke5e para este perfil.");
   }
-
 
   const commonMoveArgs = {
     comparables,
@@ -286,142 +158,84 @@ export function buildFakemonCatalogRecommendations({
     moveById,
     intent,
     officialSpecies,
-    evolution
+    evolution,
   };
 
-  const levelMoveRecommendations =
-    recommendMoves({
-      ...commonMoveArgs,
+  const levelMoveRecommendations = recommendMoves({
+    ...commonMoveArgs,
 
-      kind:
-        "level",
+    kind: "level",
 
-      minimumLevel:
-        balanceRecommendation
-          ?.recommendation
-          ?.minimumLevel
-          ?.value ??
-        1,
+    minimumLevel: balanceRecommendation?.recommendation?.minimumLevel?.value ?? 1,
 
-      limit:
-        resolvedLimits.levelMoves
-    });
+    limit: resolvedLimits.levelMoves,
+  });
 
   return {
     methodology: {
-      source:
-        "poke5e-normalized",
+      source: "poke5e-normalized",
 
-      strategy:
-        "type-separated-weighted-recommendations",
+      strategy: "type-separated-weighted-recommendations",
 
       note:
         "Stats y SR siguen derivándose de comparables. " +
-        "Moves y Abilities usan evidencia separada por cada tipo, combinación exacta y rango de poder."
+        "Moves y Abilities usan evidencia separada por cada tipo, combinación exacta y rango de poder.",
     },
 
     evidence: {
-      comparableSpecies:
-        comparables.length,
+      comparableSpecies: comparables.length,
 
-      typePeers:
-        typePeerContext
-          .targetTypes
-          .map(
-            type => {
+      typePeers: typePeerContext.targetTypes.map(type => {
+        const selection = typePeerContext.byType.get(type);
 
-              const selection =
-                typePeerContext
-                  .byType
-                  .get(
-                    type
-                  );
+        return {
+          type,
 
+          species: selection?.species?.length ?? 0,
 
-              return {
-                type,
-
-                species:
-                  selection
-                    ?.species
-                    ?.length ??
-                  0,
-
-                powerBandApplied:
-                  selection
-                    ?.powerBandApplied ===
-                    true
-              };
-            }
-          ),
-
-      exactTypePeers: {
-        species:
-          typePeerContext
-            .exact
-            .species
-            .length,
-
-        powerBandApplied:
-          typePeerContext
-            .exact
-            .powerBandApplied ===
-            true
-      }
-    },
-
-    evolutionContinuity:
-      buildEvolutionContinuityOutput(
-        evolution
-      ),
-    abilities,
-
-    learnsetProfile:
-      levelMoveRecommendations
-        .profile,
-
-    levelMoves:
-      levelMoveRecommendations
-        .entries,
-
-    eggMoves:
-      recommendMoves({
-        ...commonMoveArgs,
-
-        kind:
-          "egg",
-
-        minimumLevel:
-          1,
-
-        limit:
-          resolvedLimits.eggMoves,
-
-        selectedCount:
-          DEFAULT_SELECTION_COUNTS
-            .eggMoves
+          powerBandApplied: selection?.powerBandApplied === true,
+        };
       }),
 
-    tms:
-      recommendMoves({
-        ...commonMoveArgs,
+      exactTypePeers: {
+        species: typePeerContext.exact.species.length,
 
-        kind:
-          "tm",
+        powerBandApplied: typePeerContext.exact.powerBandApplied === true,
+      },
+    },
 
-        minimumLevel:
-          1,
+    evolutionContinuity: buildEvolutionContinuityOutput(evolution),
+    abilities,
 
-        limit:
-          resolvedLimits.tms,
+    learnsetProfile: levelMoveRecommendations.profile,
 
-        selectedCount:
-          DEFAULT_SELECTION_COUNTS
-            .tms
-      })
+    levelMoves: levelMoveRecommendations.entries,
+
+    eggMoves: recommendMoves({
+      ...commonMoveArgs,
+
+      kind: "egg",
+
+      minimumLevel: 1,
+
+      limit: resolvedLimits.eggMoves,
+
+      selectedCount: DEFAULT_SELECTION_COUNTS.eggMoves,
+    }),
+
+    tms: recommendMoves({
+      ...commonMoveArgs,
+
+      kind: "tm",
+
+      minimumLevel: 1,
+
+      limit: resolvedLimits.tms,
+
+      selectedCount: DEFAULT_SELECTION_COUNTS.tms,
+    }),
   };
 }
-
 
 function recommendAbilities({
   comparables,
@@ -429,323 +243,168 @@ function recommendAbilities({
   abilityById,
   globalAbilityUsage,
   evolution,
-  limit
+  limit,
 }) {
-  const candidates =
-    new Map();
+  const candidates = new Map();
 
+  const comparableWeightTotal = comparables.reduce((sum, entry) => sum + entry.weight, 0);
 
-  const comparableWeightTotal =
-    comparables.reduce(
-      (
-        sum,
-        entry
-      ) =>
-        sum +
-        entry.weight,
-      0
-    );
-
-
-  for (
-    const comparable
-    of comparables
-  ) {
-
+  for (const comparable of comparables) {
     collectSpeciesAbilities({
-      species:
-        comparable.species,
+      species: comparable.species,
 
       candidates,
       abilityById,
 
-      source:
-        "comparable",
+      source: "comparable",
 
-      weight:
-        comparable.weight
+      weight: comparable.weight,
     });
   }
 
+  for (const type of typePeerContext.targetTypes) {
+    const selection = typePeerContext.byType.get(type);
 
-  for (
-    const type
-    of typePeerContext.targetTypes
-  ) {
-
-    const selection =
-      typePeerContext
-        .byType
-        .get(
-          type
-        );
-
-
-    for (
-      const species
-      of selection?.species ??
-      []
-    ) {
-
+    for (const species of selection?.species ?? []) {
       collectSpeciesAbilities({
         species,
         candidates,
         abilityById,
 
-        source:
-          "type",
+        source: "type",
 
-        sourceType:
-          type
+        sourceType: type,
       });
     }
   }
 
-
-  for (
-    const species
-    of typePeerContext
-      .exact
-      .species
-  ) {
-
+  for (const species of typePeerContext.exact.species) {
     collectSpeciesAbilities({
       species,
       candidates,
       abilityById,
 
-      source:
-        "exact"
+      source: "exact",
     });
   }
 
-  if (
-    evolution?.sourceSpecies
-  ) {
+  if (evolution?.sourceSpecies) {
     collectSpeciesAbilities({
-      species:
-        evolution.sourceSpecies,
+      species: evolution.sourceSpecies,
 
       candidates,
       abilityById,
 
-      source:
-        "source"
+      source: "source",
     });
   }
 
-  const scored = [
-    ...candidates.values()
-  ]
-    .map(
-      candidate => {
+  const scored = [...candidates.values()]
+    .map(candidate => {
+      const comparableScore = comparableWeightTotal
+        ? candidate.comparableWeight / comparableWeightTotal
+        : 0;
 
-        const comparableScore =
-          comparableWeightTotal
-            ? candidate.comparableWeight /
-              comparableWeightTotal
-            : 0;
+      const typeAffinities = typePeerContext.targetTypes.map(type =>
+        buildAbilityTypeAffinity({
+          candidate,
+          type,
+          typePeerContext,
+          globalAbilityUsage,
+        }),
+      );
 
+      const strongestTypeAffinity = typeAffinities.reduce(
+        (maximum, entry) => Math.max(maximum, entry.score),
+        0,
+      );
 
-        const typeAffinities =
-          typePeerContext
-            .targetTypes
-            .map(
-              type =>
-                buildAbilityTypeAffinity({
-                  candidate,
-                  type,
-                  typePeerContext,
-                  globalAbilityUsage
-                })
-            );
+      const exactTypeScore = prevalence(
+        candidate.exactTypeCount,
+        typePeerContext.exact.species.length,
+      );
 
+      const hiddenRatio = abilityHiddenRatio(candidate);
 
-        const strongestTypeAffinity =
-          typeAffinities.reduce(
-            (
-              maximum,
-              entry
-            ) =>
-              Math.max(
-                maximum,
-                entry.score
-              ),
-            0
-          );
+      const baseScore = clamp01(
+        comparableScore * ABILITY_SCORE_WEIGHTS.comparable +
+          strongestTypeAffinity * ABILITY_SCORE_WEIGHTS.typeAffinity +
+          Math.sqrt(exactTypeScore) * ABILITY_SCORE_WEIGHTS.exactType,
+      );
 
+      const score = applySourceInheritanceBoost({
+        score: baseScore,
 
-        const exactTypeScore =
-          prevalence(
-            candidate.exactTypeCount,
-            typePeerContext
-              .exact
-              .species
-              .length
-          );
+        inheritedFromSource: candidate.sourceInherited,
 
+        evolution,
+      });
 
-        const hiddenRatio =
-          abilityHiddenRatio(
-            candidate
-          );
+      const evolutionPattern = Boolean(evolution) && comparableScore > 0;
 
-        const baseScore =
-          clamp01(
-            comparableScore *
-              ABILITY_SCORE_WEIGHTS
-                .comparable +
+      return {
+        id: candidate.id,
 
-            strongestTypeAffinity *
-              ABILITY_SCORE_WEIGHTS
-                .typeAffinity +
+        score: roundScore(score),
 
-            Math.sqrt(
-              exactTypeScore
-            ) *
-              ABILITY_SCORE_WEIGHTS
-                .exactType
-          );
+        hidden:
+          candidate.sourceInherited && candidate.sourceHidden != null
+            ? candidate.sourceHidden
+            : hiddenRatio >= 0.5,
 
+        selected: false,
 
-        const score =
-          applySourceInheritanceBoost({
-            score:
-              baseScore,
+        inheritedFromSource: candidate.sourceInherited === true,
 
-            inheritedFromSource:
-              candidate.sourceInherited,
+        evolutionPattern,
 
-            evolution
-          });
+        typeAffinities,
 
+        reasons: abilityReasonCodes({
+          comparableScore,
+          strongestTypeAffinity,
+          exactTypeScore,
+          hiddenRatio,
 
-        const evolutionPattern =
-          Boolean(
-            evolution
-          ) &&
-          comparableScore >
-            0;
-
-
-        return {
-          id:
-            candidate.id,
-
-          score:
-            roundScore(
-              score
-            ),
-
-          hidden:
-            candidate.sourceInherited &&
-            candidate.sourceHidden != null
-              ? candidate.sourceHidden
-              : hiddenRatio >=
-                0.5,
-
-          selected:
-            false,
-
-          inheritedFromSource:
-            candidate.sourceInherited ===
-            true,
+          inheritedFromSource: candidate.sourceInherited,
 
           evolutionPattern,
+        }),
 
-          typeAffinities,
+        evidence: {
+          comparableWeight: roundScore(comparableScore),
 
-          reasons:
-            abilityReasonCodes({
-              comparableScore,
-              strongestTypeAffinity,
-              exactTypeScore,
-              hiddenRatio,
+          exactTypePrevalence: roundScore(exactTypeScore),
 
-              inheritedFromSource:
-                candidate.sourceInherited,
+          hiddenRatio: roundScore(hiddenRatio),
 
-              evolutionPattern
-            }),
+          evolution: {
+            inheritedFromSource: candidate.sourceInherited === true,
 
-          evidence: {
-            comparableWeight:
-              roundScore(
-                comparableScore
-              ),
+            observedRetention: evolutionChannelRetention(evolution, "abilities"),
 
-            exactTypePrevalence:
-              roundScore(
-                exactTypeScore
-              ),
+            targetPattern: evolutionPattern,
+          },
 
-            hiddenRatio:
-              roundScore(
-                hiddenRatio
-              ),
-
-            evolution: {
-              inheritedFromSource:
-                candidate.sourceInherited ===
-                true,
-
-              observedRetention:
-                evolutionChannelRetention(
-                  evolution,
-                  "abilities"
-                ),
-
-              targetPattern:
-                evolutionPattern
-            },
-
-            referenceSpeciesIds: [
-              ...candidate
-                .referenceIds
-            ]
-          }
-        };
-      }
-    )
-    .filter(
-      candidate =>
-        candidate.score > 0
-    )
-    .sort(
-      compareRecommendedEntries
-    );
-
+          referenceSpeciesIds: [...candidate.referenceIds],
+        },
+      };
+    })
+    .filter(candidate => candidate.score > 0)
+    .sort(compareRecommendedEntries);
 
   return curateAbilityRecommendations({
-    ranked:
-      scored,
+    ranked: scored,
 
-    targetTypes:
-      typePeerContext
-        .targetTypes,
+    targetTypes: typePeerContext.targetTypes,
 
-    sourceAbilityIds:
-      new Set(
-        scored
-          .filter(
-            entry =>
-              entry.inheritedFromSource
-          )
-          .map(
-            entry =>
-              entry.id
-          )
-      ),
+    sourceAbilityIds: new Set(
+      scored.filter(entry => entry.inheritedFromSource).map(entry => entry.id),
+    ),
 
-    preferInherited:
-      Number(
-        evolution
-          ?.sourceInfluence ??
-        0
-      ) >=
-      PREFER_INHERITED_ABILITY_THRESHOLD,
+    preferInherited: Number(evolution?.sourceInfluence ?? 0) >= PREFER_INHERITED_ABILITY_THRESHOLD,
 
-    limit
+    limit,
   });
 }
 
@@ -755,134 +414,56 @@ function collectSpeciesAbilities({
   abilityById,
   source,
   sourceType = null,
-  weight = 1
+  weight = 1,
 }) {
+  const seen = new Set();
 
-  const seen =
-    new Set();
+  for (const reference of species?.abilities ?? []) {
+    const abilityId = normalizeId(reference?.id);
 
+    const ability = abilityById.get(abilityId);
 
-  for (
-    const reference
-    of species?.abilities ??
-    []
-  ) {
-
-    const abilityId =
-      normalizeId(
-        reference?.id
-      );
-
-
-    const ability =
-      abilityById.get(
-        abilityId
-      );
-
-
-    if (
-      !abilityId ||
-      seen.has(
-        abilityId
-      ) ||
-      !ability ||
-      ability.deprecated
-    ) {
+    if (!abilityId || seen.has(abilityId) || !ability || ability.deprecated) {
       continue;
     }
 
+    seen.add(abilityId);
 
-    seen.add(
-      abilityId
-    );
+    const candidate = getOrCreateCandidate(candidates, abilityId);
 
+    if (source === "source") {
+      candidate.sourceInherited = true;
 
-    const candidate =
-      getOrCreateCandidate(
-        candidates,
-        abilityId
-      );
-
-    if (
-      source ===
-        "source"
-    ) {
-
-      candidate.sourceInherited =
-        true;
-
-      candidate.sourceHidden =
-        reference?.hidden ===
-        true;
+      candidate.sourceHidden = reference?.hidden === true;
 
       continue;
     }
 
-    if (
-      source ===
-      "comparable"
-    ) {
+    if (source === "comparable") {
+      candidate.comparableWeight += weight;
 
-      candidate.comparableWeight +=
-        weight;
+      candidate.hiddenWeight += reference?.hidden ? weight : 0;
 
-
-      candidate.hiddenWeight +=
-        reference?.hidden
-          ? weight
-          : 0;
-
-
-      candidate.referenceIds.add(
-        species.id
-      );
+      candidate.referenceIds.add(species.id);
 
       continue;
     }
 
+    if (source === "type" && sourceType) {
+      incrementMap(candidate.typePeerCounts, sourceType);
 
-    if (
-      source ===
-        "type" &&
-      sourceType
-    ) {
-
-      incrementMap(
-        candidate.typePeerCounts,
-        sourceType
-      );
-
-
-      if (
-        reference?.hidden
-      ) {
-
-        incrementMap(
-          candidate.typePeerHiddenCounts,
-          sourceType
-        );
+      if (reference?.hidden) {
+        incrementMap(candidate.typePeerHiddenCounts, sourceType);
       }
 
-
       continue;
     }
 
+    if (source === "exact") {
+      candidate.exactTypeCount += 1;
 
-    if (
-      source ===
-      "exact"
-    ) {
-
-      candidate.exactTypeCount +=
-        1;
-
-
-      if (
-        reference?.hidden
-      ) {
-
-        candidate.exactTypeHiddenCount +=
-          1;
+      if (reference?.hidden) {
+        candidate.exactTypeHiddenCount += 1;
       }
     }
   }
@@ -898,496 +479,244 @@ function recommendMoves({
   limit,
   selectedCount,
   officialSpecies,
-  evolution
+  evolution,
 }) {
-  const candidates =
-    new Map();
+  const candidates = new Map();
 
+  const comparableWeightTotal = comparables.reduce((sum, entry) => sum + entry.weight, 0);
 
-  const comparableWeightTotal =
-    comparables.reduce(
-      (
-        sum,
-        entry
-      ) =>
-        sum +
-        entry.weight,
-      0
-    );
-
-
-  for (
-    const comparable
-    of comparables
-  ) {
-
+  for (const comparable of comparables) {
     collectSpeciesMoves({
       kind,
 
-      species:
-        comparable.species,
+      species: comparable.species,
 
-      weight:
-        comparable.weight,
+      weight: comparable.weight,
 
       candidates,
       moveById,
 
-      source:
-        "comparable"
+      source: "comparable",
     });
   }
 
+  for (const type of typePeerContext.targetTypes) {
+    const selection = typePeerContext.byType.get(type);
 
-  for (
-    const type
-    of typePeerContext.targetTypes
-  ) {
-
-    const selection =
-      typePeerContext
-        .byType
-        .get(
-          type
-        );
-
-
-    for (
-      const species
-      of selection?.species ??
-      []
-    ) {
-
+    for (const species of selection?.species ?? []) {
       collectSpeciesMoves({
         kind,
         species,
 
-        weight:
-          1,
+        weight: 1,
 
         candidates,
         moveById,
 
-        source:
-          "type",
+        source: "type",
 
-        sourceType:
-          type
+        sourceType: type,
       });
     }
   }
 
-
-  for (
-    const species
-    of typePeerContext
-      .exact
-      .species
-  ) {
-
+  for (const species of typePeerContext.exact.species) {
     collectSpeciesMoves({
       kind,
       species,
 
-      weight:
-        1,
+      weight: 1,
 
       candidates,
       moveById,
 
-      source:
-        "exact"
+      source: "exact",
     });
   }
 
-  if (
-    evolution?.sourceSpecies
-  ) {
-
+  if (evolution?.sourceSpecies) {
     collectSpeciesMoves({
       kind,
 
-      species:
-        evolution.sourceSpecies,
+      species: evolution.sourceSpecies,
 
-      weight:
-        SOURCE_LEVEL_SAMPLE_WEIGHT,
+      weight: SOURCE_LEVEL_SAMPLE_WEIGHT,
 
       candidates,
       moveById,
 
-      source:
-        "source"
+      source: "source",
     });
   }
 
-  const ranked = [
-    ...candidates.values()
-  ]
-    .map(
-      candidate => {
+  const ranked = [...candidates.values()]
+    .map(candidate => {
+      const move = moveById.get(candidate.id);
 
-        const move =
-          moveById.get(
-            candidate.id
-          );
+      const comparableScore = comparableWeightTotal
+        ? candidate.comparableWeight / comparableWeightTotal
+        : 0;
 
+      const typePrevalenceByType = Object.fromEntries(
+        typePeerContext.targetTypes.map(type => {
+          const peerCount = typePeerContext.byType.get(type)?.species?.length ?? 0;
 
-        const comparableScore =
-          comparableWeightTotal
-            ? candidate.comparableWeight /
-              comparableWeightTotal
-            : 0;
+          return [
+            type,
 
+            prevalence(
+              candidate.typePeerCounts.get(type) ?? 0,
 
-        const typePrevalenceByType =
-          Object.fromEntries(
-            typePeerContext
-              .targetTypes
-              .map(
-                type => {
-
-                  const peerCount =
-                    typePeerContext
-                      .byType
-                      .get(
-                        type
-                      )
-                      ?.species
-                      ?.length ??
-                    0;
-
-
-                  return [
-                    type,
-
-                    prevalence(
-                      candidate
-                        .typePeerCounts
-                        .get(
-                          type
-                        ) ??
-                      0,
-
-                      peerCount
-                    )
-                  ];
-                }
-              )
-          );
-
-
-        const moveType =
-          normalizeId(
-            move?.type
-          );
-
-
-        const targetType =
-          intent.types.includes(
-            moveType
-          );
-
-
-        const strongestPeerEvidence =
-          Math.max(
-            0,
-            ...Object.values(
-              typePrevalenceByType
-            )
-          );
-
-
-        const relevantTypeEvidence =
-          targetType
-            ? typePrevalenceByType[
-                moveType
-              ] ??
-              0
-            : strongestPeerEvidence *
-              0.65;
-
-
-        const typeScore =
-          Math.sqrt(
-            relevantTypeEvidence
-          );
-
-
-        const exactTypeScore =
-          prevalence(
-            candidate.exactTypeCount,
-            typePeerContext
-              .exact
-              .species
-              .length
-          );
-
-
-        const stabScore =
-          targetType
-            ? 1
-            : 0;
-
-
-        const offenseFit =
-          moveOffenseFit(
-            move,
-            intent.offenseMode
-          );
-
-
-        const utilityFit =
-          moveUtilityFit(
-            move
-          );
-
-
-        const roleFit =
-          weightedRoleFit({
-            offenseFit,
-            utilityFit,
-            intent
-          });
-
-        const mechanicalEvaluation =
-          evaluateFakemonMoveMechanics({
-            move,
-            intent
-          });
-
-        const baseScore =
-          clamp01(
-            comparableScore *
-              MOVE_SCORE_WEIGHTS
-                .comparable +
-
-            typeScore *
-              MOVE_SCORE_WEIGHTS
-                .type +
-
-            Math.sqrt(
-              exactTypeScore
-            ) *
-              MOVE_SCORE_WEIGHTS
-                .exactType +
-
-            stabScore *
-              MOVE_SCORE_WEIGHTS
-                .stab +
-
-            roleFit *
-              MOVE_SCORE_WEIGHTS
-                .role +
-
-            mechanicalEvaluation.score *
-              MOVE_SCORE_WEIGHTS
-                .mechanics
-          );
-
-
-        const score =
-          applySourceInheritanceBoost({
-            score:
-              baseScore,
-
-            inheritedFromSource:
-              candidate.sourceInherited,
-
-            evolution
-          });
-
-
-        const evolutionPattern =
-          Boolean(
-            evolution
-          ) &&
-          comparableScore >
-            0;
-
-
-        const newTypeIdentity =
-          Boolean(
-            evolution
-          ) &&
-          targetType &&
-          !evolution.sourceTypes.includes(
-            moveType
-          );
-
-
-        const base = {
-          moveId:
-            candidate.id,
-
-          score:
-            roundScore(
-              score
+              peerCount,
             ),
+          ];
+        }),
+      );
 
-          selected:
-            false,
+      const moveType = normalizeId(move?.type);
 
-          inheritedFromSource:
-            candidate.sourceInherited ===
-            true,
+      const targetType = intent.types.includes(moveType);
 
+      const strongestPeerEvidence = Math.max(0, ...Object.values(typePrevalenceByType));
+
+      const relevantTypeEvidence = targetType
+        ? (typePrevalenceByType[moveType] ?? 0)
+        : strongestPeerEvidence * 0.65;
+
+      const typeScore = Math.sqrt(relevantTypeEvidence);
+
+      const exactTypeScore = prevalence(
+        candidate.exactTypeCount,
+        typePeerContext.exact.species.length,
+      );
+
+      const stabScore = targetType ? 1 : 0;
+
+      const offenseFit = moveOffenseFit(move, intent.offenseMode);
+
+      const utilityFit = moveUtilityFit(move);
+
+      const roleFit = weightedRoleFit({
+        offenseFit,
+        utilityFit,
+        intent,
+      });
+
+      const mechanicalEvaluation = evaluateFakemonMoveMechanics({
+        move,
+        intent,
+      });
+
+      const baseScore = clamp01(
+        comparableScore * MOVE_SCORE_WEIGHTS.comparable +
+          typeScore * MOVE_SCORE_WEIGHTS.type +
+          Math.sqrt(exactTypeScore) * MOVE_SCORE_WEIGHTS.exactType +
+          stabScore * MOVE_SCORE_WEIGHTS.stab +
+          roleFit * MOVE_SCORE_WEIGHTS.role +
+          mechanicalEvaluation.score * MOVE_SCORE_WEIGHTS.mechanics,
+      );
+
+      const score = applySourceInheritanceBoost({
+        score: baseScore,
+
+        inheritedFromSource: candidate.sourceInherited,
+
+        evolution,
+      });
+
+      const evolutionPattern = Boolean(evolution) && comparableScore > 0;
+
+      const newTypeIdentity =
+        Boolean(evolution) && targetType && !evolution.sourceTypes.includes(moveType);
+
+      const base = {
+        moveId: candidate.id,
+
+        score: roundScore(score),
+
+        selected: false,
+
+        inheritedFromSource: candidate.sourceInherited === true,
+
+        evolutionPattern,
+
+        newTypeIdentity,
+
+        mechanicalProfile: mechanicalEvaluation.profile,
+
+        mechanicalFit: mechanicalEvaluation.score,
+
+        mechanicalRole: mechanicalEvaluation.primaryRole,
+
+        reasons: moveReasonCodes({
+          kind,
+          comparableScore,
+          typeScore,
+          exactTypeScore,
+          stabScore,
+          offenseFit,
+          utilityFit,
+          intent,
+          inheritedFromSource: candidate.sourceInherited,
           evolutionPattern,
-
           newTypeIdentity,
+        }),
 
-          mechanicalProfile:
-            mechanicalEvaluation
-              .profile,
+        evidence: {
+          comparableWeight: roundScore(comparableScore),
 
-          mechanicalFit:
-            mechanicalEvaluation
-              .score,
+          typePrevalenceByType: Object.fromEntries(
+            Object.entries(typePrevalenceByType).map(([type, value]) => [type, roundScore(value)]),
+          ),
 
-          mechanicalRole:
-            mechanicalEvaluation
-              .primaryRole,
+          exactTypePrevalence: roundScore(exactTypeScore),
 
-          reasons:
-            moveReasonCodes({
-              kind,
-              comparableScore,
-              typeScore,
-              exactTypeScore,
-              stabScore,
-              offenseFit,
-              utilityFit,
-              intent,
-              inheritedFromSource:
-                candidate.sourceInherited,
-              evolutionPattern,
-              newTypeIdentity
-            }),
+          mechanics: {
+            fit: mechanicalEvaluation.score,
 
-          evidence: {
-            comparableWeight:
-              roundScore(
-                comparableScore
-              ),
+            primaryRole: mechanicalEvaluation.primaryRole,
 
-            typePrevalenceByType:
-              Object.fromEntries(
-                Object.entries(
-                  typePrevalenceByType
-                ).map(
-                  ([
-                    type,
-                    value
-                  ]) => [
-                    type,
-                    roundScore(
-                      value
-                    )
-                  ]
-                )
-              ),
+            roleScores: mechanicalEvaluation.roleScores,
+          },
+          evolution: {
+            inheritedFromSource: candidate.sourceInherited === true,
 
-            exactTypePrevalence:
-              roundScore(
-                exactTypeScore
-              ),
+            observedRetention: evolutionChannelRetention(evolution, continuityChannelForKind(kind)),
 
-            mechanics: {
-              fit:
-                mechanicalEvaluation
-                  .score,
+            targetPattern: evolutionPattern,
 
-              primaryRole:
-                mechanicalEvaluation
-                  .primaryRole,
+            newTypeIdentity,
+          },
+          referenceSpeciesIds: [...candidate.referenceIds],
+        },
+      };
 
-              roleScores:
-                mechanicalEvaluation
-                  .roleScores
-            },
-            evolution: {
-              inheritedFromSource:
-                candidate.sourceInherited ===
-                true,
+      if (kind === "level") {
+        return {
+          ...base,
 
-              observedRetention:
-                evolutionChannelRetention(
-                  evolution,
-                  continuityChannelForKind(
-                    kind
-                  )
-                ),
-
-              targetPattern:
-                evolutionPattern,
-
-              newTypeIdentity
-            },
-            referenceSpeciesIds: [
-              ...candidate
-                .referenceIds
-            ]
-          }
+          level: recommendedLevel(candidate.levelSamples, minimumLevel),
         };
-
-
-        if (
-          kind ===
-          "level"
-        ) {
-
-          return {
-            ...base,
-
-            level:
-              recommendedLevel(
-                candidate.levelSamples,
-                minimumLevel
-              )
-          };
-        }
-
-
-        if (
-          kind ===
-          "tm"
-        ) {
-
-          const tm =
-            resolveTmMetadata(
-              move,
-              candidate.tmSamples
-            );
-
-
-          return tm
-            ? {
-                ...base,
-                ...tm
-              }
-            : null;
-        }
-
-
-        return base;
       }
-    )
-    .filter(
-      Boolean
-    )
-    .filter(
-      candidate =>
-        candidate.score > 0
-    )
-    .sort(
-      compareRecommendedEntries
-    );
 
-  if (
-    kind ===
-    "level"
-  ) {
+      if (kind === "tm") {
+        const tm = resolveTmMetadata(move, candidate.tmSamples);
 
+        return tm
+          ? {
+              ...base,
+              ...tm,
+            }
+          : null;
+      }
+
+      return base;
+    })
+    .filter(Boolean)
+    .filter(candidate => candidate.score > 0)
+    .sort(compareRecommendedEntries);
+
+  if (kind === "level") {
     return composeFakemonLevelLearnset({
       ranked,
       moveById,
@@ -1395,23 +724,18 @@ function recommendMoves({
       officialSpecies,
       intent,
       minimumLevel,
-      evolutionContinuity:
-        buildLevelEvolutionContinuity(
-          evolution
-        ),
-      visibleLimit:
-        limit
+      evolutionContinuity: buildLevelEvolutionContinuity(evolution),
+      visibleLimit: limit,
     });
   }
-    
+
   return curateMoveRecommendations({
     ranked,
-    targetTypes:
-      intent.types,
+    targetTypes: intent.types,
     moveById,
     kind,
     limit,
-    selectedCount
+    selectedCount,
   });
 }
 
@@ -1422,1204 +746,488 @@ function collectSpeciesMoves({
   candidates,
   moveById,
   source,
-  sourceType = null
+  sourceType = null,
 }) {
+  const observations = speciesMoveObservations(species, kind);
 
-  const observations =
-    speciesMoveObservations(
-      species,
-      kind
-    );
+  const seen = new Set();
 
+  for (const observation of observations) {
+    const moveId = normalizeId(observation.moveId);
 
-  const seen =
-    new Set();
+    const move = moveById.get(moveId);
 
-
-  for (
-    const observation
-    of observations
-  ) {
-
-    const moveId =
-      normalizeId(
-        observation.moveId
-      );
-
-
-    const move =
-      moveById.get(
-        moveId
-      );
-
-
-    if (
-      !moveId ||
-      seen.has(
-        moveId
-      ) ||
-      !move ||
-      move.deprecated
-    ) {
+    if (!moveId || seen.has(moveId) || !move || move.deprecated) {
       continue;
     }
 
+    seen.add(moveId);
 
-    seen.add(
-      moveId
-    );
+    const candidate = getOrCreateCandidate(candidates, moveId);
 
-
-    const candidate =
-      getOrCreateCandidate(
-        candidates,
-        moveId
-      );
-
-    if (
-      source ===
-        "source"
-    ) {
-
-      candidate.sourceInherited =
-        true;
+    if (source === "source") {
+      candidate.sourceInherited = true;
 
       collectMoveMetadata({
         candidate,
         observation,
         kind,
-        weight
+        weight,
       });
 
       continue;
     }
 
-    if (
-      source ===
-      "comparable"
-    ) {
+    if (source === "comparable") {
+      candidate.comparableWeight += weight;
 
-      candidate.comparableWeight +=
-        weight;
-
-
-      candidate.referenceIds.add(
-        species.id
-      );
-
+      candidate.referenceIds.add(species.id);
 
       collectMoveMetadata({
         candidate,
         observation,
         kind,
-        weight
+        weight,
       });
 
       continue;
     }
 
-
-    if (
-      source ===
-        "type" &&
-      sourceType
-    ) {
-
-      incrementMap(
-        candidate.typePeerCounts,
-        sourceType
-      );
-
+    if (source === "type" && sourceType) {
+      incrementMap(candidate.typePeerCounts, sourceType);
 
       collectMoveMetadata({
         candidate,
         observation,
         kind,
 
-        weight:
-          TYPE_PEER_LEVEL_WEIGHT
+        weight: TYPE_PEER_LEVEL_WEIGHT,
       });
 
       continue;
     }
 
-
-    if (
-      source ===
-      "exact"
-    ) {
-
-      candidate.exactTypeCount +=
-        1;
-
+    if (source === "exact") {
+      candidate.exactTypeCount += 1;
 
       collectMoveMetadata({
         candidate,
         observation,
         kind,
 
-        weight:
-          EXACT_TYPE_LEVEL_WEIGHT
+        weight: EXACT_TYPE_LEVEL_WEIGHT,
       });
     }
   }
 }
 
-
-function collectMoveMetadata({
-  candidate,
-  observation,
-  kind,
-  weight
-}) {
-
-  if (
-    kind ===
-      "level" &&
-    Number.isFinite(
-      Number(
-        observation.level
-      )
-    )
-  ) {
-
+function collectMoveMetadata({ candidate, observation, kind, weight }) {
+  if (kind === "level" && Number.isFinite(Number(observation.level))) {
     candidate.levelSamples.push({
-      value:
-        Number(
-          observation.level
-        ),
+      value: Number(observation.level),
 
-      weight
+      weight,
     });
   }
 
-
-  if (
-    kind ===
-      "tm" &&
-    observation.tm
-  ) {
-
-    candidate.tmSamples.push(
-      observation.tm
-    );
+  if (kind === "tm" && observation.tm) {
+    candidate.tmSamples.push(observation.tm);
   }
 }
 
-function speciesMoveObservations(
-  species,
-  kind
-) {
+function speciesMoveObservations(species, kind) {
+  if (kind === "level") {
+    return (species?.learnset?.level ?? []).flatMap(group =>
+      (group?.moveIds ?? []).map(moveId => ({
+        moveId,
 
-  if (
-    kind ===
-    "level"
-  ) {
-
-    return (
-      species?.learnset?.level ??
-      []
-    ).flatMap(
-      group =>
-        (
-          group?.moveIds ??
-          []
-        ).map(
-          moveId => ({
-            moveId,
-
-            level:
-              group?.level
-          })
-        )
+        level: group?.level,
+      })),
     );
   }
 
-
-  if (
-    kind ===
-    "egg"
-  ) {
-
-    return (
-      species
-        ?.learnset
-        ?.eggMoveIds ??
-      []
-    ).map(
-      moveId => ({
-        moveId
-      })
-    );
+  if (kind === "egg") {
+    return (species?.learnset?.eggMoveIds ?? []).map(moveId => ({
+      moveId,
+    }));
   }
 
+  if (kind === "tm") {
+    return (species?.learnset?.tms ?? []).map(tm => ({
+      moveId: tm?.moveId,
 
-  if (
-    kind ===
-    "tm"
-  ) {
-
-    return (
-      species?.learnset?.tms ??
-      []
-    ).map(
-      tm => ({
-        moveId:
-          tm?.moveId,
-
-        tm
-      })
-    );
+      tm,
+    }));
   }
-
 
   return [];
 }
 
+function resolveComparables(summaries, speciesById) {
+  return (Array.isArray(summaries) ? summaries : [])
+    .map(summary => {
+      const species = speciesById.get(normalizeId(summary?.id));
 
-function resolveComparables(
-  summaries,
-  speciesById
-) {
-
-  return (
-    Array.isArray(
-      summaries
-    )
-      ? summaries
-      : []
-  )
-    .map(
-      summary => {
-
-        const species =
-          speciesById.get(
-            normalizeId(
-              summary?.id
-            )
-          );
-
-
-        if (!species) {
-          return null;
-        }
-
-
-        return {
-          species,
-
-          weight:
-            Math.max(
-              0.05,
-              clamp01(
-                Number(
-                  summary?.similarity
-                )
-              )
-            )
-        };
+      if (!species) {
+        return null;
       }
-    )
-    .filter(
-      Boolean
-    );
+
+      return {
+        species,
+
+        weight: Math.max(0.05, clamp01(Number(summary?.similarity))),
+      };
+    })
+    .filter(Boolean);
 }
 
+function officialSpeciesFromDatabase(database) {
+  const customIds = new Set((database?.fakemon?.speciesIds ?? []).map(normalizeId).filter(Boolean));
 
-function officialSpeciesFromDatabase(
-  database
-) {
-
-  const customIds =
-    new Set(
-      (
-        database
-          ?.fakemon
-          ?.speciesIds ??
-        []
-      )
-        .map(
-          normalizeId
-        )
-        .filter(
-          Boolean
-        )
-    );
-
-
-  return (
-    Array.isArray(
-      database?.pokemon
-    )
-      ? database.pokemon
-      : []
-  ).filter(
-    species =>
-      species?.id &&
-      !customIds.has(
-        normalizeId(
-          species.id
-        )
-      )
+  return (Array.isArray(database?.pokemon) ? database.pokemon : []).filter(
+    species => species?.id && !customIds.has(normalizeId(species.id)),
   );
 }
 
+function buildTypePeerContext({ species, targetTypes, balanceRecommendation }) {
+  const normalizedTypes = [...new Set((targetTypes ?? []).map(normalizeId).filter(Boolean))];
 
-function buildTypePeerContext({
-  species,
-  targetTypes,
-  balanceRecommendation
-}) {
+  const byType = new Map();
 
-  const normalizedTypes = [
-    ...new Set(
-      (
-        targetTypes ??
-        []
-      )
-        .map(
-          normalizeId
-        )
-        .filter(
-          Boolean
-        )
-    )
-  ];
-
-
-  const byType =
-    new Map();
-
-
-  for (
-    const type
-    of normalizedTypes
-  ) {
-
-    const matching =
-      species.filter(
-        entry =>
-          speciesHasType(
-            entry,
-            type
-          )
-      );
-
+  for (const type of normalizedTypes) {
+    const matching = species.filter(entry => speciesHasType(entry, type));
 
     byType.set(
       type,
       selectPeerPool({
-        species:
-          matching,
+        species: matching,
 
         balanceRecommendation,
 
-        minimumPowerBandPeers:
-          MIN_POWER_BAND_PEERS
-      })
+        minimumPowerBandPeers: MIN_POWER_BAND_PEERS,
+      }),
     );
   }
 
+  const exactMatching = species.filter(entry => hasExactTypeSet(entry, normalizedTypes));
 
-  const exactMatching =
-    species.filter(
-      entry =>
-        hasExactTypeSet(
-          entry,
-          normalizedTypes
-        )
-    );
+  const exact = selectPeerPool({
+    species: exactMatching,
 
+    balanceRecommendation,
 
-  const exact =
-    selectPeerPool({
-      species:
-        exactMatching,
-
-      balanceRecommendation,
-
-      minimumPowerBandPeers:
-        MIN_EXACT_POWER_BAND_PEERS
-    });
-
+    minimumPowerBandPeers: MIN_EXACT_POWER_BAND_PEERS,
+  });
 
   return {
-    targetTypes:
-      normalizedTypes,
+    targetTypes: normalizedTypes,
 
     byType,
-    exact
+    exact,
   };
 }
 
+function selectPeerPool({ species, balanceRecommendation, minimumPowerBandPeers }) {
+  const srRange = balanceRecommendation?.recommendation?.sr;
 
-function selectPeerPool({
-  species,
-  balanceRecommendation,
-  minimumPowerBandPeers
-}) {
+  const levelRange = balanceRecommendation?.recommendation?.minimumLevel;
 
-  const srRange =
-    balanceRecommendation
-      ?.recommendation
-      ?.sr;
-
-
-  const levelRange =
-    balanceRecommendation
-      ?.recommendation
-      ?.minimumLevel;
-
-
-  if (
-    !srRange ||
-    !levelRange
-  ) {
-
+  if (!srRange || !levelRange) {
     return {
       species,
-      powerBandApplied:
-        false
+      powerBandApplied: false,
     };
   }
 
+  const powerBand = species.filter(
+    entry =>
+      withinRecommendationRange(entry?.sr, srRange) &&
+      withinRecommendationRange(entry?.minimumLevel, levelRange),
+  );
 
-  const powerBand =
-    species.filter(
-      entry =>
-        withinRecommendationRange(
-          entry?.sr,
-          srRange
-        ) &&
-        withinRecommendationRange(
-          entry?.minimumLevel,
-          levelRange
-        )
-    );
-
-
-  if (
-    powerBand.length >=
-    minimumPowerBandPeers
-  ) {
-
+  if (powerBand.length >= minimumPowerBandPeers) {
     return {
-      species:
-        powerBand,
+      species: powerBand,
 
-      powerBandApplied:
-        true
+      powerBandApplied: true,
     };
   }
-
 
   return {
     species,
-    powerBandApplied:
-      false
+    powerBandApplied: false,
   };
 }
 
-
-function speciesHasType(
-  species,
-  type
-) {
-
-  return (
-    species?.types ??
-    []
-  )
-    .map(
-      normalizeId
-    )
-    .includes(
-      type
-    );
+function speciesHasType(species, type) {
+  return (species?.types ?? []).map(normalizeId).includes(type);
 }
 
+function hasExactTypeSet(species, targetTypes) {
+  const speciesTypes = [...new Set((species?.types ?? []).map(normalizeId).filter(Boolean))];
 
-function hasExactTypeSet(
-  species,
-  targetTypes
-) {
-
-  const speciesTypes = [
-    ...new Set(
-      (
-        species?.types ??
-        []
-      )
-        .map(
-          normalizeId
-        )
-        .filter(
-          Boolean
-        )
-    )
-  ];
-
-
-  if (
-    speciesTypes.length !==
-    targetTypes.length
-  ) {
+  if (speciesTypes.length !== targetTypes.length) {
     return false;
   }
 
-
-  return targetTypes.every(
-    type =>
-      speciesTypes.includes(
-        type
-      )
-  );
+  return targetTypes.every(type => speciesTypes.includes(type));
 }
 
-function withinRecommendationRange(
-  value,
-  range
-) {
+function withinRecommendationRange(value, range) {
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
+  const minimum = Number(range?.min);
 
-
-  const minimum =
-    Number(
-      range?.min
-    );
-
-
-  const maximum =
-    Number(
-      range?.max
-    );
-
+  const maximum = Number(range?.max);
 
   return (
-    Number.isFinite(
-      numeric
-    ) &&
-    Number.isFinite(
-      minimum
-    ) &&
-    Number.isFinite(
-      maximum
-    ) &&
+    Number.isFinite(numeric) &&
+    Number.isFinite(minimum) &&
+    Number.isFinite(maximum) &&
     numeric >= minimum &&
     numeric <= maximum
   );
 }
 
-
-function getOrCreateCandidate(
-  candidates,
-  id
-) {
-
-  if (
-    !candidates.has(
-      id
-    )
-  ) {
-
-    candidates.set(
+function getOrCreateCandidate(candidates, id) {
+  if (!candidates.has(id)) {
+    candidates.set(id, {
       id,
-      {
-        id,
 
-        comparableWeight:
-          0,
+      comparableWeight: 0,
 
-        hiddenWeight:
-          0,
+      hiddenWeight: 0,
 
-        typePeerCounts:
-          new Map(),
+      typePeerCounts: new Map(),
 
-        typePeerHiddenCounts:
-          new Map(),
+      typePeerHiddenCounts: new Map(),
 
-        exactTypeCount:
-          0,
+      exactTypeCount: 0,
 
-        exactTypeHiddenCount:
-          0,
+      exactTypeHiddenCount: 0,
 
-        levelSamples:
-          [],
+      levelSamples: [],
 
-        tmSamples:
-          [],
+      tmSamples: [],
 
-        sourceInherited:
-          false,
+      sourceInherited: false,
 
-        sourceHidden:
-          null,
+      sourceHidden: null,
 
-        referenceIds:
-          new Set()
-      }
-    );
+      referenceIds: new Set(),
+    });
   }
 
-
-  return candidates.get(
-    id
-  );
+  return candidates.get(id);
 }
 
-function markDefaultAbilities(
-  entries,
-  targetTypes,
-  {
-    preferInherited = false
-  } = {}
-) {
-
-  entries.forEach(
-    entry => {
-
-      entry.selected =
-        false;
-    }
-  );
-
+function markDefaultAbilities(entries, targetTypes, { preferInherited = false } = {}) {
+  entries.forEach(entry => {
+    entry.selected = false;
+  });
 
   if (!entries.length) {
     return;
   }
 
+  const selectedIds = new Set();
 
-  const selectedIds =
-    new Set();
+  const selectEntry = entry => {
+    if (!entry || selectedIds.has(entry.id) || selectedIds.size >= 2) {
+      return false;
+    }
 
+    entry.selected = true;
 
-  const selectEntry =
-    entry => {
+    selectedIds.add(entry.id);
 
-      if (
-        !entry ||
-        selectedIds.has(
-          entry.id
-        ) ||
-        selectedIds.size >=
-          2
-      ) {
-        return false;
-      }
-
-
-      entry.selected =
-        true;
-
-      selectedIds.add(
-        entry.id
-      );
-
-      return true;
-    };
-
+    return true;
+  };
 
   if (preferInherited) {
-
-    selectEntry(
-      entries.find(
-        entry =>
-          entry.inheritedFromSource &&
-          !entry.hidden
-      )
-    );
+    selectEntry(entries.find(entry => entry.inheritedFromSource && !entry.hidden));
   }
 
-
-  const primaryType =
-    targetTypes[0];
-
+  const primaryType = targetTypes[0];
 
   selectEntry(
     bestAbilityForType({
-      entries:
-        entries.filter(
-          entry =>
-            !entry.hidden &&
-            !selectedIds.has(
-              entry.id
-            )
-        ),
+      entries: entries.filter(entry => !entry.hidden && !selectedIds.has(entry.id)),
 
-      type:
-        primaryType
-    }) ??
-    entries.find(
-      entry =>
-        !entry.hidden &&
-        !selectedIds.has(
-          entry.id
-        )
-    )
+      type: primaryType,
+    }) ?? entries.find(entry => !entry.hidden && !selectedIds.has(entry.id)),
   );
 
+  const secondaryType = targetTypes[1];
 
-  const secondaryType =
-    targetTypes[1];
-
-
-  if (
-    secondaryType &&
-    selectedIds.size <
-      2
-  ) {
-
+  if (secondaryType && selectedIds.size < 2) {
     selectEntry(
       bestAbilityForType({
-        entries:
-          entries.filter(
-            entry =>
-              !selectedIds.has(
-                entry.id
-              )
-          ),
+        entries: entries.filter(entry => !selectedIds.has(entry.id)),
 
-        type:
-          secondaryType
-      })
+        type: secondaryType,
+      }),
     );
   }
 
-
-  if (
-    preferInherited &&
-    selectedIds.size <
-      2
-  ) {
-
-    selectEntry(
-      entries.find(
-        entry =>
-          entry.inheritedFromSource &&
-          !selectedIds.has(
-            entry.id
-          )
-      )
-    );
+  if (preferInherited && selectedIds.size < 2) {
+    selectEntry(entries.find(entry => entry.inheritedFromSource && !selectedIds.has(entry.id)));
   }
 
-
-  if (
-    selectedIds.size <
-      2
-  ) {
-
-    selectEntry(
-      entries.find(
-        entry =>
-          entry.hidden &&
-          !selectedIds.has(
-            entry.id
-          )
-      )
-    );
+  if (selectedIds.size < 2) {
+    selectEntry(entries.find(entry => entry.hidden && !selectedIds.has(entry.id)));
   }
 
-
-  if (
-    selectedIds.size <
-      2
-  ) {
-
-    selectEntry(
-      entries.find(
-        entry =>
-          !selectedIds.has(
-            entry.id
-          )
-      )
-    );
+  if (selectedIds.size < 2) {
+    selectEntry(entries.find(entry => !selectedIds.has(entry.id)));
   }
 }
 
-function buildGlobalAbilityUsage(
-  species
-) {
+function buildGlobalAbilityUsage(species) {
+  const counts = new Map();
 
-  const counts =
-    new Map();
+  for (const entry of species) {
+    const seen = new Set();
 
+    for (const reference of entry?.abilities ?? []) {
+      const abilityId = normalizeId(reference?.id);
 
-  for (
-    const entry
-    of species
-  ) {
-
-    const seen =
-      new Set();
-
-
-    for (
-      const reference
-      of entry?.abilities ??
-      []
-    ) {
-
-      const abilityId =
-        normalizeId(
-          reference?.id
-        );
-
-
-      if (
-        !abilityId ||
-        seen.has(
-          abilityId
-        )
-      ) {
+      if (!abilityId || seen.has(abilityId)) {
         continue;
       }
 
+      seen.add(abilityId);
 
-      seen.add(
-        abilityId
-      );
-
-
-      counts.set(
-        abilityId,
-        (
-          counts.get(
-            abilityId
-          ) ??
-          0
-        ) +
-        1
-      );
+      counts.set(abilityId, (counts.get(abilityId) ?? 0) + 1);
     }
   }
 
-
   return {
-    totalSpecies:
-      species.length,
+    totalSpecies: species.length,
 
-    counts
+    counts,
   };
 }
 
+function buildAbilityTypeAffinity({ candidate, type, typePeerContext, globalAbilityUsage }) {
+  const peerCount = typePeerContext.byType.get(type)?.species?.length ?? 0;
 
-function buildAbilityTypeAffinity({
-  candidate,
-  type,
-  typePeerContext,
-  globalAbilityUsage
-}) {
+  const observed = candidate.typePeerCounts.get(type) ?? 0;
 
-  const peerCount =
-    typePeerContext
-      .byType
-      .get(
-        type
-      )
-      ?.species
-      ?.length ??
-    0;
+  const globalObserved = globalAbilityUsage.counts.get(candidate.id) ?? 0;
 
+  const rawPrevalence = prevalence(observed, peerCount);
 
-  const observed =
-    candidate
-      .typePeerCounts
-      .get(
-        type
-      ) ??
-    0;
+  const globalPrevalence = prevalence(globalObserved, globalAbilityUsage.totalSpecies);
 
-
-  const globalObserved =
-    globalAbilityUsage
-      .counts
-      .get(
-        candidate.id
-      ) ??
-    0;
-
-
-  const rawPrevalence =
-    prevalence(
-      observed,
-      peerCount
-    );
-
-
-  const globalPrevalence =
-    prevalence(
-      globalObserved,
-      globalAbilityUsage
-        .totalSpecies
-    );
-
-
-  if (
-    !observed ||
-    !peerCount
-  ) {
-
+  if (!observed || !peerCount) {
     return {
       type,
-      score:
-        0,
+      score: 0,
 
-      prevalence:
-        0,
+      prevalence: 0,
 
-      globalPrevalence:
-        roundScore(
-          globalPrevalence
-        ),
+      globalPrevalence: roundScore(globalPrevalence),
 
-      lift:
-        0
+      lift: 0,
     };
   }
 
+  const typeSmoothed = smoothedPrevalence(observed, peerCount);
 
-  const typeSmoothed =
-    smoothedPrevalence(
-      observed,
-      peerCount
-    );
+  const globalSmoothed = smoothedPrevalence(globalObserved, globalAbilityUsage.totalSpecies);
 
+  const lift = globalSmoothed ? typeSmoothed / globalSmoothed : 0;
 
-  const globalSmoothed =
-    smoothedPrevalence(
-      globalObserved,
-      globalAbilityUsage
-        .totalSpecies
-    );
+  const specificity = clamp01(Math.log2(Math.max(1, lift)) / 2);
 
-
-  const lift =
-    globalSmoothed
-      ? typeSmoothed /
-        globalSmoothed
-      : 0;
-
-
-  const specificity =
-    clamp01(
-      Math.log2(
-        Math.max(
-          1,
-          lift
-        )
-      ) /
-      2
-    );
-
-
-  const score =
-    clamp01(
-      Math.sqrt(
-        rawPrevalence
-      ) *
-        0.65 +
-
-      specificity *
-        0.35
-    );
-
+  const score = clamp01(Math.sqrt(rawPrevalence) * 0.65 + specificity * 0.35);
 
   return {
     type,
 
-    score:
-      roundScore(
-        score
-      ),
+    score: roundScore(score),
 
-    prevalence:
-      roundScore(
-        rawPrevalence
-      ),
+    prevalence: roundScore(rawPrevalence),
 
-    globalPrevalence:
-      roundScore(
-        globalPrevalence
-      ),
+    globalPrevalence: roundScore(globalPrevalence),
 
-    lift:
-      roundScore(
-        lift
-      )
+    lift: roundScore(lift),
   };
 }
 
+function abilityHiddenRatio(candidate) {
+  const typeObserved = sumMapValues(candidate.typePeerCounts);
 
-function abilityHiddenRatio(
-  candidate
-) {
-
-  const typeObserved =
-    sumMapValues(
-      candidate
-        .typePeerCounts
-    );
-
-
-  const typeHidden =
-    sumMapValues(
-      candidate
-        .typePeerHiddenCounts
-    );
-
+  const typeHidden = sumMapValues(candidate.typePeerHiddenCounts);
 
   const numerator =
-    candidate.hiddenWeight +
-    typeHidden *
-      0.25 +
-    candidate.exactTypeHiddenCount *
-      0.35;
-
+    candidate.hiddenWeight + typeHidden * 0.25 + candidate.exactTypeHiddenCount * 0.35;
 
   const denominator =
-    candidate.comparableWeight +
-    typeObserved *
-      0.25 +
-    candidate.exactTypeCount *
-      0.35;
+    candidate.comparableWeight + typeObserved * 0.25 + candidate.exactTypeCount * 0.35;
 
-
-  return denominator
-    ? numerator /
-      denominator
-    : 0;
+  return denominator ? numerator / denominator : 0;
 }
-
 
 function curateAbilityRecommendations({
   ranked,
   targetTypes,
   sourceAbilityIds = new Set(),
   preferInherited = false,
-  limit
+  limit,
 }) {
+  const requiredIds = new Set(sourceAbilityIds);
 
-  const requiredIds =
-    new Set(
-      sourceAbilityIds
-    );
+  for (const type of targetTypes) {
+    const best = bestAbilityForType({
+      entries: ranked,
 
-
-  for (
-    const type
-    of targetTypes
-  ) {
-
-    const best =
-      bestAbilityForType({
-        entries:
-          ranked,
-
-        type
-      });
-
+      type,
+    });
 
     if (best) {
-
-      requiredIds.add(
-        best.id
-      );
+      requiredIds.add(best.id);
     }
   }
 
+  const visible = selectRequiredThenFill({
+    ranked,
+    requiredIds,
+    limit,
 
-  const visible =
-    selectRequiredThenFill({
-      ranked,
-      requiredIds,
-      limit,
+    idGetter: entry => entry.id,
+  });
 
-      idGetter:
-        entry =>
-          entry.id
-    });
-
-
-  markDefaultAbilities(
-    visible,
-    targetTypes,
-    {
-      preferInherited
-    }
-  );
+  markDefaultAbilities(visible, targetTypes, {
+    preferInherited,
+  });
 
   return visible;
 }
 
-
-function bestAbilityForType({
-  entries,
-  type
-}) {
-
+function bestAbilityForType({ entries, type }) {
   if (!type) {
     return null;
   }
 
-
-  return entries
-    .map(
-      entry => ({
+  return (
+    entries
+      .map(entry => ({
         entry,
 
-        affinity:
-          abilityAffinityForType(
-            entry,
-            type
-          )
-      })
-    )
-    .filter(
-      candidate =>
-        candidate.affinity >=
-        MIN_ABILITY_TYPE_AFFINITY
-    )
-    .sort(
-      (
-        left,
-        right
-      ) =>
-        right.affinity -
-          left.affinity ||
-        right.entry.score -
-          left.entry.score
-    )
-    ?.[0]
-    ?.entry ??
-    null;
-}
-
-
-function abilityAffinityForType(
-  entry,
-  type
-) {
-
-  return (
-    entry
-      ?.typeAffinities
-      ?.find(
-        affinity =>
-          affinity.type ===
-          type
-      )
-      ?.score ??
-    0
+        affinity: abilityAffinityForType(entry, type),
+      }))
+      .filter(candidate => candidate.affinity >= MIN_ABILITY_TYPE_AFFINITY)
+      .sort(
+        (left, right) => right.affinity - left.affinity || right.entry.score - left.entry.score,
+      )?.[0]?.entry ?? null
   );
 }
 
+function abilityAffinityForType(entry, type) {
+  return entry?.typeAffinities?.find(affinity => affinity.type === type)?.score ?? 0;
+}
 
 function curateMoveRecommendations({
   ranked,
@@ -2628,705 +1236,259 @@ function curateMoveRecommendations({
   kind,
   limit,
   selectedCount,
-  evolution
+  evolution,
 }) {
+  const visibleQuota = MOVE_VISIBLE_TYPE_QUOTAS[kind] ?? 1;
 
-  const visibleQuota =
-    MOVE_VISIBLE_TYPE_QUOTAS[
-      kind
-    ] ??
-    1;
+  const selectedQuota = MOVE_SELECTED_TYPE_QUOTAS[kind] ?? 0;
 
+  const requiredVisibleIds = collectMoveTypeRequirements({
+    entries: ranked,
 
-  const selectedQuota =
-    MOVE_SELECTED_TYPE_QUOTAS[
-      kind
-    ] ??
-    0;
+    targetTypes,
+    moveById,
 
-
-  const requiredVisibleIds =
-    collectMoveTypeRequirements({
-      entries:
-        ranked,
-
-      targetTypes,
-      moveById,
-
-      countPerType:
-        visibleQuota
-    });
+    countPerType: visibleQuota,
+  });
 
   if (evolution) {
-
-    const inherited =
-      ranked.find(
-        entry =>
-          entry.inheritedFromSource
-      );
-
+    const inherited = ranked.find(entry => entry.inheritedFromSource);
 
     if (inherited) {
-
-      requiredVisibleIds.add(
-        inherited.moveId
-      );
+      requiredVisibleIds.add(inherited.moveId);
     }
   }
 
-  const visible =
-    selectRequiredThenFill({
-      ranked,
+  const visible = selectRequiredThenFill({
+    ranked,
 
-      requiredIds:
-        requiredVisibleIds,
+    requiredIds: requiredVisibleIds,
 
-      limit,
+    limit,
 
-      idGetter:
-        entry =>
-          entry.moveId
-    });
+    idGetter: entry => entry.moveId,
+  });
 
+  const selectedIds = new Set(visible.slice(0, selectedCount).map(entry => entry.moveId));
 
-  const selectedIds =
-    new Set(
-      visible
-        .slice(
-          0,
-          selectedCount
-        )
-        .map(
-          entry =>
-            entry.moveId
-        )
-    );
+  const requiredSelectedIds = collectMoveTypeRequirements({
+    entries: visible,
 
+    targetTypes,
+    moveById,
 
-  const requiredSelectedIds =
-    collectMoveTypeRequirements({
-      entries:
-        visible,
+    countPerType: selectedQuota,
+  });
 
-      targetTypes,
-      moveById,
-
-      countPerType:
-        selectedQuota
-    });
-
-
-  for (
-    const moveId
-    of requiredSelectedIds
-  ) {
-
-    selectedIds.add(
-      moveId
-    );
+  for (const moveId of requiredSelectedIds) {
+    selectedIds.add(moveId);
   }
 
-
   trimSelectedMoves({
-    entries:
-      visible,
+    entries: visible,
 
     selectedIds,
 
-    protectedIds:
-      requiredSelectedIds,
+    protectedIds: requiredSelectedIds,
 
-    maximum:
-      selectedCount
+    maximum: selectedCount,
   });
 
+  return visible.map(entry => ({
+    ...entry,
 
-  return visible.map(
-    entry => ({
-      ...entry,
-
-      selected:
-        selectedIds.has(
-          entry.moveId
-        )
-    })
-  );
+    selected: selectedIds.has(entry.moveId),
+  }));
 }
 
+function collectMoveTypeRequirements({ entries, targetTypes, moveById, countPerType }) {
+  const required = new Set();
 
-function collectMoveTypeRequirements({
-  entries,
-  targetTypes,
-  moveById,
-  countPerType
-}) {
-
-  const required =
-    new Set();
-
-
-  if (
-    countPerType <=
-    0
-  ) {
+  if (countPerType <= 0) {
     return required;
   }
 
+  for (const type of targetTypes) {
+    const matching = entries.filter(
+      entry => normalizeId(moveById.get(entry.moveId)?.type) === type,
+    );
 
-  for (
-    const type
-    of targetTypes
-  ) {
-
-    const matching =
-      entries.filter(
-        entry =>
-          normalizeId(
-            moveById
-              .get(
-                entry.moveId
-              )
-              ?.type
-          ) ===
-          type
-      );
-
-
-    matching
-      .slice(
-        0,
-        countPerType
-      )
-      .forEach(
-        entry => {
-
-          required.add(
-            entry.moveId
-          );
-        }
-      );
+    matching.slice(0, countPerType).forEach(entry => {
+      required.add(entry.moveId);
+    });
   }
-
 
   return required;
 }
 
-
-function trimSelectedMoves({
-  entries,
-  selectedIds,
-  protectedIds,
-  maximum
-}) {
-
-  if (
-    selectedIds.size <=
-    maximum
-  ) {
+function trimSelectedMoves({ entries, selectedIds, protectedIds, maximum }) {
+  if (selectedIds.size <= maximum) {
     return;
   }
 
+  for (let index = entries.length - 1; index >= 0 && selectedIds.size > maximum; index -= 1) {
+    const moveId = entries[index].moveId;
 
-  for (
-    let index =
-      entries.length -
-      1;
-
-    index >= 0 &&
-    selectedIds.size >
-      maximum;
-
-    index -= 1
-  ) {
-
-    const moveId =
-      entries[
-        index
-      ].moveId;
-
-
-    if (
-      !selectedIds.has(
-        moveId
-      ) ||
-      protectedIds.has(
-        moveId
-      )
-    ) {
+    if (!selectedIds.has(moveId) || protectedIds.has(moveId)) {
       continue;
     }
 
-
-    selectedIds.delete(
-      moveId
-    );
+    selectedIds.delete(moveId);
   }
 }
 
+function selectRequiredThenFill({ ranked, requiredIds, limit, idGetter }) {
+  const byId = new Map(ranked.map(entry => [idGetter(entry), entry]));
 
-function selectRequiredThenFill({
-  ranked,
-  requiredIds,
-  limit,
-  idGetter
-}) {
+  const selectedIds = new Set();
 
-  const byId =
-    new Map(
-      ranked.map(
-        entry => [
-          idGetter(
-            entry
-          ),
-          entry
-        ]
-      )
-    );
+  const selectedEntries = [];
 
-
-  const selectedIds =
-    new Set();
-
-  const selectedEntries =
-    [];
-
-
-  for (
-    const requiredId
-    of requiredIds
-  ) {
-
-    if (
-      selectedEntries.length >=
-      limit
-    ) {
+  for (const requiredId of requiredIds) {
+    if (selectedEntries.length >= limit) {
       break;
     }
 
+    const entry = byId.get(requiredId);
 
-    const entry =
-      byId.get(
-        requiredId
-      );
-
-
-    if (
-      !entry ||
-      selectedIds.has(
-        requiredId
-      )
-    ) {
+    if (!entry || selectedIds.has(requiredId)) {
       continue;
     }
 
+    selectedIds.add(requiredId);
 
-    selectedIds.add(
-      requiredId
-    );
-
-    selectedEntries.push(
-      entry
-    );
+    selectedEntries.push(entry);
   }
 
-
-  for (
-    const entry
-    of ranked
-  ) {
-
-    if (
-      selectedEntries.length >=
-      limit
-    ) {
+  for (const entry of ranked) {
+    if (selectedEntries.length >= limit) {
       break;
     }
 
+    const id = idGetter(entry);
 
-    const id =
-      idGetter(
-        entry
-      );
-
-
-    if (
-      selectedIds.has(
-        id
-      )
-    ) {
+    if (selectedIds.has(id)) {
       continue;
     }
 
+    selectedIds.add(id);
 
-    selectedIds.add(
-      id
-    );
-
-    selectedEntries.push(
-      entry
-    );
+    selectedEntries.push(entry);
   }
 
-
-  return selectedEntries.sort(
-    compareRecommendedEntries
-  );
+  return selectedEntries.sort(compareRecommendedEntries);
 }
 
-
-function incrementMap(
-  map,
-  key
-) {
-
-  map.set(
-    key,
-    (
-      map.get(
-        key
-      ) ??
-      0
-    ) +
-    1
-  );
+function incrementMap(map, key) {
+  map.set(key, (map.get(key) ?? 0) + 1);
 }
 
-
-function sumMapValues(
-  map
-) {
-
-  return [
-    ...map.values()
-  ].reduce(
-    (
-      sum,
-      value
-    ) =>
-      sum +
-      value,
-    0
-  );
+function sumMapValues(map) {
+  return [...map.values()].reduce((sum, value) => sum + value, 0);
 }
 
-
-function prevalence(
-  observed,
-  population
-) {
-
-  if (
-    !population
-  ) {
+function prevalence(observed, population) {
+  if (!population) {
     return 0;
   }
 
-
-  return observed /
-    population;
+  return observed / population;
 }
 
-
-function smoothedPrevalence(
-  observed,
-  population
-) {
-
-  return (
-    observed +
-    TYPE_AFFINITY_SMOOTHING
-  ) /
-    (
-      population +
-      TYPE_AFFINITY_SMOOTHING *
-        2
-    );
+function smoothedPrevalence(observed, population) {
+  return (observed + TYPE_AFFINITY_SMOOTHING) / (population + TYPE_AFFINITY_SMOOTHING * 2);
 }
 
-function moveOffenseFit(
-  move,
-  offenseMode
-) {
-
-  const powerAbilities =
-    normalizedPowerAbilities(
-      move?.powerAbilities
-    );
-
+function moveOffenseFit(move, offenseMode) {
+  const powerAbilities = normalizedPowerAbilities(move?.powerAbilities);
 
   if (!powerAbilities.length) {
-
-    return move?.damage
-      ? 0.55
-      : 0.35;
+    return move?.damage ? 0.55 : 0.35;
   }
 
-
-  if (
-    offenseMode ===
-    "physical"
-  ) {
-
-    return powerAbilities.some(
-      id =>
-        PHYSICAL_POWER_ABILITIES
-          .has(
-            id
-          )
-    )
-      ? 1
-      : 0.15;
+  if (offenseMode === "physical") {
+    return powerAbilities.some(id => PHYSICAL_POWER_ABILITIES.has(id)) ? 1 : 0.15;
   }
 
-
-  if (
-    offenseMode ===
-    "special"
-  ) {
-
-    return powerAbilities.some(
-      id =>
-        SPECIAL_POWER_ABILITIES
-          .has(
-            id
-          )
-    )
-      ? 1
-      : 0.15;
+  if (offenseMode === "special") {
+    return powerAbilities.some(id => SPECIAL_POWER_ABILITIES.has(id)) ? 1 : 0.15;
   }
-
 
   return powerAbilities.some(
-    id =>
-      PHYSICAL_POWER_ABILITIES
-        .has(
-          id
-        ) ||
-      SPECIAL_POWER_ABILITIES
-        .has(
-          id
-        )
+    id => PHYSICAL_POWER_ABILITIES.has(id) || SPECIAL_POWER_ABILITIES.has(id),
   )
     ? 0.9
     : 0.5;
 }
 
-
-function moveUtilityFit(
-  move
-) {
-
+function moveUtilityFit(move) {
   if (!move?.damage) {
     return 1;
   }
 
-
-  if (
-    move?.save &&
-    !move?.attack
-  ) {
+  if (move?.save && !move?.attack) {
     return 0.55;
   }
-
 
   return 0.15;
 }
 
+function weightedRoleFit({ offenseFit, utilityFit, intent }) {
+  const offenseWeight = Math.max(0.05, Number(intent.dimensions?.offense ?? 0));
 
-function weightedRoleFit({
-  offenseFit,
-  utilityFit,
-  intent
-}) {
-
-  const offenseWeight =
-    Math.max(
-      0.05,
-      Number(
-        intent.dimensions
-          ?.offense ??
-        0
-      )
-    );
-
-
-  const controlWeight =
-    Math.max(
-      0.05,
-      Number(
-        intent.dimensions
-          ?.control ??
-        0
-      )
-    );
-
+  const controlWeight = Math.max(0.05, Number(intent.dimensions?.control ?? 0));
 
   return (
-    offenseFit *
-      offenseWeight +
-    utilityFit *
-      controlWeight
-  ) /
-    (
-      offenseWeight +
-      controlWeight
-    );
+    (offenseFit * offenseWeight + utilityFit * controlWeight) / (offenseWeight + controlWeight)
+  );
 }
 
+function recommendedLevel(samples, minimumLevel) {
+  const floor = clamp(Math.round(Number(minimumLevel) || 1), 1, 20);
 
-function recommendedLevel(
-  samples,
-  minimumLevel
-) {
-
-  const floor =
-    clamp(
-      Math.round(
-        Number(
-          minimumLevel
-        ) ||
-        1
-      ),
-      1,
-      20
-    );
-
-
-  const valid =
-    samples.filter(
-      sample =>
-        Number.isFinite(
-          sample.value
-        ) &&
-        Number.isFinite(
-          sample.weight
-        ) &&
-        sample.weight > 0
-    );
-
+  const valid = samples.filter(
+    sample => Number.isFinite(sample.value) && Number.isFinite(sample.weight) && sample.weight > 0,
+  );
 
   if (!valid.length) {
     return floor;
   }
 
-
-  const totalWeight =
-    valid.reduce(
-      (
-        sum,
-        sample
-      ) =>
-        sum +
-        sample.weight,
-      0
-    );
-
+  const totalWeight = valid.reduce((sum, sample) => sum + sample.weight, 0);
 
   const weighted =
-    valid.reduce(
-      (
-        sum,
-        sample
-      ) =>
-        sum +
-        sample.value *
-          sample.weight,
-      0
-    ) /
-      totalWeight;
+    valid.reduce((sum, sample) => sum + sample.value * sample.weight, 0) / totalWeight;
 
-
-  return clamp(
-    Math.round(
-      Math.max(
-        floor,
-        weighted
-      )
-    ),
-    1,
-    20
-  );
+  return clamp(Math.round(Math.max(floor, weighted)), 1, 20);
 }
 
+function resolveTmMetadata(move, samples) {
+  const directId = Number(move?.tm?.id);
 
-function resolveTmMetadata(
-  move,
-  samples
-) {
-
-  const directId =
-    Number(
-      move?.tm?.id
-    );
-
-
-  if (
-    Number.isInteger(
-      directId
-    ) &&
-    directId >= 0
-  ) {
-
-    const cost =
-      Number(
-        move.tm?.cost
-      );
-
+  if (Number.isInteger(directId) && directId >= 0) {
+    const cost = Number(move.tm?.cost);
 
     return {
-      id:
-        directId,
+      id: directId,
 
-      cost:
-        Number.isFinite(
-          cost
-        ) &&
-        cost >= 0
-          ? cost
-          : 0,
+      cost: Number.isFinite(cost) && cost >= 0 ? cost : 0,
 
-      source:
-        "moves.json"
+      source: "moves.json",
     };
   }
 
-
-  const sample =
-    samples.find(
-      tm =>
-        Number.isInteger(
-          Number(
-            tm?.id
-          )
-        )
-    );
-
+  const sample = samples.find(tm => Number.isInteger(Number(tm?.id)));
 
   if (!sample) {
     return null;
   }
 
-
   return {
-    id:
-      Number(
-        sample.id
-      ),
+    id: Number(sample.id),
 
-    cost:
-      Math.max(
-        0,
-        Number(
-          sample.cost
-        ) ||
-        0
-      ),
+    cost: Math.max(0, Number(sample.cost) || 0),
 
-    source:
-      String(
-        sample.source ??
-        "moves.json"
-      )
+    source: String(sample.source ?? "moves.json"),
   };
 }
 
@@ -3336,67 +1498,32 @@ function abilityReasonCodes({
   exactTypeScore,
   hiddenRatio,
   inheritedFromSource,
-  evolutionPattern
+  evolutionPattern,
 }) {
+  const reasons = [];
 
-  const reasons =
-    [];
-
-
-  if (
-    comparableScore > 0
-  ) {
-
-    reasons.push(
-      "comparable-frequency"
-    );
+  if (comparableScore > 0) {
+    reasons.push("comparable-frequency");
   }
 
-
-  if (
-    strongestTypeAffinity >=
-    MIN_ABILITY_TYPE_AFFINITY
-  ) {
-
-    reasons.push(
-      "type-affinity"
-    );
+  if (strongestTypeAffinity >= MIN_ABILITY_TYPE_AFFINITY) {
+    reasons.push("type-affinity");
   }
 
-
-  if (
-    exactTypeScore > 0
-  ) {
-
-    reasons.push(
-      "exact-type-frequency"
-    );
+  if (exactTypeScore > 0) {
+    reasons.push("exact-type-frequency");
   }
 
-
-  if (
-    hiddenRatio >=
-    0.5
-  ) {
-
-    reasons.push(
-      "hidden-pattern"
-    );
+  if (hiddenRatio >= 0.5) {
+    reasons.push("hidden-pattern");
   }
 
-    if (inheritedFromSource) {
-
-    reasons.push(
-      "source-inheritance"
-    );
+  if (inheritedFromSource) {
+    reasons.push("source-inheritance");
   }
-
 
   if (evolutionPattern) {
-
-    reasons.push(
-      "evolution-pattern"
-    );
+    reasons.push("evolution-pattern");
   }
 
   return reasons;
@@ -3413,619 +1540,223 @@ function moveReasonCodes({
   intent,
   inheritedFromSource,
   evolutionPattern,
-  newTypeIdentity
+  newTypeIdentity,
 }) {
+  const reasons = [];
 
-  const reasons =
-    [];
-
-
-  if (
-    comparableScore > 0
-  ) {
-
-    reasons.push(
-      "comparable-frequency"
-    );
+  if (comparableScore > 0) {
+    reasons.push("comparable-frequency");
   }
 
-
-  if (
-    typeScore > 0
-  ) {
-
-    reasons.push(
-      "type-frequency"
-    );
+  if (typeScore > 0) {
+    reasons.push("type-frequency");
   }
 
-
-  if (
-    exactTypeScore > 0
-  ) {
-
-    reasons.push(
-      "exact-type-frequency"
-    );
+  if (exactTypeScore > 0) {
+    reasons.push("exact-type-frequency");
   }
 
-
-  if (
-    stabScore > 0
-  ) {
-
-    reasons.push(
-      "stab"
-    );
+  if (stabScore > 0) {
+    reasons.push("stab");
   }
 
-
-  if (
-    offenseFit >=
-    0.8
-  ) {
-
-    reasons.push(
-      `${intent.offenseMode}-fit`
-    );
+  if (offenseFit >= 0.8) {
+    reasons.push(`${intent.offenseMode}-fit`);
   }
 
-
-  if (
-    intent.dimensions
-      .control >=
-      0.65 &&
-    utilityFit >=
-      0.8
-  ) {
-
-    reasons.push(
-      "utility-fit"
-    );
+  if (intent.dimensions.control >= 0.65 && utilityFit >= 0.8) {
+    reasons.push("utility-fit");
   }
 
   if (inheritedFromSource) {
-
-    reasons.push(
-      "source-inheritance"
-    );
+    reasons.push("source-inheritance");
   }
-
 
   if (evolutionPattern) {
-
-    reasons.push(
-      "evolution-pattern"
-    );
+    reasons.push("evolution-pattern");
   }
-
 
   if (newTypeIdentity) {
-
-    reasons.push(
-      "new-type-identity"
-    );
+    reasons.push("new-type-identity");
   }
 
-  reasons.push(
-    `observed-${kind}`
-  );
-
+  reasons.push(`observed-${kind}`);
 
   return reasons;
 }
 
-function normalizedPowerAbilities(
-  value
-) {
-
-  if (
-    Array.isArray(
-      value
-    )
-  ) {
-
-    return value
-      .map(
-        normalizeId
-      )
-      .filter(
-        id =>
-          id &&
-          id !==
-            "none"
-      );
+function normalizedPowerAbilities(value) {
+  if (Array.isArray(value)) {
+    return value.map(normalizeId).filter(id => id && id !== "none");
   }
 
+  const normalized = normalizeId(value);
 
-  const normalized =
-    normalizeId(
-      value
-    );
-
-
-  return (
-    normalized &&
-    normalized !==
-      "none"
-  )
-    ? [
-        normalized
-      ]
-    : [];
+  return normalized && normalized !== "none" ? [normalized] : [];
 }
 
-function buildEvolutionRecommendationContext({
-  evolutionContext,
-  balanceRecommendation
-}) {
-
-  const sourceSpecies =
-    evolutionContext
-      ?.sourceSpecies;
-
+function buildEvolutionRecommendationContext({ evolutionContext, balanceRecommendation }) {
+  const sourceSpecies = evolutionContext?.sourceSpecies;
 
   if (!sourceSpecies?.id) {
     return null;
   }
 
-
-  const mutationDegree =
-    normalizeMutationDegree(
-      evolutionContext
-        ?.mutationDegree ??
-      balanceRecommendation
-        ?.evolutionProfile
-        ?.mutationDegree
-    );
-
+  const mutationDegree = normalizeMutationDegree(
+    evolutionContext?.mutationDegree ?? balanceRecommendation?.evolutionProfile?.mutationDegree,
+  );
 
   return {
     sourceSpecies,
 
-    sourceSpeciesId:
-      normalizeId(
-        sourceSpecies.id
-      ),
+    sourceSpeciesId: normalizeId(sourceSpecies.id),
 
-    sourceName:
-      speciesName(
-        sourceSpecies
-      ),
+    sourceName: speciesName(sourceSpecies),
 
-    sourceTypes: [
-      ...new Set(
-        (
-          sourceSpecies.types ??
-          []
-        )
-          .map(
-            normalizeId
-          )
-          .filter(
-            Boolean
-          )
-      )
-    ],
+    sourceTypes: [...new Set((sourceSpecies.types ?? []).map(normalizeId).filter(Boolean))],
 
     mutationDegree,
 
-    sourceInfluence:
-      SOURCE_INHERITANCE_INFLUENCE[
-        mutationDegree
-      ],
+    sourceInfluence: SOURCE_INHERITANCE_INFLUENCE[mutationDegree],
 
     continuityProfile:
-      evolutionContext
-        ?.continuityProfile ??
-      balanceRecommendation
-        ?.evolutionProfile
-        ?.catalogContinuity ??
-      null
+      evolutionContext?.continuityProfile ??
+      balanceRecommendation?.evolutionProfile?.catalogContinuity ??
+      null,
   };
 }
 
-
-function buildEvolutionContinuityOutput(
-  evolution
-) {
-
+function buildEvolutionContinuityOutput(evolution) {
   if (!evolution) {
     return null;
   }
 
-
   return {
-    sourceSpeciesId:
-      evolution.sourceSpeciesId,
+    sourceSpeciesId: evolution.sourceSpeciesId,
 
-    sourceName:
-      evolution.sourceName,
+    sourceName: evolution.sourceName,
 
-    sourceTypes: [
-      ...evolution.sourceTypes
-    ],
+    sourceTypes: [...evolution.sourceTypes],
 
-    mutationDegree:
-      evolution.mutationDegree,
+    mutationDegree: evolution.mutationDegree,
 
-    sourceInfluence:
-      evolution.sourceInfluence,
+    sourceInfluence: evolution.sourceInfluence,
 
-    sourceCounts:
-      sourceCatalogCounts(
-        evolution.sourceSpecies
-      ),
+    sourceCounts: sourceCatalogCounts(evolution.sourceSpecies),
 
-    observed:
-      evolution.continuityProfile
+    observed: evolution.continuityProfile,
   };
 }
 
-
-function buildLevelEvolutionContinuity(
-  evolution
-) {
-
+function buildLevelEvolutionContinuity(evolution) {
   if (!evolution) {
     return null;
   }
 
-
   return {
-    mutationDegree:
-      evolution.mutationDegree,
+    mutationDegree: evolution.mutationDegree,
 
-    observedRetention:
-      evolutionChannelRetention(
-        evolution,
-        "levelMoves"
-      )
+    observedRetention: evolutionChannelRetention(evolution, "levelMoves"),
   };
 }
 
-
-function sourceCatalogCounts(
-  species
-) {
-
+function sourceCatalogCounts(species) {
   return {
-    abilities:
-      new Set(
-        (
-          species?.abilities ??
-          []
-        )
-          .map(
-            entry =>
-              normalizeId(
-                entry?.id
-              )
-          )
-          .filter(
-            Boolean
-          )
-      ).size,
+    abilities: new Set(
+      (species?.abilities ?? []).map(entry => normalizeId(entry?.id)).filter(Boolean),
+    ).size,
 
-    levelMoves:
-      new Set(
-        (
-          species
-            ?.learnset
-            ?.level ??
-          []
-        )
-          .flatMap(
-            group =>
-              group?.moveIds ??
-              []
-          )
-          .map(
-            normalizeId
-          )
-          .filter(
-            Boolean
-          )
-      ).size,
+    levelMoves: new Set(
+      (species?.learnset?.level ?? [])
+        .flatMap(group => group?.moveIds ?? [])
+        .map(normalizeId)
+        .filter(Boolean),
+    ).size,
 
-    eggMoves:
-      new Set(
-        (
-          species
-            ?.learnset
-            ?.eggMoveIds ??
-          []
-        )
-          .map(
-            normalizeId
-          )
-          .filter(
-            Boolean
-          )
-      ).size,
+    eggMoves: new Set((species?.learnset?.eggMoveIds ?? []).map(normalizeId).filter(Boolean)).size,
 
-    tms:
-      new Set(
-        (
-          species
-            ?.learnset
-            ?.tms ??
-          []
-        )
-          .map(
-            entry =>
-              normalizeId(
-                entry?.moveId
-              )
-          )
-          .filter(
-            Boolean
-          )
-      ).size
+    tms: new Set(
+      (species?.learnset?.tms ?? []).map(entry => normalizeId(entry?.moveId)).filter(Boolean),
+    ).size,
   };
 }
 
+function applySourceInheritanceBoost({ score, inheritedFromSource, evolution }) {
+  const base = clamp01(Number(score));
 
-function applySourceInheritanceBoost({
-  score,
-  inheritedFromSource,
-  evolution
-}) {
-
-  const base =
-    clamp01(
-      Number(
-        score
-      )
-    );
-
-
-  if (
-    !inheritedFromSource ||
-    !evolution
-  ) {
+  if (!inheritedFromSource || !evolution) {
     return base;
   }
 
+  const influence = clamp01(Number(evolution.sourceInfluence));
 
-  const influence =
-    clamp01(
-      Number(
-        evolution.sourceInfluence
-      )
-    );
+  return clamp01(base + (1 - base) * influence);
+}
 
+function evolutionChannelRetention(evolution, channel) {
+  const retention = evolution?.continuityProfile?.channels?.[channel]?.retention;
 
-  return clamp01(
-    base +
-    (
-      1 -
-      base
-    ) *
-    influence
+  return Number.isFinite(Number(retention)) ? Number(retention) : null;
+}
+
+function continuityChannelForKind(kind) {
+  return (
+    {
+      level: "levelMoves",
+
+      egg: "eggMoves",
+
+      tm: "tms",
+    }[kind] ?? kind
   );
 }
 
+function normalizeMutationDegree(value) {
+  const normalized = normalizeId(value);
 
-function evolutionChannelRetention(
-  evolution,
-  channel
-) {
-
-  const retention =
-    evolution
-      ?.continuityProfile
-      ?.channels
-      ?.[channel]
-      ?.retention;
-
-
-  return Number.isFinite(
-    Number(
-      retention
-    )
-  )
-    ? Number(
-        retention
-      )
-    : null;
+  return Object.hasOwn(SOURCE_INHERITANCE_INFLUENCE, normalized) ? normalized : "moderate";
 }
 
+function speciesName(species) {
+  const name = species?.name;
 
-function continuityChannelForKind(
-  kind
-) {
-
-  return {
-    level:
-      "levelMoves",
-
-    egg:
-      "eggMoves",
-
-    tm:
-      "tms"
-  }[
-    kind
-  ] ??
-    kind;
-}
-
-
-function normalizeMutationDegree(
-  value
-) {
-
-  const normalized =
-    normalizeId(
-      value
-    );
-
-
-  return Object.hasOwn(
-    SOURCE_INHERITANCE_INFLUENCE,
-    normalized
-  )
-    ? normalized
-    : "moderate";
-}
-
-
-function speciesName(
-  species
-) {
-
-  const name =
-    species?.name;
-
-
-  if (
-    name &&
-    typeof name ===
-      "object" &&
-    !Array.isArray(
-      name
-    )
-  ) {
-
-    return String(
-      name.es ??
-      name.en ??
-      species?.id ??
-      ""
-    );
+  if (name && typeof name === "object" && !Array.isArray(name)) {
+    return String(name.es ?? name.en ?? species?.id ?? "");
   }
 
-
-  return String(
-    name ??
-    species?.id ??
-    ""
-  );
+  return String(name ?? species?.id ?? "");
 }
 
-function catalogById(
-  entries
-) {
-
+function catalogById(entries) {
   return new Map(
-    (
-      Array.isArray(
-        entries
-      )
-        ? entries
-        : []
-    )
-      .filter(
-        entry =>
-          entry?.id
-      )
-      .map(
-        entry => [
-          normalizeId(
-            entry.id
-          ),
-          entry
-        ]
-      )
+    (Array.isArray(entries) ? entries : [])
+      .filter(entry => entry?.id)
+      .map(entry => [normalizeId(entry.id), entry]),
   );
 }
 
-
-function compareRecommendedEntries(
-  left,
-  right
-) {
-
-  if (
-    right.score !==
-    left.score
-  ) {
-
-    return (
-      right.score -
-      left.score
-    );
+function compareRecommendedEntries(left, right) {
+  if (right.score !== left.score) {
+    return right.score - left.score;
   }
 
-
-  return String(
-    left.id ??
-    left.moveId ??
-    ""
-  ).localeCompare(
-    String(
-      right.id ??
-      right.moveId ??
-      ""
-    )
-  );
+  return String(left.id ?? left.moveId ?? "").localeCompare(String(right.id ?? right.moveId ?? ""));
 }
 
+function positiveInteger(value, fallback) {
+  const numeric = Number(value);
 
-function positiveInteger(
-  value,
-  fallback
-) {
-
-  const numeric =
-    Number(
-      value
-    );
-
-
-  return (
-    Number.isInteger(
-      numeric
-    ) &&
-    numeric > 0
-  )
-    ? numeric
-    : fallback;
+  return Number.isInteger(numeric) && numeric > 0 ? numeric : fallback;
 }
 
-
-function roundScore(
-  value
-) {
-
-  return (
-    Math.round(
-      value *
-      100
-    ) /
-    100
-  );
+function roundScore(value) {
+  return Math.round(value * 100) / 100;
 }
 
-
-function clamp01(
-  value
-) {
-
-  return clamp(
-    Number.isFinite(
-      value
-    )
-      ? value
-      : 0,
-    0,
-    1
-  );
+function clamp01(value) {
+  return clamp(Number.isFinite(value) ? value : 0, 0, 1);
 }
 
-
-function clamp(
-  value,
-  minimum,
-  maximum
-) {
-
-  return Math.min(
-    maximum,
-    Math.max(
-      minimum,
-      value
-    )
-  );
+function clamp(value, minimum, maximum) {
+  return Math.min(maximum, Math.max(minimum, value));
 }

@@ -5,7 +5,7 @@ import {
   createFlagDocument,
   createHooks,
   renderMockRollMessage,
-  installFoundryUtils
+  installFoundryUtils,
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
@@ -35,23 +35,23 @@ globalThis.game = {
   user: {
     id: "gm",
     isGM: true,
-    targets: new Set()
+    targets: new Set(),
   },
   users: {
-    activeGM: { id: "gm" }
+    activeGM: { id: "gm" },
   },
   settings: {
     get() {
       return "es";
-    }
+    },
   },
-  actors: []
+  actors: [],
 };
 
 globalThis.canvas = {
   tokens: {
-    placeables: []
-  }
+    placeables: [],
+  },
 };
 
 globalThis.ui = {
@@ -60,8 +60,8 @@ globalThis.ui = {
     warn() {},
     error(message) {
       throw new Error(`Unexpected notification: ${message}`);
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -70,22 +70,20 @@ globalThis.ChatMessage = {
   },
   async create(data) {
     return data;
-  }
+  },
 };
 
 globalThis.document = {
   addEventListener() {},
   createElement() {
     throw new Error("DOM creation not expected in these periodic tests.");
-  }
+  },
 };
 
 const uuidDocuments = new Map();
 globalThis.fromUuidSync = uuid => uuidDocuments.get(uuid) ?? null;
 
-const {
-  processPokemonPeriodicEndTurn
-} = await import("../scripts/combat/periodic-engine.mjs");
+const { processPokemonPeriodicEndTurn } = await import("../scripts/combat/periodic-engine.mjs");
 
 function periodicEffect({
   sourceActorUuid,
@@ -93,7 +91,7 @@ function periodicEffect({
   damageImmunityTypes = ["grass"],
   removeWhenFainted = true,
   removeOnCombatEnd = true,
-  drainFraction = 0.5
+  drainFraction = 0.5,
 }) {
   const flags = {
     kind: "pokemon-periodic",
@@ -103,15 +101,15 @@ function periodicEffect({
       timing: "end-turn",
       damage: {
         formula: "1d8",
-        type: "grass"
+        type: "grass",
       },
       drain: {
-        fraction: drainFraction
+        fraction: drainFraction,
       },
       damageImmunityTypes,
       removeWhenFainted,
-      removeOnCombatEnd
-    }
+      removeOnCombatEnd,
+    },
   };
 
   return {
@@ -129,36 +127,29 @@ function periodicEffect({
     async delete() {
       this.deleted = true;
       return this;
-    }
+    },
   };
 }
 
-function pokemonActor({
-  uuid,
-  name,
-  hp,
-  max = 20,
-  temp = 0,
-  types = []
-}) {
+function pokemonActor({ uuid, name, hp, max = 20, temp = 0, types = [] }) {
   const actor = createFlagDocument({
     uuid,
     name,
     flags: {
       "poke5e-local": {
         sourceId: name.toLowerCase(),
-        types
-      }
+        types,
+      },
     },
     system: {
       attributes: {
         hp: {
           value: hp,
           max,
-          temp
-        }
-      }
-    }
+          temp,
+        },
+      },
+    },
   });
 
   actor.damageCalls = [];
@@ -171,16 +162,13 @@ function pokemonActor({
       if (value < 0) {
         this.system.attributes.hp.value = Math.min(
           this.system.attributes.hp.max,
-          this.system.attributes.hp.value - value
+          this.system.attributes.hp.value - value,
         );
       }
       return this;
     }
 
-    const amount = Math.max(
-      0,
-      Number(value?.[0]?.value ?? 0)
-    );
+    const amount = Math.max(0, Number(value?.[0]?.value ?? 0));
 
     const hpState = this.system.attributes.hp;
     const absorbedByTemp = Math.min(hpState.temp ?? 0, amount);
@@ -191,10 +179,7 @@ function pokemonActor({
     return this;
   };
 
-  actor.deleteEmbeddedDocuments = async function deleteEmbeddedDocuments(
-    documentName,
-    ids
-  ) {
+  actor.deleteEmbeddedDocuments = async function deleteEmbeddedDocuments(documentName, ids) {
     assert.equal(documentName, "ActiveEffect");
     this.deletedEffectIds.push(...ids);
     return [];
@@ -209,7 +194,7 @@ test("Leech Seed deals typed Grass damage and heals half of actual effective dam
     uuid: "Actor.seed-source",
     name: "Seeder",
     hp: 5,
-    max: 20
+    max: 20,
   });
   const target = pokemonActor({
     uuid: "Actor.seed-target",
@@ -217,23 +202,20 @@ test("Leech Seed deals typed Grass damage and heals half of actual effective dam
     hp: 10,
     max: 20,
     temp: 2,
-    types: ["water"]
+    types: ["water"],
   });
 
   target.effects = [
     periodicEffect({
       sourceActorUuid: source.uuid,
-      target
-    })
+      target,
+    }),
   ];
 
   PeriodicRoll.nextTotal = 8;
   await processPokemonPeriodicEndTurn(target);
 
-  assert.deepEqual(
-    target.damageCalls[0],
-    [{ value: 8, type: "grass" }]
-  );
+  assert.deepEqual(target.damageCalls[0], [{ value: 8, type: "grass" }]);
   assert.equal(target.system.attributes.hp.value, 4);
   assert.equal(target.system.attributes.hp.temp, 0);
   assert.equal(source.system.attributes.hp.value, 9);
@@ -245,21 +227,21 @@ test("Leech Seed does not damage or heal when target has a configured immunity t
     uuid: "Actor.seed-immune-source",
     name: "SeederImmune",
     hp: 5,
-    max: 20
+    max: 20,
   });
   const target = pokemonActor({
     uuid: "Actor.seed-grass",
     name: "GrassTarget",
     hp: 10,
     max: 20,
-    types: ["grass"]
+    types: ["grass"],
   });
 
   target.effects = [
     periodicEffect({
       sourceActorUuid: source.uuid,
-      target
-    })
+      target,
+    }),
   ];
 
   await processPokemonPeriodicEndTurn(target);
@@ -274,11 +256,17 @@ test("Leech Seed waits for Dice So Nice before damaging its target or healing it
   target.effects = [periodicEffect({ sourceActorUuid: source.uuid, target })];
   let finishAnimation;
   let beganAnimation;
-  const started = new Promise(resolve => { beganAnimation = resolve; });
-  game.dice3d = { waitFor3DAnimationByMessageID: () => {
-    beganAnimation();
-    return new Promise(resolve => { finishAnimation = resolve; });
-  } };
+  const started = new Promise(resolve => {
+    beganAnimation = resolve;
+  });
+  game.dice3d = {
+    waitFor3DAnimationByMessageID: () => {
+      beganAnimation();
+      return new Promise(resolve => {
+        finishAnimation = resolve;
+      });
+    },
+  };
   try {
     const pending = processPokemonPeriodicEndTurn(target);
     await started;
@@ -298,17 +286,17 @@ test("Leech Seed removes itself immediately from a fainted target when configure
   const source = pokemonActor({
     uuid: "Actor.seed-faint-source",
     name: "SeederFaint",
-    hp: 10
+    hp: 10,
   });
   const target = pokemonActor({
     uuid: "Actor.seed-fainted",
     name: "FaintedTarget",
-    hp: 0
+    hp: 0,
   });
 
   const effect = periodicEffect({
     sourceActorUuid: source.uuid,
-    target
+    target,
   });
   target.effects = [effect];
 

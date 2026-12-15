@@ -1,420 +1,167 @@
-import {
-  buildMoveItem
-} from "../import/builder.mjs";
+import { buildMoveItem } from "../import/builder.mjs";
 
-import {
-  isPokemonActor
-} from "../trainer/trainer-party-service.mjs";
+import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { getLanguage as currentLanguage } from "../core/i18n.mjs";
 
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ID =
-  "poke5e-local";
+const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
-const ABILITY_IDS = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-];
+function pokemonLevel(pokemon) {
+  const value = Number(pokemon.getFlag(MODULE_ID, "level"));
 
-
-function pokemonLevel(
-  pokemon
-) {
-  const value =
-    Number(
-      pokemon.getFlag(
-        MODULE_ID,
-        "level"
-      )
-    );
-
-
-  return Number.isFinite(
-    value
-  )
-    ? Math.min(
-        20,
-        Math.max(
-          1,
-          Math.trunc(
-            value
-          )
-        )
-      )
-    : 1;
+  return Number.isFinite(value) ? Math.min(20, Math.max(1, Math.trunc(value))) : 1;
 }
 
+function pokemonBuildContext(pokemon) {
+  const storedTypes = pokemon.getFlag(MODULE_ID, "types");
 
-function pokemonBuildContext(
-  pokemon
-) {
-  const storedTypes =
-    pokemon.getFlag(
-      MODULE_ID,
-      "types"
-    );
+  const types = Array.isArray(storedTypes)
+    ? storedTypes
+        .map(type =>
+          String(type ?? "")
+            .trim()
+            .toLowerCase(),
+        )
+        .filter(Boolean)
+    : [];
 
+  const attributes = Object.fromEntries(
+    ABILITY_IDS.map(abilityId => [
+      abilityId,
 
-  const types =
-    Array.isArray(
-      storedTypes
-    )
-      ? storedTypes
-          .map(
-            type =>
-              String(
-                type ??
-                ""
-              )
-                .trim()
-                .toLowerCase()
-          )
-          .filter(Boolean)
-      : [];
-
-
-  const attributes =
-    Object.fromEntries(
-      ABILITY_IDS.map(
-        abilityId => [
-          abilityId,
-
-          Number(
-            pokemon.system
-              ?.abilities
-              ?.[abilityId]
-              ?.value ??
-            10
-          )
-        ]
-      )
-    );
-
+      Number(pokemon.system?.abilities?.[abilityId]?.value ?? 10),
+    ]),
+  );
 
   return {
-    id:
-      String(
-        pokemon.getFlag(
-          MODULE_ID,
-          "sourceId"
-        ) ??
-        pokemon.id
-      ),
+    id: String(pokemon.getFlag(MODULE_ID, "sourceId") ?? pokemon.id),
 
     types,
 
-    primaryType:
-      String(
-        pokemon.getFlag(
-          MODULE_ID,
-          "primaryType"
-        ) ??
-        types[0] ??
-        "normal"
-      )
-        .trim()
-        .toLowerCase(),
+    primaryType: String(pokemon.getFlag(MODULE_ID, "primaryType") ?? types[0] ?? "normal")
+      .trim()
+      .toLowerCase(),
 
     combat: {
-      attributes
-    }
+      attributes,
+    },
   };
 }
-
 
 /* ============================================================
  * MOVE STATE
  * ============================================================ */
 
-function refreshableMoves(
-  pokemon
-) {
-
-  return pokemon.items.filter(
-    item => {
-
-      if (
-        item.getFlag(
-          MODULE_ID,
-          "kind"
-        ) !==
-          "move"
-      ) {
-
-        return false;
-      }
-
-
-      return Boolean(
-        item.getFlag(
-          MODULE_ID,
-          "moveDefinition"
-        )?.id
-      );
+function refreshableMoves(pokemon) {
+  return pokemon.items.filter(item => {
+    if (item.getFlag(MODULE_ID, "kind") !== "move") {
+      return false;
     }
-  );
+
+    return Boolean(item.getFlag(MODULE_ID, "moveDefinition")?.id);
+  });
 }
 
+function buildRefreshedMoveSource(pokemon, move) {
+  const definition = move.getFlag(MODULE_ID, "moveDefinition");
 
-function buildRefreshedMoveSource(
-  pokemon,
-  move
-) {
-  const definition =
-    move.getFlag(
-      MODULE_ID,
-      "moveDefinition"
-    );
-
-
-  if (
-    !definition?.id
-  ) {
-    throw new Error(
-      `${move.name} no conserva moveDefinition y no puede refrescarse.`
-    );
+  if (!definition?.id) {
+    throw new Error(`${move.name} no conserva moveDefinition y no puede refrescarse.`);
   }
 
+  const source = buildMoveItem(
+    definition,
+    pokemonBuildContext(pokemon),
+    pokemonLevel(pokemon),
+    currentLanguage(),
+  );
 
-  const source =
-    buildMoveItem(
-      definition,
-      pokemonBuildContext(
-        pokemon
-      ),
-      pokemonLevel(
-        pokemon
-      ),
-      currentLanguage()
-    );
+  /*
+   * buildMoveItem() construye por defecto un Move manual.
+   *
+   * Al refrescar debemos conservar la autoridad original.
+   * Esto es especialmente importante para Struggle.
+   */
 
-    /*
-    * buildMoveItem() construye por defecto un Move manual.
-    *
-    * Al refrescar debemos conservar la autoridad original.
-    * Esto es especialmente importante para Struggle.
-    */
+  const originalImportManaged = move.getFlag(MODULE_ID, "importManaged");
 
-    const originalImportManaged =
-      move.getFlag(
-        MODULE_ID,
-        "importManaged"
-      );
+  const importManaged = originalImportManaged !== false;
 
+  const originalCatalog = move.getFlag(MODULE_ID, "catalog");
 
-    const importManaged =
-      originalImportManaged !==
-        false;
+  source.flags[MODULE_ID].importManaged = importManaged;
 
+  source.flags[MODULE_ID].catalog = originalCatalog ?? (importManaged ? "system" : "moves");
 
-    const originalCatalog =
-      move.getFlag(
-        MODULE_ID,
-        "catalog"
-      );
+  const spent = Number(move.system?.uses?.spent ?? 0);
 
+  const maximum = Number(source.system?.uses?.max);
 
-    source.flags[
-      MODULE_ID
-    ].importManaged =
-      importManaged;
-
-
-    source.flags[
-      MODULE_ID
-    ].catalog =
-      originalCatalog ??
-      (
-        importManaged
-          ? "system"
-          : "moves"
-      );
-
-  const spent =
-    Number(
-      move.system
-        ?.uses
-        ?.spent ??
-      0
-    );
-
-
-  const maximum =
-    Number(
-      source.system
-        ?.uses
-        ?.max
-    );
-
-
-  if (
-    source.system
-      ?.uses
-  ) {
-    source.system.uses.spent =
-      Number.isFinite(
-        maximum
-      )
-        ? Math.min(
-            Math.max(
-              0,
-              Number.isFinite(
-                spent
-              )
-                ? spent
-                : 0
-            ),
-            maximum
-          )
-        : Math.max(
-            0,
-            Number.isFinite(
-              spent
-            )
-              ? spent
-              : 0
-          );
+  if (source.system?.uses) {
+    source.system.uses.spent = Number.isFinite(maximum)
+      ? Math.min(Math.max(0, Number.isFinite(spent) ? spent : 0), maximum)
+      : Math.max(0, Number.isFinite(spent) ? spent : 0);
   }
 
+  source._id = move.id;
 
-  source._id =
-    move.id;
-
-  source.sort =
-    move.sort;
-
+  source.sort = move.sort;
 
   return source;
 }
-
 
 /* ============================================================
  * REFRESH
  * ============================================================ */
 
-export async function refreshPokemonMoves(
-  pokemon
-) {
-  if (
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-    throw new Error(
-      `${pokemon?.name ?? "Actor"} no es un Pokémon Poke5e.`
-    );
+export async function refreshPokemonMoves(pokemon) {
+  if (!isPokemonActor(pokemon)) {
+    throw new Error(`${pokemon?.name ?? "Actor"} no es un Pokémon Poke5e.`);
   }
 
+  const moves = refreshableMoves(pokemon);
 
-  const moves =
-    refreshableMoves(
-      pokemon
-    );
-
-
-  if (
-    !moves.length
-  ) {
+  if (!moves.length) {
     return {
-      refreshed: 0
+      refreshed: 0,
     };
   }
-
 
   /*
    * Construimos y validamos todo ANTES
    * de eliminar los documentos existentes.
    */
-  const refreshedSources =
-    moves.map(
-      move =>
-        buildRefreshedMoveSource(
-          pokemon,
-          move
-        )
-    );
+  const refreshedSources = moves.map(move => buildRefreshedMoveSource(pokemon, move));
 
+  const rollbackSources = moves.map(move => move.toObject());
 
-  const rollbackSources =
-    moves.map(
-      move =>
-        move.toObject()
-    );
+  const moveIds = moves.map(move => move.id);
 
-
-  const moveIds =
-    moves.map(
-      move =>
-        move.id
-    );
-
-
-  await pokemon.deleteEmbeddedDocuments(
-    "Item",
-    moveIds
-  );
-
+  await pokemon.deleteEmbeddedDocuments("Item", moveIds);
 
   try {
-    const created =
-      await pokemon.createEmbeddedDocuments(
-        "Item",
-        refreshedSources,
-        {
-          keepId:
-            true,
+    const created = await pokemon.createEmbeddedDocuments("Item", refreshedSources, {
+      keepId: true,
 
-          keepEmbeddedIds:
-            true
-        }
-      );
-
+      keepEmbeddedIds: true,
+    });
 
     return {
-      refreshed:
-        created.length
+      refreshed: created.length,
     };
-
   } catch (error) {
+    const existingIds = new Set(pokemon.items.map(item => item.id));
 
-    const existingIds =
-      new Set(
-        pokemon.items.map(
-          item =>
-            item.id
-        )
-      );
+    const missingRollbackSources = rollbackSources.filter(source => !existingIds.has(source._id));
 
+    if (missingRollbackSources.length) {
+      await pokemon.createEmbeddedDocuments("Item", missingRollbackSources, {
+        keepId: true,
 
-    const missingRollbackSources =
-      rollbackSources.filter(
-        source =>
-          !existingIds.has(
-            source._id
-          )
-      );
-
-
-    if (
-      missingRollbackSources.length
-    ) {
-      await pokemon.createEmbeddedDocuments(
-        "Item",
-        missingRollbackSources,
-        {
-          keepId:
-            true,
-
-          keepEmbeddedIds:
-            true
-        }
-      );
+        keepEmbeddedIds: true,
+      });
     }
-
 
     throw error;
   }

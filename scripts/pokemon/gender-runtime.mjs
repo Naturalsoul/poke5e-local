@@ -3,152 +3,65 @@ import {
   normalizePokemonGenderId,
   parsePokemonGenderRatio,
   pokemonGenderFromRoll,
-  pokemonGenderRollFormula
+  pokemonGenderRollFormula,
 } from "./gender-rules.mjs";
 
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ID =
-  "poke5e-local";
-
-
-function assertPokemonActor(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor" ||
-    actor.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "pokemon"
-  ) {
-
-    throw new TypeError(
-      `${actor?.name ?? "Actor"} no es un Pokémon Poke5e.`
-    );
+function assertPokemonActor(actor) {
+  if (actor?.documentName !== "Actor" || actor.getFlag?.(MODULE_ID, "kind") !== "pokemon") {
+    throw new TypeError(`${actor?.name ?? "Actor"} no es un Pokémon Poke5e.`);
   }
 }
 
-
-export function getPokemonGenderRatio(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor"
-  ) {
-
+export function getPokemonGenderRatio(actor) {
+  if (actor?.documentName !== "Actor") {
     return null;
   }
 
-
-  return parsePokemonGenderRatio(
-    actor.getFlag?.(
-      MODULE_ID,
-      "genderRatio"
-    )
-  );
+  return parsePokemonGenderRatio(actor.getFlag?.(MODULE_ID, "genderRatio"));
 }
 
-
-function normalizeGenderRoll(
-  value
-) {
-
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-
+function normalizeGenderRoll(value) {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  return Number.isInteger(
-    numeric
-  ) &&
-    numeric >= 1
-    ? numeric
-    : null;
+  return Number.isInteger(numeric) && numeric >= 1 ? numeric : null;
 }
 
-
-export function getPokemonGender(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor"
-  ) {
-
+export function getPokemonGender(actor) {
+  if (actor?.documentName !== "Actor") {
     return null;
   }
 
+  const stored = actor.getFlag?.(MODULE_ID, "gender");
 
-  const stored =
-    actor.getFlag?.(
-      MODULE_ID,
-      "gender"
-    );
-
-
-  const id =
-    normalizePokemonGenderId(
-      stored?.id
-    );
-
+  const id = normalizePokemonGenderId(stored?.id);
 
   if (!id) {
-
     return null;
   }
-
 
   return Object.freeze({
     id,
 
-    roll:
-      normalizeGenderRoll(
-        stored?.roll
-      ),
+    roll: normalizeGenderRoll(stored?.roll),
 
-    ratio:
-      getPokemonGenderRatio(
-        actor
-      )
+    ratio: getPokemonGenderRatio(actor),
   });
 }
 
-
-export function canCurrentUserModifyPokemonGender(
-  actor
-) {
-
+export function canCurrentUserModifyPokemonGender(actor) {
   if (
     !game.user.isGM ||
-    actor?.documentName !==
-      "Actor" ||
-    actor.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "pokemon"
+    actor?.documentName !== "Actor" ||
+    actor.getFlag?.(MODULE_ID, "kind") !== "pokemon"
   ) {
-
     return false;
   }
-
 
   /*
    * Actor world sin Trainer:
@@ -158,119 +71,47 @@ export function canCurrentUserModifyPokemonGender(
    * futuros Tokens salvajes lo heredarían.
    */
 
-  return Boolean(
-    actor.isToken ||
-    actor.getFlag?.(
-      MODULE_ID,
-      "trainerOwnerUuid"
-    )
-  );
+  return Boolean(actor.isToken || actor.getFlag?.(MODULE_ID, "trainerOwnerUuid"));
 }
 
+export async function assignPokemonGender(actor, genderId, { roll = null } = {}) {
+  assertPokemonActor(actor);
 
-export async function assignPokemonGender(
-  actor,
-  genderId,
-  {
-    roll = null
-  } = {}
-) {
-
-  assertPokemonActor(
-    actor
-  );
-
-
-  const id =
-    normalizePokemonGenderId(
-      genderId
-    );
-
+  const id = normalizePokemonGenderId(genderId);
 
   if (!id) {
-
-    throw new RangeError(
-      `Género Pokémon desconocido: ${String(genderId)}.`
-    );
+    throw new RangeError(`Género Pokémon desconocido: ${String(genderId)}.`);
   }
 
+  await actor.setFlag(MODULE_ID, "gender", {
+    id,
 
-  await actor.setFlag(
-    MODULE_ID,
-    "gender",
-    {
-      id,
+    roll: normalizeGenderRoll(roll),
+  });
 
-      roll:
-        normalizeGenderRoll(
-          roll
-        )
-    }
-  );
-
-
-  return getPokemonGender(
-    actor
-  );
+  return getPokemonGender(actor);
 }
 
-
-export async function replacePokemonGender(
-  actor,
-  genderId
-) {
-
-  if (
-    !canCurrentUserModifyPokemonGender(
-      actor
-    )
-  ) {
-
-    throw new Error(
-      "Solo el GM puede modificar el género de un Pokémon individual."
-    );
+export async function replacePokemonGender(actor, genderId) {
+  if (!canCurrentUserModifyPokemonGender(actor)) {
+    throw new Error("Solo el GM puede modificar el género de un Pokémon individual.");
   }
 
-
-  return assignPokemonGender(
-    actor,
-    genderId,
-    {
-      roll:
-        null
-    }
-  );
+  return assignPokemonGender(actor, genderId, {
+    roll: null,
+  });
 }
 
+export async function rollPokemonGender(actor) {
+  assertPokemonActor(actor);
 
-export async function rollPokemonGender(
-  actor
-) {
-
-  assertPokemonActor(
-    actor
-  );
-
-
-  const ratio =
-    getPokemonGenderRatio(
-      actor
-    );
-
+  const ratio = getPokemonGenderRatio(actor);
 
   if (!ratio) {
-
-    throw new Error(
-      `${actor.name} no posee un genderRatio válido.`
-    );
+    throw new Error(`${actor.name} no posee un genderRatio válido.`);
   }
 
-
-  const deterministic =
-    deterministicPokemonGender(
-      ratio.id
-    );
-
+  const deterministic = deterministicPokemonGender(ratio.id);
 
   /*
    * Solo macho, solo hembra o sin género:
@@ -278,83 +119,42 @@ export async function rollPokemonGender(
    */
 
   if (deterministic) {
-
-    const state =
-      await assignPokemonGender(
-        actor,
-        deterministic,
-        {
-          roll:
-            null
-        }
-      );
-
+    const state = await assignPokemonGender(actor, deterministic, {
+      roll: null,
+    });
 
     return {
       state,
       ratio,
-      roll:
-        null,
-      total:
-        null,
-      genderId:
-        deterministic
+      roll: null,
+      total: null,
+      genderId: deterministic,
     };
   }
 
-
-  const formula =
-    pokemonGenderRollFormula(
-      ratio.id
-    );
-
+  const formula = pokemonGenderRollFormula(ratio.id);
 
   if (!formula) {
-
-    throw new Error(
-      `${actor.name} no posee una fórmula de género resoluble.`
-    );
+    throw new Error(`${actor.name} no posee una fórmula de género resoluble.`);
   }
 
-
-  const roll =
-    Roll.create(
-      formula
-    );
-
+  const roll = Roll.create(formula);
 
   await roll.evaluate();
 
+  const total = Number(roll.total);
 
-  const total =
-    Number(
-      roll.total
-    );
+  const genderId = pokemonGenderFromRoll(ratio.id, total);
 
-
-  const genderId =
-    pokemonGenderFromRoll(
-      ratio.id,
-      total
-    );
-
-
-  const state =
-    await assignPokemonGender(
-      actor,
-      genderId,
-      {
-        roll:
-          total
-      }
-    );
-
+  const state = await assignPokemonGender(actor, genderId, {
+    roll: total,
+  });
 
   return {
     state,
     ratio,
     roll,
     total,
-    genderId
+    genderId,
   };
 }

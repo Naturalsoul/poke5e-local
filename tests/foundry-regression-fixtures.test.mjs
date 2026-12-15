@@ -1,895 +1,447 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  installFoundryUtils
-} from "./helpers/foundry-mocks.mjs";
+import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
+function setPath(object, path, value) {
+  const keys = String(path).split(".");
 
-function setPath(
-  object,
-  path,
-  value
-) {
+  let current = object;
 
-  const keys =
-    String(
-      path
-    ).split(".");
+  for (const key of keys.slice(0, -1)) {
+    current[key] ??= {};
 
-
-  let current =
-    object;
-
-
-  for (
-    const key
-    of keys.slice(
-      0,
-      -1
-    )
-  ) {
-
-    current[key] ??=
-      {};
-
-    current =
-      current[key];
+    current = current[key];
   }
 
-
-  current[
-    keys.at(-1)
-  ] =
-    value;
+  current[keys.at(-1)] = value;
 }
 
-
 function createSourceActor() {
-
   const flags = {
     [MODULE_ID]: {
-      kind:
-        "pokemon",
+      kind: "pokemon",
 
-      sourceId:
-        "pikachu",
+      sourceId: "pikachu",
 
-      level:
-        5,
+      level: 5,
 
-      types: [
-        "electric"
-      ]
-    }
+      types: ["electric"],
+    },
   };
-
 
   const item = {
-    _id:
-      "move1",
+    _id: "move1",
 
-    name:
-      "Tackle"
+    name: "Tackle",
   };
 
-
   return {
-    uuid:
-      "Actor.pikachu",
+    uuid: "Actor.pikachu",
 
-    id:
-      "pikachu",
+    id: "pikachu",
 
-    name:
-      "Pikachu (Lv. 5)",
+    name: "Pikachu (Lv. 5)",
 
-    documentName:
-      "Actor",
+    documentName: "Actor",
 
     system: {
       attributes: {
         hp: {
-          value:
-            10,
+          value: 10,
 
-          max:
-            10,
+          max: 10,
 
-          temp:
-            0
-        }
-      }
+          temp: 0,
+        },
+      },
     },
 
-    items:
-      new Map([
-        [
-          "move1",
-          item
-        ]
-      ]),
+    items: new Map([["move1", item]]),
 
-    getFlag(
-      moduleId,
-      key
-    ) {
-
-      return flags[
-        moduleId
-      ]?.[key];
+    getFlag(moduleId, key) {
+      return flags[moduleId]?.[key];
     },
 
     toObject() {
-
       return {
-        _id:
-          this.id,
+        _id: this.id,
 
-        name:
-          this.name,
+        name: this.name,
 
-        type:
-          "npc",
+        type: "npc",
 
-        folder:
-          "folder1",
+        folder: "folder1",
 
-        system:
-          structuredClone(
-            this.system
-          ),
+        system: structuredClone(this.system),
 
-        items: [
-          structuredClone(
-            item
-          )
-        ],
+        items: [structuredClone(item)],
 
         effects: [
           {
-            _id:
-              "old-effect"
-          }
+            _id: "old-effect",
+          },
         ],
 
-        flags:
-          structuredClone(
-            flags
-          )
+        flags: structuredClone(flags),
       };
-    }
+    },
   };
 }
 
-
-function createFixtureDocument(
-  data,
-  actors,
-  {
-    vulnerabilityMultiplier = 2
-  } = {}
-) {
-
-  const storedFlags =
-    structuredClone(
-      data.flags ??
-      {}
-    );
-
+function createFixtureDocument(data, actors, { vulnerabilityMultiplier = 2 } = {}) {
+  const storedFlags = structuredClone(data.flags ?? {});
 
   const fixture = {
-    uuid:
-      "Actor.fixture",
+    uuid: "Actor.fixture",
 
-    id:
-      "fixture",
+    id: "fixture",
 
-    name:
-      data.name,
+    name: data.name,
 
-    documentName:
-      "Actor",
+    documentName: "Actor",
 
-    isToken:
-      false,
+    isToken: false,
 
-    system:
-      structuredClone(
-        data.system
-      ),
+    system: structuredClone(data.system),
 
-    items:
-      new Map(
-        Array.from(
-          data.items ??
-          []
-        ).map(
-          (
-            item,
-            index
-          ) => [
-            item._id ??
-              `item-${index}`,
-            item
-          ]
-        )
-      ),
+    items: new Map(
+      Array.from(data.items ?? []).map((item, index) => [item._id ?? `item-${index}`, item]),
+    ),
 
-    getFlag(
-      moduleId,
-      key
-    ) {
-
-      return storedFlags[
-        moduleId
-      ]?.[key];
+    getFlag(moduleId, key) {
+      return storedFlags[moduleId]?.[key];
     },
 
     validate() {
-
       return true;
     },
 
-    async update(
-      changes
-    ) {
-
-      for (
-        const [
-          path,
-          value
-        ]
-        of Object.entries(
-          changes
-        )
-      ) {
-
-        setPath(
-          this,
-          path,
-          value
-        );
+    async update(changes) {
+      for (const [path, value] of Object.entries(changes)) {
+        setPath(this, path, value);
       }
-
 
       return this;
     },
 
-    async applyDamage(
-      damage
-    ) {
-
-      const hp =
-        this.system.attributes.hp;
-
+    async applyDamage(damage) {
+      const hp = this.system.attributes.hp;
 
       let amount;
 
-
-      if (
-        Array.isArray(
-          damage
-        )
-      ) {
-
-        const entry =
-          damage[0];
-
+      if (Array.isArray(damage)) {
+        const entry = damage[0];
 
         const multipliers = {
-          electric:
-            0.5,
+          electric: 0.5,
 
-          ground:
-            vulnerabilityMultiplier,
+          ground: vulnerabilityMultiplier,
 
-          normal:
-            1
+          normal: 1,
         };
 
-
-        amount =
-          Number(
-            entry.value
-          ) *
-          (
-            multipliers[
-              entry.type
-            ] ??
-            1
-          );
-
+        amount = Number(entry.value) * (multipliers[entry.type] ?? 1);
       } else {
-
-        amount =
-          Number(
-            damage
-          );
+        amount = Number(damage);
       }
 
-
-      hp.value =
-        Math.max(
-          0,
-          hp.value -
-          amount
-        );
+      hp.value = Math.max(0, hp.value - amount);
     },
 
     async getTokenDocument() {
-
       return {
         toObject() {
-
           return {
-            _id:
-              "ephemeral-token",
+            _id: "ephemeral-token",
 
-            actorId:
-              fixture.id,
+            actorId: fixture.id,
 
-            actorLink:
-              false,
+            actorLink: false,
 
-            x:
-              100,
+            x: 100,
 
-            y:
-              100
+            y: 100,
           };
-        }
+        },
       };
     },
 
     async delete() {
+      this.deleted = true;
 
-      this.deleted =
-        true;
+      const index = actors.indexOf(this);
 
-
-      const index =
-        actors.indexOf(
-          this
-        );
-
-
-      if (
-        index >= 0
-      ) {
-
-        actors.splice(
-          index,
-          1
-        );
+      if (index >= 0) {
+        actors.splice(index, 1);
       }
-    }
+    },
   };
-
 
   return fixture;
 }
 
-
-function installGlobals({
-  vulnerabilityMultiplier = 2,
-  source = createSourceActor()
-} = {}) {
-
+function installGlobals({ vulnerabilityMultiplier = 2, source = createSourceActor() } = {}) {
   installFoundryUtils();
 
+  const actors = source ? [source] : [];
 
-  const actors =
-    source
-      ? [
-          source
-        ]
-      : [];
+  const scenes = [];
 
-
-  const scenes =
-    [];
-
-
-  const notifications =
-    [];
-
+  const notifications = [];
 
   globalThis.ui = {
     notifications: {
       info(message) {
         notifications.push({
-          type:
-            "info",
-          message
+          type: "info",
+          message,
         });
       },
 
       error(message) {
         notifications.push({
-          type:
-            "error",
-          message
+          type: "error",
+          message,
         });
-      }
-    }
+      },
+    },
   };
-
 
   globalThis.game = {
     user: {
-      isGM:
-        true
+      isGM: true,
     },
 
     actors,
-    scenes
+    scenes,
   };
 
-
-  globalThis.fromUuidSync =
-    uuid =>
-      actors.find(
-        actor =>
-          actor.uuid ===
-          uuid
-      ) ??
-      null;
-
+  globalThis.fromUuidSync = uuid => actors.find(actor => actor.uuid === uuid) ?? null;
 
   globalThis.Actor = {
     implementation: {
-      async create(
-        data
-      ) {
+      async create(data) {
+        const fixture = createFixtureDocument(data, actors, {
+          vulnerabilityMultiplier,
+        });
 
-        const fixture =
-          createFixtureDocument(
-            data,
-            actors,
-            {
-              vulnerabilityMultiplier
-            }
-          );
-
-
-        actors.push(
-          fixture
-        );
-
+        actors.push(fixture);
 
         return fixture;
-      }
-    }
+      },
+    },
   };
-
 
   globalThis.Scene = {
     implementation: {
-      async create(
-        data
-      ) {
-
-        const storedFlags =
-          structuredClone(
-            data.flags ??
-            {}
-          );
-
+      async create(data) {
+        const storedFlags = structuredClone(data.flags ?? {});
 
         const scene = {
-          uuid:
-            "Scene.fixture",
+          uuid: "Scene.fixture",
 
-          id:
-            "fixture-scene",
+          id: "fixture-scene",
 
-          name:
-            data.name,
+          name: data.name,
 
-          getFlag(
-            moduleId,
-            key
-          ) {
-
-            return storedFlags[
-              moduleId
-            ]?.[key];
+          getFlag(moduleId, key) {
+            return storedFlags[moduleId]?.[key];
           },
 
           async createEmbeddedDocuments() {
-
             return [
               {
                 actor: {
-                  uuid:
-                    "Scene.fixture.Token.token.Actor.fixture",
+                  uuid: "Scene.fixture.Token.token.Actor.fixture",
 
-                  name:
-                    "Synthetic Pikachu",
+                  name: "Synthetic Pikachu",
 
-                  isToken:
-                    true,
+                  isToken: true,
 
-                  getFlag(
-                    moduleId,
-                    key
-                  ) {
-
-                    if (
-                      moduleId !==
-                        MODULE_ID
-                    ) {
-
+                  getFlag(moduleId, key) {
+                    if (moduleId !== MODULE_ID) {
                       return undefined;
                     }
 
-
-                    if (
-                      key ===
-                        "sourceId"
-                    ) {
-
+                    if (key === "sourceId") {
                       return "pikachu";
                     }
 
-
                     return undefined;
-                  }
-                }
-              }
+                  },
+                },
+              },
             ];
           },
 
           async delete() {
+            this.deleted = true;
 
-            this.deleted =
-              true;
+            const index = scenes.indexOf(this);
 
-
-            const index =
-              scenes.indexOf(
-                this
-              );
-
-
-            if (
-              index >= 0
-            ) {
-
-              scenes.splice(
-                index,
-                1
-              );
+            if (index >= 0) {
+              scenes.splice(index, 1);
             }
-          }
+          },
         };
 
-
-        scenes.push(
-          scene
-        );
-
+        scenes.push(scene);
 
         return scene;
-      }
-    }
+      },
+    },
   };
-
 
   return {
     actors,
     scenes,
-    notifications
+    notifications,
   };
 }
 
-
 async function importFixtures() {
-
   return import(
     `../scripts/regression/foundry-regression-fixtures.mjs?test=${Date.now()}-${Math.random()}`
   );
 }
 
+test("Foundry fixtures: usa un clon temporal y no modifica el Actor fuente", async () => {
+  const source = createSourceActor();
 
-test(
-  "Foundry fixtures: usa un clon temporal y no modifica el Actor fuente",
-  async () => {
+  const globals = installGlobals({
+    source,
+  });
 
-    const source =
-      createSourceActor();
+  const module = await importFixtures();
 
+  const result = await module.runFoundryRegressionFixtures({
+    notify: false,
+  });
 
-    const globals =
-      installGlobals({
-        source
-      });
+  assert.equal(result.summary.fail, 0);
 
+  assert.equal(result.summary.pass, 10);
 
-    const module =
-      await importFixtures();
+  assert.equal(result.summary.skip, 1);
 
+  assert.equal(source.system.attributes.hp.value, 10);
 
-    const result =
-      await module.runFoundryRegressionFixtures({
-        notify:
-          false
-      });
+  assert.equal(globals.actors.length, 1);
 
+  assert.equal(globals.scenes.length, 0);
+});
 
-    assert.equal(
-      result.summary.fail,
-      0
-    );
+test("Foundry fixtures: detecta una vulnerabilidad mal resuelta por D&D5e", async () => {
+  installGlobals({
+    vulnerabilityMultiplier: 1,
+  });
 
+  const module = await importFixtures();
 
-    assert.equal(
-      result.summary.pass,
-      10
-    );
+  const result = await module.runFoundryRegressionFixtures({
+    notify: false,
+  });
 
+  const vulnerability = result.checks.find(check => check.id === "fixture.damage.vulnerability");
 
-    assert.equal(
-      result.summary.skip,
-      1
-    );
+  assert.equal(vulnerability.status, "fail");
 
+  assert.deepEqual(vulnerability.details, {
+    baseDamage: 2,
 
-    assert.equal(
-      source.system.attributes.hp.value,
-      10
-    );
+    expected: 4,
 
+    observed: 2,
+  });
+});
 
-    assert.equal(
-      globals.actors.length,
-      1
-    );
+test("Foundry fixtures: crea un Actor sintético no enlazado en una escena temporal", async () => {
+  installGlobals();
 
+  const module = await importFixtures();
 
-    assert.equal(
-      globals.scenes.length,
-      0
-    );
-  }
-);
+  const result = await module.runFoundryRegressionFixtures({
+    notify: false,
+  });
 
+  const synthetic = result.checks.find(check => check.id === "fixture.synthetic-token");
 
-test(
-  "Foundry fixtures: detecta una vulnerabilidad mal resuelta por D&D5e",
-  async () => {
+  assert.equal(synthetic.status, "pass");
 
-    installGlobals({
-      vulnerabilityMultiplier:
-        1
-    });
+  assert.equal(synthetic.details.sourceId, "pikachu");
+});
 
+test("Foundry fixtures: cleanup elimina fixtures abandonados", async () => {
+  const globals = installGlobals();
 
-    const module =
-      await importFixtures();
+  const metadata = {
+    kind: "foundry-fixture",
+  };
 
+  const abandonedActor = {
+    uuid: "Actor.abandoned",
 
-    const result =
-      await module.runFoundryRegressionFixtures({
-        notify:
-          false
-      });
+    getFlag() {
+      return metadata;
+    },
 
+    async delete() {
+      this.deleted = true;
+    },
+  };
 
-    const vulnerability =
-      result.checks.find(
-        check =>
-          check.id ===
-            "fixture.damage.vulnerability"
-      );
+  const abandonedScene = {
+    uuid: "Scene.abandoned",
 
+    getFlag() {
+      return metadata;
+    },
 
-    assert.equal(
-      vulnerability.status,
-      "fail"
-    );
+    async delete() {
+      this.deleted = true;
+    },
+  };
 
+  globals.actors.push(abandonedActor);
 
-    assert.deepEqual(
-      vulnerability.details,
-      {
-        baseDamage:
-          2,
+  globals.scenes.push(abandonedScene);
 
-        expected:
-          4,
+  const module = await importFixtures();
 
-        observed:
-          2
-      }
-    );
-  }
-);
+  const cleanup = await module.cleanupFoundryRegressionFixtures({
+    notify: false,
+  });
 
+  assert.equal(cleanup.actors, 1);
 
-test(
-  "Foundry fixtures: crea un Actor sintético no enlazado en una escena temporal",
-  async () => {
+  assert.equal(cleanup.scenes, 1);
 
-    installGlobals();
+  assert.deepEqual(cleanup.failures, []);
 
+  assert.equal(abandonedActor.deleted, true);
 
-    const module =
-      await importFixtures();
+  assert.equal(abandonedScene.deleted, true);
+});
 
+test("Foundry fixtures: sin Pokémon importados devuelve SKIP y no crea documentos", async () => {
+  const globals = installGlobals({
+    source: null,
+  });
 
-    const result =
-      await module.runFoundryRegressionFixtures({
-        notify:
-          false
-      });
+  const module = await importFixtures();
 
+  const result = await module.runFoundryRegressionFixtures({
+    notify: false,
+  });
 
-    const synthetic =
-      result.checks.find(
-        check =>
-          check.id ===
-            "fixture.synthetic-token"
-      );
+  assert.equal(result.summary.fail, 0);
 
+  assert.equal(result.summary.skip, 1);
 
-    assert.equal(
-      synthetic.status,
-      "pass"
-    );
+  assert.equal(globals.actors.length, 0);
 
-
-    assert.equal(
-      synthetic.details.sourceId,
-      "pikachu"
-    );
-  }
-);
-
-
-test(
-  "Foundry fixtures: cleanup elimina fixtures abandonados",
-  async () => {
-
-    const globals =
-      installGlobals();
-
-
-    const metadata = {
-      kind:
-        "foundry-fixture"
-    };
-
-
-    const abandonedActor = {
-      uuid:
-        "Actor.abandoned",
-
-      getFlag() {
-        return metadata;
-      },
-
-      async delete() {
-        this.deleted =
-          true;
-      }
-    };
-
-
-    const abandonedScene = {
-      uuid:
-        "Scene.abandoned",
-
-      getFlag() {
-        return metadata;
-      },
-
-      async delete() {
-        this.deleted =
-          true;
-      }
-    };
-
-
-    globals.actors.push(
-      abandonedActor
-    );
-
-    globals.scenes.push(
-      abandonedScene
-    );
-
-
-    const module =
-      await importFixtures();
-
-
-    const cleanup =
-      await module.cleanupFoundryRegressionFixtures({
-        notify:
-          false
-      });
-
-
-    assert.equal(
-      cleanup.actors,
-      1
-    );
-
-
-    assert.equal(
-      cleanup.scenes,
-      1
-    );
-
-
-    assert.deepEqual(
-      cleanup.failures,
-      []
-    );
-
-
-    assert.equal(
-      abandonedActor.deleted,
-      true
-    );
-
-
-    assert.equal(
-      abandonedScene.deleted,
-      true
-    );
-  }
-);
-
-
-test(
-  "Foundry fixtures: sin Pokémon importados devuelve SKIP y no crea documentos",
-  async () => {
-
-    const globals =
-      installGlobals({
-        source:
-          null
-      });
-
-
-    const module =
-      await importFixtures();
-
-
-    const result =
-      await module.runFoundryRegressionFixtures({
-        notify:
-          false
-      });
-
-
-    assert.equal(
-      result.summary.fail,
-      0
-    );
-
-
-    assert.equal(
-      result.summary.skip,
-      1
-    );
-
-
-    assert.equal(
-      globals.actors.length,
-      0
-    );
-
-
-    assert.equal(
-      globals.scenes.length,
-      0
-    );
-  }
-);
+  assert.equal(globals.scenes.length, 0);
+});

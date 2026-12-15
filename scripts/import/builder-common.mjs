@@ -24,71 +24,36 @@ export const POKEMON_DAMAGE_TYPES = new Set([
   "dragon",
   "dark",
   "steel",
-  "fairy"
+  "fairy",
 ]);
 
 export function abilityScoreModifier(score) {
-  return Math.floor(
-    (Number(score ?? 10) - 10) / 2
-  );
+  return Math.floor((Number(score ?? 10) - 10) / 2);
 }
 
 export function isPokemonDamageType(value) {
-  return POKEMON_DAMAGE_TYPES.has(
-    normalizeType(value)
-  );
+  return POKEMON_DAMAGE_TYPES.has(normalizeType(value));
 }
 
-export function abilityModifier(
-  pokemon,
-  ability
-) {
-  const score =
-    Number(
-      pokemon.combat
-        ?.attributes
-        ?.[ability] ??
-      10
-    );
+export function abilityModifier(pokemon, ability) {
+  const score = Number(pokemon.combat?.attributes?.[ability] ?? 10);
 
-  return Math.floor(
-    (score - 10) /
-    2
-  );
+  return Math.floor((score - 10) / 2);
 }
 
-export function normalizeAbilityId(
-  value
-) {
-  const id =
-    String(
-      value ?? ""
-    )
-      .trim()
-      .toLowerCase();
+export function normalizeAbilityId(value) {
+  const id = String(value ?? "")
+    .trim()
+    .toLowerCase();
 
-  return ABILITY_IDS.includes(
-    id
-  )
-    ? id
-    : null;
+  return ABILITY_IDS.includes(id) ? id : null;
 }
 
-export function localized(
-  value,
-  language,
-  fallback = ""
-) {
-  return contentText(
-    localizedContent(value, language, fallback)
-  );
+export function localized(value, language, fallback = "") {
+  return contentText(localizedContent(value, language, fallback));
 }
 
-export function localizedContent(
-  value,
-  language,
-  fallback = ""
-) {
+export function localizedContent(value, language, fallback = "") {
   if (typeof value === "string" || Array.isArray(value)) {
     return value;
   }
@@ -119,9 +84,7 @@ function contentText(value) {
   return "";
 }
 
-export function toHtml(
-  value
-) {
+export function toHtml(value) {
   if (Array.isArray(value)) {
     return value.map(toHtml).join("");
   }
@@ -130,11 +93,11 @@ export function toHtml(
     const cells = (row, tag) =>
       row.map(cell => `<${tag}>${escapeHtml(contentText(cell))}</${tag}>`).join("");
     const headers = Array.isArray(value.headers)
-      ? `<thead><tr>${cells(value.headers, 'th')}</tr></thead>`
+      ? `<thead><tr>${cells(value.headers, "th")}</tr></thead>`
       : "";
     const rows = (value.rows ?? [])
       .filter(Array.isArray)
-      .map(row => `<tr>${cells(row, 'td')}</tr>`)
+      .map(row => `<tr>${cells(row, "td")}</tr>`)
       .join("");
 
     return `<table>${headers}<tbody>${rows}</tbody></table>`;
@@ -147,81 +110,35 @@ export function toHtml(
   }
 
   return text
-    .split(
-      /\n{2,}/
-    )
-    .map(
-      paragraph =>
-        `<p>${
-          escapeHtml(
-            paragraph
-          ).replace(
-            /\n/g,
-            "<br>"
-          )
-        }</p>`
-    )
+    .split(/\n{2,}/)
+    .map(paragraph => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }
 
-export function resolveModuleAsset(
-  value
-) {
+export function resolveModuleAsset(value) {
   if (!value) {
     return null;
   }
 
-  let path =
-    String(value)
-      .replace(
-        /\\/g,
-        "/"
-      )
-      .replace(
-        /^\/+/,
-        ""
-      );
+  let path = String(value).replace(/\\/g, "/").replace(/^\/+/, "");
 
-  path =
-    path.replace(
-      /^assets\//i,
-      ""
-    );
+  path = path.replace(/^assets\//i, "");
 
-  return (
-    `modules/${MODULE_ID}/assets/${path}`
-  );
+  return `modules/${MODULE_ID}/assets/${path}`;
 }
 
-export function normalizeType(
-  value
-) {
-  return String(
-    value ?? ""
-  )
+export function normalizeType(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase();
 }
 
-export function normalizeStringArray(
-  value
-) {
-  if (
-    !Array.isArray(value)
-  ) {
+export function normalizeStringArray(value) {
+  if (!Array.isArray(value)) {
     return [];
   }
 
-  return unique(
-    value
-      .map(
-        entry =>
-          String(entry)
-            .trim()
-            .toLowerCase()
-      )
-      .filter(Boolean)
-  );
+  return unique(value.map(entry => String(entry).trim().toLowerCase()).filter(Boolean));
 }
 
 export function emptyDamagePart() {
@@ -233,92 +150,42 @@ export function emptyDamagePart() {
 
     custom: {
       enabled: false,
-      formula: ""
+      formula: "",
     },
 
     scaling: {
       mode: "",
       number: 1,
-      formula: ""
-    }
+      formula: "",
+    },
   };
 }
 
-export function stableId(
-  prefix,
-  value
-) {
-  const safe =
-    String(
-      value ?? ""
-    )
-      .normalize("NFKD")
-      .replace(
-        /[^A-Za-z0-9]/g,
-        ""
-      )
-      .slice(
-        0,
-        13
-      );
+export function stableId(prefix, value) {
+  const safe = String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[^A-Za-z0-9]/g, "")
+    .slice(0, 13);
 
-  return (
-    `${prefix}${safe}`
-      .padEnd(
-        16,
-        "0"
-      )
-      .slice(
-        0,
-        16
-      )
-  );
+  return `${prefix}${safe}`.padEnd(16, "0").slice(0, 16);
 }
 
-export function unique(
-  values
-) {
-  return [
-    ...new Set(values)
-  ];
+export function unique(values) {
+  return [...new Set(values)];
 }
 
-export function positiveInteger(
-  value,
-  fallback = 0
-) {
-  const numeric =
-    Number(value);
+export function positiveInteger(value, fallback = 0) {
+  const numeric = Number(value);
 
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
+  if (!Number.isFinite(numeric)) {
     return fallback;
   }
 
-  return Math.max(
-    0,
-    Math.trunc(
-      numeric
-    )
-  );
+  return Math.max(0, Math.trunc(numeric));
 }
 
-export function nonNegativeNumber(
-  value,
-  fallback = 0
-) {
-  const numeric =
-    Number(value);
+export function nonNegativeNumber(value, fallback = 0) {
+  const numeric = Number(value);
 
-  return Number.isFinite(
-    numeric
-  )
-    ? Math.max(
-        0,
-        numeric
-      )
-    : fallback;
+  return Number.isFinite(numeric) ? Math.max(0, numeric) : fallback;
 }

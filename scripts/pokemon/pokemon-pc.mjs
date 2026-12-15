@@ -2,10 +2,33 @@ import { dragByCasing } from "../items/device-drag.mjs";
 import { pokemonLevel } from "../encounter/encounter-difficulty.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import { getLanguage } from "../core/i18n.mjs";
-import { getPokemonBall, POKE_BALLS, pokeBallSprite, setPokemonBall } from "./pokemon-ball-service.mjs";
+import {
+  getPokemonBall,
+  POKE_BALLS,
+  pokeBallSprite,
+  setPokemonBall,
+} from "./pokemon-ball-service.mjs";
 import { getPokemonExperienceState } from "./pokemon-experience-service.mjs";
 import { getPokemonHeldItem } from "../items/pokemon-held-item-service.mjs";
-import { applyPcMove, BOX_NAME_LENGTH, BOX_SIZE, BOX_THEMES, boxOccupancy, boxSlotPlace, groundSprite, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcMoveContext, pcTransfers, planPcMove, savePcBox, staticSpriteSource, trainerPcEntries } from "./pokemon-pc-boxes.mjs";
+import {
+  applyPcMove,
+  BOX_NAME_LENGTH,
+  BOX_SIZE,
+  BOX_THEMES,
+  boxOccupancy,
+  boxSlotPlace,
+  groundSprite,
+  pcArrowTarget,
+  pcBoxCount,
+  pcBoxSettings,
+  pcDisplayName,
+  pcMoveContext,
+  pcTransfers,
+  planPcMove,
+  savePcBox,
+  staticSpriteSource,
+  trainerPcEntries,
+} from "./pokemon-pc-boxes.mjs";
 import { getPokemonTypes } from "./pokemon-type-service.mjs";
 import { getPokemonShinyState } from "./shiny-runtime.mjs";
 import { localizedType } from "../trainer/trainer-command-center.mjs";
@@ -47,7 +70,8 @@ const LABELS = {
     moving: name => `Moviendo a ${name}: elige una casilla.`,
     keys: "Flechas: moverse · Enter o arrastrar: tomar · Doble clic: ficha · RePág/AvPág: caja",
     keysHeld: "Flechas: elegir casilla · Enter o clic: soltar · Esc: cancelar",
-    deployedLimit: "Puede cambiar de puesto en el equipo, pero no ir a una caja hasta que lo retires.",
+    deployedLimit:
+      "Puede cambiar de puesto en el equipo, pero no ir a una caja hasta que lo retires.",
     active: name => `${name} está desplegado: retíralo antes de sacarlo del equipo.`,
     full: limit => `El equipo está lleno (${limit} Pokéslots).`,
     boxes: "Cajas",
@@ -73,7 +97,7 @@ const LABELS = {
     noTrainersPlayer: "No tienes ningún entrenador. Pídele al GM que te asigne uno.",
     failed: "No se pudieron cargar las cajas. Revisa la consola (F12) para ver el detalle.",
     retry: "Reintentar",
-    openFailed: "No se pudo abrir el PC Pokémon."
+    openFailed: "No se pudo abrir el PC Pokémon.",
   },
   en: {
     title: "Pokémon PC",
@@ -130,8 +154,8 @@ const LABELS = {
     noTrainersPlayer: "You have no trainer. Ask the GM to assign you one.",
     failed: "The boxes could not be loaded. Check the console (F12) for details.",
     retry: "Retry",
-    openFailed: "The Pokémon PC could not be opened."
-  }
+    openFailed: "The Pokémon PC could not be opened.",
+  },
 };
 
 const labels = () => LABELS[getLanguage()];
@@ -147,7 +171,9 @@ const isFainted = pokemon => {
 const isShiny = pokemon => getPokemonShinyState(pokemon)?.isShiny === true;
 
 function hpState(ratio) {
-  if (ratio <= 0.2) {return "low";}
+  if (ratio <= 0.2) {
+    return "low";
+  }
   return ratio <= 0.5 ? "mid" : "high";
 }
 
@@ -159,11 +185,26 @@ function spriteMarkup(pokemon) {
 function slotMarkup(pokemon, { zone, index, focus, tabStop, selected, held, deployed }) {
   const text = labels();
   const label = pokemon
-    ? [pcDisplayName(pokemon.name), `${text.level} ${pokemonLevel(pokemon)}`, deployed && text.deployed, isShiny(pokemon) && text.shiny,
-      isFainted(pokemon) && text.fainted].filter(Boolean).join(", ")
+    ? [
+        pcDisplayName(pokemon.name),
+        `${text.level} ${pokemonLevel(pokemon)}`,
+        deployed && text.deployed,
+        isShiny(pokemon) && text.shiny,
+        isFainted(pokemon) && text.fainted,
+      ]
+        .filter(Boolean)
+        .join(", ")
     : text.emptySlot;
-  const classes = ["poke5e-pc__slot", selected && "is-selected", held && "is-held", deployed && "is-deployed",
-    pokemon && isFainted(pokemon) && "is-fainted", pokemon && isShiny(pokemon) && "is-shiny"].filter(Boolean).join(" ");
+  const classes = [
+    "poke5e-pc__slot",
+    selected && "is-selected",
+    held && "is-held",
+    deployed && "is-deployed",
+    pokemon && isFainted(pokemon) && "is-fainted",
+    pokemon && isShiny(pokemon) && "is-shiny",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return `<button type="button" class="${classes}" tabindex="${tabStop ? 0 : -1}" data-pc-slot data-pc-focus="${focus}"
     data-pc-zone="${zone}" data-pc-index="${index}" ${pokemon ? `data-uuid="${escapeHtml(pokemon.uuid)}" draggable="true" title="${escapeHtml(label)}"` : ""}
     aria-label="${escapeHtml(label)}">${slotContent(pokemon, zone, index)}</button>`;
@@ -171,7 +212,9 @@ function slotMarkup(pokemon, { zone, index, focus, tabStop, selected, held, depl
 
 // A box slot shows the sprite; a party seat is a Poké Ball resting in the tray's socket, with its name plate below.
 function slotContent(pokemon, zone, index) {
-  if (zone === "party") {return socketMarkup(pokemon, index);}
+  if (zone === "party") {
+    return socketMarkup(pokemon, index);
+  }
   return pokemon ? spriteMarkup(pokemon) : "";
 }
 
@@ -184,13 +227,18 @@ function socketMarkup(pokemon, index) {
   const { value, max } = hpOf(pokemon);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   return `<span class="poke5e-pc__well" aria-hidden="true"><span class="poke5e-pc__ball" style="background-image: url('${pokeBallSprite(getPokemonBall(pokemon))}')"><i></i></span></span>
-    <span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>${max > 0
-    ? `<span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span>` : ""}</span>`;
+    <span class="poke5e-pc__plate"><span class="poke5e-pc__plate-name">${escapeHtml(pcDisplayName(pokemon.name))}</span>${
+      max > 0
+        ? `<span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span>`
+        : ""
+    }</span>`;
 }
 
 function hpMarkup(pokemon) {
   const { value, max } = hpOf(pokemon);
-  if (max <= 0) {return "";}
+  if (max <= 0) {
+    return "";
+  }
   const ratio = Math.max(0, Math.min(1, value / max));
   return `<p class="poke5e-pc__hp"><span class="poke5e-pc__hp-track"><b>${labels().hp}</b>
     <span class="poke5e-pc__hp-bar" data-state="${hpState(ratio)}" aria-hidden="true"><span style="width:${ratio * 100}%"></span></span></span>
@@ -205,13 +253,19 @@ function expMarkup(pokemon) {
 }
 
 function statusesMarkup(pokemon) {
-  const names = [...(pokemon.effects ?? [])].filter(effect => !effect.disabled && Array.from(effect.statuses ?? []).length).map(effect => effect.name);
-  return names.length ? `<p class="poke5e-pc__statuses">${names.map(name => `<span>${escapeHtml(name)}</span>`).join("")}</p>` : "";
+  const names = [...(pokemon.effects ?? [])]
+    .filter(effect => !effect.disabled && Array.from(effect.statuses ?? []).length)
+    .map(effect => effect.name);
+  return names.length
+    ? `<p class="poke5e-pc__statuses">${names.map(name => `<span>${escapeHtml(name)}</span>`).join("")}</p>`
+    : "";
 }
 
 function placeLabel(entry, pokemon) {
   const text = labels();
-  if (!entry.party.includes(pokemon)) {return text.inPc;}
+  if (!entry.party.includes(pokemon)) {
+    return text.inPc;
+  }
   return isPokemonActive(entry.trainer, pokemon) ? text.deployed : text.inParty;
 }
 
@@ -265,20 +319,32 @@ function previewMarkup(entry, pokemon, holding, place = null) {
 function ballMarkup(pokemon) {
   const text = labels();
   const current = getPokemonBall(pokemon);
-  if (!game.user.isGM) {return `<p class="poke5e-pc__item">${text.caughtIn(POKE_BALLS[current])}</p>`;}
-  const options = Object.entries(POKE_BALLS).map(([id, name]) => `<option value="${id}" ${id === current ? "selected" : ""}>${name}</option>`);
+  if (!game.user.isGM) {
+    return `<p class="poke5e-pc__item">${text.caughtIn(POKE_BALLS[current])}</p>`;
+  }
+  const options = Object.entries(POKE_BALLS).map(
+    ([id, name]) => `<option value="${id}" ${id === current ? "selected" : ""}>${name}</option>`,
+  );
   return `<label class="poke5e-pc__item poke5e-pc__ball-pick">${text.ball}
     <select data-pc-ball data-pc-focus="ball">${options.join("")}</select></label>`;
 }
 
 function messageMarkup(message, retry = false) {
-  return `<div class="poke5e-pc__message"><p>${message}</p>${retry
-    ? `<button type="button" data-action="retry" data-pc-focus="retry">${labels().retry}</button>` : ""}</div>`;
+  return `<div class="poke5e-pc__message"><p>${message}</p>${
+    retry
+      ? `<button type="button" data-action="retry" data-pc-focus="retry">${labels().retry}</button>`
+      : ""
+  }</div>`;
 }
 
 function trainerPickerMarkup(entries, entry) {
-  if (entries.length < 2) {return "";}
-  const options = entries.map(({ trainer }) => `<option value="${escapeHtml(trainer.uuid)}" ${trainer === entry.trainer ? "selected" : ""}>${escapeHtml(trainer.name)}</option>`);
+  if (entries.length < 2) {
+    return "";
+  }
+  const options = entries.map(
+    ({ trainer }) =>
+      `<option value="${escapeHtml(trainer.uuid)}" ${trainer === entry.trainer ? "selected" : ""}>${escapeHtml(trainer.name)}</option>`,
+  );
   return `<label class="poke5e-pc__trainer">${labels().trainer}
     <select data-pc-trainer data-pc-focus="trainer">${options.join("")}</select></label>`;
 }
@@ -287,19 +353,25 @@ function trainerPickerMarkup(entries, entry) {
 function statusMarkup(held, message = null) {
   const text = labels();
   const keys = `<span class="poke5e-pc__keys">${escapeHtml(held ? text.keysHeld : text.keys)}</span>`;
-  if (!held) {return `<span class="poke5e-pc__say">${escapeHtml(message ?? "")}</span>${keys}`;}
+  if (!held) {
+    return `<span class="poke5e-pc__say">${escapeHtml(message ?? "")}</span>${keys}`;
+  }
   return `<span class="poke5e-pc__sprite-small">${spriteMarkup(held)}</span><span class="poke5e-pc__say">${escapeHtml(message ?? text.moving(pcDisplayName(held.name)))}</span>${keys}`;
 }
 
 // The boxes at a glance: one cell each, filled when it holds anyone, to jump straight to it.
 function boxStripMarkup(counts, current, settings) {
   const text = labels();
-  return `<nav class="poke5e-pc__boxes" aria-label="${text.boxes}">${counts.map((count, box) => {
-    const summary = escapeHtml(text.boxSummary(settings[box].name ?? text.boxDefault(box + 1), count));
-    return `<button type="button" class="poke5e-pc__box-pick${count ? " is-filled" : ""}" data-pc-box="${box}" data-pc-focus="box-pick-${box}"
+  return `<nav class="poke5e-pc__boxes" aria-label="${text.boxes}">${counts
+    .map((count, box) => {
+      const summary = escapeHtml(
+        text.boxSummary(settings[box].name ?? text.boxDefault(box + 1), count),
+      );
+      return `<button type="button" class="poke5e-pc__box-pick${count ? " is-filled" : ""}" data-pc-box="${box}" data-pc-focus="box-pick-${box}"
       tabindex="${box === current ? 0 : -1}"
-      data-type="${settings[box].theme}" aria-label="${summary}" title="${summary}" ${box === current ? "aria-current=\"true\"" : ""}>${box + 1}</button>`;
-  }).join("")}</nav>`;
+      data-type="${settings[box].theme}" aria-label="${summary}" title="${summary}" ${box === current ? 'aria-current="true"' : ""}>${box + 1}</button>`;
+    })
+    .join("")}</nav>`;
 }
 
 /**
@@ -308,7 +380,9 @@ function boxStripMarkup(counts, current, settings) {
  * content that renders replace. Nothing moves under reduced motion; a slot off screen just flashes.
  */
 function playTransfer(root, from, slot) {
-  if (!slot || matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+  if (!slot || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
   const arrive = () => slot.classList.add("is-arriving");
   const to = slot.getBoundingClientRect();
   if (!from || !root.isConnected) {
@@ -323,11 +397,18 @@ function playTransfer(root, from, slot) {
   root.append(spark);
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
   const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-  const flight = spark.animate([
-    { transform: "translate(-50%, -50%) scale(1.6)", opacity: 1 },
-    { transform: `translate(calc(${dx * 0.5}px - 50%), calc(${dy * 0.5 - 24}px - 50%)) scale(1)`, opacity: 1, offset: 0.5 },
-    { transform: `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(0.6)`, opacity: 0.6 }
-  ], { duration: 380, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+  const flight = spark.animate(
+    [
+      { transform: "translate(-50%, -50%) scale(1.6)", opacity: 1 },
+      {
+        transform: `translate(calc(${dx * 0.5}px - 50%), calc(${dy * 0.5 - 24}px - 50%)) scale(1)`,
+        opacity: 1,
+        offset: 0.5,
+      },
+      { transform: `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(0.6)`, opacity: 0.6 },
+    ],
+    { duration: 380, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+  );
   // Closing the window mid-flight cancels the animation: the spark still has to go, without an uncaught rejection.
   const land = () => {
     spark.remove();
@@ -351,8 +432,8 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
       retry: PokemonPc.#retry,
       editBox: PokemonPc.#editBox,
       powerOff: PokemonPc.#powerOff,
-      fold: PokemonPc.#fold
-    }
+      fold: PokemonPc.#fold,
+    },
   };
 
   entry = null;
@@ -380,10 +461,15 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
       return messageMarkup(labels().failed, true);
     }
     const text = labels();
-    this.entry = entries.find(({ trainer }) => trainer.uuid === this.trainerUuid) ?? entries[0] ?? null;
-    if (!this.entry) {return messageMarkup(game.user.isGM ? text.noTrainers : text.noTrainersPlayer);}
+    this.entry =
+      entries.find(({ trainer }) => trainer.uuid === this.trainerUuid) ?? entries[0] ?? null;
+    if (!this.entry) {
+      return messageMarkup(game.user.isGM ? text.noTrainers : text.noTrainersPlayer);
+    }
     this.trainerUuid = this.entry.trainer.uuid;
-    if (!this.entry.pokemon.has(this.heldUuid)) {this.heldUuid = null;}
+    if (!this.entry.pokemon.has(this.heldUuid)) {
+      this.heldUuid = null;
+    }
     const boxes = pcBoxCount(this.entry.slots);
     this.boxIndex = Math.min(this.boxIndex, boxes - 1);
     return this.#markup(entries, boxes);
@@ -396,25 +482,46 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const slide = this.slide ? `data-slide="${this.slide}"` : "";
     this.slide = null;
     const offset = boxIndex * BOX_SIZE;
-    const boxUuids = Array.from({ length: BOX_SIZE }, (_, index) => entry.slots[offset + index] ?? null);
-    const partyUuids = Array.from({ length: entry.partySlots }, (_, index) => entry.party[index]?.uuid ?? null);
+    const boxUuids = Array.from(
+      { length: BOX_SIZE },
+      (_, index) => entry.slots[offset + index] ?? null,
+    );
+    const partyUuids = Array.from(
+      { length: entry.partySlots },
+      (_, index) => entry.party[index]?.uuid ?? null,
+    );
     // An empty box shows itself empty: the cursor does not jump to the party.
-    if (!this.selectedUuid || ![...boxUuids, ...partyUuids].includes(this.selectedUuid)) {this.selectedUuid = boxUuids.find(Boolean) ?? null;}
+    if (!this.selectedUuid || ![...boxUuids, ...partyUuids].includes(this.selectedUuid)) {
+      this.selectedUuid = boxUuids.find(Boolean) ?? null;
+    }
     const selected = entry.pokemon.get(this.selectedUuid) ?? null;
     const held = entry.pokemon.get(this.heldUuid) ?? null;
     // One Tab stop for the box and one for the party: arrows walk inside each.
     const boxStop = Math.max(0, boxUuids.indexOf(this.selectedUuid));
     const partyStop = Math.max(0, partyUuids.indexOf(this.selectedUuid));
-    const slot = (uuid, position, zone, index, focus) => slotMarkup(entry.pokemon.get(uuid), {
-      zone, index, focus, tabStop: zone === "party" ? position - BOX_SIZE === partyStop : position === boxStop,
-      selected: uuid && uuid === this.selectedUuid, held: uuid && uuid === this.heldUuid,
-      deployed: zone === "party" && Boolean(uuid) && isPokemonActive(entry.trainer, entry.pokemon.get(uuid))
-    });
+    const slot = (uuid, position, zone, index, focus) =>
+      slotMarkup(entry.pokemon.get(uuid), {
+        zone,
+        index,
+        focus,
+        tabStop: zone === "party" ? position - BOX_SIZE === partyStop : position === boxStop,
+        selected: uuid && uuid === this.selectedUuid,
+        held: uuid && uuid === this.heldUuid,
+        deployed:
+          zone === "party" &&
+          Boolean(uuid) &&
+          isPokemonActive(entry.trainer, entry.pokemon.get(uuid)),
+      });
     const counts = boxOccupancy(entry.slots, boxes);
     const settings = pcBoxSettings(entry.boxes, boxes);
     const { name, theme } = settings[boxIndex];
     const boxLabel = escapeHtml(name ?? text.box(boxIndex + 1, boxes));
-    const subtitle = [name && text.box(boxIndex + 1, boxes), entries.length > 1 ? null : escapeHtml(entry.trainer.name)].filter(Boolean).join(" · ");
+    const subtitle = [
+      name && text.box(boxIndex + 1, boxes),
+      entries.length > 1 ? null : escapeHtml(entry.trainer.name),
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const tray = `<div class="poke5e-pc__tray" role="group" aria-label="${text.party}"><span class="poke5e-pc__tray-label" aria-hidden="true">${text.party}</span>
       ${partyUuids.map((uuid, index) => slot(uuid, BOX_SIZE + index, "party", index, `party-${index}`)).join("")}</div>`;
     const screen = `
@@ -447,7 +554,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   _replaceHTML(result, content) {
     // The party tray stands beside the screen, outside its glass; a message fills the screen alone.
     const { screen, tray = "" } = typeof result === "string" ? { screen: result } : result;
-    const focusKey = content.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
+    const focusKey = content.contains(document.activeElement)
+      ? document.activeElement.dataset.pcFocus
+      : null;
     // The screen sits alone in the Rocket lab terminal's casing; the party tray is a unit of its own, joined to it by a tube.
     content.innerHTML = `<div class="poke5e-pc__rig"><div class="poke5e-pc__device">
       <div class="poke5e-pc__deck" data-pc-drag><span class="poke5e-pc__lights" aria-hidden="true"><span class="poke5e-pc__emblem">R</span><i></i></span>
@@ -457,9 +566,15 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
         <button type="button" class="poke5e-pc__power" data-action="powerOff" aria-label="${labels().powerOff}" title="${labels().powerOff}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button></span></div>${tray ? `<span class="poke5e-pc__tube" aria-hidden="true"></span>${tray}` : ""}</div>`;
     this.element.classList.toggle("is-folded", this.folded);
     // Folded, the bar keeps the width it had: the restore switch stays under the pointer.
-    if (this.folded && this.foldedWidth) {content.querySelector(".poke5e-pc__device").style.flex = `0 0 ${this.foldedWidth}px`;}
-    if (focusKey) {content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
-    if (this.heldUuid) {this.#markTargets();}
+    if (this.folded && this.foldedWidth) {
+      content.querySelector(".poke5e-pc__device").style.flex = `0 0 ${this.foldedWidth}px`;
+    }
+    if (focusKey) {
+      content.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();
+    }
+    if (this.heldUuid) {
+      this.#markTargets();
+    }
   }
 
   _onFirstRender(context, options) {
@@ -475,45 +590,70 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     root.addEventListener("focusin", event => {
       const slot = event.target.closest?.("[data-pc-slot]");
       this.#selectSlot(slot);
-      if (slot) {this.#describe(slot);}
+      if (slot) {
+        this.#describe(slot);
+      }
     });
     // The text box names what is under the pointer, and while a Pokémon is held, what dropping it there would do.
     root.addEventListener("pointerover", event => {
       const slot = event.target.closest?.("[data-pc-slot]");
-      if (slot) {this.#describe(slot);}
+      if (slot) {
+        this.#describe(slot);
+      }
     });
     root.addEventListener("pointerout", event => {
-      if (!event.target.closest?.("[data-pc-slot]") || event.relatedTarget?.closest?.("[data-pc-slot]")) {return;}
+      if (
+        !event.target.closest?.("[data-pc-slot]") ||
+        event.relatedTarget?.closest?.("[data-pc-slot]")
+      ) {
+        return;
+      }
       this.#describe(document.activeElement?.closest?.("[data-pc-slot]") ?? null);
     });
     // No frame: the casing's top bar carries the PC around the table.
     root.addEventListener("pointerdown", event => dragByCasing(this, event, "[data-pc-drag]"));
     root.addEventListener("click", event => this.#onClick(event));
-    root.addEventListener("dblclick", event => this.#openFromSlot(event.target.closest("[data-pc-slot]")));
+    root.addEventListener("dblclick", event =>
+      this.#openFromSlot(event.target.closest("[data-pc-slot]")),
+    );
     root.addEventListener("keydown", event => this.#onKeyDown(event));
     root.addEventListener("change", event => this.#onChange(event));
     root.addEventListener("focusout", event => {
-      if (event.target.matches?.("[data-pc-ball]")) {this.#saveBall(event.target);}
+      if (event.target.matches?.("[data-pc-ball]")) {
+        this.#saveBall(event.target);
+      }
     });
     root.addEventListener("dragstart", event => this.#onDragStart(event));
     root.addEventListener("dragover", event => {
-      if (event.target.closest("[data-pc-slot]")) {event.preventDefault();}
+      if (event.target.closest("[data-pc-slot]")) {
+        event.preventDefault();
+      }
     });
     root.addEventListener("drop", event => {
       const slot = event.target.closest("[data-pc-slot]");
-      if (!slot) {return;}
+      if (!slot) {
+        return;
+      }
       event.preventDefault();
       this.#dropOn(slot);
     });
     root.addEventListener("dragend", () => {
-      if (this.heldUuid) {this.#setHeld(null);}
+      if (this.heldUuid) {
+        this.#setHeld(null);
+      }
     });
   }
 
   // Powering off plays out on the whole PC before Foundry takes it off the table; that animation replaces Foundry's own.
   async _preClose(options) {
     await super._preClose(options);
-    if (options.animate === false || matchMedia("(prefers-reduced-motion: reduce)").matches || !this.element?.isConnected) {return;}
+    if (
+      options.animate === false ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !this.element?.isConnected
+    ) {
+      return;
+    }
     options.animate = false;
     this.element.classList.remove("is-booting");
     this.element.classList.add("is-powering-off");
@@ -523,12 +663,16 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   // The glass catches the room's light: its glare drifts against the pointer, as a reflection on a real screen does.
   #followGlare(root) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
     let frame = 0;
     let last = null;
     root.addEventListener("pointermove", event => {
       last = event;
-      if (frame) {return;}
+      if (frame) {
+        return;
+      }
       frame = requestAnimationFrame(() => {
         frame = 0;
         const box = root.getBoundingClientRect();
@@ -541,19 +685,34 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   }
 
   #groundSprite(image) {
-    if (image.closest?.(".poke5e-pc__portrait")) {groundSprite(image);}
+    if (image.closest?.(".poke5e-pc__portrait")) {
+      groundSprite(image);
+    }
   }
 
   #useFallback(image) {
-    if (image.tagName !== "IMG") {return;}
-    const next = image.getAttribute("src") === image.dataset.fallback ? FALLBACK_SPRITE : image.dataset.fallback;
-    if (next !== image.getAttribute("src")) {image.src = next;}
+    if (image.tagName !== "IMG") {
+      return;
+    }
+    const next =
+      image.getAttribute("src") === image.dataset.fallback
+        ? FALLBACK_SPRITE
+        : image.dataset.fallback;
+    if (next !== image.getAttribute("src")) {
+      image.src = next;
+    }
   }
 
   #selectSlot(slot) {
-    if (!slot) {return;}
+    if (!slot) {
+      return;
+    }
     const root = this.element;
-    for (const each of root.querySelectorAll(`[data-pc-slot][data-pc-zone="${slot.dataset.pcZone}"]`)) {each.tabIndex = each === slot ? 0 : -1;}
+    for (const each of root.querySelectorAll(
+      `[data-pc-slot][data-pc-zone="${slot.dataset.pcZone}"]`,
+    )) {
+      each.tabIndex = each === slot ? 0 : -1;
+    }
     root.querySelector(".poke5e-pc__slot.is-selected")?.classList.remove("is-selected");
     const pokemon = this.entry.pokemon.get(slot.dataset.uuid) ?? null;
     slot.classList.toggle("is-selected", Boolean(pokemon));
@@ -567,10 +726,19 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   #drawPreview(enter = false) {
     const preview = this.element.querySelector("[data-pc-preview]");
     preview.toggleAttribute("data-enter", enter);
-    const focusKey = preview.contains(document.activeElement) ? document.activeElement.dataset.pcFocus : null;
+    const focusKey = preview.contains(document.activeElement)
+      ? document.activeElement.dataset.pcFocus
+      : null;
     const pokemon = this.entry.pokemon.get(this.selectedUuid) ?? null;
-    preview.innerHTML = previewMarkup(this.entry, pokemon, Boolean(this.heldUuid), !pokemon && this.selectedPlace ? slotPlace(this.selectedPlace) : null);
-    if (focusKey) {preview.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();}
+    preview.innerHTML = previewMarkup(
+      this.entry,
+      pokemon,
+      Boolean(this.heldUuid),
+      !pokemon && this.selectedPlace ? slotPlace(this.selectedPlace) : null,
+    );
+    if (focusKey) {
+      preview.querySelector(`[data-pc-focus="${focusKey}"]`)?.focus();
+    }
   }
 
   // Redraws in place: a full render would abort a mouse drag in progress.
@@ -578,7 +746,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     this.heldUuid = uuid;
     const root = this.element;
     root.querySelector(".poke5e-pc__slot.is-held")?.classList.remove("is-held");
-    if (uuid) {root.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`)?.classList.add("is-held");}
+    if (uuid) {
+      root.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`)?.classList.add("is-held");
+    }
     const status = root.querySelector("[data-pc-status]");
     // Only what happens while a Pokémon is held is read aloud; the rest is what the pointer is over.
     status.setAttribute("aria-live", uuid ? "polite" : "off");
@@ -589,14 +759,20 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   // What dropping the held Pokémon on `slot` would do: null when nothing, { error } when the rules refuse it.
   #planFor(slot) {
-    return planPcMove(pcMoveContext(this.entry), this.heldUuid, { zone: slot.dataset.pcZone, index: Number(slot.dataset.pcIndex) });
+    return planPcMove(pcMoveContext(this.entry), this.heldUuid, {
+      zone: slot.dataset.pcZone,
+      index: Number(slot.dataset.pcIndex),
+    });
   }
 
   #refusal(slot, held, error) {
     const text = labels();
     // Whoever is deployed: the Pokémon it would swap out of the party, or the one being dropped.
-    const blocker = slot.dataset.pcZone === "party" ? this.entry.pokemon.get(slot.dataset.uuid) : held;
-    return error === "full" ? text.full(this.entry.limit) : text.active(pcDisplayName(blocker.name));
+    const blocker =
+      slot.dataset.pcZone === "party" ? this.entry.pokemon.get(slot.dataset.uuid) : held;
+    return error === "full"
+      ? text.full(this.entry.limit)
+      : text.active(pcDisplayName(blocker.name));
   }
 
   // While a Pokémon is held, the slots it cannot go to sit back before anyone tries.
@@ -609,13 +785,19 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   #describe(slot) {
     const status = this.element.querySelector("[data-pc-status]");
     const held = this.entry?.pokemon.get(this.heldUuid) ?? null;
-    if (!status || !this.entry) {return;}
+    if (!status || !this.entry) {
+      return;
+    }
     const pokemon = this.entry.pokemon.get(slot?.dataset.uuid) ?? null;
     let message = null;
     if (held && slot) {
       const plan = this.#planFor(slot);
-      if (plan?.error) {message = this.#refusal(slot, held, plan.error);} else if (plan) {
-        message = pokemon ? labels().swap(pcDisplayName(held.name), pcDisplayName(pokemon.name)) : labels().moveTo(pcDisplayName(held.name));
+      if (plan?.error) {
+        message = this.#refusal(slot, held, plan.error);
+      } else if (plan) {
+        message = pokemon
+          ? labels().swap(pcDisplayName(held.name), pcDisplayName(pokemon.name))
+          : labels().moveTo(pcDisplayName(held.name));
       }
     } else if (pokemon) {
       message = `${pcDisplayName(pokemon.name)} · ${labels().level} ${pokemonLevel(pokemon)}`;
@@ -626,17 +808,26 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   async #dropOn(slot) {
     const text = labels();
     const held = this.entry.pokemon.get(this.heldUuid);
-    if (!held) {return;}
+    if (!held) {
+      return;
+    }
     const plan = this.#planFor(slot);
     if (plan?.error) {
       ui.notifications.warn(this.#refusal(slot, held, plan.error));
       return;
     }
     this.#setHeld(null);
-    if (!plan) {return;}
+    if (!plan) {
+      return;
+    }
     this.selectedUuid = held.uuid;
     // Where everyone stood before the move: a Pokémon that crosses between the tray and the box travels from there.
-    const before = new Map([...this.element.querySelectorAll("[data-pc-slot][data-uuid]")].map(each => [each.dataset.uuid, each.getBoundingClientRect()]));
+    const before = new Map(
+      [...this.element.querySelectorAll("[data-pc-slot][data-uuid]")].map(each => [
+        each.dataset.uuid,
+        each.getBoundingClientRect(),
+      ]),
+    );
     const { deposited, withdrawn } = pcTransfers(pcMoveContext(this.entry).party, plan);
     let moved = true;
     try {
@@ -647,14 +838,28 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
       ui.notifications.error(text.moveFailed);
     }
     await this.render();
-    if (!moved) {return;}
+    if (!moved) {
+      return;
+    }
     const crossing = new Set([...deposited, ...withdrawn]);
-    for (const uuid of crossing) {playTransfer(this.element, before.get(uuid), this.element.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`));}
-    if (!crossing.has(held.uuid)) {this.element.querySelector(`[data-uuid="${CSS.escape(held.uuid)}"]`)?.classList.add("is-landing");}
+    for (const uuid of crossing) {
+      playTransfer(
+        this.element,
+        before.get(uuid),
+        this.element.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`),
+      );
+    }
+    if (!crossing.has(held.uuid)) {
+      this.element
+        .querySelector(`[data-uuid="${CSS.escape(held.uuid)}"]`)
+        ?.classList.add("is-landing");
+    }
   }
 
   #openFromSlot(slot) {
-    if (!slot || this.heldUuid) {return;}
+    if (!slot || this.heldUuid) {
+      return;
+    }
     this.entry.pokemon.get(slot.dataset.uuid)?.sheet?.render(true);
   }
 
@@ -664,7 +869,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   }
 
   #showBox(index, slide) {
-    if (index === this.boxIndex) {return;}
+    if (index === this.boxIndex) {
+      return;
+    }
     this.boxIndex = index;
     this.slide = slide;
     this.selectedUuid = null;
@@ -681,17 +888,25 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     }
     const slot = event.target.closest("[data-pc-slot]");
     // Enter and Space already acted on keydown; they also fire a click with detail 0.
-    if (!slot || event.detail === 0) {return;}
+    if (!slot || event.detail === 0) {
+      return;
+    }
     slot.focus();
-    if (this.heldUuid) {this.#dropOn(slot);}
+    if (this.heldUuid) {
+      this.#dropOn(slot);
+    }
   }
 
   #onChange(event) {
     if (event.target.matches("[data-pc-ball]")) {
-      if (!this.ballKeyed) {this.#saveBall(event.target);}
+      if (!this.ballKeyed) {
+        this.#saveBall(event.target);
+      }
       return;
     }
-    if (!event.target.matches("[data-pc-trainer]")) {return;}
+    if (!event.target.matches("[data-pc-trainer]")) {
+      return;
+    }
     this.trainerUuid = event.target.value;
     this.boxIndex = 0;
     this.selectedUuid = null;
@@ -703,7 +918,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     this.ballKeyed = false;
     // The actor's update renders the PC again, so the tray shows the new ball.
     const pokemon = this.entry?.pokemon.get(this.selectedUuid);
-    if (!pokemon || !game.user.isGM || select.value === getPokemonBall(pokemon)) {return;}
+    if (!pokemon || !game.user.isGM || select.value === getPokemonBall(pokemon)) {
+      return;
+    }
     setPokemonBall(pokemon, select.value).catch(error => {
       console.error(`[poke5e-local] ${APP_ID}`, error);
       ui.notifications.error(labels().ballFailed);
@@ -717,7 +934,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     } else if (event.key === "Escape") {
       this.ballKeyed = false;
       const pokemon = this.entry?.pokemon.get(this.selectedUuid);
-      if (pokemon) {event.target.value = getPokemonBall(pokemon);}
+      if (pokemon) {
+        event.target.value = getPokemonBall(pokemon);
+      }
     } else {
       this.ballKeyed = true;
     }
@@ -725,7 +944,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   #onDragStart(event) {
     const uuid = event.target.closest?.("[data-pc-slot]")?.dataset.uuid;
-    if (!uuid) {return;}
+    if (!uuid) {
+      return;
+    }
     // A type of our own: Foundry's canvas ignores the drop if it lands outside the window.
     event.dataTransfer.setData("application/x-poke5e-pc", uuid);
     event.dataTransfer.effectAllowed = "move";
@@ -740,7 +961,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
       return;
     }
     // Arrow keys change a closed select one ball at a time: only Enter or leaving it saves.
-    if (event.target.matches("[data-pc-ball]")) {this.#onBallKey(event);}
+    if (event.target.matches("[data-pc-ball]")) {
+      this.#onBallKey(event);
+    }
     if (this.entry && (this.#walkBoxStrip(event) || this.#handleKey(event))) {
       // Foundry pans the canvas with the arrow keys and closes windows with Esc from a listener on window.
       event.preventDefault();
@@ -753,10 +976,13 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   // The grid is the last stop in the window: Tab past either end goes round inside, never out to the page behind.
   #wrapTab(event) {
-    const stops = [...this.element.querySelectorAll("button, select, [tabindex]")]
-      .filter(each => each.tabIndex >= 0 && !each.disabled && each.getClientRects().length);
+    const stops = [...this.element.querySelectorAll("button, select, [tabindex]")].filter(
+      each => each.tabIndex >= 0 && !each.disabled && each.getClientRects().length,
+    );
     const edge = event.shiftKey ? stops[0] : stops.at(-1);
-    if (event.target !== edge) {return;}
+    if (event.target !== edge) {
+      return;
+    }
     event.preventDefault();
     (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
   }
@@ -766,13 +992,26 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const slot = event.target.closest("[data-pc-slot]");
     if (event.key === "Escape" && this.heldUuid) {
       this.#setHeld(null);
-    } else if ((event.key === "PageUp" || event.key === "PageDown") && !event.target.matches("select")) {
+    } else if (
+      (event.key === "PageUp" || event.key === "PageDown") &&
+      !event.target.matches("select")
+    ) {
       this.#changeBox(event.key === "PageUp" ? -1 : 1);
     } else if (slot && (event.key === "Enter" || event.key === " ")) {
-      if (this.heldUuid) {this.#dropOn(slot);} else if (slot.dataset.uuid) {this.#setHeld(slot.dataset.uuid);}
+      if (this.heldUuid) {
+        this.#dropOn(slot);
+      } else if (slot.dataset.uuid) {
+        this.#setHeld(slot.dataset.uuid);
+      }
     } else if (slot && event.key.startsWith("Arrow")) {
-      const zoneSlots = zone => [...this.element.querySelectorAll(`[data-pc-slot][data-pc-zone="${zone}"]`)];
-      const { zone, index } = pcArrowTarget({ zone: slot.dataset.pcZone, index: zoneSlots(slot.dataset.pcZone).indexOf(slot) }, event.key, zoneSlots("party").length);
+      const zoneSlots = zone => [
+        ...this.element.querySelectorAll(`[data-pc-slot][data-pc-zone="${zone}"]`),
+      ];
+      const { zone, index } = pcArrowTarget(
+        { zone: slot.dataset.pcZone, index: zoneSlots(slot.dataset.pcZone).indexOf(slot) },
+        event.key,
+        zoneSlots("party").length,
+      );
       zoneSlots(zone)[index]?.focus();
     } else {
       return false;
@@ -783,12 +1022,18 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
   // The box strip is one Tab stop: the arrows, Home and End walk along it, Enter or a click opens the box.
   #walkBoxStrip(event) {
     const pick = event.target.closest("[data-pc-box]");
-    if (!pick || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {return false;}
+    if (!pick || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      return false;
+    }
     const picks = [...this.element.querySelectorAll("[data-pc-box]")];
     const at = picks.indexOf(pick);
-    const step = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: picks.length - 1 }[event.key];
+    const step = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: picks.length - 1 }[
+      event.key
+    ];
     const next = picks[(step + picks.length) % picks.length];
-    for (const each of picks) {each.tabIndex = each === next ? 0 : -1;}
+    for (const each of picks) {
+      each.tabIndex = each === next ? 0 : -1;
+    }
     next.focus();
     return true;
   }
@@ -817,7 +1062,9 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
 
   // Minimized, the PC is its top bar alone: the screen and the party unit fold away until it is restored.
   static #fold() {
-    if (!this.folded) {this.foldedWidth = this.element.querySelector(".poke5e-pc__device")?.offsetWidth ?? null;}
+    if (!this.folded) {
+      this.foldedWidth = this.element.querySelector(".poke5e-pc__device")?.offsetWidth ?? null;
+    }
     this.folded = !this.folded;
     void this.render();
   }
@@ -832,16 +1079,27 @@ class PokemonPc extends foundry.applications.api.ApplicationV2 {
     const { trainer } = this.entry;
     const index = this.boxIndex;
     const current = pcBoxSettings(this.entry.boxes, pcBoxCount(this.entry.slots))[index];
-    const themes = BOX_THEMES.map(theme => `<option value="${theme}" ${theme === current.theme ? "selected" : ""}>${escapeHtml(theme === "rocket" ? text.rocket : localizedType(theme))}</option>`);
+    const themes = BOX_THEMES.map(
+      theme =>
+        `<option value="${theme}" ${theme === current.theme ? "selected" : ""}>${escapeHtml(theme === "rocket" ? text.rocket : localizedType(theme))}</option>`,
+    );
     const values = await foundry.applications.api.DialogV2.prompt({
       window: { title: text.editBox },
       content: `<div class="form-group"><label>${text.boxName}</label><input type="text" name="name" maxlength="${BOX_NAME_LENGTH}"
           value="${escapeHtml(current.name ?? "")}" placeholder="${escapeHtml(text.boxDefault(index + 1))}" autofocus></div>
         <div class="form-group"><label>${text.boxTheme}</label><select name="theme">${themes.join("")}</select></div>`,
       rejectClose: false,
-      ok: { label: text.save, callback: (_event, button) => ({ name: button.form.elements.name.value, theme: button.form.elements.theme.value }) }
+      ok: {
+        label: text.save,
+        callback: (_event, button) => ({
+          name: button.form.elements.name.value,
+          theme: button.form.elements.theme.value,
+        }),
+      },
     });
-    if (!values) {return;}
+    if (!values) {
+      return;
+    }
     try {
       await savePcBox(trainer, index, values);
     } catch (error) {
@@ -873,7 +1131,9 @@ export function registerPokemonPc() {
   for (const hook of ["createActor", "updateActor", "deleteActor"]) {
     Hooks.on(hook, () => {
       const app = foundry.applications.instances.get(APP_ID);
-      if (app?.rendered) {app.render();}
+      if (app?.rendered) {
+        app.render();
+      }
     });
   }
 }

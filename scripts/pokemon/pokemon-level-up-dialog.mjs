@@ -1,185 +1,87 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  getPokemonLevelUpPreview,
-  levelUpPokemon
-} from "./pokemon-level-up-service.mjs";
+import { getPokemonLevelUpPreview, levelUpPokemon } from "./pokemon-level-up-service.mjs";
 
-import {
-  openPokemonEvolutionDialog
-} from "./pokemon-evolution-dialog.mjs";
+import { openPokemonEvolutionDialog } from "./pokemon-evolution-dialog.mjs";
 import { getLanguage, byLanguage } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const ABILITY_IDS = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-];
+const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
+function signedNumber(value) {
+  const numeric = Number(value ?? 0);
 
-
-function signedNumber(
-  value
-) {
-
-  const numeric =
-    Number(
-      value ??
-      0
-    );
-
-
-  return numeric >= 0
-    ? `+${numeric}`
-    : String(
-        numeric
-      );
+  return numeric >= 0 ? `+${numeric}` : String(numeric);
 }
 
-function pokemonImage(
-  pokemon
-) {
-
-  return escapeHtml(
-    pokemon?.img ||
-    "icons/svg/mystery-man.svg"
-  );
+function pokemonImage(pokemon) {
+  return escapeHtml(pokemon?.img || "icons/svg/mystery-man.svg");
 }
 
-function abilityScoreIncreaseMarkup(
-  preview,
-  language
-) {
+function abilityScoreIncreaseMarkup(preview, language) {
+  const asi = preview.abilityScoreIncrease;
 
-  const asi =
-    preview
-      .abilityScoreIncrease;
-
-
-  if (
-    !asi?.required
-  ) {
-
+  if (!asi?.required) {
     return "";
   }
 
+  const isPeakPower = asi.kind === "peak-power";
 
-  const isPeakPower =
-    asi.kind ===
-    "peak-power";
+  const title = isPeakPower
+    ? "Peak Power"
+    : byLanguage(language, "Ability Score Improvement", "Mejora de características");
 
-
-  const title =
-    isPeakPower
-      ? "Peak Power"
-      : byLanguage(language, "Ability Score Improvement", "Mejora de características");
-
-
-  const hint =
-    isPeakPower
-      ? (
-          byLanguage(language, `Peak Power grants another Ability Score Improvement. ` +
-                `Allocate exactly ${asi.points} points. ` +
-                `Ability scores may now reach ${asi.cap}.`, `Peak Power otorga otra Mejora de Características. ` +
-                `Distribuye exactamente ${asi.points} puntos. ` +
-                `Las características ahora pueden alcanzar ${asi.cap}.`)
-        )
-      : (
-          byLanguage(language, `Allocate exactly ${asi.points} points. ` +
-                `Maximum score: ${asi.cap}.`, `Distribuye exactamente ${asi.points} puntos. ` +
-                `Máximo por característica: ${asi.cap}.`)
-        );
-
+  const hint = isPeakPower
+    ? byLanguage(
+        language,
+        `Peak Power grants another Ability Score Improvement. ` +
+          `Allocate exactly ${asi.points} points. ` +
+          `Ability scores may now reach ${asi.cap}.`,
+        `Peak Power otorga otra Mejora de Características. ` +
+          `Distribuye exactamente ${asi.points} puntos. ` +
+          `Las características ahora pueden alcanzar ${asi.cap}.`,
+      )
+    : byLanguage(
+        language,
+        `Allocate exactly ${asi.points} points. ` + `Maximum score: ${asi.cap}.`,
+        `Distribuye exactamente ${asi.points} puntos. ` + `Máximo por característica: ${asi.cap}.`,
+      );
 
   const stagesLabel =
     language === "en"
       ? `Evolutionary stages: ${asi.evolutionStages}`
       : `Etapas evolutivas: ${asi.evolutionStages}`;
 
+  const peakPowerLabel = isPeakPower
+    ? byLanguage(
+        language,
+        `SR ${asi.sourceSr} · Peak Power maximum: ${asi.cap}`,
+        `SR ${asi.sourceSr} · Máximo de Peak Power: ${asi.cap}`,
+      )
+    : "";
 
-  const peakPowerLabel =
-    isPeakPower
-      ? (
-          byLanguage(language, `SR ${asi.sourceSr} · Peak Power maximum: ${asi.cap}`, `SR ${asi.sourceSr} · Máximo de Peak Power: ${asi.cap}`)
-        )
-      : "";
+  const currentLabel = language === "en" ? "Current" : "Actual";
 
+  const resultLabel = language === "en" ? "Result" : "Resultado";
 
-  const currentLabel =
-    language === "en"
-      ? "Current"
-      : "Actual";
+  const assignedLabel = language === "en" ? "Assigned" : "Asignados";
 
+  const remainingLabel = language === "en" ? "Remaining" : "Restantes";
 
-  const resultLabel =
-    language === "en"
-      ? "Result"
-      : "Resultado";
+  const maximumLabel = language === "en" ? "Maximum" : "Máximo";
 
+  const decreaseLabel = language === "en" ? "Decrease" : "Quitar punto";
 
-  const assignedLabel =
-    language === "en"
-      ? "Assigned"
-      : "Asignados";
+  const increaseLabel = language === "en" ? "Increase" : "Agregar punto";
 
+  const fields = ABILITY_IDS.map(abilityId => {
+    const current = Number(asi.currentScores[abilityId] ?? 10);
 
-  const remainingLabel =
-    language === "en"
-      ? "Remaining"
-      : "Restantes";
+    const maximumIncrease = Math.max(0, asi.cap - current);
 
+    const cappedClass = maximumIncrease <= 0 ? " is-at-cap" : "";
 
-  const maximumLabel =
-    language === "en"
-      ? "Maximum"
-      : "Máximo";
-
-
-  const decreaseLabel =
-    language === "en"
-      ? "Decrease"
-      : "Quitar punto";
-
-
-  const increaseLabel =
-    language === "en"
-      ? "Increase"
-      : "Agregar punto";
-
-
-  const fields =
-    ABILITY_IDS.map(
-      abilityId => {
-
-        const current =
-          Number(
-            asi.currentScores[
-              abilityId
-            ] ??
-            10
-          );
-
-
-        const maximumIncrease =
-          Math.max(
-            0,
-            asi.cap -
-            current
-          );
-
-
-        const cappedClass =
-          maximumIncrease <= 0
-            ? " is-at-cap"
-            : "";
-
-
-        return `
+    return `
           <article
             class="
               poke5e-pokemon-level-up__asi-field
@@ -194,9 +96,7 @@ function abilityScoreIncreaseMarkup(
             <header class="poke5e-pokemon-level-up__asi-field-header">
 
               <strong>
-                ${escapeHtml(
-                  abilityId.toUpperCase()
-                )}
+                ${escapeHtml(abilityId.toUpperCase())}
               </strong>
 
               <small>
@@ -252,12 +152,8 @@ function abilityScoreIncreaseMarkup(
                 type="button"
                 data-asi-action="decrease"
                 data-ability-id="${escapeHtml(abilityId)}"
-                title="${escapeHtml(
-                  `${decreaseLabel}: ${abilityId.toUpperCase()}`
-                )}"
-                aria-label="${escapeHtml(
-                  `${decreaseLabel}: ${abilityId.toUpperCase()}`
-                )}"
+                title="${escapeHtml(`${decreaseLabel}: ${abilityId.toUpperCase()}`)}"
+                aria-label="${escapeHtml(`${decreaseLabel}: ${abilityId.toUpperCase()}`)}"
                 disabled
               >
 
@@ -286,12 +182,8 @@ function abilityScoreIncreaseMarkup(
                 type="button"
                 data-asi-action="increase"
                 data-ability-id="${escapeHtml(abilityId)}"
-                title="${escapeHtml(
-                  `${increaseLabel}: ${abilityId.toUpperCase()}`
-                )}"
-                aria-label="${escapeHtml(
-                  `${increaseLabel}: ${abilityId.toUpperCase()}`
-                )}"
+                title="${escapeHtml(`${increaseLabel}: ${abilityId.toUpperCase()}`)}"
+                aria-label="${escapeHtml(`${increaseLabel}: ${abilityId.toUpperCase()}`)}"
                 ${maximumIncrease <= 0 ? "disabled" : ""}
               >
 
@@ -306,10 +198,7 @@ function abilityScoreIncreaseMarkup(
 
           </article>
         `;
-      }
-    )
-    .join("");
-
+  }).join("");
 
   return `
     <section
@@ -318,10 +207,7 @@ function abilityScoreIncreaseMarkup(
         poke5e-pokemon-level-up__asi-section
       "
       data-asi-root
-      data-asi-kind="${escapeHtml(
-        asi.kind ??
-        "standard"
-      )}"
+      data-asi-kind="${escapeHtml(asi.kind ?? "standard")}"
       data-asi-points="${escapeHtml(asi.points)}"
       data-asi-cap="${escapeHtml(asi.cap)}"
       data-asi-complete="false"
@@ -434,864 +320,351 @@ function abilityScoreIncreaseMarkup(
   `;
 }
 
-function abilityScoreIncreaseInput(
-  form,
-  abilityId
-) {
+function abilityScoreIncreaseInput(form, abilityId) {
+  const input = form.elements.namedItem(`asi-${abilityId}`);
 
-  const input =
-    form.elements.namedItem(
-      `asi-${abilityId}`
-    );
-
-
-  return input instanceof
-    HTMLInputElement
-      ? input
-      : null;
+  return input instanceof HTMLInputElement ? input : null;
 }
 
+function abilityScorePointsSpent(form) {
+  return ABILITY_IDS.reduce((total, abilityId) => {
+    const input = abilityScoreIncreaseInput(form, abilityId);
 
-function abilityScorePointsSpent(
-  form
-) {
+    const value = Number(input?.value ?? 0);
 
-  return ABILITY_IDS.reduce(
-    (
-      total,
-      abilityId
-    ) => {
-
-      const input =
-        abilityScoreIncreaseInput(
-          form,
-          abilityId
-        );
-
-
-      const value =
-        Number(
-          input?.value ??
-          0
-        );
-
-
-      return (
-        total +
-        (
-          Number.isInteger(
-            value
-          ) &&
-          value > 0
-            ? value
-            : 0
-        )
-      );
-    },
-    0
-  );
+    return total + (Number.isInteger(value) && value > 0 ? value : 0);
+  }, 0);
 }
 
+function syncAbilityScoreIncreaseUi(form, root, preview, language) {
+  const asi = preview.abilityScoreIncrease;
 
-function syncAbilityScoreIncreaseUi(
-  form,
-  root,
-  preview,
-  language
-) {
+  const points = Number(asi.points ?? 0);
 
-  const asi =
-    preview
-      .abilityScoreIncrease;
+  const cap = Number(asi.cap ?? 0);
 
+  const spent = abilityScorePointsSpent(form);
 
-  const points =
-    Number(
-      asi.points ??
-      0
-    );
+  const remaining = Math.max(0, points - spent);
 
+  const complete = spent === points;
 
-  const cap =
-    Number(
-      asi.cap ??
-      0
-    );
+  root.dataset.asiComplete = complete ? "true" : "false";
 
+  form.dataset.asiComplete = complete ? "true" : "false";
 
-  const spent =
-    abilityScorePointsSpent(
-      form
-    );
+  const spentElement = root.querySelector("[data-asi-spent]");
 
+  const remainingElement = root.querySelector("[data-asi-remaining]");
 
-  const remaining =
-    Math.max(
-      0,
-      points -
-        spent
-    );
-
-
-  const complete =
-    spent ===
-    points;
-
-
-  root.dataset.asiComplete =
-    complete
-      ? "true"
-      : "false";
-
-
-  form.dataset.asiComplete =
-    complete
-      ? "true"
-      : "false";
-
-
-  const spentElement =
-    root.querySelector(
-      "[data-asi-spent]"
-    );
-
-
-  const remainingElement =
-    root.querySelector(
-      "[data-asi-remaining]"
-    );
-
-
-  const statusElement =
-    root.querySelector(
-      "[data-asi-status]"
-    );
-
+  const statusElement = root.querySelector("[data-asi-status]");
 
   if (spentElement) {
-
-    spentElement.textContent =
-      String(
-        spent
-      );
+    spentElement.textContent = String(spent);
   }
-
 
   if (remainingElement) {
-
-    remainingElement.textContent =
-      String(
-        remaining
-      );
+    remainingElement.textContent = String(remaining);
   }
-
 
   if (statusElement) {
-
-    statusElement.textContent =
-      complete
-        ? (
-            byLanguage(language, "Distribution complete. You can level up.", "Distribución completa. Puedes subir de nivel.")
-          )
-        : (
-            byLanguage(language, remaining === 1
-                    ? "1 point remaining."
-                    : `${remaining} points remaining.`, remaining === 1
-                    ? "Queda 1 punto por asignar."
-                    : `Quedan ${remaining} puntos por asignar.`)
-          );
+    statusElement.textContent = complete
+      ? byLanguage(
+          language,
+          "Distribution complete. You can level up.",
+          "Distribución completa. Puedes subir de nivel.",
+        )
+      : byLanguage(
+          language,
+          remaining === 1 ? "1 point remaining." : `${remaining} points remaining.`,
+          remaining === 1
+            ? "Queda 1 punto por asignar."
+            : `Quedan ${remaining} puntos por asignar.`,
+        );
   }
 
+  for (const field of root.querySelectorAll("[data-asi-field]")) {
+    const abilityId = String(field.dataset.abilityId ?? "");
 
-  for (
-    const field
-    of root.querySelectorAll(
-      "[data-asi-field]"
-    )
-  ) {
-
-    const abilityId =
-      String(
-        field.dataset
-          .abilityId ??
-        ""
-      );
-
-
-    const input =
-      abilityScoreIncreaseInput(
-        form,
-        abilityId
-      );
-
+    const input = abilityScoreIncreaseInput(form, abilityId);
 
     if (!input) {
-
       continue;
     }
 
+    const currentScore = Number(field.dataset.currentScore ?? 0);
 
-    const currentScore =
-      Number(
-        field.dataset
-          .currentScore ??
-        0
-      );
+    const maximumIncrease = Number(field.dataset.maxIncrease ?? 0);
 
+    const rawIncrease = Number(input.value ?? 0);
 
-    const maximumIncrease =
-      Number(
-        field.dataset
-          .maxIncrease ??
-        0
-      );
+    const increase = Number.isInteger(rawIncrease)
+      ? Math.max(0, Math.min(maximumIncrease, rawIncrease))
+      : 0;
 
-
-    const rawIncrease =
-      Number(
-        input.value ??
-        0
-      );
-
-
-    const increase =
-      Number.isInteger(
-        rawIncrease
-      )
-        ? Math.max(
-            0,
-            Math.min(
-              maximumIncrease,
-              rawIncrease
-            )
-          )
-        : 0;
-
-
-    if (
-      String(
-        increase
-      ) !==
-      input.value
-    ) {
-
-      input.value =
-        String(
-          increase
-        );
+    if (String(increase) !== input.value) {
+      input.value = String(increase);
     }
 
+    const result = currentScore + increase;
 
-    const result =
-      currentScore +
-      increase;
+    field.classList.toggle("has-increase", increase > 0);
 
+    field.classList.toggle("is-at-cap", Number.isFinite(cap) && result >= cap);
 
-    field.classList.toggle(
-      "has-increase",
-      increase > 0
-    );
+    const resultElement = field.querySelector("[data-asi-result]");
 
-
-    field.classList.toggle(
-      "is-at-cap",
-      Number.isFinite(
-        cap
-      ) &&
-      result >=
-        cap
-    );
-
-
-    const resultElement =
-      field.querySelector(
-        "[data-asi-result]"
-      );
-
-
-    const increaseElement =
-      field.querySelector(
-        "[data-asi-increase]"
-      );
-
+    const increaseElement = field.querySelector("[data-asi-increase]");
 
     if (resultElement) {
-
-      resultElement.textContent =
-        String(
-          result
-        );
+      resultElement.textContent = String(result);
     }
-
 
     if (increaseElement) {
-
-      increaseElement.textContent =
-        String(
-          increase
-        );
+      increaseElement.textContent = String(increase);
     }
 
+    const decreaseButton = field.querySelector('[data-asi-action="decrease"]');
 
-    const decreaseButton =
-      field.querySelector(
-        '[data-asi-action="decrease"]'
-      );
+    const increaseButton = field.querySelector('[data-asi-action="increase"]');
 
-
-    const increaseButton =
-      field.querySelector(
-        '[data-asi-action="increase"]'
-      );
-
-
-    if (
-      decreaseButton instanceof
-        HTMLButtonElement
-    ) {
-
-      decreaseButton.disabled =
-        increase <= 0;
+    if (decreaseButton instanceof HTMLButtonElement) {
+      decreaseButton.disabled = increase <= 0;
     }
 
-
-    if (
-      increaseButton instanceof
-        HTMLButtonElement
-    ) {
-
-      increaseButton.disabled =
-        increase >=
-          maximumIncrease ||
-        remaining <= 0;
+    if (increaseButton instanceof HTMLButtonElement) {
+      increaseButton.disabled = increase >= maximumIncrease || remaining <= 0;
     }
   }
 
+  const confirmButton = form.querySelector("footer button");
 
-  const confirmButton =
-    form.querySelector(
-      "footer button"
-    );
-
-
-  if (
-    confirmButton instanceof
-      HTMLButtonElement
-  ) {
-
-    confirmButton.disabled =
-      !complete;
+  if (confirmButton instanceof HTMLButtonElement) {
+    confirmButton.disabled = !complete;
   }
 }
 
+function activateAbilityScoreIncreaseUi(dialog, preview, language) {
+  const asi = preview.abilityScoreIncrease;
 
-function activateAbilityScoreIncreaseUi(
-  dialog,
-  preview,
-  language
-) {
-
-  const asi =
-    preview
-      .abilityScoreIncrease;
-
-
-  if (
-    !asi?.required
-  ) {
-
+  if (!asi?.required) {
     return;
   }
 
+  const form = dialog?.form ?? dialog?.element?.querySelector("form");
 
-  const form =
-    dialog?.form ??
-    dialog?.element
-      ?.querySelector(
-        "form"
-      );
-
-
-  if (
-    !(form instanceof
-      HTMLFormElement)
-  ) {
-
+  if (!(form instanceof HTMLFormElement)) {
     return;
   }
 
+  const root = form.querySelector("[data-asi-root]");
 
-  const root =
-    form.querySelector(
-      "[data-asi-root]"
-    );
-
-
-  if (
-    !root ||
-    root.dataset
-      .asiReady ===
-      "true"
-  ) {
-
+  if (!root || root.dataset.asiReady === "true") {
     return;
   }
 
+  root.dataset.asiReady = "true";
 
-  root.dataset.asiReady =
-    "true";
-
-
-  root.addEventListener(
-    "click",
-    event => {
-
-      if (
-        !(event.target instanceof
-          Element)
-      ) {
-
-        return;
-      }
-
-
-      const button =
-        event.target.closest(
-          "button[data-asi-action]"
-        );
-
-
-      if (
-        !(button instanceof
-          HTMLButtonElement) ||
-        !root.contains(
-          button
-        )
-      ) {
-
-        return;
-      }
-
-
-      const abilityId =
-        String(
-          button.dataset
-            .abilityId ??
-          ""
-        );
-
-
-      if (
-        !ABILITY_IDS.includes(
-          abilityId
-        )
-      ) {
-
-        return;
-      }
-
-
-      const input =
-        abilityScoreIncreaseInput(
-          form,
-          abilityId
-        );
-
-
-      const field =
-        button.closest(
-          "[data-asi-field]"
-        );
-
-
-      if (
-        !input ||
-        !field
-      ) {
-
-        return;
-      }
-
-
-      const value =
-        Number(
-          input.value ??
-          0
-        );
-
-
-      const maximumIncrease =
-        Number(
-          field.dataset
-            .maxIncrease ??
-          0
-        );
-
-
-      const spent =
-        abilityScorePointsSpent(
-          form
-        );
-
-
-      const points =
-        Number(
-          asi.points ??
-          0
-        );
-
-
-      const action =
-        String(
-          button.dataset
-            .asiAction ??
-          ""
-        );
-
-
-      if (
-        action ===
-        "increase"
-      ) {
-
-        if (
-          spent >=
-            points ||
-          value >=
-            maximumIncrease
-        ) {
-
-          return;
-        }
-
-
-        input.value =
-          String(
-            value +
-            1
-          );
-
-      } else if (
-        action ===
-        "decrease"
-      ) {
-
-        if (
-          value <= 0
-        ) {
-
-          return;
-        }
-
-
-        input.value =
-          String(
-            value -
-            1
-          );
-
-      } else {
-
-        return;
-      }
-
-
-      syncAbilityScoreIncreaseUi(
-        form,
-        root,
-        preview,
-        language
-      );
+  root.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) {
+      return;
     }
-  );
 
+    const button = event.target.closest("button[data-asi-action]");
+
+    if (!(button instanceof HTMLButtonElement) || !root.contains(button)) {
+      return;
+    }
+
+    const abilityId = String(button.dataset.abilityId ?? "");
+
+    if (!ABILITY_IDS.includes(abilityId)) {
+      return;
+    }
+
+    const input = abilityScoreIncreaseInput(form, abilityId);
+
+    const field = button.closest("[data-asi-field]");
+
+    if (!input || !field) {
+      return;
+    }
+
+    const value = Number(input.value ?? 0);
+
+    const maximumIncrease = Number(field.dataset.maxIncrease ?? 0);
+
+    const spent = abilityScorePointsSpent(form);
+
+    const points = Number(asi.points ?? 0);
+
+    const action = String(button.dataset.asiAction ?? "");
+
+    if (action === "increase") {
+      if (spent >= points || value >= maximumIncrease) {
+        return;
+      }
+
+      input.value = String(value + 1);
+    } else if (action === "decrease") {
+      if (value <= 0) {
+        return;
+      }
+
+      input.value = String(value - 1);
+    } else {
+      return;
+    }
+
+    syncAbilityScoreIncreaseUi(form, root, preview, language);
+  });
 
   form.addEventListener(
     "submit",
     event => {
+      const spent = abilityScorePointsSpent(form);
 
-      const spent =
-        abilityScorePointsSpent(
-          form
-        );
+      const points = Number(asi.points ?? 0);
 
-
-      const points =
-        Number(
-          asi.points ??
-          0
-        );
-
-
-      if (
-        spent ===
-        points
-      ) {
-
+      if (spent === points) {
         return;
       }
-
 
       event.preventDefault();
       event.stopImmediatePropagation();
 
-
-      syncAbilityScoreIncreaseUi(
-        form,
-        root,
-        preview,
-        language
-      );
+      syncAbilityScoreIncreaseUi(form, root, preview, language);
     },
-    true
+    true,
   );
 
-
-  syncAbilityScoreIncreaseUi(
-    form,
-    root,
-    preview,
-    language
-  );
+  syncAbilityScoreIncreaseUi(form, root, preview, language);
 }
 
-function readAbilityScoreIncreases(
-  button,
-  preview
-) {
-  if (
-    !preview
-      .abilityScoreIncrease
-      .required
-  ) {
+function readAbilityScoreIncreases(button, preview) {
+  if (!preview.abilityScoreIncrease.required) {
     return {};
   }
 
-
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      abilityId => {
+    ABILITY_IDS.map(abilityId => {
+      const input = button.form?.elements?.namedItem(`asi-${abilityId}`);
 
-        const input =
-          button.form
-            ?.elements
-            ?.namedItem(
-              `asi-${abilityId}`
-            );
-
-
-        return [
-          abilityId,
-
-          Number(
-            input?.value ??
-            0
-          )
-        ];
-      }
-    )
+      return [abilityId, Number(input?.value ?? 0)];
+    }),
   );
 }
 
-function levelUpLabels(
-  language
-) {
-
-  if (
-    language ===
-    "en"
-  ) {
-
+function levelUpLabels(language) {
+  if (language === "en") {
     return {
-      eyebrow:
-        "Pokémon Level Up",
+      eyebrow: "Pokémon Level Up",
 
-      level:
-        "Lv.",
+      level: "Lv.",
 
-      hpTitle:
-        "Hit Points",
+      hpTitle: "Hit Points",
 
-      hpHint:
-        "HP gain will be rolled when you confirm the level up.",
+      hpHint: "HP gain will be rolled when you confirm the level up.",
 
-      hpFormula:
-        "HP Gain",
+      hpFormula: "HP Gain",
 
-      progressionTitle:
-        "Level Progression",
+      progressionTitle: "Level Progression",
 
-      progressionHint:
-        "Level-dependent values are rebuilt automatically.",
+      progressionHint: "Level-dependent values are rebuilt automatically.",
 
-      proficiency:
-        "Proficiency Bonus",
+      proficiency: "Proficiency Bonus",
 
-      proficiencyHint:
-        "Updated for the new level",
+      proficiencyHint: "Updated for the new level",
 
-      statistics:
-        "Statistics",
+      statistics: "Statistics",
 
-      statisticsHint:
-        "Base and derived statistics are rebuilt",
+      statisticsHint: "Base and derived statistics are rebuilt",
 
-      preservedTitle:
-        "Preserved State",
+      preservedTitle: "Preserved State",
 
-      preservedHint:
-        "These parts of the Pokémon are kept intact by Level Up.",
+      preservedHint: "These parts of the Pokémon are kept intact by Level Up.",
 
-      moves:
-        "Current Moves",
+      moves: "Current Moves",
 
-      abilities:
-        "Ability Items",
+      abilities: "Ability Items",
 
-      activeAbility:
-        "Active Ability",
+      activeAbility: "Active Ability",
 
-      trainer:
-        "Trainer Owner",
+      trainer: "Trainer Owner",
 
-      placement:
-        "Party / PC",
+      placement: "Party / PC",
 
-      progression:
-        "Pokémon Progression"
+      progression: "Pokémon Progression",
     };
   }
 
-
   return {
-    eyebrow:
-      "Subir nivel de Pokémon",
+    eyebrow: "Subir nivel de Pokémon",
 
-    level:
-      "Nv.",
+    level: "Nv.",
 
-    hpTitle:
-      "Puntos de Golpe",
+    hpTitle: "Puntos de Golpe",
 
-    hpHint:
-      "La ganancia de HP se tirará al confirmar la subida de nivel.",
+    hpHint: "La ganancia de HP se tirará al confirmar la subida de nivel.",
 
-    hpFormula:
-      "Ganancia de HP",
+    hpFormula: "Ganancia de HP",
 
-    progressionTitle:
-      "Progresión de nivel",
+    progressionTitle: "Progresión de nivel",
 
-    progressionHint:
-      "Los valores dependientes del nivel se reconstruyen automáticamente.",
+    progressionHint: "Los valores dependientes del nivel se reconstruyen automáticamente.",
 
-    proficiency:
-      "Proficiency Bonus",
+    proficiency: "Proficiency Bonus",
 
-    proficiencyHint:
-      "Se actualiza para el nuevo nivel",
+    proficiencyHint: "Se actualiza para el nuevo nivel",
 
-    statistics:
-      "Estadísticas",
+    statistics: "Estadísticas",
 
-    statisticsHint:
-      "Se reconstruyen las estadísticas base y derivadas",
+    statisticsHint: "Se reconstruyen las estadísticas base y derivadas",
 
-    preservedTitle:
-      "Estado preservado",
+    preservedTitle: "Estado preservado",
 
-    preservedHint:
-      "Estas partes del Pokémon se mantienen intactas durante Level Up.",
+    preservedHint: "Estas partes del Pokémon se mantienen intactas durante Level Up.",
 
-    moves:
-      "Moves actuales",
+    moves: "Moves actuales",
 
-    abilities:
-      "Ability Items",
+    abilities: "Ability Items",
 
-    activeAbility:
-      "Ability activa",
+    activeAbility: "Ability activa",
 
-    trainer:
-      "Trainer propietario",
+    trainer: "Trainer propietario",
 
-    placement:
-      "Party / PC",
+    placement: "Party / PC",
 
-    progression:
-      "Progresión Pokémon"
+    progression: "Progresión Pokémon",
   };
 }
 
-function localizedPokemonName(
-  pokemon,
-  language,
-  fallback
-) {
+function localizedPokemonName(pokemon, language, fallback) {
+  const value = pokemon?.name;
 
-  const value =
-    pokemon?.name;
-
-
-  if (
-    typeof value ===
-      "string"
-  ) {
-
+  if (typeof value === "string") {
     return value;
   }
 
-
-  if (
-    value &&
-    typeof value ===
-      "object"
-  ) {
-
-    return String(
-      value[
-        language
-      ] ??
-      value.en ??
-      value.es ??
-      fallback
-    );
+  if (value && typeof value === "object") {
+    return String(value[language] ?? value.en ?? value.es ?? fallback);
   }
 
-
-  return String(
-    fallback ??
-    ""
-  );
+  return String(fallback ?? "");
 }
 
-
-function evolutionPreviewMarkup(
-  preview,
-  language
-) {
-
-  if (
-    !preview.evolution
-  ) {
-
+function evolutionPreviewMarkup(preview, language) {
+  if (!preview.evolution) {
     return "";
   }
 
+  const targetName = localizedPokemonName(
+    preview.evolution.targetSpecies,
 
-  const targetName =
-    localizedPokemonName(
-      preview
-        .evolution
-        .targetSpecies,
+    language,
 
-      language,
-
-      preview
-        .evolution
-        .to
-    );
-
+    preview.evolution.to,
+  );
 
   return `
     <section class="poke5e-level-up-dialog__section">
@@ -1306,11 +679,7 @@ function evolutionPreviewMarkup(
         <div>
 
           <h3>
-            ${
-              language === "en"
-                ? "Evolution"
-                : "Evolución"
-            }
+            ${language === "en" ? "Evolution" : "Evolución"}
           </h3>
 
           <p>
@@ -1339,9 +708,7 @@ function evolutionPreviewMarkup(
           </strong>
 
           <small>
-            ${escapeHtml(
-              `${preview.evolution.evolutionPoints} Evolution Points`
-            )}
+            ${escapeHtml(`${preview.evolution.evolutionPoints} Evolution Points`)}
           </small>
 
         </div>
@@ -1352,21 +719,10 @@ function evolutionPreviewMarkup(
   `;
 }
 
-function pokemonLevelUpContent(
-  pokemon,
-  preview,
-  language
-) {
+function pokemonLevelUpContent(pokemon, preview, language) {
+  const labels = levelUpLabels(language);
 
-  const labels =
-    levelUpLabels(
-      language
-    );
-
-
-  const hpFormula =
-    `1d${preview.hitDieSides} ${signedNumber(preview.conModifier)}`;
-
+  const hpFormula = `1d${preview.hitDieSides} ${signedNumber(preview.conModifier)}`;
 
   return `
     <div
@@ -1417,10 +773,7 @@ function pokemonLevelUpContent(
 
       </header>
 
-      ${evolutionPreviewMarkup(
-        preview,
-        language
-      )}
+      ${evolutionPreviewMarkup(preview, language)}
 
       <section
         class="
@@ -1479,10 +832,7 @@ function pokemonLevelUpContent(
 
       </section>
 
-      ${abilityScoreIncreaseMarkup(
-        preview,
-        language
-      )}
+      ${abilityScoreIncreaseMarkup(preview, language)}
 
 
       <section class="poke5e-level-up-dialog__section">
@@ -1660,14 +1010,8 @@ function pokemonLevelUpContent(
   `;
 }
 
-
-export async function openPokemonLevelUpDialog(
-  pokemon
-) {
-
-  const language =
-    getLanguage();
-
+export async function openPokemonLevelUpDialog(pokemon) {
+  const language = getLanguage();
 
   /*
    * Preview inicial:
@@ -1675,69 +1019,47 @@ export async function openPokemonLevelUpDialog(
    * cuál sería el próximo nivel.
    */
 
-  const initialPreview =
-    await getPokemonLevelUpPreview(
-      pokemon
-    );
+  const initialPreview = await getPokemonLevelUpPreview(pokemon);
 
-
-  if (
-    !initialPreview
-      .levelSupported
-  ) {
-
-    const maximumLevelReached =
-      initialPreview.currentLevel >=
-      20;
-
+  if (!initialPreview.levelSupported) {
+    const maximumLevelReached = initialPreview.currentLevel >= 20;
 
     ui.notifications.warn(
       maximumLevelReached
-        ? (
-            byLanguage(language, `${pokemon.name} has already reached the maximum Pokémon level.`, `${pokemon.name} ya alcanzó el nivel máximo Pokémon.`)
+        ? byLanguage(
+            language,
+            `${pokemon.name} has already reached the maximum Pokémon level.`,
+            `${pokemon.name} ya alcanzó el nivel máximo Pokémon.`,
           )
-        : (
-            byLanguage(language, "Pokémon progression is currently implemented up to level 20.", "La progresión Pokémon está implementada actualmente hasta nivel 20.")
-          )
+        : byLanguage(
+            language,
+            "Pokémon progression is currently implemented up to level 20.",
+            "La progresión Pokémon está implementada actualmente hasta nivel 20.",
+          ),
     );
-
 
     return null;
   }
 
-
-  if (
-    initialPreview
-      .experience
-      .atLevelCap
-  ) {
-
+  if (initialPreview.experience.atLevelCap) {
     ui.notifications.warn(
       language === "en"
         ? `${pokemon.name} is already at its trainer's level (Lv. ${initialPreview.experience.levelCap}).`
-        : `${pokemon.name} ya está al nivel de su Entrenador (Nv. ${initialPreview.experience.levelCap}).`
+        : `${pokemon.name} ya está al nivel de su Entrenador (Nv. ${initialPreview.experience.levelCap}).`,
     );
 
     return null;
   }
 
-
-  if (
-    !initialPreview
-      .experience
-      .readyToLevel
-  ) {
-
+  if (!initialPreview.experience.readyToLevel) {
     ui.notifications.warn(
       language === "en"
         ? `${pokemon.name} needs ${initialPreview.experience.xpRemaining} more XP to reach level ${initialPreview.nextLevel}.`
-        : `${pokemon.name} necesita ${initialPreview.experience.xpRemaining} XP más para alcanzar Nv. ${initialPreview.nextLevel}.`
+        : `${pokemon.name} necesita ${initialPreview.experience.xpRemaining} XP más para alcanzar Nv. ${initialPreview.nextLevel}.`,
     );
-
 
     return null;
   }
-
 
   /*
    * ==========================================================
@@ -1746,40 +1068,22 @@ export async function openPokemonLevelUpDialog(
 
   let evolution;
 
-
   try {
-
-    evolution =
-      await openPokemonEvolutionDialog(
-        pokemon,
-        {
-          evolutionLevel:
-            initialPreview
-              .nextLevel
-        }
-      );
-
+    evolution = await openPokemonEvolutionDialog(pokemon, {
+      evolutionLevel: initialPreview.nextLevel,
+    });
   } catch (error) {
-
-    console.error(
-      `[${MODULE_ID}] Error preparando Pokémon Evolution`,
-      error
-    );
-
+    console.error(`[${MODULE_ID}] Error preparando Pokémon Evolution`, error);
 
     ui.notifications.error(
       error?.message ??
-      (
-        language === "en"
+        (language === "en"
           ? "Pokémon Evolution could not be prepared."
-          : "No se pudo preparar la Evolución del Pokémon."
-      )
+          : "No se pudo preparar la Evolución del Pokémon."),
     );
-
 
     return null;
   }
-
 
   /*
    * Cerrar el diálogo de Evolution cancela
@@ -1789,13 +1093,9 @@ export async function openPokemonLevelUpDialog(
    * explícita "No evolucionar".
    */
 
-  if (
-    evolution == null
-  ) {
-
+  if (evolution == null) {
     return null;
   }
-
 
   /*
    * Recalculamos Preview considerando Evolution.
@@ -1810,176 +1110,92 @@ export async function openPokemonLevelUpDialog(
 
   let preview;
 
-
   try {
-
-    preview =
-      await getPokemonLevelUpPreview(
-        pokemon,
-        {
-          evolution
-        }
-      );
-
+    preview = await getPokemonLevelUpPreview(pokemon, {
+      evolution,
+    });
   } catch (error) {
-
-    console.error(
-      `[${MODULE_ID}] Error validando Pokémon Evolution`,
-      error
-    );
-
+    console.error(`[${MODULE_ID}] Error validando Pokémon Evolution`, error);
 
     ui.notifications.error(
       error?.message ??
-      (
-        language === "en"
+        (language === "en"
           ? "Pokémon Evolution validation failed."
-          : "No se pudo validar la Evolución del Pokémon."
-      )
+          : "No se pudo validar la Evolución del Pokémon."),
     );
 
-
     return null;
   }
 
+  const choices = await foundry.applications.api.DialogV2.prompt({
+    classes: ["poke5e-level-up-window", "poke5e-pokemon-level-up-window"],
 
-  const choices =
-    await foundry.applications.api
-      .DialogV2.prompt({
+    position: {
+      width: 680,
+    },
 
-        classes: [
-          "poke5e-level-up-window",
-          "poke5e-pokemon-level-up-window"
-        ],
+    window: {
+      title: language === "en" ? "Pokémon Level Up" : "Subir nivel de Pokémon",
+    },
 
-        position: {
-          width:
-            680
-        },
+    content: pokemonLevelUpContent(pokemon, preview, language),
 
-        window: {
-          title:
-            language === "en"
-              ? "Pokémon Level Up"
-              : "Subir nivel de Pokémon"
-        },
+    rejectClose: false,
 
-        content:
-          pokemonLevelUpContent(
-            pokemon,
-            preview,
-            language
-          ),
+    render: (...args) => {
+      const dialog = args[1];
 
-        rejectClose:
-          false,
+      activateAbilityScoreIncreaseUi(dialog, preview, language);
+    },
 
-        render:
-          (
-            ...args
-          ) => {
+    ok: {
+      label:
+        language === "en" ? `Level Up to ${preview.nextLevel}` : `Subir a Nv. ${preview.nextLevel}`,
 
-            const dialog =
-              args[1];
-
-
-            activateAbilityScoreIncreaseUi(
-              dialog,
-              preview,
-              language
-            );
-          },
-
-        ok: {
-          label:
-            language === "en"
-              ? `Level Up to ${preview.nextLevel}`
-              : `Subir a Nv. ${preview.nextLevel}`,
-
-          callback:
-            (
-              event,
-              button
-            ) => ({
-
-              abilityScoreIncreases:
-                readAbilityScoreIncreases(
-                  button,
-                  preview
-                )
-            })
-        }
-      });
-
+      callback: (event, button) => ({
+        abilityScoreIncreases: readAbilityScoreIncreases(button, preview),
+      }),
+    },
+  });
 
   if (!choices) {
-
     return null;
   }
-
 
   let result;
 
-
   try {
+    result = await levelUpPokemon(pokemon, {
+      ...choices,
 
-    result =
-      await levelUpPokemon(
-        pokemon,
-        {
-          ...choices,
-
-          evolution
-        }
-      );
-
+      evolution,
+    });
   } catch (error) {
-
-    console.error(
-      `[${MODULE_ID}] Error durante Pokémon Level Up`,
-      error
-    );
-
+    console.error(`[${MODULE_ID}] Error durante Pokémon Level Up`, error);
 
     ui.notifications.error(
       error?.message ??
-      (
-        language === "en"
-          ? "Pokémon Level Up failed."
-          : "No se pudo subir de nivel al Pokémon."
-      )
+        (language === "en" ? "Pokémon Level Up failed." : "No se pudo subir de nivel al Pokémon."),
     );
-
 
     return null;
   }
 
-
-  if (
-    result.evolution
-  ) {
-
+  if (result.evolution) {
     ui.notifications.info(
       language === "en"
-        ? (
-            `${result.pokemon.name} evolved and reached level ${result.level}. ` +
+        ? `${result.pokemon.name} evolved and reached level ${result.level}. ` +
             `HP +${result.evolution.hpBonus} from Evolution +${result.hpGain.total} from Level Up.`
-          )
-        : (
-            `${result.pokemon.name} evolucionó y alcanzó Nv. ${result.level}. ` +
-            `HP +${result.evolution.hpBonus} por Evolution +${result.hpGain.total} por Level Up.`
-          )
+        : `${result.pokemon.name} evolucionó y alcanzó Nv. ${result.level}. ` +
+            `HP +${result.evolution.hpBonus} por Evolution +${result.hpGain.total} por Level Up.`,
     );
-
   } else {
-
     ui.notifications.info(
       language === "en"
         ? `${result.pokemon.name} reached level ${result.level}. HP +${result.hpGain.total}.`
-        : `${result.pokemon.name} alcanzó Nv. ${result.level}. HP +${result.hpGain.total}.`
+        : `${result.pokemon.name} alcanzó Nv. ${result.level}. HP +${result.hpGain.total}.`,
     );
   }
-
 
   return result;
 }

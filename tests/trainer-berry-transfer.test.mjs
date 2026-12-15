@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 import {
-  getPokemonHeldItem, isTrainerInventoryBerry, transferTrainerBerryToPokemon
+  getPokemonHeldItem,
+  isTrainerInventoryBerry,
+  transferTrainerBerryToPokemon,
 } from "../scripts/items/pokemon-held-item-service.mjs";
 
 installFoundryUtils();
@@ -10,8 +12,11 @@ globalThis.game = { user: { isGM: true } };
 let sequence = 0;
 
 function actor(kind, trainerUuid) {
-  const result = createFlagDocument({ uuid: `Actor.${kind}-${++sequence}`, name: kind,
-    flags: { "poke5e-local": { kind, trainerOwnerUuid: trainerUuid } } });
+  const result = createFlagDocument({
+    uuid: `Actor.${kind}-${++sequence}`,
+    name: kind,
+    flags: { "poke5e-local": { kind, trainerOwnerUuid: trainerUuid } },
+  });
   result.items.get = id => result.items.find(entry => entry.id === id);
   result.testUserPermission = () => true;
   result.createEmbeddedDocuments = async (type, sources) => {
@@ -24,8 +29,13 @@ function actor(kind, trainerUuid) {
 function item(parent, source) {
   const id = source._id ?? `berry-${++sequence}`;
   const data = structuredClone({ ...source, _id: id });
-  const result = createFlagDocument({ uuid: `${parent.uuid}.Item.${id}`, documentName: "Item",
-    name: source.name, system: structuredClone(source.system), flags: source.flags });
+  const result = createFlagDocument({
+    uuid: `${parent.uuid}.Item.${id}`,
+    documentName: "Item",
+    name: source.name,
+    system: structuredClone(source.system),
+    flags: source.flags,
+  });
   result.parent = parent;
   result.toObject = () => structuredClone({ ...data, system: result.system });
   result.update = async updates => {
@@ -45,12 +55,31 @@ function item(parent, source) {
 function fixture(quantity = 5) {
   const trainer = actor("trainer");
   const pokemon = actor("pokemon", trainer.uuid);
-  const berry = item(trainer, { _id: "oran", name: "Oran Berry", folder: "bag-folder",
-    flags: { "poke5e-local": { kind: "catalog-item", itemType: "berry", sourceId: "oran-berry", importManaged: true } },
-    system: { quantity, container: "backpack", uses: { max: "1", spent: 0, autoDestroy: true },
-      activities: { eat: { type: "utility", flags: { "poke5e-local": { consumeBerry: true } } } } }
+  const berry = item(trainer, {
+    _id: "oran",
+    name: "Oran Berry",
+    folder: "bag-folder",
+    flags: {
+      "poke5e-local": {
+        kind: "catalog-item",
+        itemType: "berry",
+        sourceId: "oran-berry",
+        importManaged: true,
+      },
+    },
+    system: {
+      quantity,
+      container: "backpack",
+      uses: { max: "1", spent: 0, autoDestroy: true },
+      activities: { eat: { type: "utility", flags: { "poke5e-local": { consumeBerry: true } } } },
+    },
   });
-  return { trainer, pokemon, berry, transfer: () => transferTrainerBerryToPokemon(pokemon, trainer, berry.id) };
+  return {
+    trainer,
+    pokemon,
+    berry,
+    transfer: () => transferTrainerBerryToPokemon(pokemon, trainer, berry.id),
+  };
 }
 
 test("delivering a berry moves one unit and preserves stock, consumption configuration and metadata", async () => {
@@ -92,11 +121,27 @@ test("failed creation or occupied held-item slots never reduce the trainer's sto
 test("assignment and source-update failures roll back the Pokemon item and its held-item flag", async () => {
   for (const failure of ["assignment", "debit", "cancel-debit", "delete", "cancel-delete"]) {
     const value = fixture(failure.includes("delete") ? 1 : 5);
-    if (failure === "assignment") {value.pokemon.setFlag = async () => { throw new Error("assignment failed"); };}
-    if (failure === "debit") {value.berry.update = async () => { throw new Error("debit failed"); };}
-    if (failure === "cancel-debit") {value.berry.update = async () => undefined;}
-    if (failure === "delete") {value.berry.delete = async () => { throw new Error("delete failed"); };}
-    if (failure === "cancel-delete") {value.berry.delete = async () => undefined;}
+    if (failure === "assignment") {
+      value.pokemon.setFlag = async () => {
+        throw new Error("assignment failed");
+      };
+    }
+    if (failure === "debit") {
+      value.berry.update = async () => {
+        throw new Error("debit failed");
+      };
+    }
+    if (failure === "cancel-debit") {
+      value.berry.update = async () => undefined;
+    }
+    if (failure === "delete") {
+      value.berry.delete = async () => {
+        throw new Error("delete failed");
+      };
+    }
+    if (failure === "cancel-delete") {
+      value.berry.delete = async () => undefined;
+    }
     await assert.rejects(value.transfer());
     assert.equal(value.pokemon.items.length, 0, failure);
     assert.equal(value.pokemon.getFlag("poke5e-local", "heldItemId"), undefined, failure);
@@ -130,7 +175,10 @@ test("zero stock, missing items, permissions and unrelated trainers prevent deli
 test("concurrent deliveries cannot duplicate a last berry or overwrite a single held-item slot", async () => {
   const value = fixture(1);
   const second = actor("pokemon", value.trainer.uuid);
-  const results = await Promise.allSettled([value.transfer(), transferTrainerBerryToPokemon(second, value.trainer, value.berry.id)]);
+  const results = await Promise.allSettled([
+    value.transfer(),
+    transferTrainerBerryToPokemon(second, value.trainer, value.berry.id),
+  ]);
   assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
   assert.equal(value.pokemon.items.length + second.items.length, 1);
   assert.equal(value.trainer.items.length, 0);
@@ -167,19 +215,32 @@ test("only inventory berries use the transfer path, excluding compendiums, world
   const loose = { ...value.berry, parent: null };
   assert.equal(isTrainerInventoryBerry(loose), false);
   assert.equal(isTrainerInventoryBerry({ ...value.berry, parent: value.pokemon }), false);
-  assert.equal(isTrainerInventoryBerry({ ...value.berry,
-    getFlag(_module, key) { return { kind: "catalog-item", itemType: "held-item" }[key]; }
-  }), false);
+  assert.equal(
+    isTrainerInventoryBerry({
+      ...value.berry,
+      getFlag(_module, key) {
+        return { kind: "catalog-item", itemType: "held-item" }[key];
+      },
+    }),
+    false,
+  );
 });
 
 test("the Pokemon sheet transfers a trainer berry instead of calling the default copy handler", async () => {
   let defaultDrops = 0;
   foundry.applications = {
-    sheets: { ActorSheetV2: class {
-      constructor({ document }) { this.actor = document; }
-      async _onDropItem() { defaultDrops++; return "default-copy"; }
-    } },
-    api: { HandlebarsApplicationMixin: Base => Base }
+    sheets: {
+      ActorSheetV2: class {
+        constructor({ document }) {
+          this.actor = document;
+        }
+        async _onDropItem() {
+          defaultDrops++;
+          return "default-copy";
+        }
+      },
+    },
+    api: { HandlebarsApplicationMixin: Base => Base },
   };
   const { PokemonActorSheet } = await import("../scripts/pokemon/pokemon-actor-sheet.mjs");
   const value = fixture(3);

@@ -4,7 +4,7 @@ import {
   createAbilityItem,
   createFlagDocument,
   createHooks,
-  installFoundryUtils
+  installFoundryUtils,
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
@@ -15,16 +15,16 @@ globalThis.fromUuidSync = uuid => actors.get(uuid) ?? null;
 
 globalThis.CONST = {
   ACTIVE_EFFECT_MODES: {
-    OVERRIDE: 5
-  }
+    OVERRIDE: 5,
+  },
 };
 
 globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -33,7 +33,7 @@ globalThis.ChatMessage = {
   },
   async create() {
     return null;
-  }
+  },
 };
 
 class TriggerRoll {
@@ -56,12 +56,9 @@ class TriggerRoll {
 
 globalThis.Roll = TriggerRoll;
 
-const {
-  registerAttackOutcomeEngine
-} = await import("../scripts/combat/attack-outcome-engine.mjs");
-const {
-  registerPokemonReactiveHitAbilityEngine
-} = await import("../scripts/abilities/reactive-hit-ability-engine.mjs");
+const { registerAttackOutcomeEngine } = await import("../scripts/combat/attack-outcome-engine.mjs");
+const { registerPokemonReactiveHitAbilityEngine } =
+  await import("../scripts/abilities/reactive-hit-ability-engine.mjs");
 
 registerAttackOutcomeEngine();
 registerPokemonReactiveHitAbilityEngine();
@@ -72,25 +69,19 @@ function flushAsyncSubscribers() {
   });
 }
 
-function runtimeActor({
-  uuid,
-  name,
-  ability = null,
-  proficiencyBonus = null
-}) {
+function runtimeActor({ uuid, name, ability = null, proficiencyBonus = null }) {
   const actor = createFlagDocument({
     uuid,
     name,
     flags: {
-      "poke5e-local": proficiencyBonus == null
-        ? {}
-        : {
-            proficiencyBonus
-          }
+      "poke5e-local":
+        proficiencyBonus == null
+          ? {}
+          : {
+              proficiencyBonus,
+            },
     },
-    items: ability
-      ? [createAbilityItem(ability)]
-      : [],
+    items: ability ? [createAbilityItem(ability)] : [],
     effects: [],
     system: {
       attributes: {
@@ -100,10 +91,10 @@ function runtimeActor({
           climb: 0,
           fly: 0,
           swim: 0,
-          bonus: 0
-        }
-      }
-    }
+          bonus: 0,
+        },
+      },
+    },
   });
 
   actor.damageApplications = [];
@@ -114,15 +105,12 @@ function runtimeActor({
     return this;
   };
 
-  actor.createEmbeddedDocuments = async function createEmbeddedDocuments(
-    type,
-    sources
-  ) {
+  actor.createEmbeddedDocuments = async function createEmbeddedDocuments(type, sources) {
     assert.equal(type, "ActiveEffect");
     this.createdEffects.push(...sources);
     return sources.map((source, index) => ({
       ...source,
-      id: source.id ?? `Effect.${index}`
+      id: source.id ?? `Effect.${index}`,
     }));
   };
 
@@ -147,7 +135,7 @@ function moveItem() {
       }
 
       return undefined;
-    }
+    },
   };
 }
 
@@ -158,9 +146,9 @@ function meleeActivity(attacker) {
     item: moveItem(),
     attack: {
       type: {
-        value: "melee"
-      }
-    }
+        value: "melee",
+      },
+    },
   };
 }
 
@@ -171,9 +159,9 @@ function hitRoll(targetUuid) {
         {
           result: 12,
           active: true,
-          discarded: false
-        }
-      ]
+          discarded: false,
+        },
+      ],
     },
     total: 18,
     isCritical: false,
@@ -182,8 +170,8 @@ function hitRoll(targetUuid) {
     hasDisadvantage: false,
     options: {
       target: 12,
-      poke5eTargetActorUuid: targetUuid
-    }
+      poke5eTargetActorUuid: targetUuid,
+    },
   };
 }
 
@@ -192,12 +180,9 @@ async function dispatchMeleeHit(attacker, defender, triggerTotal) {
   actors.set(attacker.uuid, attacker);
   actors.set(defender.uuid, defender);
 
-  hooks.handler("dnd5e.rollAttack")(
-    [hitRoll(defender.uuid)],
-    {
-      subject: meleeActivity(attacker)
-    }
-  );
+  hooks.handler("dnd5e.rollAttack")([hitRoll(defender.uuid)], {
+    subject: meleeActivity(attacker),
+  });
 
   await flushAsyncSubscribers();
 }
@@ -205,69 +190,60 @@ async function dispatchMeleeHit(attacker, defender, triggerTotal) {
 for (const [ability, damageType] of [
   ["static", "electric"],
   ["poison-point", "poison"],
-  ["effect-spore", "grass"]
+  ["effect-spore", "grass"],
 ]) {
   test(`${ability} applies source PB as typed reactive damage on trigger`, async () => {
     const attacker = runtimeActor({
       uuid: `Actor.attacker-${ability}`,
-      name: "Attacker"
+      name: "Attacker",
     });
     const defender = runtimeActor({
       uuid: `Actor.defender-${ability}`,
       name: "Defender",
       ability,
-      proficiencyBonus: 3
+      proficiencyBonus: 3,
     });
 
     await dispatchMeleeHit(attacker, defender, 4);
 
-    assert.deepEqual(
-      attacker.damageApplications,
+    assert.deepEqual(attacker.damageApplications, [
       [
-        [
-          {
-            value: 3,
-            type: damageType
-          }
-        ]
-      ]
-    );
+        {
+          value: 3,
+          type: damageType,
+        },
+      ],
+    ]);
   });
 }
 
 test("Flame Body applies Burned when its 1d10 trigger succeeds", async () => {
   const attacker = runtimeActor({
     uuid: "Actor.attacker-flame",
-    name: "Attacker"
+    name: "Attacker",
   });
   const defender = runtimeActor({
     uuid: "Actor.defender-flame",
     name: "Defender",
-    ability: "flame-body"
+    ability: "flame-body",
   });
 
   await dispatchMeleeHit(attacker, defender, 10);
 
   assert.equal(attacker.createdEffects.length, 1);
-  assert.deepEqual(
-    attacker.createdEffects[0].statuses,
-    ["poke5e-burned"]
-  );
-  assert.equal(
-    attacker.createdEffects[0].flags["poke5e-local"].sourceAbility,
-    "flame-body"
-  );
+  assert.deepEqual(attacker.createdEffects[0].statuses, ["poke5e-burned"]);
+  assert.equal(attacker.createdEffects[0].flags["poke5e-local"].sourceAbility, "flame-body");
 });
 
 test("Gooey applies a non-stacking speed-zero effect until end of next turn", async () => {
   const attacker = runtimeActor({
     uuid: "Actor.attacker-gooey",
-    name: "Attacker"
+    name: "Attacker",
   });
   const defender = runtimeActor({
     uuid: "Actor.defender-gooey",
     name: "Defender",
-    ability: "gooey"
+    ability: "gooey",
   });
 
   await dispatchMeleeHit(attacker, defender, 3);
@@ -276,29 +252,21 @@ test("Gooey applies a non-stacking speed-zero effect until end of next turn", as
 
   const effect = attacker.createdEffects[0];
 
-  assert.equal(
-    effect.flags["poke5e-local"].movementLock.speed,
-    0
-  );
-  assert.equal(
-    effect.flags["poke5e-local"].expireAtEndOfNextTurn,
-    true
-  );
+  assert.equal(effect.flags["poke5e-local"].movementLock.speed, 0);
+  assert.equal(effect.flags["poke5e-local"].expireAtEndOfNextTurn, true);
   assert.equal(effect.changes.length, 6);
-  assert.ok(
-    effect.changes.every(change => change.value === "0")
-  );
+  assert.ok(effect.changes.every(change => change.value === "0"));
 });
 
 test("Stench applies Flinched until the end of the attacker's next turn", async () => {
   const attacker = runtimeActor({
     uuid: "Actor.attacker-stench",
-    name: "Attacker"
+    name: "Attacker",
   });
   const defender = runtimeActor({
     uuid: "Actor.defender-stench",
     name: "Defender",
-    ability: "stench"
+    ability: "stench",
   });
 
   await dispatchMeleeHit(attacker, defender, 10);
@@ -307,16 +275,7 @@ test("Stench applies Flinched until the end of the attacker's next turn", async 
 
   const effect = attacker.createdEffects[0];
 
-  assert.deepEqual(
-    effect.statuses,
-    ["poke5e-flinched"]
-  );
-  assert.equal(
-    effect.flags["poke5e-local"].expireAtEndOfNextTurn,
-    true
-  );
-  assert.equal(
-    effect.flags["poke5e-local"].sourceAbility,
-    "stench"
-  );
+  assert.deepEqual(effect.statuses, ["poke5e-flinched"]);
+  assert.equal(effect.flags["poke5e-local"].expireAtEndOfNextTurn, true);
+  assert.equal(effect.flags["poke5e-local"].sourceAbility, "stench");
 });

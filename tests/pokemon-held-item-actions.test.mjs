@@ -3,7 +3,10 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 import {
-  canUsePokemonHeldItem, getHeldItemActions, heldItemActionButtons, usePokemonHeldItem
+  canUsePokemonHeldItem,
+  getHeldItemActions,
+  heldItemActionButtons,
+  usePokemonHeldItem,
 } from "../scripts/items/pokemon-held-item-actions.mjs";
 import { heldItemConfiguration, BERRY_ACTIVITY_ID } from "../scripts/items/held-item-config.mjs";
 import { buildPoke5eCatalogItem } from "../scripts/items/item-catalog-service.mjs";
@@ -13,29 +16,68 @@ foundry.applications = { api: { DialogV2: { confirm: async () => true } } };
 
 const MODULE_ID = "poke5e-local";
 globalThis.game = { user: { isGM: true } };
-globalThis.CONFIG = { DND5E: { activityActivationTypes: {
-  "": { passive: true }, custom: { label: "Custom action" }
-} } };
+globalThis.CONFIG = {
+  DND5E: {
+    activityActivationTypes: {
+      "": { passive: true },
+      custom: { label: "Custom action" },
+    },
+  },
+};
 
 function fixture({ owner = true, quantity = 1, spent = 3 } = {}) {
-  const trainer = createFlagDocument({ uuid: "Actor.trainer", flags: { [MODULE_ID]: { kind: "trainer" } } });
+  const trainer = createFlagDocument({
+    uuid: "Actor.trainer",
+    flags: { [MODULE_ID]: { kind: "trainer" } },
+  });
   trainer.testUserPermission = () => owner;
-  const pokemon = createFlagDocument({ flags: { [MODULE_ID]: {
-    kind: "pokemon", heldItemId: "held", trainerOwnerUuid: trainer.uuid
-  } } });
+  const pokemon = createFlagDocument({
+    flags: {
+      [MODULE_ID]: {
+        kind: "pokemon",
+        heldItemId: "held",
+        trainerOwnerUuid: trainer.uuid,
+      },
+    },
+  });
   pokemon.testUserPermission = () => owner;
   let calls = 0;
-  const activity = { id: "healing", name: "Recuperar PG", canUse: true,
-    activation: { type: "bonus", value: 1 }, consumption: { targets: [{ type: "itemUses", target: "", value: "1" }] },
-    async use() { calls++; return "used"; }
+  const activity = {
+    id: "healing",
+    name: "Recuperar PG",
+    canUse: true,
+    activation: { type: "bonus", value: 1 },
+    consumption: { targets: [{ type: "itemUses", target: "", value: "1" }] },
+    async use() {
+      calls++;
+      return "used";
+    },
   };
-  const item = createFlagDocument({ uuid: "Item.held", documentName: "Item", flags: { [MODULE_ID]: {
-    kind: "catalog-item", sourceId: "leftovers"
-  } }, system: { quantity, uses: { max: "10", spent }, activities: new Map([[activity.id, activity]]) } });
+  const item = createFlagDocument({
+    uuid: "Item.held",
+    documentName: "Item",
+    flags: {
+      [MODULE_ID]: {
+        kind: "catalog-item",
+        sourceId: "leftovers",
+      },
+    },
+    system: {
+      quantity,
+      uses: { max: "10", spent },
+      activities: new Map([[activity.id, activity]]),
+    },
+  });
   pokemon.items.push(item);
   pokemon.items.get = id => pokemon.items.find(entry => entry.id === id);
-  return { trainer, pokemon, item, activity, calls: () => calls,
-    use: () => usePokemonHeldItem({ pokemon, trainer, itemId: item.id, activityId: activity.id }) };
+  return {
+    trainer,
+    pokemon,
+    item,
+    activity,
+    calls: () => calls,
+    use: () => usePokemonHeldItem({ pokemon, trainer, itemId: item.id, activityId: activity.id }),
+  };
 }
 
 test("held-item buttons expose the native action and remaining charges in both languages", () => {
@@ -56,17 +98,34 @@ test("held-item buttons expose the native action and remaining charges in both l
 test("supports multiple actions, reactions, duration costs, native labels, and activity-specific charges", () => {
   const { item, activity } = fixture();
   item.system.activities = new Map([
-    ["action", { ...activity, id: "action", activation: { type: "action" }, consumption: { targets: [] } }],
-    ["reaction", { ...activity, id: "reaction", activation: { type: "reaction" },
-      uses: { max: 2, spent: 1 }, consumption: { targets: [{ type: "activityUses", target: "", value: "1" }] } }],
+    [
+      "action",
+      { ...activity, id: "action", activation: { type: "action" }, consumption: { targets: [] } },
+    ],
+    [
+      "reaction",
+      {
+        ...activity,
+        id: "reaction",
+        activation: { type: "reaction" },
+        uses: { max: 2, spent: 1 },
+        consumption: { targets: [{ type: "activityUses", target: "", value: "1" }] },
+      },
+    ],
     ["minute", { ...activity, id: "minute", activation: { type: "minute", value: 2 } }],
-    ["custom", { ...activity, id: "custom", activation: { type: "custom" } }]
+    ["custom", { ...activity, id: "custom", activation: { type: "custom" } }],
   ]);
   const actions = getHeldItemActions(item);
-  assert.deepEqual(actions.map(entry => entry.action), ["Acción", "Reacción", "2 × Minuto", "Custom action"]);
+  assert.deepEqual(
+    actions.map(entry => entry.action),
+    ["Acción", "Reacción", "2 × Minuto", "Custom action"],
+  );
   assert.equal(actions[0].charges, "");
   assert.equal(actions[1].charges, "1/2 cargas");
-  assert.equal((heldItemActionButtons(item, { canUse: true }).match(/data-activity-id=/g) ?? []).length, 4);
+  assert.equal(
+    (heldItemActionButtons(item, { canUse: true }).match(/data-activity-id=/g) ?? []).length,
+    4,
+  );
 });
 
 test("compact use controls show an icon, with charges to its right and an accessible action label", () => {
@@ -74,7 +133,10 @@ test("compact use controls show an icon, with charges to its right and an access
   const markup = heldItemActionButtons(item, { canUse: true });
   assert.match(markup, /aria-label="Usar: Recuperar PG · Acción adicional · 7\/10 cargas"/);
   assert.match(markup, /<i class="fa-solid fa-play" aria-hidden="true"><\/i>/);
-  assert.match(markup, /<\/button>\s*<span class="poke5e-pokemon-held-item__charges"[^>]*>7\/10<\/span>/);
+  assert.match(
+    markup,
+    /<\/button>\s*<span class="poke5e-pokemon-held-item__charges"[^>]*>7\/10<\/span>/,
+  );
   assert.doesNotMatch(markup, /__use-label|<small>/);
   activity.consumption.targets = [];
   assert.doesNotMatch(heldItemActionButtons(item, { canUse: true }), /__charges/);
@@ -114,8 +176,14 @@ test("permission checks allow the trainer's owner and GM, and reject observers a
 test("rejects stale item ids, missing activities, native restrictions and passive activities", async () => {
   const fixtureValue = fixture();
   const { pokemon, trainer, item, activity } = fixtureValue;
-  await assert.rejects(usePokemonHeldItem({ pokemon, trainer, itemId: "old", activityId: activity.id }), /ya no lleva/);
-  await assert.rejects(usePokemonHeldItem({ pokemon, trainer, itemId: item.id, activityId: "missing" }), /no está disponible/);
+  await assert.rejects(
+    usePokemonHeldItem({ pokemon, trainer, itemId: "old", activityId: activity.id }),
+    /ya no lleva/,
+  );
+  await assert.rejects(
+    usePokemonHeldItem({ pokemon, trainer, itemId: item.id, activityId: "missing" }),
+    /no está disponible/,
+  );
   activity.canUse = false;
   assert.deepEqual(getHeldItemActions(item), []);
   await assert.rejects(fixtureValue.use(), /no está disponible/);
@@ -129,12 +197,17 @@ test("rejects stale item ids, missing activities, native restrictions and passiv
 test("uses the native activity once, prevents double clicks, and releases the lock after cancellation or failure", async () => {
   const fixtureValue = fixture();
   let complete;
-  fixtureValue.activity.use = () => new Promise(resolve => { complete = resolve; });
+  fixtureValue.activity.use = () =>
+    new Promise(resolve => {
+      complete = resolve;
+    });
   const pending = fixtureValue.use();
   await assert.rejects(fixtureValue.use(), /ya se está usando/);
   complete(undefined);
   assert.equal(await pending, undefined);
-  fixtureValue.activity.use = async () => { throw new Error("Native failure"); };
+  fixtureValue.activity.use = async () => {
+    throw new Error("Native failure");
+  };
   await assert.rejects(fixtureValue.use(), /Native failure/);
   fixtureValue.activity.use = async () => "recovered";
   assert.equal(await fixtureValue.use(), "recovered");
@@ -151,7 +224,9 @@ test("escapes activity names and ids before inserting them into the sheet", () =
 });
 
 test("all 43 catalog berries have a native one-unit consumption activity in both languages", () => {
-  const { items } = JSON.parse(readFileSync(new URL("../data/normalized/items.json", import.meta.url), "utf8"));
+  const { items } = JSON.parse(
+    readFileSync(new URL("../data/normalized/items.json", import.meta.url), "utf8"),
+  );
   const berries = items.filter(item => item.type === "berry");
   assert.equal(berries.length, 43);
   for (const berry of berries) {
@@ -166,7 +241,9 @@ test("all 43 catalog berries have a native one-unit consumption activity in both
       assert.equal(activity._id.length, 16);
       assert.equal(activity.flags[MODULE_ID].consumeBerry, true);
       assert.equal(activity.activation.type, "reaction");
-      assert.deepEqual(activity.consumption.targets, [{ type: "itemUses", target: "", value: "1" }]);
+      assert.deepEqual(activity.consumption.targets, [
+        { type: "itemUses", target: "", value: "1" },
+      ]);
       assert.equal(activity.consumption.scaling.allowed, false);
     }
   }
@@ -211,7 +288,9 @@ test("canceled or rejected berry use leaves stock intact", async () => {
   value.activity.use = async () => undefined;
   await value.use();
   assert.equal(value.item.system.quantity, 2);
-  value.activity.use = async () => { throw new Error("Rejected"); };
+  value.activity.use = async () => {
+    throw new Error("Rejected");
+  };
   await assert.rejects(value.use(), /Rejected/);
   assert.equal(value.item.system.quantity, 2);
 });

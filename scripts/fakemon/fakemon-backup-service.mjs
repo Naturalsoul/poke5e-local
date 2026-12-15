@@ -1,483 +1,222 @@
-import {
-  FAKEMON_SCHEMA_VERSION,
-  normalizeFakemonStore
-} from "./fakemon-model.mjs";
+import { FAKEMON_SCHEMA_VERSION, normalizeFakemonStore } from "./fakemon-model.mjs";
 
-import {
-  validateFakemonStoreAgainstCompositeDatabase
-} from "./fakemon-catalog-service.mjs";
+import { validateFakemonStoreAgainstCompositeDatabase } from "./fakemon-catalog-service.mjs";
 
-
-function createFakemonBackup(
-  store
-) {
-
-  return normalizeFakemonStore(
-    store
-  );
+function createFakemonBackup(store) {
+  return normalizeFakemonStore(store);
 }
 
-export async function saveFakemonBackup(
-  store,
-  {
-    now = new Date()
-  } = {}
-) {
+export async function saveFakemonBackup(store, { now = new Date() } = {}) {
+  const prepared = prepareBackupExport(store, now);
 
-  const prepared =
-    prepareBackupExport(
-      store,
-      now
-    );
-
-
-  if (
-    typeof window.showSaveFilePicker !==
-      "function"
-  ) {
-
-    triggerBackupDownload(
-      prepared.json,
-      prepared.filename
-    );
-
+  if (typeof window.showSaveFilePicker !== "function") {
+    triggerBackupDownload(prepared.json, prepared.filename);
 
     return {
-      cancelled:
-        false,
+      cancelled: false,
 
-      filename:
-        prepared.filename,
+      filename: prepared.filename,
 
-      mode:
-        "download",
+      mode: "download",
 
-      summary:
-        prepared.summary
+      summary: prepared.summary,
     };
   }
 
-
   try {
+    const handle = await window.showSaveFilePicker({
+      id: "poke5e-fakemon-backup",
 
-    const handle =
-      await window.showSaveFilePicker({
-        id:
-          "poke5e-fakemon-backup",
+      suggestedName: prepared.filename,
 
-        suggestedName:
-          prepared.filename,
+      types: [
+        {
+          description: "Fakemon Studio backup",
 
-        types: [
-          {
-            description:
-              "Fakemon Studio backup",
+          accept: {
+            "application/json": [".json"],
+          },
+        },
+      ],
+    });
 
-            accept: {
-              "application/json": [
-                ".json"
-              ]
-            }
-          }
-        ]
-      });
+    const writable = await handle.createWritable();
 
-
-    const writable =
-      await handle.createWritable();
-
-
-    await writable.write(
-      prepared.json
-    );
-
+    await writable.write(prepared.json);
 
     await writable.close();
 
-
     return {
-      cancelled:
-        false,
+      cancelled: false,
 
-      filename:
-        String(
-          handle.name ??
-          prepared.filename
-        ),
+      filename: String(handle.name ?? prepared.filename),
 
-      mode:
-        "picker",
+      mode: "picker",
 
-      summary:
-        prepared.summary
+      summary: prepared.summary,
     };
-
-  } catch (
-    error
-  ) {
-
-    if (
-      error?.name ===
-        "AbortError"
-    ) {
-
+  } catch (error) {
+    if (error?.name === "AbortError") {
       return {
-        cancelled:
-          true,
+        cancelled: true,
 
-        filename:
-          null,
+        filename: null,
 
-        mode:
-          "picker",
+        mode: "picker",
 
-        summary:
-          prepared.summary
+        summary: prepared.summary,
       };
     }
-
 
     throw error;
   }
 }
 
-
-export async function readFakemonBackupFile(
-  file
-) {
-
-  if (
-    !file ||
-    typeof file.text !==
-      "function"
-  ) {
-
-    throw new Error(
-      "Selecciona un archivo JSON de backup válido."
-    );
+export async function readFakemonBackupFile(file) {
+  if (!file || typeof file.text !== "function") {
+    throw new Error("Selecciona un archivo JSON de backup válido.");
   }
 
-
-  const text =
-    await file.text();
-
+  const text = await file.text();
 
   let parsed;
 
-
   try {
-
-    parsed =
-      JSON.parse(
-        text
-      );
-
+    parsed = JSON.parse(text);
   } catch {
-
-    throw new Error(
-      "El archivo seleccionado no contiene JSON válido."
-    );
+    throw new Error("El archivo seleccionado no contiene JSON válido.");
   }
 
+  assertBackupEnvelope(parsed);
 
-  assertBackupEnvelope(
-    parsed
-  );
+  const sourceSchemaVersion = Number(parsed.schemaVersion);
 
-
-  const sourceSchemaVersion =
-    Number(
-      parsed.schemaVersion
-    );
-
-
-  if (
-    !Number.isInteger(
-      sourceSchemaVersion
-    ) ||
-    sourceSchemaVersion < 1
-  ) {
-
-    throw new Error(
-      "El backup no contiene un schemaVersion válido."
-    );
+  if (!Number.isInteger(sourceSchemaVersion) || sourceSchemaVersion < 1) {
+    throw new Error("El backup no contiene un schemaVersion válido.");
   }
 
-
-  if (
-    sourceSchemaVersion >
-      FAKEMON_SCHEMA_VERSION
-  ) {
-
+  if (sourceSchemaVersion > FAKEMON_SCHEMA_VERSION) {
     throw new Error(
       `El backup usa schemaVersion ${sourceSchemaVersion}, ` +
-      `pero esta instalación soporta hasta ${FAKEMON_SCHEMA_VERSION}.`
+        `pero esta instalación soporta hasta ${FAKEMON_SCHEMA_VERSION}.`,
     );
   }
-
 
   return {
     sourceSchemaVersion,
 
-    store:
-      normalizeFakemonStore(
-        parsed
-      )
+    store: normalizeFakemonStore(parsed),
   };
 }
 
-
-export function preflightFakemonBackup({
-  candidateStore,
-  currentStore,
-  database
-}) {
-
-  const store =
-    validateFakemonStoreAgainstCompositeDatabase({
-      database,
-      currentStore,
-      candidateStore
-    });
-
+export function preflightFakemonBackup({ candidateStore, currentStore, database }) {
+  const store = validateFakemonStoreAgainstCompositeDatabase({
+    database,
+    currentStore,
+    candidateStore,
+  });
 
   return {
     store,
 
-    summary:
-      summarizeFakemonStore(
-        store
-      )
+    summary: summarizeFakemonStore(store),
   };
 }
 
+function summarizeFakemonStore(store) {
+  const normalized = normalizeFakemonStore(store);
 
-function summarizeFakemonStore(
-  store
-) {
-
-  const normalized =
-    normalizeFakemonStore(
-      store
-    );
-
-  const enabledSpeciesCount =
-    normalized.species.filter(
-      species =>
-        normalized
-          .optionsBySpeciesId[
-            species.id
-          ]?.enabled !==
-        false
-    ).length;
-
+  const enabledSpeciesCount = normalized.species.filter(
+    species => normalized.optionsBySpeciesId[species.id]?.enabled !== false,
+  ).length;
 
   return {
-    schemaVersion:
-      normalized.schemaVersion,
+    schemaVersion: normalized.schemaVersion,
 
-    speciesCount:
-      normalized.species.length,
+    speciesCount: normalized.species.length,
 
     enabledSpeciesCount,
 
-    evolutionCount:
-      normalized.evolutions.length
+    evolutionCount: normalized.evolutions.length,
   };
 }
 
-
-function assertBackupEnvelope(
-  value
-) {
-
-  if (
-    !value ||
-    typeof value !==
-      "object" ||
-    Array.isArray(
-      value
-    )
-  ) {
-
-    throw new Error(
-      "El backup de Fakemon Studio debe ser un objeto JSON."
-    );
+function assertBackupEnvelope(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("El backup de Fakemon Studio debe ser un objeto JSON.");
   }
 
-
-  if (
-    !Array.isArray(
-      value.species
-    )
-  ) {
-
-    throw new Error(
-      "El backup no contiene un array species válido."
-    );
+  if (!Array.isArray(value.species)) {
+    throw new Error("El backup no contiene un array species válido.");
   }
 
-
-  if (
-    !Array.isArray(
-      value.evolutions
-    )
-  ) {
-
-    throw new Error(
-      "El backup no contiene un array evolutions válido."
-    );
+  if (!Array.isArray(value.evolutions)) {
+    throw new Error("El backup no contiene un array evolutions válido.");
   }
-
 
   if (
     !value.optionsBySpeciesId ||
-    typeof value.optionsBySpeciesId !==
-      "object" ||
-    Array.isArray(
-      value.optionsBySpeciesId
-    )
+    typeof value.optionsBySpeciesId !== "object" ||
+    Array.isArray(value.optionsBySpeciesId)
   ) {
-
-    throw new Error(
-      "El backup no contiene optionsBySpeciesId válido."
-    );
+    throw new Error("El backup no contiene optionsBySpeciesId válido.");
   }
 }
 
-function prepareBackupExport(
-  store,
-  now
-) {
+function prepareBackupExport(store, now) {
+  const backup = createFakemonBackup(store);
 
-  const backup =
-    createFakemonBackup(
-      store
-    );
-
-  const filename =
-    buildBackupFilename(
-      now
-    );
-
+  const filename = buildBackupFilename(now);
 
   return {
     filename,
 
-    json:
-      JSON.stringify(
-        backup,
-        null,
-        2
-      ),
+    json: JSON.stringify(backup, null, 2),
 
-    summary:
-      summarizeFakemonStore(
-        backup
-      )
+    summary: summarizeFakemonStore(backup),
   };
 }
 
+function triggerBackupDownload(json, filename) {
+  const blob = new Blob([json], {
+    type: "application/json",
+  });
 
-function triggerBackupDownload(
-  json,
-  filename
-) {
+  const url = URL.createObjectURL(blob);
 
-  const blob =
-    new Blob(
-      [
-        json
-      ],
-      {
-        type:
-          "application/json"
-      }
-    );
+  const anchor = document.createElement("a");
 
-  const url =
-    URL.createObjectURL(
-      blob
-    );
+  anchor.href = url;
 
-  const anchor =
-    document.createElement(
-      "a"
-    );
+  anchor.download = filename;
 
-  anchor.href =
-    url;
+  anchor.hidden = true;
 
-  anchor.download =
-    filename;
-
-  anchor.hidden =
-    true;
-
-  document.body.append(
-    anchor
-  );
-
+  document.body.append(anchor);
 
   try {
-
     anchor.click();
-
   } finally {
-
     anchor.remove();
 
-    URL.revokeObjectURL(
-      url
-    );
+    URL.revokeObjectURL(url);
   }
 }
 
-function buildBackupFilename(
-  now
-) {
+function buildBackupFilename(now) {
+  const year = now.getFullYear();
 
-  const year =
-    now.getFullYear();
+  const month = pad2(now.getMonth() + 1);
 
-  const month =
-    pad2(
-      now.getMonth() +
-        1
-    );
+  const day = pad2(now.getDate());
 
-  const day =
-    pad2(
-      now.getDate()
-    );
+  const hours = pad2(now.getHours());
 
-  const hours =
-    pad2(
-      now.getHours()
-    );
+  const minutes = pad2(now.getMinutes());
 
-  const minutes =
-    pad2(
-      now.getMinutes()
-    );
-
-
-  return (
-    `fakemon-studio-backup-` +
-    `${year}-${month}-${day}-` +
-    `${hours}${minutes}.json`
-  );
+  return `fakemon-studio-backup-` + `${year}-${month}-${day}-` + `${hours}${minutes}.json`;
 }
 
-
-function pad2(
-  value
-) {
-
-  return String(
-    value
-  ).padStart(
-    2,
-    "0"
-  );
+function pad2(value) {
+  return String(value).padStart(2, "0");
 }

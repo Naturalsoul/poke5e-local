@@ -3,93 +3,93 @@ const SKILL_OPTIONS = [
   {
     id: "acrobatics",
     es: "Acrobacias",
-    en: "Acrobatics"
+    en: "Acrobatics",
   },
   {
     id: "animal-handling",
     es: "Trato con Animales",
-    en: "Animal Handling"
+    en: "Animal Handling",
   },
   {
     id: "arcana",
     es: "Arcana",
-    en: "Arcana"
+    en: "Arcana",
   },
   {
     id: "athletics",
     es: "Atletismo",
-    en: "Athletics"
+    en: "Athletics",
   },
   {
     id: "deception",
     es: "Engaño",
-    en: "Deception"
+    en: "Deception",
   },
   {
     id: "history",
     es: "Historia",
-    en: "History"
+    en: "History",
   },
   {
     id: "insight",
     es: "Perspicacia",
-    en: "Insight"
+    en: "Insight",
   },
   {
     id: "intimidation",
     es: "Intimidación",
-    en: "Intimidation"
+    en: "Intimidation",
   },
   {
     id: "investigation",
     es: "Investigación",
-    en: "Investigation"
+    en: "Investigation",
   },
   {
     id: "medicine",
     es: "Medicina",
-    en: "Medicine"
+    en: "Medicine",
   },
   {
     id: "nature",
     es: "Naturaleza",
-    en: "Nature"
+    en: "Nature",
   },
   {
     id: "perception",
     es: "Percepción",
-    en: "Perception"
+    en: "Perception",
   },
   {
     id: "performance",
     es: "Interpretación",
-    en: "Performance"
+    en: "Performance",
   },
   {
     id: "persuasion",
     es: "Persuasión",
-    en: "Persuasion"
+    en: "Persuasion",
   },
   {
     id: "religion",
     es: "Religión",
-    en: "Religion"
+    en: "Religion",
   },
   {
     id: "sleight-of-hand",
     es: "Juego de Manos",
-    en: "Sleight of Hand"
+    en: "Sleight of Hand",
   },
   {
     id: "stealth",
     es: "Sigilo",
-    en: "Stealth"
+    en: "Stealth",
   },
   {
     id: "survival",
     es: "Supervivencia",
-    en: "Survival"
-  }
+    en: "Survival",
+  },
 ];
 
 const SAVING_THROW_OPTIONS = [
@@ -97,172 +97,109 @@ const SAVING_THROW_OPTIONS = [
     id: "str",
     short: "STR",
     es: "Fuerza",
-    en: "Strength"
+    en: "Strength",
   },
   {
     id: "dex",
     short: "DEX",
     es: "Destreza",
-    en: "Dexterity"
+    en: "Dexterity",
   },
   {
     id: "con",
     short: "CON",
     es: "Constitución",
-    en: "Constitution"
+    en: "Constitution",
   },
   {
     id: "int",
     short: "INT",
     es: "Inteligencia",
-    en: "Intelligence"
+    en: "Intelligence",
   },
   {
     id: "wis",
     short: "WIS",
     es: "Sabiduría",
-    en: "Wisdom"
+    en: "Wisdom",
   },
   {
     id: "cha",
     short: "CHA",
     es: "Carisma",
-    en: "Charisma"
-  }
+    en: "Charisma",
+  },
 ];
 
 const MOVEMENT_OPTIONS = [
   {
     id: "walking",
     es: "Terrestre",
-    en: "Walking"
+    en: "Walking",
   },
   {
     id: "flying",
     es: "Vuelo",
-    en: "Flying"
+    en: "Flying",
   },
   {
     id: "swimming",
     es: "Nado",
-    en: "Swimming"
+    en: "Swimming",
   },
   {
     id: "climbing",
     es: "Escalada",
-    en: "Climbing"
+    en: "Climbing",
   },
   {
     id: "burrowing",
     es: "Excavación",
-    en: "Burrowing"
+    en: "Burrowing",
   },
   {
     id: "hover",
     es: "Levitación",
-    en: "Hover"
-  }
+    en: "Hover",
+  },
 ];
 
-const SENSE_OPTIONS = [
-  "darkvision",
-  "blindsight",
-  "tremorsense",
-  "truesight"
-];
+const SENSE_OPTIONS = ["darkvision", "blindsight", "tremorsense", "truesight"];
 
-
-export function renderFakemonStatsDatalists(
-  language
-) {
-
+export function renderFakemonStatsDatalists(language) {
   return `
     <datalist id="fakemon-studio-movement-types">
-      ${
-        MOVEMENT_OPTIONS
-          .map(
-            option => `
-              <option value="${escapeHtml(
-                option.id
-              )}">
-                ${escapeHtml(
-                  localizedLabel(
-                    option,
-                    language
-                  )
-                )}
+      ${MOVEMENT_OPTIONS.map(
+        option => `
+              <option value="${escapeHtml(option.id)}">
+                ${escapeHtml(localizedLabel(option, language))}
               </option>
-            `
-          )
-          .join("")
-      }
+            `,
+      ).join("")}
     </datalist>
 
     <datalist id="fakemon-studio-sense-types">
-      ${
-        SENSE_OPTIONS
-          .map(
-            sense => `
-              <option value="${escapeHtml(
-                sense
-              )}">
-                ${escapeHtml(
-                  sense
-                )}
+      ${SENSE_OPTIONS.map(
+        sense => `
+              <option value="${escapeHtml(sense)}">
+                ${escapeHtml(sense)}
               </option>
-            `
-          )
-          .join("")
-      }
+            `,
+      ).join("")}
     </datalist>
   `;
 }
 
+export function renderFakemonProficiencies({ skills, savingThrows, language }) {
+  const normalizedSkills = normalizeIds(skills);
 
-export function renderFakemonProficiencies({
-  skills,
-  savingThrows,
-  language
-}) {
+  const knownSkillIds = new Set(SKILL_OPTIONS.map(skill => skill.id));
 
-  const normalizedSkills =
-    normalizeIds(
-      skills
-    );
+  const selectedSkills = new Set(normalizedSkills.filter(skillId => knownSkillIds.has(skillId)));
 
-  const knownSkillIds =
-    new Set(
-      SKILL_OPTIONS.map(
-        skill =>
-          skill.id
-      )
-    );
+  const customSkills = normalizedSkills.filter(skillId => !knownSkillIds.has(skillId));
 
-  const selectedSkills =
-    new Set(
-      normalizedSkills.filter(
-        skillId =>
-          knownSkillIds.has(
-            skillId
-          )
-      )
-    );
-
-  const customSkills =
-    normalizedSkills.filter(
-      skillId =>
-        !knownSkillIds.has(
-          skillId
-        )
-    );
-
-  const selectedSaves =
-    new Set(
-      normalizeIds(
-        savingThrows
-      )
-    );
-
+  const selectedSaves = new Set(normalizeIds(savingThrows));
 
   return `
     <div class="fakemon-studio__proficiency-grid">
@@ -293,34 +230,19 @@ export function renderFakemonProficiencies({
           "
         >
 
-          ${
-            SKILL_OPTIONS
-              .map(
-                skill =>
-                  renderChoice({
-                    role:
-                      "skill-choice",
+          ${SKILL_OPTIONS.map(skill =>
+            renderChoice({
+              role: "skill-choice",
 
-                    value:
-                      skill.id,
+              value: skill.id,
 
-                    shortLabel:
-                      localizedLabel(
-                        skill,
-                        language
-                      ),
+              shortLabel: localizedLabel(skill, language),
 
-                    detail:
-                      skill.id,
+              detail: skill.id,
 
-                    checked:
-                      selectedSkills.has(
-                        skill.id
-                      )
-                  })
-              )
-              .join("")
-          }
+              checked: selectedSkills.has(skill.id),
+            }),
+          ).join("")}
 
         </div>
 
@@ -334,11 +256,7 @@ export function renderFakemonProficiencies({
           <input
             type="text"
             data-role="skills-extra"
-            value="${escapeHtml(
-              customSkills.join(
-                ", "
-              )
-            )}"
+            value="${escapeHtml(customSkills.join(", "))}"
             placeholder="Opcional"
           >
 
@@ -377,34 +295,19 @@ export function renderFakemonProficiencies({
           "
         >
 
-          ${
-            SAVING_THROW_OPTIONS
-              .map(
-                save =>
-                  renderChoice({
-                    role:
-                      "saving-throw-choice",
+          ${SAVING_THROW_OPTIONS.map(save =>
+            renderChoice({
+              role: "saving-throw-choice",
 
-                    value:
-                      save.id,
+              value: save.id,
 
-                    shortLabel:
-                      save.short,
+              shortLabel: save.short,
 
-                    detail:
-                      localizedLabel(
-                        save,
-                        language
-                      ),
+              detail: localizedLabel(save, language),
 
-                    checked:
-                      selectedSaves.has(
-                        save.id
-                      )
-                  })
-              )
-              .join("")
-          }
+              checked: selectedSaves.has(save.id),
+            }),
+          ).join("")}
 
         </div>
 
@@ -414,12 +317,7 @@ export function renderFakemonProficiencies({
   `;
 }
 
-
-export function renderFakemonSpeedRow(
-  row,
-  index
-) {
-
+export function renderFakemonSpeedRow(row, index) {
   return `
     <div
       class="
@@ -434,10 +332,7 @@ export function renderFakemonSpeedRow(
         data-field="type"
         list="fakemon-studio-movement-types"
         placeholder="walking"
-        value="${escapeHtml(
-          row.type ??
-          "walking"
-        )}"
+        value="${escapeHtml(row.type ?? "walking")}"
         aria-label="Tipo de movimiento"
       >
 
@@ -447,10 +342,7 @@ export function renderFakemonSpeedRow(
         data-field="value"
         min="0"
         step="1"
-        value="${escapeHtml(
-          row.value ??
-          0
-        )}"
+        value="${escapeHtml(row.value ?? 0)}"
         aria-label="Velocidad"
       >
 
@@ -461,35 +353,20 @@ export function renderFakemonSpeedRow(
       >
         <option
           value="ft"
-          ${
-            (
-              row.unit ??
-              "ft"
-            ) === "ft"
-              ? "selected"
-              : ""
-          }
+          ${(row.unit ?? "ft") === "ft" ? "selected" : ""}
         >
           ft
         </option>
       </select>
 
 
-      ${renderRemoveButton(
-        "remove-speed",
-        index
-      )}
+      ${renderRemoveButton("remove-speed", index)}
 
     </div>
   `;
 }
 
-
-export function renderFakemonSenseRow(
-  row,
-  index
-) {
-
+export function renderFakemonSenseRow(row, index) {
   return `
     <div
       class="
@@ -504,10 +381,7 @@ export function renderFakemonSenseRow(
         data-field="type"
         list="fakemon-studio-sense-types"
         placeholder="darkvision"
-        value="${escapeHtml(
-          row.type ??
-          ""
-        )}"
+        value="${escapeHtml(row.type ?? "")}"
         aria-label="Tipo de sentido"
       >
 
@@ -517,58 +391,36 @@ export function renderFakemonSenseRow(
         data-field="value"
         min="0"
         step="1"
-        value="${escapeHtml(
-          row.value ??
-          0
-        )}"
+        value="${escapeHtml(row.value ?? 0)}"
         aria-label="Alcance del sentido"
       >
 
 
-      ${renderRemoveButton(
-        "remove-sense",
-        index
-      )}
+      ${renderRemoveButton("remove-sense", index)}
 
     </div>
   `;
 }
 
-
-function renderChoice({
-  role,
-  value,
-  shortLabel,
-  detail,
-  checked
-}) {
-
+function renderChoice({ role, value, shortLabel, detail, checked }) {
   return `
     <label class="fakemon-studio__choice">
 
       <input
         type="checkbox"
-        data-role="${escapeHtml(
-          role
-        )}"
-        value="${escapeHtml(
-          value
-        )}"
+        data-role="${escapeHtml(role)}"
+        value="${escapeHtml(value)}"
         ${checked ? "checked" : ""}
       >
 
       <span class="fakemon-studio__choice-copy">
 
         <strong>
-          ${escapeHtml(
-            shortLabel
-          )}
+          ${escapeHtml(shortLabel)}
         </strong>
 
         <small>
-          ${escapeHtml(
-            detail
-          )}
+          ${escapeHtml(detail)}
         </small>
 
       </span>
@@ -577,19 +429,12 @@ function renderChoice({
   `;
 }
 
-
-function renderRemoveButton(
-  action,
-  index
-) {
-
+function renderRemoveButton(action, index) {
   return `
     <button
       type="button"
       class="fakemon-studio__remove"
-      data-action="${escapeHtml(
-        action
-      )}"
+      data-action="${escapeHtml(action)}"
       data-index="${index}"
       title="Eliminar"
       aria-label="Eliminar"
@@ -599,43 +444,16 @@ function renderRemoveButton(
   `;
 }
 
-
-function normalizeIds(
-  values
-) {
-
-  return (
-    Array.isArray(
-      values
+function normalizeIds(values) {
+  return (Array.isArray(values) ? values : [])
+    .map(value =>
+      String(value ?? "")
+        .trim()
+        .toLowerCase(),
     )
-      ? values
-      : []
-  )
-    .map(
-      value =>
-        String(
-          value ??
-          ""
-        )
-          .trim()
-          .toLowerCase()
-    )
-    .filter(
-      Boolean
-    );
+    .filter(Boolean);
 }
 
-
-function localizedLabel(
-  definition,
-  language
-) {
-
-  return String(
-    definition?.[language] ??
-    definition?.en ??
-    definition?.es ??
-    definition?.id ??
-    ""
-  );
+function localizedLabel(definition, language) {
+  return String(definition?.[language] ?? definition?.en ?? definition?.es ?? definition?.id ?? "");
 }

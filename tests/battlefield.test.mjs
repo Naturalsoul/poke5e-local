@@ -1,28 +1,53 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAbilityItem, createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
+import {
+  createAbilityItem,
+  createFlagDocument,
+  installFoundryUtils,
+} from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 const chat = [];
-globalThis.game = { user: { targets: new Set(), id: "gm", isGM: true }, users: { activeGM: null }, settings: { get: () => "es" }, combat: null };
-globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
+globalThis.game = {
+  user: { targets: new Set(), id: "gm", isGM: true },
+  users: { activeGM: null },
+  settings: { get: () => "es" },
+  combat: null,
+};
+globalThis.ChatMessage = {
+  implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) },
+};
 const field = await import("../scripts/combat/battlefield-service.mjs");
 const rider = await import("../scripts/abilities/rider-ability-engine.mjs");
 const events = await import("../scripts/abilities/event-ability-engine.mjs");
 
 function pokemon(abilityId, { types = ["normal"], dex = 10, level = 7, hp = 20, fly = 0 } = {}) {
-  const actor = createFlagDocument({ uuid: `Actor.${abilityId}-${Math.random()}`, name: abilityId, items: [createAbilityItem(abilityId)],
+  const actor = createFlagDocument({
+    uuid: `Actor.${abilityId}-${Math.random()}`,
+    name: abilityId,
+    items: [createAbilityItem(abilityId)],
     flags: { [MODULE_ID]: { kind: "pokemon", types } },
-    system: { abilities: { dex: { value: dex } }, details: { level }, attributes: { hp: { value: hp, max: 20 }, prof: 3, movement: { fly } } } });
+    system: {
+      abilities: { dex: { value: dex } },
+      details: { level },
+      attributes: { hp: { value: hp, max: 20 }, prof: 3, movement: { fly } },
+    },
+  });
   return actor;
 }
 
 function combat(actors, state = {}) {
   const flags = { [MODULE_ID]: { battlefield: state } };
-  return { id: "c1", round: 2, combatants: actors.map(actor => ({ actor })),
+  return {
+    id: "c1",
+    round: 2,
+    combatants: actors.map(actor => ({ actor })),
     getFlag: (_module, key) => flags[MODULE_ID][key],
-    setFlag: async (_module, key, value) => { flags[MODULE_ID][key] = { ...flags[MODULE_ID][key], ...value }; } };
+    setFlag: async (_module, key, value) => {
+      flags[MODULE_ID][key] = { ...flags[MODULE_ID][key], ...value };
+    },
+  };
 }
 
 test("weather Moves and the GM write it on the combat with its last round; Primal weathers lock it", async () => {
@@ -49,7 +74,12 @@ test("Drizzle and co.: not indoors, and a tie goes to the highest DEX", () => {
   game.combat = combat([politoed], { environment: "indoor" });
   assert.equal(field.weatherOnEntry(politoed), null);
   const tyranitar = pokemon("sand-stream", { dex: 14 });
-  game.combat = combat([politoed, tyranitar], { weather: { id: "sandstorm", source: { actorUuid: tyranitar.uuid, ability: "sand-stream", dex: 14 } } });
+  game.combat = combat([politoed, tyranitar], {
+    weather: {
+      id: "sandstorm",
+      source: { actorUuid: tyranitar.uuid, ability: "sand-stream", dex: 14 },
+    },
+  });
   globalThis.fromUuidSync = uuid => [politoed, tyranitar].find(actor => actor.uuid === uuid);
   assert.equal(field.weatherOnEntry(politoed), null, "lower DEX does not win");
   const ninetales = pokemon("drought", { dex: 16 });
@@ -66,7 +96,10 @@ test("Sandstorm hurts everyone but Rock, Steel, Ground and its Abilities", () =>
 
 test("end of turn: Grassy Terrain heals the grounded, Dry Skin burns in the sun", () => {
   game.combat = combat([], { weather: { id: "sun" }, terrain: { id: "grassy" } });
-  assert.deepEqual(field.endTurnHealing(pokemon("dry-skin")), [["grassy", 3], ["dry-skin", -3]]);
+  assert.deepEqual(field.endTurnHealing(pokemon("dry-skin")), [
+    ["grassy", 3],
+    ["dry-skin", -3],
+  ]);
   assert.deepEqual(field.endTurnHealing(pokemon("rain-dish", { fly: 30 })), []);
 });
 
@@ -78,15 +111,26 @@ test("Forecast and Mimicry follow the weather and terrain", () => {
 });
 
 test("Weather Ball, Solar Power and the terrains change the damage", () => {
-  const move = (sourceId, moveType) => ({ getFlag: (_module, key) =>
-    ({ kind: "move", sourceId, moveType, moveDefinition: { damage: { modifier: "MOVE" }, powerAbilities: ["dex"] } })[key] });
+  const move = (sourceId, moveType) => ({
+    getFlag: (_module, key) =>
+      ({
+        kind: "move",
+        sourceId,
+        moveType,
+        moveDefinition: { damage: { modifier: "MOVE" }, powerAbilities: ["dex"] },
+      })[key],
+  });
   game.combat = combat([], { weather: { id: "sun" }, terrain: { id: "electric" } });
   const riders = rider.damageRiders(pokemon("static"), move("weather-ball", "normal"), []);
   assert.deepEqual([riders.type, riders.doubleDice], ["fire", true]);
   assert.equal(rider.damageRiders(pokemon("solar-power"), move("ember", "fire"), []).flat, 2);
   const zapper = pokemon("static");
   zapper.system.abilities.dex.mod = 3;
-  assert.equal(rider.damageRiders(zapper, move("spark", "electric"), []).flat, 3, "Electric Terrain doubles MOVE");
+  assert.equal(
+    rider.damageRiders(zapper, move("spark", "electric"), []).flat,
+    3,
+    "Electric Terrain doubles MOVE",
+  );
 });
 
 test("weather and terrain keep statuses away", () => {
@@ -94,6 +138,10 @@ test("weather and terrain keep statuses away", () => {
   assert.equal(events.battlefieldBlocksStatus(pokemon("leaf-guard"), "burned"), "leaf-guard");
   assert.equal(events.battlefieldBlocksStatus(pokemon("static"), "asleep"), "electric-terrain");
   assert.equal(events.battlefieldBlocksStatus(pokemon("static"), "burned"), null);
-  assert.equal(events.battlefieldBlocksStatus(pokemon("static", { fly: 30 }), "asleep"), null, "not grounded");
+  assert.equal(
+    events.battlefieldBlocksStatus(pokemon("static", { fly: 30 }), "asleep"),
+    null,
+    "not grounded",
+  );
   game.combat = null;
 });

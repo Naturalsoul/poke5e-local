@@ -6,7 +6,8 @@ import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 installFoundryUtils();
 let saved;
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => saved } };
-const { currentPokemonSheetDesign, pokemonSheetSize } = await import("../scripts/pokemon/pokemon-sheet-pc.mjs");
+const { currentPokemonSheetDesign, pokemonSheetSize } =
+  await import("../scripts/pokemon/pokemon-sheet-pc.mjs");
 
 test("an unknown saved design falls back to the classic sheet and its size", () => {
   saved = "removed-design";
@@ -22,14 +23,23 @@ test("the PC design opens a smaller window than the classic one", () => {
 
 test("every panel of the classic sheet lands in a tab, or it would vanish from the PC design", () => {
   const sheet = ["ui", "data", "identity-markup", "stats-markup", "moves-markup"]
-    .map(part => readFileSync(`scripts/pokemon/pokemon-sheet-${part}.mjs`, "utf8")).join("\n");
+    .map(part => readFileSync(`scripts/pokemon/pokemon-sheet-${part}.mjs`, "utf8"))
+    .join("\n");
   const layout = readFileSync("scripts/pokemon/pokemon-sheet-pc.mjs", "utf8");
   const panels = new Set(sheet.match(/poke5e-pokemon-panel--[a-z-]+/g));
   assert.ok(panels.size >= 7);
-  for (const panel of panels) {assert.ok(layout.includes(`.${panel}`), `${panel} has no tab`);}
-  const unnamed = sheet.match(/class="poke5e-pokemon-panel">\s*<header>[\s\S]*?class="(poke5e-pokemon-[a-z-]+)"/g) ?? [];
+  for (const panel of panels) {
+    assert.ok(layout.includes(`.${panel}`), `${panel} has no tab`);
+  }
+  const unnamed =
+    sheet.match(
+      /class="poke5e-pokemon-panel">\s*<header>[\s\S]*?class="(poke5e-pokemon-[a-z-]+)"/g,
+    ) ?? [];
   assert.equal(unnamed.length, 2);
-  assert.ok(layout.includes(":has(.poke5e-pokemon-stats)") && layout.includes(":has(.poke5e-pokemon-battle-grid)"));
+  assert.ok(
+    layout.includes(":has(.poke5e-pokemon-stats)") &&
+      layout.includes(":has(.poke5e-pokemon-battle-grid)"),
+  );
 });
 
 test("each pixel design opens at the compact size, and Pixel Team Rocket is a design of its own", () => {
@@ -41,7 +51,8 @@ test("each pixel design opens at the compact size, and Pixel Team Rocket is a de
 });
 
 function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
+  const [r, g, b] = [1, 3, 5]
+    .map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
     .map(value => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

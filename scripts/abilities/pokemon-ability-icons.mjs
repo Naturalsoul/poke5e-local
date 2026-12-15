@@ -354,7 +354,7 @@ const ICONS = {
   blizzard: "magic/air/wind-weather-snow-gusts",
   "hydro-pump": "magic/water/water-jet-wave-blue",
   "leaf-storm": "magic/nature/leaf-glow-triple-teal",
-  overheat: "magic/fire/blast-jet-stream-embers-red"
+  overheat: "magic/fire/blast-jet-stream-embers-red",
 };
 
 export function pokemonAbilityIcon(abilityId) {
@@ -370,15 +370,21 @@ const DEFAULT_ABILITY_ICON = "icons/svg/aura.svg";
 // Pokémon made before Ability icons existed swap the default aura for their icon; icons changed by hand are kept.
 export async function refreshPokemonAbilityIcons(actor) {
   const updates = actor.items
-    .filter(item => item.getFlag(MODULE_ID, "kind") === "ability" && item.img === DEFAULT_ABILITY_ICON)
+    .filter(
+      item => item.getFlag(MODULE_ID, "kind") === "ability" && item.img === DEFAULT_ABILITY_ICON,
+    )
     .map(item => ({ _id: item.id, img: pokemonAbilityIcon(item.getFlag(MODULE_ID, "sourceId")) }))
     .filter(update => update.img);
-  if (updates.length) {await actor.updateEmbeddedDocuments("Item", updates);}
+  if (updates.length) {
+    await actor.updateEmbeddedDocuments("Item", updates);
+  }
 }
 
 export function registerPokemonAbilityIcons() {
   Hooks.once("ready", async () => {
-    if (!game.user.isGM || (game.users.activeGM && game.users.activeGM.id !== game.user.id)) {return;}
+    if (!game.user.isGM || (game.users.activeGM && game.users.activeGM.id !== game.user.id)) {
+      return;
+    }
     for (const actor of game.actors) {
       try {
         await refreshPokemonAbilityIcons(actor);

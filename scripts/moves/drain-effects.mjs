@@ -12,52 +12,50 @@
  * ============================================================ */
 
 const INSTANT_DRAIN_MOVES = {
-
-  "absorb": {
+  absorb: {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "mega-drain": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "giga-drain": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "drain-punch": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "draining-kiss": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "dream-eater": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "leech-life": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "bitter-blade": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
 
   "horn-leech": {
     fraction: 0.5,
-    round: "floor"
+    round: "floor",
   },
-
 
   /* ==========================================================
    * OBLIVION WING
@@ -67,49 +65,30 @@ const INSTANT_DRAIN_MOVES = {
 
   "oblivion-wing": {
     fraction: 1,
-    round: "floor"
-  }
+    round: "floor",
+  },
 };
-
 
 /* ============================================================
  * PUBLIC
  * ============================================================ */
 
-export function buildMoveDrainData(
-  move
-) {
-
-  const definition =
-    INSTANT_DRAIN_MOVES[
-      move?.id
-    ];
-
+export function buildMoveDrainData(move) {
+  const definition = INSTANT_DRAIN_MOVES[move?.id];
 
   if (!definition) {
-
     return null;
   }
 
-
   return {
+    kind: "instant-drain",
 
-    kind:
-      "instant-drain",
+    fraction: Number(definition.fraction),
 
-    fraction:
-      Number(
-        definition.fraction
-      ),
+    round: definition.round ?? "floor",
 
-    round:
-      definition.round ??
-      "floor",
+    basedOn: "actual-damage",
 
-    basedOn:
-      "actual-damage",
-
-    recipient:
-      "source"
+    recipient: "source",
   };
 }

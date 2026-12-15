@@ -1,8 +1,5 @@
 import { escapeHtml } from "../core/html.mjs";
-import {
-  ensureTrainerState,
-  isTrainerActor
-} from "./trainer-service.mjs";
+import { ensureTrainerState, isTrainerActor } from "./trainer-service.mjs";
 
 import {
   assignPokemonToParty,
@@ -13,413 +10,268 @@ import {
   getTrainerPokeslotLimit,
   isPokemonActor,
   releasePokemonFromTrainer,
-  removePokemonFromParty
+  removePokemonFromParty,
 } from "./trainer-party-service.mjs";
 
-import {
-  deployPokemon,
-  recallPokemon,
-  switchPokemon
-} from "./trainer-switch-service.mjs";
+import { deployPokemon, recallPokemon, switchPokemon } from "./trainer-switch-service.mjs";
 
-import {
-  acquireWildPokemonToken
-} from "./trainer-wild-pokemon-service.mjs";
+import { acquireWildPokemonToken } from "./trainer-wild-pokemon-service.mjs";
 import { getLanguage } from "../core/i18n.mjs";
 
 const MODULE_ID = "poke5e-local";
 const MANAGER_CLASS = "poke5e-trainer-manager";
 const DEFAULT_POKEMON_ICON = "icons/svg/mystery-man.svg";
-const DEFAULT_MAX_ACTIVE =
-  1;
+const DEFAULT_MAX_ACTIVE = 1;
 
 let trainerManagerDialog = null;
 let trainerManagerState = null;
 let trainerManagerLabels = null;
-
 
 /* ============================================================
  * LABELS
  * ============================================================ */
 
 const LABELS = {
-
   es: {
+    title: "Gestionar Entrenador",
 
-    title:
-      "Gestionar Entrenador",
+    trainer: "Entrenador",
 
-    trainer:
-      "Entrenador",
+    battleFormat: "Formato de combate",
 
-    battleFormat:
-      "Formato de combate",
+    battle: "Combate",
 
-    battle:
-      "Combate",
+    managerEyebrow: "RKT // CONTROL DE ENTRENADOR",
 
-    managerEyebrow:
-      "RKT // CONTROL DE ENTRENADOR",
+    singleBattle: "Single Battle",
 
-    singleBattle:
-      "Single Battle",
+    doubleBattle: "Double Battle",
 
-    doubleBattle:
-      "Double Battle",
+    formatHint: "Formato temporal para probar el máximo de Pokémon activos.",
 
-    formatHint:
-      "Formato temporal para probar el máximo de Pokémon activos.",
+    formatReduceWarning: "Retira Pokémon activos antes de cambiar a Single Battle.",
 
-    formatReduceWarning:
-      "Retira Pokémon activos antes de cambiar a Single Battle.",
+    active: "Pokémon activos",
 
-    active:
-      "Pokémon activos",
+    noActive: "Sin Pokémon activos",
 
-    noActive:
-      "Sin Pokémon activos",
+    activeHint: "Despliega un Pokémon de la Party para comenzar.",
 
-    activeHint:
-      "Despliega un Pokémon de la Party para comenzar.",
+    deploy: "Desplegar",
 
-    deploy:
-      "Desplegar",
+    recall: "Retirar",
 
-    recall:
-      "Retirar",
+    switch: "Cambiar",
 
-    switch:
-      "Cambiar",
+    switchTitle: "Cambiar Pokémon",
 
-    switchTitle:
-      "Cambiar Pokémon",
+    outgoing: "Pokémon saliente",
 
-    outgoing:
-      "Pokémon saliente",
+    incoming: "Pokémon entrante",
 
-    incoming:
-      "Pokémon entrante",
+    noSwitchOutgoing: "No hay Pokémon activos para retirar.",
 
-    noSwitchOutgoing:
-      "No hay Pokémon activos para retirar.",
+    noSwitchIncoming: "No hay Pokémon de Party disponibles para entrar.",
 
-    noSwitchIncoming:
-      "No hay Pokémon de Party disponibles para entrar.",
+    chooseOutgoing: "Selecciona el Pokémon saliente",
 
-    chooseOutgoing:
-      "Selecciona el Pokémon saliente",
+    chooseIncoming: "Selecciona el Pokémon entrante",
 
-    chooseIncoming:
-      "Selecciona el Pokémon entrante",
+    chooseSwitchWarning: "Selecciona un Pokémon saliente y uno entrante.",
 
-    chooseSwitchWarning:
-      "Selecciona un Pokémon saliente y uno entrante.",
+    party: "Party",
 
-    party:
-      "Party",
+    pc: "PC",
 
-    pc:
-      "PC",
+    available: "Añadir Pokémon",
 
-    available:
-      "Añadir Pokémon",
+    availableHint: "Pokémon importados que todavía no pertenecen a ningún Entrenador.",
 
-    availableHint:
-      "Pokémon importados que todavía no pertenecen a ningún Entrenador.",
-
-    wildPokemon:
-      "Pokémon salvaje de la escena",
+    wildPokemon: "Pokémon salvaje de la escena",
 
     wildPokemonHint:
       "Selecciona exactamente un token Pokémon salvaje en la escena. Se creará una instancia individual conservando su Naturaleza.",
 
-    wildPokemonWarning:
-      "Selecciona exactamente un token Pokémon salvaje unlinked en la escena.",
+    wildPokemonWarning: "Selecciona exactamente un token Pokémon salvaje unlinked en la escena.",
 
-    choosePokemon:
-      "Selecciona un Pokémon",
+    choosePokemon: "Selecciona un Pokémon",
 
-    choosePokemonWarning:
-      "Selecciona primero un Pokémon.",
+    choosePokemonWarning: "Selecciona primero un Pokémon.",
 
-    toParty:
-      "A Party",
+    toParty: "A Party",
 
-    toPc:
-      "Al PC",
+    toPc: "Al PC",
 
-    release:
-      "Liberar",
+    release: "Liberar",
 
-    emptyPc:
-      "No hay Pokémon guardados en el PC.",
+    emptyPc: "No hay Pokémon guardados en el PC.",
 
-    emptyAvailable:
-      "No hay Pokémon sin Entrenador disponibles.",
+    emptyAvailable: "No hay Pokémon sin Entrenador disponibles.",
 
-    emptySlot:
-      "Pokéslot disponible",
+    emptySlot: "Pokéslot disponible",
 
-    missingPokemon:
-      "Pokémon no disponible",
+    missingPokemon: "Pokémon no disponible",
 
-    pcSearch:
-      "Buscar en PC...",
+    pcSearch: "Buscar en PC...",
 
-    close:
-      "Cerrar",
+    close: "Cerrar",
 
-    noTrainer:
-      "No hay Trainers disponibles.",
+    noTrainer: "No hay Trainers disponibles.",
 
-    invalidPokemon:
-      "No se pudo encontrar el Pokémon seleccionado.",
+    invalidPokemon: "No se pudo encontrar el Pokémon seleccionado.",
 
-    error:
-      "No se pudo modificar el Trainer.",
+    error: "No se pudo modificar el Trainer.",
 
-    releaseTitle:
-      "Liberar Pokémon",
+    releaseTitle: "Liberar Pokémon",
 
-    releaseConfirm:
-      name =>
-        `¿Liberar a ${name}? Esta acción eliminará permanentemente al Pokémon y no se puede deshacer.`,
+    releaseConfirm: name =>
+      `¿Liberar a ${name}? Esta acción eliminará permanentemente al Pokémon y no se puede deshacer.`,
 
-    released:
-      name =>
-        `${name} fue liberado y eliminado permanentemente.`,
+    released: name => `${name} fue liberado y eliminado permanentemente.`,
 
-    movedToParty:
-      name =>
-        `${name} fue añadido a la Party.`,
+    movedToParty: name => `${name} fue añadido a la Party.`,
 
-    movedToPc:
-      name =>
-        `${name} fue enviado al PC.`,
+    movedToPc: name => `${name} fue enviado al PC.`,
 
-    deployed:
-      name =>
-        `${name} fue desplegado.`,
+    deployed: name => `${name} fue desplegado.`,
 
-    recalled:
-      name =>
-        `${name} fue retirado.`,
+    recalled: name => `${name} fue retirado.`,
 
-    switched:
-      (
-        outgoing,
-        incoming
-      ) =>
-        `${outgoing} fue cambiado por ${incoming}.`
+    switched: (outgoing, incoming) => `${outgoing} fue cambiado por ${incoming}.`,
   },
 
-
   en: {
+    title: "Manage Trainer",
 
-    title:
-      "Manage Trainer",
+    trainer: "Trainer",
 
-    trainer:
-      "Trainer",
+    battleFormat: "Battle format",
 
-    battleFormat:
-      "Battle format",
+    battle: "Battle",
 
-    battle:
-      "Battle",
+    managerEyebrow: "RKT // TRAINER CONTROL",
 
-    managerEyebrow:
-      "RKT // TRAINER CONTROL",
+    singleBattle: "Single Battle",
 
-    singleBattle:
-      "Single Battle",
+    doubleBattle: "Double Battle",
 
-    doubleBattle:
-      "Double Battle",
+    formatHint: "Temporary format used to test the active Pokémon limit.",
 
-    formatHint:
-      "Temporary format used to test the active Pokémon limit.",
+    formatReduceWarning: "Recall active Pokémon before changing to Single Battle.",
 
-    formatReduceWarning:
-      "Recall active Pokémon before changing to Single Battle.",
+    active: "Active Pokémon",
 
-    active:
-      "Active Pokémon",
+    noActive: "No active Pokémon",
 
-    noActive:
-      "No active Pokémon",
+    activeHint: "Deploy a Pokémon from the Party to begin.",
 
-    activeHint:
-      "Deploy a Pokémon from the Party to begin.",
+    deploy: "Deploy",
 
-    deploy:
-      "Deploy",
+    recall: "Recall",
 
-    recall:
-      "Recall",
+    switch: "Switch",
 
-    switch:
-      "Switch",
+    switchTitle: "Switch Pokémon",
 
-    switchTitle:
-      "Switch Pokémon",
+    outgoing: "Outgoing Pokémon",
 
-    outgoing:
-      "Outgoing Pokémon",
+    incoming: "Incoming Pokémon",
 
-    incoming:
-      "Incoming Pokémon",
+    noSwitchOutgoing: "There are no active Pokémon to recall.",
 
-    noSwitchOutgoing:
-      "There are no active Pokémon to recall.",
+    noSwitchIncoming: "There are no Party Pokémon available to switch in.",
 
-    noSwitchIncoming:
-      "There are no Party Pokémon available to switch in.",
+    chooseOutgoing: "Select the outgoing Pokémon",
 
-    chooseOutgoing:
-      "Select the outgoing Pokémon",
+    chooseIncoming: "Select the incoming Pokémon",
 
-    chooseIncoming:
-      "Select the incoming Pokémon",
+    chooseSwitchWarning: "Select an outgoing and an incoming Pokémon.",
 
-    chooseSwitchWarning:
-      "Select an outgoing and an incoming Pokémon.",
+    party: "Party",
 
-    party:
-      "Party",
+    pc: "PC",
 
-    pc:
-      "PC",
+    available: "Add Pokémon",
 
-    available:
-      "Add Pokémon",
+    availableHint: "Imported Pokémon that do not belong to any Trainer yet.",
 
-    availableHint:
-      "Imported Pokémon that do not belong to any Trainer yet.",
-
-    wildPokemon:
-      "Wild Pokémon from the Scene",
+    wildPokemon: "Wild Pokémon from the Scene",
 
     wildPokemonHint:
       "Select exactly one wild Pokémon token on the Scene. An individual instance will be created while preserving its Nature.",
 
-    wildPokemonWarning:
-      "Select exactly one unlinked wild Pokémon token on the Scene.",
+    wildPokemonWarning: "Select exactly one unlinked wild Pokémon token on the Scene.",
 
-    choosePokemon:
-      "Select a Pokémon",
+    choosePokemon: "Select a Pokémon",
 
-    choosePokemonWarning:
-      "Select a Pokémon first.",
+    choosePokemonWarning: "Select a Pokémon first.",
 
-    toParty:
-      "To Party",
+    toParty: "To Party",
 
-    toPc:
-      "To PC",
+    toPc: "To PC",
 
-    release:
-      "Release",
+    release: "Release",
 
-    emptyPc:
-      "There are no Pokémon stored in the PC.",
+    emptyPc: "There are no Pokémon stored in the PC.",
 
-    emptyAvailable:
-      "There are no unassigned Pokémon available.",
+    emptyAvailable: "There are no unassigned Pokémon available.",
 
-    emptySlot:
-      "Available Pokéslot",
+    emptySlot: "Available Pokéslot",
 
-    missingPokemon:
-      "Pokémon unavailable",
+    missingPokemon: "Pokémon unavailable",
 
-    pcSearch:
-      "Search PC...",
+    pcSearch: "Search PC...",
 
-    close:
-      "Close",
+    close: "Close",
 
-    noTrainer:
-      "No Trainers are available.",
+    noTrainer: "No Trainers are available.",
 
-    invalidPokemon:
-      "The selected Pokémon could not be found.",
+    invalidPokemon: "The selected Pokémon could not be found.",
 
-    error:
-      "The Trainer could not be modified.",
+    error: "The Trainer could not be modified.",
 
-    releaseTitle:
-      "Release Pokémon",
+    releaseTitle: "Release Pokémon",
 
-    releaseConfirm:
-      name =>
-        `Release ${name}? This will permanently delete the Pokémon and cannot be undone.`,
+    releaseConfirm: name =>
+      `Release ${name}? This will permanently delete the Pokémon and cannot be undone.`,
 
-    released:
-      name =>
-        `${name} was released and permanently deleted.`,
+    released: name => `${name} was released and permanently deleted.`,
 
-    movedToParty:
-      name =>
-        `${name} was added to the Party.`,
+    movedToParty: name => `${name} was added to the Party.`,
 
-    movedToPc:
-      name =>
-        `${name} was sent to the PC.`,
+    movedToPc: name => `${name} was sent to the PC.`,
 
-    deployed:
-      name =>
-        `${name} was deployed.`,
+    deployed: name => `${name} was deployed.`,
 
-    recalled:
-      name =>
-        `${name} was recalled.`,
+    recalled: name => `${name} was recalled.`,
 
-    switched:
-      (
-        outgoing,
-        incoming
-      ) =>
-        `${outgoing} was switched for ${incoming}.`
-  }
+    switched: (outgoing, incoming) => `${outgoing} was switched for ${incoming}.`,
+  },
 };
-
 
 /* ============================================================
  * CONSTANTS
  * ============================================================ */
 
-
 const ACTION_HANDLERS = {
-  "party-to-pc":
-    removePokemonFromParty,
+  "party-to-pc": removePokemonFromParty,
 
-  "pc-to-party":
-    assignPokemonToParty,
+  "pc-to-party": assignPokemonToParty,
 
-  "available-to-party":
-    assignPokemonToParty,
+  "available-to-party": assignPokemonToParty,
 
-  "available-to-pc":
-    assignPokemonToTrainer,
+  "available-to-pc": assignPokemonToTrainer,
 
-  release:
-    releasePokemonFromTrainer
+  release: releasePokemonFromTrainer,
 };
-
 
 /* ============================================================
  * HTML
  * ============================================================ */
 
-
 function pokemonImage(pokemon) {
-  return escapeHtml(
-    pokemon?.img ||
-    DEFAULT_POKEMON_ICON
-  );
+  return escapeHtml(pokemon?.img || DEFAULT_POKEMON_ICON);
 }
-
 
 /* ============================================================
  * COLLECTIONS
@@ -427,194 +279,78 @@ function pokemonImage(pokemon) {
 
 function getTrainers() {
   return game.actors
-    .filter(
-      isTrainerActor
-    )
-    .sort(
-      (
-        left,
-        right
-      ) =>
-        left.name.localeCompare(
-          right.name
-        )
-    );
+    .filter(isTrainerActor)
+    .sort((left, right) => left.name.localeCompare(right.name));
 }
 
-function resolveTrainer(
-  trainers,
-  trainerId
-) {
-
-  const requestedId =
-    String(
-      trainerId ??
-      ""
-    ).trim();
-
+function resolveTrainer(trainers, trainerId) {
+  const requestedId = String(trainerId ?? "").trim();
 
   if (requestedId) {
-
-    const requestedTrainer =
-      trainers.find(
-        trainer =>
-          trainer.id ===
-          requestedId
-      );
-
+    const requestedTrainer = trainers.find(trainer => trainer.id === requestedId);
 
     if (requestedTrainer) {
-
       return requestedTrainer;
     }
   }
 
-
-  return (
-    trainers[0] ??
-    null
-  );
+  return trainers[0] ?? null;
 }
-
 
 function getPokemonActors() {
   return game.actors
-    .filter(
-      isPokemonActor
-    )
-    .sort(
-      (
-        left,
-        right
-      ) =>
-        left.name.localeCompare(
-          right.name
-        )
-    );
+    .filter(isPokemonActor)
+    .sort((left, right) => left.name.localeCompare(right.name));
 }
-
 
 function pokemonFromUuid(uuid) {
-  return (
-    game.actors.find(
-      actor =>
-        actor.uuid ===
-        uuid
-    ) ??
-    null
-  );
+  return game.actors.find(actor => actor.uuid === uuid) ?? null;
 }
-
 
 /* ============================================================
  * VIEW MODEL
  * ============================================================ */
 
-function getTrainerView(
-  trainer
-) {
+function getTrainerView(trainer) {
+  const partyState = getTrainerPartyState(trainer);
 
-  const partyState =
-    getTrainerPartyState(
-      trainer
-    );
+  const pokeslotLimit = getTrainerPokeslotLimit(trainer);
 
+  const partyUuids = new Set(partyState.pokemonUuids);
 
-  const pokeslotLimit =
-    getTrainerPokeslotLimit(
-      trainer
-    );
+  const pcPokemon = getTrainerOwnedPokemon(trainer)
+    .filter(pokemon => !partyUuids.has(pokemon.uuid))
+    .sort((left, right) => left.name.localeCompare(right.name));
 
+  const availablePokemon = getPokemonActors().filter(pokemon => !getPokemonTrainerUuid(pokemon));
 
-  const partyUuids =
-    new Set(
-      partyState.pokemonUuids
-    );
+  const activePokemon = partyState.activePokemonUuids.map(pokemonFromUuid).filter(Boolean);
 
-
-  const pcPokemon =
-    getTrainerOwnedPokemon(
-      trainer
-    )
-      .filter(
-        pokemon =>
-          !partyUuids.has(
-            pokemon.uuid
-          )
-      )
-      .sort(
-        (
-          left,
-          right
-        ) =>
-          left.name.localeCompare(
-            right.name
-          )
-      );
-
-
-  const availablePokemon =
-    getPokemonActors()
-      .filter(
-        pokemon =>
-          !getPokemonTrainerUuid(
-            pokemon
-          )
-      );
-
-
-  const activePokemon =
-    partyState.activePokemonUuids
-      .map(
-        pokemonFromUuid
-      )
-      .filter(Boolean);
-
-
-  const inactivePartyPokemon =
-    partyState.pokemonUuids
-      .filter(
-        uuid =>
-          !partyState.activePokemonUuids
-            .includes(
-              uuid
-            )
-      )
-      .map(
-        pokemonFromUuid
-      )
-      .filter(Boolean);
-
+  const inactivePartyPokemon = partyState.pokemonUuids
+    .filter(uuid => !partyState.activePokemonUuids.includes(uuid))
+    .map(pokemonFromUuid)
+    .filter(Boolean);
 
   return {
-
     activePokemon,
     availablePokemon,
     inactivePartyPokemon,
     partyState,
     pcPokemon,
-    pokeslotLimit
+    pokeslotLimit,
   };
 }
-
 
 /* ============================================================
  * OPTIONS
  * ============================================================ */
 
-function trainerOptions(
-  trainers,
-  selectedId
-) {
+function trainerOptions(trainers, selectedId) {
   return trainers
-    .map(
-      trainer => {
-        const selected =
-          trainer.id === selectedId
-            ? " selected"
-            : "";
+    .map(trainer => {
+      const selected = trainer.id === selectedId ? " selected" : "";
 
-        return `
+      return `
           <option
             value="${escapeHtml(trainer.id)}"
             ${selected}
@@ -622,16 +358,11 @@ function trainerOptions(
             ${escapeHtml(trainer.name)}
           </option>
         `;
-      }
-    )
+    })
     .join("");
 }
 
-
-function availablePokemonOptions(
-  pokemonActors,
-  labels
-) {
+function availablePokemonOptions(pokemonActors, labels) {
   if (!pokemonActors.length) {
     return `
       <option value="">
@@ -652,16 +383,12 @@ function availablePokemonOptions(
         <option value="${escapeHtml(pokemon.id)}">
           ${escapeHtml(pokemon.name)}
         </option>
-      `
-    )
+      `,
+    ),
   ].join("");
 }
 
-function battleFormatOptions(
-  maxActive,
-  labels
-) {
-
+function battleFormatOptions(maxActive, labels) {
   return `
     <option
       value="1"
@@ -679,14 +406,8 @@ function battleFormatOptions(
   `;
 }
 
-
-function pokemonSelectOptions(
-  pokemonActors,
-  placeholder
-) {
-
+function pokemonSelectOptions(pokemonActors, placeholder) {
   return [
-
     `
       <option value="">
         ${placeholder}
@@ -698,9 +419,8 @@ function pokemonSelectOptions(
         <option value="${escapeHtml(pokemon.id)}">
           ${escapeHtml(pokemon.name)}
         </option>
-      `
-    )
-
+      `,
+    ),
   ].join("");
 }
 
@@ -708,17 +428,8 @@ function pokemonSelectOptions(
  * CARD
  * ============================================================ */
 
-function cardAction({
-  action,
-  icon,
-  label,
-  pokemonId,
-  danger = false
-}) {
-  const dangerClass =
-    danger
-      ? " poke5e-trainer-pokemon-card__action--danger"
-      : "";
+function cardAction({ action, icon, label, pokemonId, danger = false }) {
+  const dangerClass = danger ? " poke5e-trainer-pokemon-card__action--danger" : "";
 
   return `
     <button
@@ -740,25 +451,13 @@ function cardAction({
   `;
 }
 
-
-function pokemonCard(
-  pokemon,
-  {
-    active = false,
-    actions = []
-  } = {}
-) {
-  const activeClass =
-    active
-      ? " poke5e-trainer-pokemon-card--active"
-      : "";
+function pokemonCard(pokemon, { active = false, actions = [] } = {}) {
+  const activeClass = active ? " poke5e-trainer-pokemon-card--active" : "";
 
   return `
     <article
       class="poke5e-trainer-pokemon-card${activeClass}"
-      data-pokemon-name="${escapeHtml(
-        pokemon.name.toLocaleLowerCase()
-      )}"
+      data-pokemon-name="${escapeHtml(pokemon.name.toLocaleLowerCase())}"
     >
       <img
         class="poke5e-trainer-pokemon-card__image"
@@ -785,11 +484,7 @@ function pokemonCard(
   `;
 }
 
-
-function missingPartyCard(
-  uuid,
-  labels
-) {
+function missingPartyCard(uuid, labels) {
   return `
     <article
       class="
@@ -817,7 +512,6 @@ function missingPartyCard(
   `;
 }
 
-
 function emptyPartySlot(labels) {
   return `
     <div class="poke5e-trainer-party-slot">
@@ -833,149 +527,76 @@ function emptyPartySlot(labels) {
   `;
 }
 
-
 /* ============================================================
  * PARTY
  * ============================================================ */
 
-function partyMarkup(
-  view,
-  labels
-) {
+function partyMarkup(view, labels) {
+  const activeUuids = new Set(view.partyState.activePokemonUuids);
 
-  const activeUuids =
-    new Set(
-      view.partyState
-        .activePokemonUuids
-    );
+  const cards = view.partyState.pokemonUuids.map(uuid => {
+    const pokemon = pokemonFromUuid(uuid);
 
+    if (!pokemon) {
+      return missingPartyCard(uuid, labels);
+    }
 
-  const cards =
-    view.partyState
-      .pokemonUuids
-      .map(
-        uuid => {
+    const active = activeUuids.has(pokemon.uuid);
 
-          const pokemon =
-            pokemonFromUuid(
-              uuid
-            );
+    const actions = active
+      ? [
+          cardAction({
+            action: "recall",
 
+            icon: "fa-solid fa-arrow-down",
 
-          if (!pokemon) {
+            label: labels.recall,
 
-            return missingPartyCard(
-              uuid,
-              labels
-            );
-          }
+            pokemonId: pokemon.id,
+          }),
+        ]
+      : [
+          cardAction({
+            action: "deploy",
 
+            icon: "fa-solid fa-bolt",
 
-          const active =
-            activeUuids.has(
-              pokemon.uuid
-            );
+            label: labels.deploy,
 
+            pokemonId: pokemon.id,
+          }),
 
-          const actions =
-            active
+          cardAction({
+            action: "party-to-pc",
 
-              ? [
-                  cardAction({
+            icon: "fa-solid fa-box-archive",
 
-                    action:
-                      "recall",
+            label: labels.toPc,
 
-                    icon:
-                      "fa-solid fa-arrow-down",
+            pokemonId: pokemon.id,
+          }),
+        ];
 
-                    label:
-                      labels.recall,
+    return pokemonCard(pokemon, {
+      active,
+      actions,
+    });
+  });
 
-                    pokemonId:
-                      pokemon.id
-                  })
-                ]
+  const emptySlots = Math.max(view.pokeslotLimit - view.partyState.pokemonUuids.length, 0);
 
-              : [
-                  cardAction({
-
-                    action:
-                      "deploy",
-
-                    icon:
-                      "fa-solid fa-bolt",
-
-                    label:
-                      labels.deploy,
-
-                    pokemonId:
-                      pokemon.id
-                  }),
-
-                  cardAction({
-
-                    action:
-                      "party-to-pc",
-
-                    icon:
-                      "fa-solid fa-box-archive",
-
-                    label:
-                      labels.toPc,
-
-                    pokemonId:
-                      pokemon.id
-                  })
-                ];
-
-
-          return pokemonCard(
-            pokemon,
-            {
-              active,
-              actions
-            }
-          );
-        }
-      );
-
-
-  const emptySlots =
-    Math.max(
-      view.pokeslotLimit -
-        view.partyState
-          .pokemonUuids.length,
-      0
-    );
-
-
-  for (
-    let index = 0;
-    index < emptySlots;
-    index += 1
-  ) {
-
-    cards.push(
-      emptyPartySlot(
-        labels
-      )
-    );
+  for (let index = 0; index < emptySlots; index += 1) {
+    cards.push(emptyPartySlot(labels));
   }
-
 
   return cards.join("");
 }
-
 
 /* ============================================================
  * PC
  * ============================================================ */
 
-function pcMarkup(
-  view,
-  labels
-) {
+function pcMarkup(view, labels) {
   if (!view.pcPokemon.length) {
     return `
       <div class="poke5e-trainer-empty-state">
@@ -992,63 +613,42 @@ function pcMarkup(
   }
 
   return view.pcPokemon
-    .map(
-      pokemon =>
-        pokemonCard(
-          pokemon,
-          {
-            actions: [
-              cardAction({
-                action:
-                  "pc-to-party",
+    .map(pokemon =>
+      pokemonCard(pokemon, {
+        actions: [
+          cardAction({
+            action: "pc-to-party",
 
-                icon:
-                  "fa-solid fa-arrow-up",
+            icon: "fa-solid fa-arrow-up",
 
-                label:
-                  labels.toParty,
+            label: labels.toParty,
 
-                pokemonId:
-                  pokemon.id
-              }),
+            pokemonId: pokemon.id,
+          }),
 
-              cardAction({
-                action:
-                  "release",
+          cardAction({
+            action: "release",
 
-                danger:
-                  true,
+            danger: true,
 
-                icon:
-                  "fa-solid fa-trash",
+            icon: "fa-solid fa-trash",
 
-                label:
-                  labels.release,
+            label: labels.release,
 
-                pokemonId:
-                  pokemon.id
-              })
-            ]
-          }
-        )
+            pokemonId: pokemon.id,
+          }),
+        ],
+      }),
     )
     .join("");
 }
-
 
 /* ============================================================
  * ACTIVE
  * ============================================================ */
 
-function activeMarkup(
-  view,
-  labels
-) {
-
-  if (
-    !view.activePokemon.length
-  ) {
-
+function activeMarkup(view, labels) {
+  if (!view.activePokemon.length) {
     return `
       <div class="poke5e-trainer-active__empty">
 
@@ -1072,74 +672,46 @@ function activeMarkup(
     `;
   }
 
-
   return `
     <div class="poke5e-trainer-active-grid">
 
-      ${
-        view.activePokemon
-          .map(
-            pokemon =>
-              pokemonCard(
-                pokemon,
-                {
-                  active:
-                    true,
+      ${view.activePokemon
+        .map(pokemon =>
+          pokemonCard(pokemon, {
+            active: true,
 
-                  actions: [
-                    cardAction({
+            actions: [
+              cardAction({
+                action: "recall",
 
-                      action:
-                        "recall",
+                icon: "fa-solid fa-arrow-down",
 
-                      icon:
-                        "fa-solid fa-arrow-down",
+                label: labels.recall,
 
-                      label:
-                        labels.recall,
-
-                      pokemonId:
-                        pokemon.id
-                    })
-                  ]
-                }
-              )
-          )
-          .join("")
-      }
+                pokemonId: pokemon.id,
+              }),
+            ],
+          }),
+        )
+        .join("")}
 
     </div>
   `;
 }
 
-function switchMarkup(
-  view,
-  labels
-) {
+function switchMarkup(view, labels) {
+  const hasOutgoing = view.activePokemon.length > 0;
 
-  const hasOutgoing =
-    view.activePokemon.length >
-    0;
+  const hasIncoming = view.inactivePartyPokemon.length > 0;
 
-
-  const hasIncoming =
-    view.inactivePartyPokemon
-      .length >
-    0;
-
-
-  const disabled =
-    (
-      hasOutgoing &&
-      hasIncoming
-    )
-      ? ""
-      : " disabled";
-
+  const disabled = hasOutgoing && hasIncoming ? "" : " disabled";
 
   let switchHint = labels.switch;
-  if (!hasOutgoing) {switchHint = labels.noSwitchOutgoing;} else if (!hasIncoming) {switchHint = labels.noSwitchIncoming;}
-
+  if (!hasOutgoing) {
+    switchHint = labels.noSwitchOutgoing;
+  } else if (!hasIncoming) {
+    switchHint = labels.noSwitchIncoming;
+  }
 
   return `
     <section
@@ -1165,9 +737,7 @@ function switchMarkup(
           </h3>
 
           <p>
-            ${
-              switchHint
-            }
+            ${switchHint}
           </p>
 
         </div>
@@ -1188,10 +758,7 @@ function switchMarkup(
             data-role="switch-outgoing"
             ${disabled}
           >
-            ${pokemonSelectOptions(
-              view.activePokemon,
-              labels.chooseOutgoing
-            )}
+            ${pokemonSelectOptions(view.activePokemon, labels.chooseOutgoing)}
           </select>
 
         </label>
@@ -1213,10 +780,7 @@ function switchMarkup(
             data-role="switch-incoming"
             ${disabled}
           >
-            ${pokemonSelectOptions(
-              view.inactivePartyPokemon,
-              labels.chooseIncoming
-            )}
+            ${pokemonSelectOptions(view.inactivePartyPokemon, labels.chooseIncoming)}
           </select>
 
         </label>
@@ -1244,18 +808,10 @@ function switchMarkup(
  * MANAGER
  * ============================================================ */
 
-function managerToolbarMarkup(
-  trainer,
-  trainers,
-  labels,
-  state,
-  view
-) {
-
-  const trainerControl =
-    state.lockTrainer
-      ? ""
-      : `
+function managerToolbarMarkup(trainer, trainers, labels, state, view) {
+  const trainerControl = state.lockTrainer
+    ? ""
+    : `
         <label
           class="poke5e-trainer-manager__field"
         >
@@ -1267,15 +823,11 @@ function managerToolbarMarkup(
           <select
             data-role="trainer-select"
           >
-            ${trainerOptions(
-              trainers,
-              trainer.id
-            )}
+            ${trainerOptions(trainers, trainer.id)}
           </select>
 
         </label>
       `;
-
 
   return `
     <header
@@ -1315,10 +867,7 @@ function managerToolbarMarkup(
           <select
             data-role="battle-format"
           >
-            ${battleFormatOptions(
-              state.maxActive,
-              labels
-            )}
+            ${battleFormatOptions(state.maxActive, labels)}
           </select>
 
         </label>
@@ -1389,59 +938,38 @@ function managerToolbarMarkup(
   `;
 }
 
-
-function managerNavigationMarkup(
-  view,
-  labels,
-  state
-) {
-
+function managerNavigationMarkup(view, labels, state) {
   const navigationItems = [
     {
-      id:
-        "battle",
+      id: "battle",
 
-      icon:
-        "fa-solid fa-bolt",
+      icon: "fa-solid fa-bolt",
 
-      label:
-        labels.battle,
+      label: labels.battle,
 
-      count:
-        `${view.partyState.activePokemonUuids.length}/${state.maxActive}`
+      count: `${view.partyState.activePokemonUuids.length}/${state.maxActive}`,
     },
 
     {
-      id:
-        "party",
+      id: "party",
 
-      icon:
-        "fa-solid fa-users",
+      icon: "fa-solid fa-users",
 
-      label:
-        labels.party,
+      label: labels.party,
 
-      count:
-        `${view.partyState.pokemonUuids.length}/${view.pokeslotLimit}`
+      count: `${view.partyState.pokemonUuids.length}/${view.pokeslotLimit}`,
     },
 
     {
-      id:
-        "pc",
+      id: "pc",
 
-      icon:
-        "fa-solid fa-box-archive",
+      icon: "fa-solid fa-box-archive",
 
-      label:
-        labels.pc,
+      label: labels.pc,
 
-      count:
-        String(
-          view.pcPokemon.length
-        )
-    }
+      count: String(view.pcPokemon.length),
+    },
   ];
-
 
   return `
     <nav
@@ -1450,24 +978,14 @@ function managerNavigationMarkup(
       aria-label="${escapeHtml(labels.title)}"
     >
 
-      ${
-        navigationItems
-          .map(
-            item => {
+      ${navigationItems
+        .map(item => {
+          const active = state.managerView === item.id;
 
-              const active =
-                state.managerView ===
-                item.id;
-
-
-              return `
+          return `
                 <button
                   type="button"
-                  class="poke5e-trainer-manager__nav-button${
-                    active
-                      ? " is-active"
-                      : ""
-                  }"
+                  class="poke5e-trainer-manager__nav-button${active ? " is-active" : ""}"
                   data-manager-view="${escapeHtml(item.id)}"
                   role="tab"
                   aria-selected="${String(active)}"
@@ -1489,71 +1007,29 @@ function managerNavigationMarkup(
 
                 </button>
               `;
-            }
-          )
-          .join("")
-      }
+        })
+        .join("")}
 
     </nav>
   `;
 }
 
+function managerMarkup(trainer, trainers, labels, state) {
+  const view = getTrainerView(trainer);
 
-function managerMarkup(
-  trainer,
-  trainers,
-  labels,
-  state
-) {
+  const availableDisabled = view.availablePokemon.length ? "" : " disabled";
 
-  const view =
-    getTrainerView(
-      trainer
-    );
+  const battleHidden = state.managerView === "battle" ? "" : " hidden";
 
+  const partyHidden = state.managerView === "party" ? "" : " hidden";
 
-  const availableDisabled =
-    view.availablePokemon.length
-      ? ""
-      : " disabled";
-
-
-  const battleHidden =
-    state.managerView ===
-      "battle"
-      ? ""
-      : " hidden";
-
-
-  const partyHidden =
-    state.managerView ===
-      "party"
-      ? ""
-      : " hidden";
-
-
-  const pcHidden =
-    state.managerView ===
-      "pc"
-      ? ""
-      : " hidden";
-
+  const pcHidden = state.managerView === "pc" ? "" : " hidden";
 
   return `
-    ${managerToolbarMarkup(
-      trainer,
-      trainers,
-      labels,
-      state,
-      view
-    )}
+    ${managerToolbarMarkup(trainer, trainers, labels, state, view)}
 
 
-    ${managerNavigationMarkup(
-      view,
-      labels,
-      state
-    )}
+    ${managerNavigationMarkup(view, labels, state)}
 
 
     <div
@@ -1597,18 +1073,12 @@ function managerMarkup(
 
           </header>
 
-          ${activeMarkup(
-            view,
-            labels
-          )}
+          ${activeMarkup(view, labels)}
 
         </section>
 
 
-        ${switchMarkup(
-          view,
-          labels
-        )}
+        ${switchMarkup(view, labels)}
 
       </div>
 
@@ -1650,10 +1120,7 @@ function managerMarkup(
           <div
             class="poke5e-trainer-party-grid"
           >
-            ${partyMarkup(
-              view,
-              labels
-            )}
+            ${partyMarkup(view, labels)}
           </div>
 
         </section>
@@ -1719,10 +1186,7 @@ function managerMarkup(
             class="poke5e-trainer-pokemon-grid"
             data-role="pc-grid"
           >
-            ${pcMarkup(
-              view,
-              labels
-            )}
+            ${pcMarkup(view, labels)}
           </div>
 
         </section>
@@ -1833,10 +1297,7 @@ function managerMarkup(
               data-role="available-pokemon"
               ${availableDisabled}
             >
-              ${availablePokemonOptions(
-                view.availablePokemon,
-                labels
-              )}
+              ${availablePokemonOptions(view.availablePokemon, labels)}
             </select>
 
             <button
@@ -1875,1197 +1336,482 @@ function managerMarkup(
   `;
 }
 
-
 /* ============================================================
  * NOTIFICATIONS
  * ============================================================ */
 
-function actionNotification(
-  action,
-  pokemon,
-  labels
-) {
-
-  if (
-    action === "party-to-pc" ||
-    action === "available-to-pc"
-  ) {
-
-    return labels.movedToPc(
-      pokemon.name
-    );
+function actionNotification(action, pokemon, labels) {
+  if (action === "party-to-pc" || action === "available-to-pc") {
+    return labels.movedToPc(pokemon.name);
   }
 
-
-  if (
-    action === "pc-to-party" ||
-    action === "available-to-party"
-  ) {
-
-    return labels.movedToParty(
-      pokemon.name
-    );
+  if (action === "pc-to-party" || action === "available-to-party") {
+    return labels.movedToParty(pokemon.name);
   }
 
-
-  if (
-    action === "deploy"
-  ) {
-
-    return labels.deployed(
-      pokemon.name
-    );
+  if (action === "deploy") {
+    return labels.deployed(pokemon.name);
   }
 
-
-  if (
-    action === "recall"
-  ) {
-
-    return labels.recalled(
-      pokemon.name
-    );
+  if (action === "recall") {
+    return labels.recalled(pokemon.name);
   }
 
-
-  return labels.released(
-    pokemon.name
-  );
+  return labels.released(pokemon.name);
 }
-
 
 /* ============================================================
  * ACTION POKÉMON
  * ============================================================ */
 
-function selectedActionPokemon(
-  root,
-  button,
-  labels
-) {
-  const directId =
-    String(
-      button.dataset.pokemonId ??
-      ""
-    ).trim();
+function selectedActionPokemon(root, button, labels) {
+  const directId = String(button.dataset.pokemonId ?? "").trim();
 
   if (directId) {
-    return (
-      game.actors.get(
-        directId
-      ) ??
-      null
-    );
+    return game.actors.get(directId) ?? null;
   }
 
-  const select =
-    root.querySelector(
-      '[data-role="available-pokemon"]'
-    );
+  const select = root.querySelector('[data-role="available-pokemon"]');
 
-  const selectedId =
-    String(
-      select?.value ??
-      ""
-    ).trim();
+  const selectedId = String(select?.value ?? "").trim();
 
   if (!selectedId) {
-    ui.notifications.warn(
-      labels.choosePokemonWarning
-    );
+    ui.notifications.warn(labels.choosePokemonWarning);
 
     return null;
   }
 
-  return (
-    game.actors.get(
-      selectedId
-    ) ??
-    null
-  );
+  return game.actors.get(selectedId) ?? null;
 }
 
-function selectedWildPokemonToken(
-  labels
-) {
+function selectedWildPokemonToken(labels) {
+  const controlled = canvas.tokens?.controlled ?? [];
 
-  const controlled =
-    canvas.tokens
-      ?.controlled ??
-    [];
-
-
-  if (
-    controlled.length !== 1
-  ) {
-
-    ui.notifications.warn(
-      labels.wildPokemonWarning
-    );
+  if (controlled.length !== 1) {
+    ui.notifications.warn(labels.wildPokemonWarning);
 
     return null;
   }
 
-
-  return (
-    controlled[0]
-      ?.document ??
-    null
-  );
+  return controlled[0]?.document ?? null;
 }
 
 /* ============================================================
  * RELEASE CONFIRMATION
  * ============================================================ */
 
-async function confirmRelease(
-  pokemon,
-  labels
-) {
-  return foundry.applications.api
-    .DialogV2.confirm({
-      window: {
-        title:
-          labels.releaseTitle
-      },
+async function confirmRelease(pokemon, labels) {
+  return foundry.applications.api.DialogV2.confirm({
+    window: {
+      title: labels.releaseTitle,
+    },
 
-      content: `
+    content: `
         <p>
-          ${escapeHtml(
-            labels.releaseConfirm(
-              pokemon.name
-            )
-          )}
+          ${escapeHtml(labels.releaseConfirm(pokemon.name))}
         </p>
       `,
 
-      rejectClose:
-        false,
+    rejectClose: false,
 
-      modal:
-        true
-    });
+    modal: true,
+  });
 }
-
 
 /* ============================================================
  * UI STATE
  * ============================================================ */
 
-function setBusy(
-  root,
-  busy
-) {
-  root.classList.toggle(
-    "is-busy",
-    busy
-  );
+function setBusy(root, busy) {
+  root.classList.toggle("is-busy", busy);
 
-  for (
-    const control
-    of root.querySelectorAll(
-      "button, input, select"
-    )
-  ) {
-    control.disabled =
-      busy;
+  for (const control of root.querySelectorAll("button, input, select")) {
+    control.disabled = busy;
   }
 }
 
-
-function managerBody(
-  root
-) {
-
-  return root.querySelector(
-    '[data-role="manager-body"]'
-  );
+function managerBody(root) {
+  return root.querySelector('[data-role="manager-body"]');
 }
 
-
-function rememberManagerScroll(
-  root,
-  state
-) {
-
-  const body =
-    managerBody(
-      root
-    );
-
+function rememberManagerScroll(root, state) {
+  const body = managerBody(root);
 
   if (!body) {
-
     return;
   }
 
-
-  state.viewScroll[
-    state.managerView
-  ] =
-    body.scrollTop;
+  state.viewScroll[state.managerView] = body.scrollTop;
 }
 
-
-function restoreManagerScroll(
-  root,
-  state
-) {
-
-  const body =
-    managerBody(
-      root
-    );
-
+function restoreManagerScroll(root, state) {
+  const body = managerBody(root);
 
   if (!body) {
-
     return;
   }
 
+  const scrollTop = Number(state.viewScroll[state.managerView] ?? 0);
 
-  const scrollTop =
-    Number(
-      state.viewScroll[
-        state.managerView
-      ] ??
-      0
-    );
+  const restore = () => {
+    if (!body.isConnected) {
+      return;
+    }
 
-
-  const restore =
-    () => {
-
-      if (!body.isConnected) {
-
-        return;
-      }
-
-
-      body.scrollTop =
-        scrollTop;
-    };
-
+    body.scrollTop = scrollTop;
+  };
 
   restore();
 
-
-  window.requestAnimationFrame(
-    restore
-  );
+  window.requestAnimationFrame(restore);
 }
 
+function applyManagerView(root, state) {
+  for (const button of root.querySelectorAll("[data-manager-view]")) {
+    const active = button.dataset.managerView === state.managerView;
 
-function applyManagerView(
-  root,
-  state
-) {
+    button.classList.toggle("is-active", active);
 
-  for (
-    const button
-    of root.querySelectorAll(
-      "[data-manager-view]"
-    )
-  ) {
-
-    const active =
-      button.dataset
-        .managerView ===
-      state.managerView;
-
-
-    button.classList.toggle(
-      "is-active",
-      active
-    );
-
-
-    button.setAttribute(
-      "aria-selected",
-      String(active)
-    );
+    button.setAttribute("aria-selected", String(active));
   }
 
-
-  for (
-    const panel
-    of root.querySelectorAll(
-      "[data-manager-panel]"
-    )
-  ) {
-
-    panel.hidden =
-      panel.dataset
-        .managerPanel !==
-      state.managerView;
+  for (const panel of root.querySelectorAll("[data-manager-panel]")) {
+    panel.hidden = panel.dataset.managerPanel !== state.managerView;
   }
 }
 
+function changeManagerView(root, state, nextView) {
+  const normalizedView = String(nextView ?? "").trim();
 
-function changeManagerView(
-  root,
-  state,
-  nextView
-) {
-
-  const normalizedView =
-    String(
-      nextView ??
-      ""
-    ).trim();
-
-
-  if (
-    ![
-      "battle",
-      "party",
-      "pc"
-    ].includes(
-      normalizedView
-    ) ||
-    normalizedView ===
-      state.managerView
-  ) {
-
+  if (!["battle", "party", "pc"].includes(normalizedView) || normalizedView === state.managerView) {
     return;
   }
 
+  rememberManagerScroll(root, state);
 
-  rememberManagerScroll(
-    root,
-    state
-  );
+  state.managerView = normalizedView;
 
+  applyManagerView(root, state);
 
-  state.managerView =
-    normalizedView;
-
-
-  applyManagerView(
-    root,
-    state
-  );
-
-
-  restoreManagerScroll(
-    root,
-    state
-  );
+  restoreManagerScroll(root, state);
 }
 
+function refreshManager(root, state, labels) {
+  const trainer = game.actors.get(state.trainerId);
 
-function refreshManager(
-  root,
-  state,
-  labels
-) {
-
-  const trainer =
-    game.actors.get(
-      state.trainerId
-    );
-
-
-  if (
-    !trainer ||
-    !isTrainerActor(
-      trainer
-    )
-  ) {
-
+  if (!trainer || !isTrainerActor(trainer)) {
     return false;
   }
 
+  rememberManagerScroll(root, state);
 
-  rememberManagerScroll(
-    root,
-    state
-  );
+  root.innerHTML = managerMarkup(trainer, getTrainers(), labels, state);
 
+  applyManagerView(root, state);
 
-  root.innerHTML =
-    managerMarkup(
-      trainer,
-      getTrainers(),
-      labels,
-      state
-    );
+  filterPc(root, state.pcSearch);
 
-
-  applyManagerView(
-    root,
-    state
-  );
-
-
-  filterPc(
-    root,
-    state.pcSearch
-  );
-
-
-  restoreManagerScroll(
-    root,
-    state
-  );
-
+  restoreManagerScroll(root, state);
 
   return true;
 }
 
+function filterPc(root, value) {
+  const query = String(value ?? "")
+    .trim()
+    .toLocaleLowerCase();
 
-function filterPc(
-  root,
-  value
-) {
-  const query =
-    String(
-      value ??
-      ""
-    )
-      .trim()
-      .toLocaleLowerCase();
+  for (const card of root.querySelectorAll('[data-role="pc-grid"] [data-pokemon-name]')) {
+    const pokemonName = String(card.dataset.pokemonName ?? "");
 
-  for (
-    const card
-    of root.querySelectorAll(
-      '[data-role="pc-grid"] [data-pokemon-name]'
-    )
-  ) {
-    const pokemonName =
-      String(
-        card.dataset.pokemonName ??
-        ""
-      );
-
-    card.hidden =
-      Boolean(query) &&
-      !pokemonName.includes(
-        query
-      );
+    card.hidden = Boolean(query) && !pokemonName.includes(query);
   }
 }
-
 
 /* ============================================================
  * INTERACTION
  * ============================================================ */
 
-function resolvePokemonBySelect(
-  root,
-  role
-) {
+function resolvePokemonBySelect(root, role) {
+  const select = root.querySelector(`[data-role="${role}"]`);
 
-  const select =
-    root.querySelector(
-      `[data-role="${role}"]`
-    );
-
-
-  const pokemonId =
-    String(
-      select?.value ??
-      ""
-    ).trim();
-
+  const pokemonId = String(select?.value ?? "").trim();
 
   if (!pokemonId) {
-
     return null;
   }
 
-
-  return (
-    game.actors.get(
-      pokemonId
-    ) ??
-    null
-  );
+  return game.actors.get(pokemonId) ?? null;
 }
 
+async function executeSwitchAction(root, trainer, labels) {
+  const outgoing = resolvePokemonBySelect(root, "switch-outgoing");
 
-async function executeSwitchAction(
-  root,
-  trainer,
-  labels
-) {
+  const incoming = resolvePokemonBySelect(root, "switch-incoming");
 
-  const outgoing =
-    resolvePokemonBySelect(
-      root,
-      "switch-outgoing"
-    );
-
-
-  const incoming =
-    resolvePokemonBySelect(
-      root,
-      "switch-incoming"
-    );
-
-
-  if (
-    !outgoing ||
-    !incoming
-  ) {
-
-    ui.notifications.warn(
-      labels.chooseSwitchWarning
-    );
+  if (!outgoing || !incoming) {
+    ui.notifications.warn(labels.chooseSwitchWarning);
 
     return null;
   }
 
+  await switchPokemon(trainer, outgoing, incoming);
 
-  await switchPokemon(
-    trainer,
-    outgoing,
-    incoming
-  );
-
-
-  ui.notifications.info(
-    labels.switched(
-      outgoing.name,
-      incoming.name
-    )
-  );
-
+  ui.notifications.info(labels.switched(outgoing.name, incoming.name));
 
   return incoming;
 }
 
-function activateManager(
-  dialog,
-  state,
-  labels
-) {
-
-  const root =
-    dialog.element.querySelector(
-      `.${MANAGER_CLASS}`
-    );
-
+function activateManager(dialog, state, labels) {
+  const root = dialog.element.querySelector(`.${MANAGER_CLASS}`);
 
   if (!root) {
-
     return;
   }
 
+  refreshManager(root, state, labels);
 
-  refreshManager(
-    root,
-    state,
-    labels
-  );
+  root.addEventListener("input", event => {
+    const input = event.target.closest('[data-role="pc-search"]');
 
+    if (input) {
+      state.pcSearch = input.value;
 
-  root.addEventListener(
-    "input",
-    event => {
-
-      const input =
-        event.target.closest(
-          '[data-role="pc-search"]'
-        );
-
-
-      if (input) {
-
-        state.pcSearch =
-          input.value;
-
-
-        filterPc(
-          root,
-          state.pcSearch
-        );
-      }
+      filterPc(root, state.pcSearch);
     }
-  );
+  });
 
+  root.addEventListener("change", async event => {
+    const battleFormat = event.target.closest('[data-role="battle-format"]');
 
-  root.addEventListener(
-    "change",
-    async event => {
+    if (battleFormat) {
+      const nextMaxActive = Number(battleFormat.value);
 
-      const battleFormat =
-        event.target.closest(
-          '[data-role="battle-format"]'
-        );
+      const trainer = game.actors.get(state.trainerId);
 
+      if (!trainer || !isTrainerActor(trainer)) {
+        return;
+      }
 
-      if (battleFormat) {
+      const activeCount = getTrainerPartyState(trainer).activePokemonUuids.length;
 
-        const nextMaxActive =
-          Number(
-            battleFormat.value
-          );
+      if (nextMaxActive < activeCount) {
+        ui.notifications.warn(labels.formatReduceWarning);
 
-
-        const trainer =
-          game.actors.get(
-            state.trainerId
-          );
-
-
-        if (
-          !trainer ||
-          !isTrainerActor(
-            trainer
-          )
-        ) {
-
-          return;
-        }
-
-
-        const activeCount =
-          getTrainerPartyState(
-            trainer
-          ).activePokemonUuids.length;
-
-
-        if (
-          nextMaxActive <
-          activeCount
-        ) {
-
-          ui.notifications.warn(
-            labels.formatReduceWarning
-          );
-
-
-          battleFormat.value =
-            String(
-              state.maxActive
-            );
-
-
-          return;
-        }
-
-
-        state.maxActive =
-          nextMaxActive;
-
-
-        refreshManager(
-          root,
-          state,
-          labels
-        );
-
+        battleFormat.value = String(state.maxActive);
 
         return;
       }
 
+      state.maxActive = nextMaxActive;
 
-      const select =
-        event.target.closest(
-          '[data-role="trainer-select"]'
-        );
+      refreshManager(root, state, labels);
 
+      return;
+    }
 
-      if (
-        !select ||
-        state.lockTrainer
-      ) {
+    const select = event.target.closest('[data-role="trainer-select"]');
 
-        return;
+    if (!select || state.lockTrainer) {
+      return;
+    }
+
+    const trainer = game.actors.get(select.value);
+
+    if (!trainer || !isTrainerActor(trainer)) {
+      return;
+    }
+
+    setBusy(root, true);
+
+    try {
+      await ensureTrainerState(trainer);
+
+      state.trainerId = trainer.id;
+
+      state.pcSearch = "";
+
+      state.viewScroll = {
+        battle: 0,
+
+        party: 0,
+
+        pc: 0,
+      };
+
+      const activeCount = getTrainerPartyState(trainer).activePokemonUuids.length;
+
+      if (activeCount > state.maxActive) {
+        state.maxActive = 2;
       }
 
+      refreshManager(root, state, labels);
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error cambiando Trainer`, error);
 
-      const trainer =
-        game.actors.get(
-          select.value
-        );
+      ui.notifications.error(error?.message ?? labels.error);
+    } finally {
+      setBusy(root, false);
+    }
+  });
 
+  root.addEventListener("click", async event => {
+    const viewButton = event.target.closest("button[data-manager-view]");
 
-      if (
-        !trainer ||
-        !isTrainerActor(
-          trainer
-        )
-      ) {
+    if (viewButton) {
+      changeManagerView(root, state, viewButton.dataset.managerView);
 
-        return;
-      }
+      return;
+    }
 
+    const button = event.target.closest("button[data-trainer-action]");
 
-      setBusy(
-        root,
-        true
-      );
+    if (!button) {
+      return;
+    }
 
+    const action = button.dataset.trainerAction;
+
+    const trainer = game.actors.get(state.trainerId);
+
+    if (!trainer || !isTrainerActor(trainer)) {
+      ui.notifications.warn(labels.error);
+
+      return;
+    }
+
+    if (action === "switch") {
+      setBusy(root, true);
 
       try {
+        await executeSwitchAction(root, trainer, labels);
 
-        await ensureTrainerState(
-          trainer
-        );
-
-
-        state.trainerId =
-          trainer.id;
-
-        state.pcSearch =
-          "";
-
-
-        state.viewScroll = {
-          battle:
-            0,
-
-          party:
-            0,
-
-          pc:
-            0
-        };
-
-        const activeCount =
-          getTrainerPartyState(
-            trainer
-          ).activePokemonUuids.length;
-
-
-        if (
-          activeCount >
-          state.maxActive
-        ) {
-
-          state.maxActive =
-            2;
-        }
-
-
-        refreshManager(
-          root,
-          state,
-          labels
-        );
-
+        refreshManager(root, state, labels);
       } catch (error) {
+        console.error(`[${MODULE_ID}] Error cambiando Pokémon`, error);
 
-        console.error(
-          `[${MODULE_ID}] Error cambiando Trainer`,
-          error
-        );
-
-
-        ui.notifications.error(
-          error?.message ??
-          labels.error
-        );
-
+        ui.notifications.error(error?.message ?? labels.error);
       } finally {
-
-        setBusy(
-          root,
-          false
-        );
+        setBusy(root, false);
       }
+
+      return;
     }
-  );
 
+    const wildAction = action === "wild-to-party" || action === "wild-to-pc";
 
-  root.addEventListener(
-    "click",
-    async event => {
+    if (wildAction) {
+      const tokenDocument = selectedWildPokemonToken(labels);
 
-      const viewButton =
-        event.target.closest(
-          "button[data-manager-view]"
-        );
-
-
-      if (viewButton) {
-
-        changeManagerView(
-          root,
-          state,
-          viewButton.dataset
-            .managerView
-        );
-
+      if (!tokenDocument) {
         return;
       }
 
-      const button =
-        event.target.closest(
-          "button[data-trainer-action]"
-        );
-
-
-      if (!button) {
-
-        return;
-      }
-
-
-      const action =
-        button.dataset
-          .trainerAction;
-
-
-      const trainer =
-        game.actors.get(
-          state.trainerId
-        );
-
-
-      if (
-        !trainer ||
-        !isTrainerActor(
-          trainer
-        )
-      ) {
-
-        ui.notifications.warn(
-          labels.error
-        );
-
-        return;
-      }
-
-
-      if (
-        action === "switch"
-      ) {
-
-        setBusy(
-          root,
-          true
-        );
-
-
-        try {
-
-          await executeSwitchAction(
-            root,
-            trainer,
-            labels
-          );
-
-
-          refreshManager(
-            root,
-            state,
-            labels
-          );
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error cambiando Pokémon`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.error
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      const wildAction =
-        action === "wild-to-party" ||
-        action === "wild-to-pc";
-
-
-      if (wildAction) {
-
-        const tokenDocument =
-          selectedWildPokemonToken(
-            labels
-          );
-
-
-        if (!tokenDocument) {
-
-          return;
-        }
-
-
-        setBusy(
-          root,
-          true
-        );
-
-
-        try {
-
-          const result =
-            await acquireWildPokemonToken(
-              trainer,
-              tokenDocument,
-              {
-                destination:
-                  action === "wild-to-party"
-                    ? "party"
-                    : "pc"
-              }
-            );
-
-
-          ui.notifications.info(
-            action === "wild-to-party"
-              ? labels.movedToParty(
-                  result.pokemon.name
-                )
-              : labels.movedToPc(
-                  result.pokemon.name
-                )
-          );
-
-
-          refreshManager(
-            root,
-            state,
-            labels
-          );
-
-        } catch (error) {
-
-          console.error(
-            `[${MODULE_ID}] Error adquiriendo Pokémon salvaje`,
-            error
-          );
-
-
-          ui.notifications.error(
-            error?.message ??
-            labels.error
-          );
-
-        } finally {
-
-          setBusy(
-            root,
-            false
-          );
-        }
-
-
-        return;
-      }
-
-      const handler =
-        ACTION_HANDLERS[
-          action
-        ];
-
-
-      const switchServiceAction =
-        action === "deploy" ||
-        action === "recall";
-
-
-      if (
-        !handler &&
-        !switchServiceAction
-      ) {
-
-        return;
-      }
-
-
-      const pokemon =
-        selectedActionPokemon(
-          root,
-          button,
-          labels
-        );
-
-
-      if (!pokemon) {
-
-        return;
-      }
-
-
-      if (
-        !isPokemonActor(
-          pokemon
-        )
-      ) {
-
-        ui.notifications.warn(
-          labels.invalidPokemon
-        );
-
-        return;
-      }
-
-
-      if (
-        action === "release" &&
-        !(await confirmRelease(
-          pokemon,
-          labels
-        ))
-      ) {
-
-        return;
-      }
-
-
-      setBusy(
-        root,
-        true
-      );
-
+      setBusy(root, true);
 
       try {
-
-        if (
-          action === "deploy"
-        ) {
-
-          await deployPokemon(
-            trainer,
-            pokemon,
-            {
-              maxActive:
-                state.maxActive
-            }
-          );
-
-        } else if (
-          action === "recall"
-        ) {
-
-          await recallPokemon(
-            trainer,
-            pokemon
-          );
-
-        } else {
-
-          await handler(
-            trainer,
-            pokemon
-          );
-        }
-
+        const result = await acquireWildPokemonToken(trainer, tokenDocument, {
+          destination: action === "wild-to-party" ? "party" : "pc",
+        });
 
         ui.notifications.info(
-          actionNotification(
-            action,
-            pokemon,
-            labels
-          )
+          action === "wild-to-party"
+            ? labels.movedToParty(result.pokemon.name)
+            : labels.movedToPc(result.pokemon.name),
         );
 
-
-        refreshManager(
-          root,
-          state,
-          labels
-        );
-
+        refreshManager(root, state, labels);
       } catch (error) {
+        console.error(`[${MODULE_ID}] Error adquiriendo Pokémon salvaje`, error);
 
-        console.error(
-          `[${MODULE_ID}] Error gestionando Trainer`,
-          error
-        );
-
-
-        ui.notifications.error(
-          error?.message ??
-          labels.error
-        );
-
+        ui.notifications.error(error?.message ?? labels.error);
       } finally {
-
-        setBusy(
-          root,
-          false
-        );
+        setBusy(root, false);
       }
-    }
-  );
-}
 
+      return;
+    }
+
+    const handler = ACTION_HANDLERS[action];
+
+    const switchServiceAction = action === "deploy" || action === "recall";
+
+    if (!handler && !switchServiceAction) {
+      return;
+    }
+
+    const pokemon = selectedActionPokemon(root, button, labels);
+
+    if (!pokemon) {
+      return;
+    }
+
+    if (!isPokemonActor(pokemon)) {
+      ui.notifications.warn(labels.invalidPokemon);
+
+      return;
+    }
+
+    if (action === "release" && !(await confirmRelease(pokemon, labels))) {
+      return;
+    }
+
+    setBusy(root, true);
+
+    try {
+      if (action === "deploy") {
+        await deployPokemon(trainer, pokemon, {
+          maxActive: state.maxActive,
+        });
+      } else if (action === "recall") {
+        await recallPokemon(trainer, pokemon);
+      } else {
+        await handler(trainer, pokemon);
+      }
+
+      ui.notifications.info(actionNotification(action, pokemon, labels));
+
+      refreshManager(root, state, labels);
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error gestionando Trainer`, error);
+
+      ui.notifications.error(error?.message ?? labels.error);
+    } finally {
+      setBusy(root, false);
+    }
+  });
+}
 
 /* ============================================================
  * PUBLIC
  * ============================================================ */
 
-export async function openTrainerPartyDialog(
-  {
-    trainerId = null,
-    lockTrainer = false
-  } = {}
-) {
-
+export async function openTrainerPartyDialog({ trainerId = null, lockTrainer = false } = {}) {
   if (!game.user.isGM) {
-
     return null;
   }
 
+  const labels = LABELS[getLanguage()];
 
-  const labels =
-    LABELS[
-      getLanguage()
-    ];
-
-
-  const trainers =
-    getTrainers();
-
+  const trainers = getTrainers();
 
   if (!trainers.length) {
-
-    ui.notifications.warn(
-      labels.noTrainer
-    );
+    ui.notifications.warn(labels.noTrainer);
 
     return null;
   }
 
+  const requestedTrainerId = trainerId ?? trainerManagerState?.trainerId ?? null;
 
-  const requestedTrainerId =
-    trainerId ??
-    trainerManagerState
-      ?.trainerId ??
-    null;
-
-
-  const trainer =
-    resolveTrainer(
-      trainers,
-      requestedTrainerId
-    );
-
+  const trainer = resolveTrainer(trainers, requestedTrainerId);
 
   if (!trainer) {
-
-    ui.notifications.warn(
-      labels.noTrainer
-    );
+    ui.notifications.warn(labels.noTrainer);
 
     return null;
   }
 
-
-  await ensureTrainerState(
-    trainer
-  );
-
+  await ensureTrainerState(trainer);
 
   /*
    * Si el Manager ya está abierto,
@@ -3077,205 +1823,109 @@ export async function openTrainerPartyDialog(
    * - Scoped: Trainer fijo.
    */
 
-  if (
-    trainerManagerDialog
-      ?.rendered
-  ) {
+  if (trainerManagerDialog?.rendered) {
+    if (trainerManagerState) {
+      trainerManagerState.trainerId = trainer.id;
 
-    if (
-      trainerManagerState
-    ) {
+      trainerManagerState.lockTrainer = Boolean(lockTrainer);
 
-      trainerManagerState.trainerId =
-        trainer.id;
+      const activeCount = getTrainerPartyState(trainer).activePokemonUuids.length;
 
-      trainerManagerState.lockTrainer =
-        Boolean(
-          lockTrainer
-        );
-
-      const activeCount =
-        getTrainerPartyState(
-          trainer
-        ).activePokemonUuids.length;
-
-
-      if (
-        activeCount >
-        trainerManagerState.maxActive
-      ) {
-
-        trainerManagerState.maxActive =
-          2;
+      if (activeCount > trainerManagerState.maxActive) {
+        trainerManagerState.maxActive = 2;
       }
 
-
-      const root =
-        trainerManagerDialog
-          .element
-          .querySelector(
-            `.${MANAGER_CLASS}`
-          );
-
+      const root = trainerManagerDialog.element.querySelector(`.${MANAGER_CLASS}`);
 
       if (root) {
-
-        refreshManager(
-          root,
-          trainerManagerState,
-          trainerManagerLabels ??
-            labels
-        );
+        refreshManager(root, trainerManagerState, trainerManagerLabels ?? labels);
       }
     }
 
-
-    trainerManagerDialog
-      .bringToFront();
-
+    trainerManagerDialog.bringToFront();
 
     return trainerManagerDialog;
   }
 
-
-  const activeCount =
-    getTrainerPartyState(
-      trainer
-    ).activePokemonUuids.length;
-
+  const activeCount = getTrainerPartyState(trainer).activePokemonUuids.length;
 
   const state = {
+    trainerId: trainer.id,
 
-    trainerId:
-      trainer.id,
+    lockTrainer: Boolean(lockTrainer),
 
-    lockTrainer:
-      Boolean(
-        lockTrainer
-      ),
+    maxActive: activeCount > 1 ? 2 : DEFAULT_MAX_ACTIVE,
 
-    maxActive:
-      activeCount > 1
-        ? 2
-        : DEFAULT_MAX_ACTIVE,
+    managerView: "battle",
 
-    managerView:
-      "battle",
-
-    pcSearch:
-      "",
+    pcSearch: "",
 
     viewScroll: {
-      battle:
-        0,
+      battle: 0,
 
-      party:
-        0,
+      party: 0,
 
-      pc:
-        0
-    }
+      pc: 0,
+    },
   };
 
+  const dialog = new foundry.applications.api.DialogV2({
+    id: "poke5e-trainer-manager",
 
-  const dialog =
-    new foundry.applications.api
-      .DialogV2({
+    classes: ["poke5e-trainer-party-dialog"],
 
-        id:
-          "poke5e-trainer-manager",
+    window: {
+      title: labels.title,
 
-        classes: [
-          "poke5e-trainer-party-dialog"
-        ],
+      minimizable: true,
+    },
 
-        window: {
-
-          title:
-            labels.title,
-
-          minimizable:
-            true
-        },
-
-        content: `
+    content: `
           <section
             class="${MANAGER_CLASS}"
           ></section>
         `,
 
-        buttons: [
-          {
+    buttons: [
+      {
+        action: "close",
 
-            action:
-              "close",
+        label: labels.close,
 
-            label:
-              labels.close,
+        default: true,
+      },
+    ],
+  });
 
-            default:
-              true
-          }
-        ]
-      });
+  trainerManagerDialog = dialog;
 
+  trainerManagerState = state;
 
-  trainerManagerDialog =
-    dialog;
+  trainerManagerLabels = labels;
 
-  trainerManagerState =
-    state;
-
-  trainerManagerLabels =
-    labels;
-
-
-  dialog.addEventListener(
-    "render",
-    () =>
-      activateManager(
-        dialog,
-        state,
-        labels
-      ),
-    {
-      once:
-        true
-    }
-  );
-
+  dialog.addEventListener("render", () => activateManager(dialog, state, labels), {
+    once: true,
+  });
 
   dialog.addEventListener(
     "close",
     () => {
+      if (trainerManagerDialog === dialog) {
+        trainerManagerDialog = null;
 
-      if (
-        trainerManagerDialog ===
-        dialog
-      ) {
+        trainerManagerState = null;
 
-        trainerManagerDialog =
-          null;
-
-        trainerManagerState =
-          null;
-
-        trainerManagerLabels =
-          null;
+        trainerManagerLabels = null;
       }
     },
     {
-      once:
-        true
-    }
+      once: true,
+    },
   );
 
-
   await dialog.render({
-    force:
-      true
+    force: true,
   });
-
 
   return dialog;
 }

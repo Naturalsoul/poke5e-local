@@ -3,52 +3,30 @@ import { BUILDER_VERSION, MODULE_ID, localized, toHtml } from "./builder-common.
 
 const DEFAULT_ABILITY_ICON = "icons/svg/aura.svg";
 
-export function createAbilityItem(
-  ability,
-  language,
-  {
-    hiddenAbility = false
-  } = {}
-) {
+export function createAbilityItem(ability, language, { hiddenAbility = false } = {}) {
   return {
-    name:
-      localized(
-        ability.name,
-        language,
-        ability.id
-      ),
+    name: localized(ability.name, language, ability.id),
 
     type: "feat",
 
-    img:
-      pokemonAbilityIcon(
-        ability.id
-      ) ??
-      DEFAULT_ABILITY_ICON,
+    img: pokemonAbilityIcon(ability.id) ?? DEFAULT_ABILITY_ICON,
 
     system: {
       description: {
-        value:
-          toHtml(
-            localized(
-              ability.description,
-              language
-            )
-          ),
+        value: toHtml(localized(ability.description, language)),
 
-        chat: ""
+        chat: "",
       },
 
-      identifier:
-        ability.id,
+      identifier: ability.id,
 
       source: {
-        custom: "Poke5e"
+        custom: "Poke5e",
       },
 
       type: {
         value: "monster",
-        subtype: ""
+        subtype: "",
       },
 
       requirements: null,
@@ -58,44 +36,30 @@ export function createAbilityItem(
       uses: {
         spent: 0,
         max: "",
-        recovery: []
-      }
+        recovery: [],
+      },
     },
 
     effects: [],
 
     flags: {
       [MODULE_ID]: {
-        kind:
-          "ability",
+        kind: "ability",
 
-        sourceId:
-          ability.id,
+        sourceId: ability.id,
 
-        hiddenAbility:
-          Boolean(
-            hiddenAbility
-          ),
+        hiddenAbility: Boolean(hiddenAbility),
 
-        deprecated:
-          Boolean(
-            ability.deprecated
-          ),
+        deprecated: Boolean(ability.deprecated),
 
-        importManaged:
-          false,
+        importManaged: false,
 
-        catalog:
-          "abilities",
+        catalog: "abilities",
 
-        abilityDefinition:
-          foundry.utils.deepClone(
-            ability
-          ),
+        abilityDefinition: foundry.utils.deepClone(ability),
 
-        builderVersion:
-          BUILDER_VERSION
-      }
-    }
+        builderVersion: BUILDER_VERSION,
+      },
+    },
   };
 }

@@ -1,43 +1,22 @@
 import { messageRollShown } from "../ui/chat-roll-display.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
+const subscribers = new Set();
 
-const subscribers =
-  new Set();
+const attackReactions = new Set();
 
-const attackReactions =
-  new Set();
-
-const TARGET_ACTOR_OPTION =
-  "poke5eTargetActorUuid";
-
+const TARGET_ACTOR_OPTION = "poke5eTargetActorUuid";
 
 /* ============================================================
  * POKE5E ATTACK ACTIVITY
  * ============================================================ */
 
-function isPoke5eAttackActivity(
-  activity
-) {
+function isPoke5eAttackActivity(activity) {
+  const item = activity?.item;
 
-  const item =
-    activity?.item;
-
-
-  return Boolean(
-
-    item &&
-
-    item.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) ===
-      "move"
-  );
+  return Boolean(item && item.getFlag?.(MODULE_ID, "kind") === "move");
 }
-
 
 /* ============================================================
  * TARGET SNAPSHOT
@@ -51,72 +30,34 @@ function isPoke5eAttackActivity(
  * ============================================================ */
 
 function selectedTargetActorUuid() {
+  const actorUuids = new Set();
 
-  const actorUuids =
-    new Set();
-
-
-  for (
-    const token
-    of game.user.targets ??
-      []
-  ) {
-
-    const uuid =
-      token?.actor?.uuid;
-
+  for (const token of game.user.targets ?? []) {
+    const uuid = token?.actor?.uuid;
 
     if (uuid) {
-
-      actorUuids.add(
-        uuid
-      );
+      actorUuids.add(uuid);
     }
   }
 
-
-  if (
-    actorUuids.size !==
-    1
-  ) {
-
+  if (actorUuids.size !== 1) {
     return null;
   }
 
-
-  return actorUuids
-    .values()
-    .next()
-    .value;
+  return actorUuids.values().next().value;
 }
 
-
-function onPreRollAttack(
-  config
-) {
-
-  if (
-    !isPoke5eAttackActivity(
-      config?.subject
-    )
-  ) {
-
+function onPreRollAttack(config) {
+  if (!isPoke5eAttackActivity(config?.subject)) {
     return;
   }
 
-
   config[MODULE_ID] = {
+    ...(config[MODULE_ID] ?? {}),
 
-    ...(
-      config[MODULE_ID] ??
-      {}
-    ),
-
-    targetActorUuid:
-      selectedTargetActorUuid()
+    targetActorUuid: selectedTargetActorUuid(),
   };
 }
-
 
 /* ============================================================
  * TRANSPORTAR TARGET AL ROLL
@@ -125,86 +66,37 @@ function onPreRollAttack(
  * copiamos el snapshot al propio roll.options.
  * ============================================================ */
 
-function onPostAttackRollConfiguration(
-  rolls,
-  config
-) {
-
-  if (
-    !isPoke5eAttackActivity(
-      config?.subject
-    )
-  ) {
-
+function onPostAttackRollConfiguration(rolls, config) {
+  if (!isPoke5eAttackActivity(config?.subject)) {
     return;
   }
 
+  const targetActorUuid = config?.[MODULE_ID]?.targetActorUuid ?? null;
 
-  const targetActorUuid =
-    config?.[MODULE_ID]
-      ?.targetActorUuid ??
-    null;
-
-
-  for (
-    const roll
-    of Array.from(
-      rolls ??
-      []
-    )
-  ) {
-
+  for (const roll of Array.from(rolls ?? [])) {
     if (!roll) {
-
       continue;
     }
 
+    roll.options ??= {};
 
-    roll.options ??=
-      {};
-
-
-    roll.options[
-      TARGET_ACTOR_OPTION
-    ] =
-      targetActorUuid;
+    roll.options[TARGET_ACTOR_OPTION] = targetActorUuid;
   }
 }
-
 
 /* ============================================================
  * NORMALIZE NUMBER
  * ============================================================ */
 
-function finiteNumber(
-  value
-) {
-
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-
+function finiteNumber(value) {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  return Number.isFinite(
-    numeric
-  )
-
-    ? numeric
-
-    : null;
+  return Number.isFinite(numeric) ? numeric : null;
 }
-
 
 /* ============================================================
  * NATURAL D20
@@ -217,32 +109,13 @@ function finiteNumber(
  * total   = natural + modificadores
  * ============================================================ */
 
-function naturalD20(
-  roll
-) {
+function naturalD20(roll) {
+  const results = Array.from(roll?.d20?.results ?? []);
 
-  const results =
-    Array.from(
-      roll?.d20?.results ??
-      []
-    );
+  const active = results.find(result => result?.active === true && result?.discarded !== true);
 
-
-  const active =
-    results.find(
-      result =>
-
-        result?.active === true &&
-
-        result?.discarded !== true
-    );
-
-
-  return finiteNumber(
-    active?.result
-  );
+  return finiteNumber(active?.result);
 }
-
 
 /* ============================================================
  * HIT RESULT
@@ -258,63 +131,35 @@ function naturalD20(
  * Eso significa "no resuelto", no "fallo".
  * ============================================================ */
 
-function resolveHit(
-  roll,
-  targetAc
-) {
-
-  if (
-    targetAc === null
-  ) {
-
+function resolveHit(roll, targetAc) {
+  if (targetAc === null) {
     return null;
   }
-
 
   /*
    * Natural failure tiene prioridad.
    */
 
-  if (
-    roll?.isFumble ===
-    true
-  ) {
-
+  if (roll?.isFumble === true) {
     return false;
   }
-
 
   /*
    * Critical success impacta.
    */
 
-  if (
-    roll?.isCritical ===
-    true
-  ) {
-
+  if (roll?.isCritical === true) {
     return true;
   }
 
+  const total = finiteNumber(roll?.total);
 
-  const total =
-    finiteNumber(
-      roll?.total
-    );
-
-
-  if (
-    total === null
-  ) {
-
+  if (total === null) {
     return null;
   }
 
-
-  return total >=
-    targetAc;
+  return total >= targetAc;
 }
-
 
 /* ============================================================
  * BUILD OUTCOME
@@ -324,102 +169,45 @@ function resolveHit(
  * No exponemos Roll internals dentro del outcome.
  * ============================================================ */
 
-export function buildAttackOutcome(
-  roll,
-  activity
-) {
+export function buildAttackOutcome(roll, activity) {
+  const targetAc = finiteNumber(roll?.options?.target);
 
-  const targetAc =
-    finiteNumber(
-      roll?.options?.target
-    );
+  const hit = resolveHit(roll, targetAc);
 
-
-  const hit =
-    resolveHit(
-      roll,
-      targetAc
-    );
-
-
-  const targetActorUuid =
-    String(
-      roll?.options?.[
-        TARGET_ACTOR_OPTION
-      ] ??
-      ""
-    ).trim() ||
-    null;
-
+  const targetActorUuid = String(roll?.options?.[TARGET_ACTOR_OPTION] ?? "").trim() || null;
 
   return Object.freeze({
+    kind: "attack-outcome",
 
-    kind:
-      "attack-outcome",
+    actorUuid: activity?.actor?.uuid ?? null,
 
-    actorUuid:
-      activity?.actor?.uuid ??
-      null,
+    itemUuid: activity?.item?.uuid ?? null,
 
-    itemUuid:
-      activity?.item?.uuid ??
-      null,
+    moveId: String(activity?.item?.getFlag?.(MODULE_ID, "sourceId") ?? "") || null,
 
-    moveId:
-      String(
-        activity?.item?.getFlag?.(
-          MODULE_ID,
-          "sourceId"
-        ) ??
-        ""
-      ) ||
-      null,
+    activityId: activity?.id ?? null,
 
-      activityId:
-        activity?.id ??
-        null,
+    attackScope: attackScope(activity),
 
-      attackScope:
-        attackScope(
-          activity
-        ),
+    targetActorUuid,
 
-      targetActorUuid,
+    natural: naturalD20(roll),
 
-    natural:
-      naturalD20(
-        roll
-      ),
-
-    total:
-      finiteNumber(
-        roll?.total
-      ),
+    total: finiteNumber(roll?.total),
 
     targetAc,
 
     hit,
 
-    miss:
-      hit === null
-        ? null
-        : !hit,
+    miss: hit === null ? null : !hit,
 
-    critical:
-      roll?.isCritical ===
-      true,
+    critical: roll?.isCritical === true,
 
-    fumble:
-      roll?.isFumble ===
-      true,
+    fumble: roll?.isFumble === true,
 
-    advantage:
-      roll?.hasAdvantage ===
-      true,
+    advantage: roll?.hasAdvantage === true,
 
-    disadvantage:
-      roll?.hasDisadvantage ===
-      true
+    disadvantage: roll?.hasDisadvantage === true,
   });
 }
 
@@ -433,37 +221,19 @@ export function buildAttackOutcome(
  * no necesitan conocer el DataModel de Foundry.
  * ============================================================ */
 
-function attackScope(
-  activity
-) {
-
+function attackScope(activity) {
   const raw =
-    typeof activity?.attack?.type ===
-      "string"
-
+    typeof activity?.attack?.type === "string"
       ? activity.attack.type
+      : activity?.attack?.type?.value;
 
-      : activity?.attack?.type
-        ?.value;
+  const normalized = String(raw ?? "")
+    .trim()
+    .toLowerCase();
 
-
-  const normalized =
-    String(
-      raw ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-
-  if (
-    normalized === "melee" ||
-    normalized === "ranged"
-  ) {
-
+  if (normalized === "melee" || normalized === "ranged") {
     return normalized;
   }
-
 
   return null;
 }
@@ -472,104 +242,41 @@ function attackScope(
  * PREDICATES
  * ============================================================ */
 
-export function isAttackHit(
-  outcome
-) {
-
-  return outcome?.hit ===
-    true;
+export function isAttackHit(outcome) {
+  return outcome?.hit === true;
 }
 
-
-export function isAttackMiss(
-  outcome
-) {
-
-  return outcome?.miss ===
-    true;
+export function isAttackMiss(outcome) {
+  return outcome?.miss === true;
 }
 
-
-export function isAttackCritical(
-  outcome
-) {
-
-  return outcome?.critical ===
-    true;
+export function isAttackCritical(outcome) {
+  return outcome?.critical === true;
 }
 
-
-export function isAttackFumble(
-  outcome
-) {
-
-  return outcome?.fumble ===
-    true;
+export function isAttackFumble(outcome) {
+  return outcome?.fumble === true;
 }
 
-export function isMeleeAttack(
-  outcome
-) {
-
-  return outcome?.attackScope ===
-    "melee";
+export function isMeleeAttack(outcome) {
+  return outcome?.attackScope === "melee";
 }
 
-export function isNaturalAttackAtLeast(
-  outcome,
-  threshold
-) {
+export function isNaturalAttackAtLeast(outcome, threshold) {
+  const natural = finiteNumber(outcome?.natural);
 
-  const natural =
-    finiteNumber(
-      outcome?.natural
-    );
+  const minimum = finiteNumber(threshold);
 
-
-  const minimum =
-    finiteNumber(
-      threshold
-    );
-
-
-  return (
-    natural !== null &&
-
-    minimum !== null &&
-
-    natural >=
-      minimum
-  );
+  return natural !== null && minimum !== null && natural >= minimum;
 }
 
+export function isNaturalAttackAtMost(outcome, threshold) {
+  const natural = finiteNumber(outcome?.natural);
 
-export function isNaturalAttackAtMost(
-  outcome,
-  threshold
-) {
+  const maximum = finiteNumber(threshold);
 
-  const natural =
-    finiteNumber(
-      outcome?.natural
-    );
-
-
-  const maximum =
-    finiteNumber(
-      threshold
-    );
-
-
-  return (
-    natural !== null &&
-
-    maximum !== null &&
-
-    natural <=
-      maximum
-  );
+  return natural !== null && maximum !== null && natural <= maximum;
 }
-
 
 /* ============================================================
  * SUBSCRIPTION CONTRACT
@@ -595,87 +302,40 @@ export function isNaturalAttackAtMost(
  * roll (null keeps it). Consumers then receive the final hit or miss.
  * ============================================================ */
 
-export function registerAttackReaction(
-  offer
-) {
+export function registerAttackReaction(offer) {
+  attackReactions.add(offer);
 
-  attackReactions.add(
-    offer
-  );
-
-  return () => attackReactions.delete(
-    offer
-  );
+  return () => attackReactions.delete(offer);
 }
 
+export async function resolveAttackReactions(roll, activity) {
+  await messageRollShown(roll.parent);
 
-export async function resolveAttackReactions(
-  roll,
-  activity
-) {
+  let current = roll;
 
-  await messageRollShown(
-    roll.parent
-  );
-
-  let current =
-    roll;
-
-  for (
-    const offer
-    of attackReactions
-  ) {
-
-    const step =
-      offer(
-        current,
-        activity
-      );
+  for (const offer of attackReactions) {
+    const step = offer(current, activity);
 
     if (!step) {
-
       continue;
     }
 
     try {
-
-      current =
-        await step() ??
-        current;
-    } catch (
-      error
-    ) {
-
-      console.error(
-        `[${MODULE_ID}] Error en reacción de entrenador al ataque:`,
-        error
-      );
+      current = (await step()) ?? current;
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error en reacción de entrenador al ataque:`, error);
     }
   }
 
   return current;
 }
 
-
-export function subscribeAttackOutcome(
-  handler
-) {
-
-  if (
-    typeof handler !==
-    "function"
-  ) {
-
-    throw new TypeError(
-      "subscribeAttackOutcome requiere una función."
-    );
+export function subscribeAttackOutcome(handler) {
+  if (typeof handler !== "function") {
+    throw new TypeError("subscribeAttackOutcome requiere una función.");
   }
 
-
-  subscribers.add(
-    handler
-  );
-
+  subscribers.add(handler);
 
   /*
    * Permitimos desuscribirse sin exponer
@@ -683,36 +343,18 @@ export function subscribeAttackOutcome(
    */
 
   return () => {
-
-    subscribers.delete(
-      handler
-    );
+    subscribers.delete(handler);
   };
 }
-
 
 /* ============================================================
  * DISPATCH
  * ============================================================ */
 
-function dispatchAttackOutcome(
-  outcome,
-  context
-) {
-
-  for (
-    const handler
-    of subscribers
-  ) {
-
+function dispatchAttackOutcome(outcome, context) {
+  for (const handler of subscribers) {
     try {
-
-      const result =
-        handler(
-          outcome,
-          context
-        );
-
+      const result = handler(outcome, context);
 
       /*
        * Hooks.callAll() no espera Promises.
@@ -721,53 +363,25 @@ function dispatchAttackOutcome(
        * controlamos su rechazo aquí.
        */
 
-      if (
-        result &&
-
-        typeof result.then ===
-          "function"
-      ) {
-
-        void result.catch(
-          error => {
-
-            console.error(
-              `[${MODULE_ID}] Error en consumidor de AttackOutcome:`,
-              error
-            );
-          }
-        );
+      if (result && typeof result.then === "function") {
+        void result.catch(error => {
+          console.error(`[${MODULE_ID}] Error en consumidor de AttackOutcome:`, error);
+        });
       }
-
-    } catch (
-      error
-    ) {
-
-      console.error(
-        `[${MODULE_ID}] Error en consumidor de AttackOutcome:`,
-        error
-      );
+    } catch (error) {
+      console.error(`[${MODULE_ID}] Error en consumidor de AttackOutcome:`, error);
     }
   }
 }
-
 
 /* ============================================================
  * D&D5E ROLL ATTACK
  * ============================================================ */
 
-function onRollAttack(
-  rolls,
-  data
-) {
+function onRollAttack(rolls, data) {
+  const activity = data?.subject;
 
-  const activity =
-    data?.subject;
-
-
-  const item =
-    activity?.item;
-
+  const item = activity?.item;
 
   /*
    * Solo Moves Poke5e.
@@ -776,116 +390,52 @@ function onRollAttack(
    * al sistema Pokémon.
    */
 
-  if (
-    !item ||
-
-    item.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "move"
-  ) {
-
+  if (!item || item.getFlag?.(MODULE_ID, "kind") !== "move") {
     return;
   }
 
-
-  for (
-    const roll
-    of Array.from(
-      rolls ??
-      []
-    )
-  ) {
-
+  for (const roll of Array.from(rolls ?? [])) {
     if (!roll) {
-
       continue;
     }
 
-
-    const dispatch =
-      final =>
-        dispatchAttackOutcome(
-          buildAttackOutcome(
-            final,
-            activity
-          ),
-          {
-            activity,
-            roll:
-              final
-          }
-        );
-
+    const dispatch = final =>
+      dispatchAttackOutcome(buildAttackOutcome(final, activity), {
+        activity,
+        roll: final,
+      });
 
     /*
      * Sin reacciones posibles, el resultado
      * se publica en el acto, como siempre.
      */
 
-    if (
-      ![...attackReactions].some(
-        offer =>
-          offer(
-            roll,
-            activity
-          )
-      )
-    ) {
-
-      dispatch(
-        roll
-      );
+    if (![...attackReactions].some(offer => offer(roll, activity))) {
+      dispatch(roll);
 
       continue;
     }
 
-
-    void resolveAttackReactions(
-      roll,
-      activity
-    ).then(
-      dispatch
-    );
+    void resolveAttackReactions(roll, activity).then(dispatch);
   }
 }
-
 
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerAttackOutcomeEngine() {
-
   if (registered) {
-
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
+  Hooks.on("dnd5e.preRollAttack", onPreRollAttack);
 
+  Hooks.on("dnd5e.postAttackRollConfiguration", onPostAttackRollConfiguration);
 
-  Hooks.on(
-    "dnd5e.preRollAttack",
-    onPreRollAttack
-  );
-
-
-  Hooks.on(
-    "dnd5e.postAttackRollConfiguration",
-    onPostAttackRollConfiguration
-  );
-
-
-  Hooks.on(
-    "dnd5e.rollAttack",
-    onRollAttack
-  );
+  Hooks.on("dnd5e.rollAttack", onRollAttack);
 }

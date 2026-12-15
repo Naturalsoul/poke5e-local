@@ -1,59 +1,16 @@
-import {
-  normalizeFakemonSpecies
-} from "./fakemon-model.mjs";
+import { normalizeFakemonSpecies } from "./fakemon-model.mjs";
 import { normalizeId } from "../core/ids.mjs";
 
+export function getOfficialTemplateSpecies(database) {
+  const customIds = new Set((database?.fakemon?.speciesIds ?? []).map(normalizeId).filter(Boolean));
 
-export function getOfficialTemplateSpecies(
-  database
-) {
-
-  const customIds =
-    new Set(
-      (
-        database?.fakemon
-          ?.speciesIds ??
-        []
-      )
-        .map(
-          normalizeId
-        )
-        .filter(
-          Boolean
-        )
-    );
-
-
-  return (
-    Array.isArray(
-      database?.pokemon
-    )
-      ? database.pokemon
-      : []
-  )
-    .filter(
-      species =>
-        species?.id
-    )
-    .filter(
-      species =>
-        !customIds.has(
-          normalizeId(
-            species.id
-          )
-        )
-    )
-    .sort(
-      compareSpecies
-    );
+  return (Array.isArray(database?.pokemon) ? database.pokemon : [])
+    .filter(species => species?.id)
+    .filter(species => !customIds.has(normalizeId(species.id)))
+    .sort(compareSpecies);
 }
 
-
-export function createFakemonDraftFromOfficial({
-  sourceSpecies,
-  occupiedIds = []
-}) {
-
+export function createFakemonDraftFromOfficial({ sourceSpecies, occupiedIds = [] }) {
   /*
    * Pasamos primero por el modelo Fakemon.
    *
@@ -61,18 +18,9 @@ export function createFakemonDraftFromOfficial({
    * catálogo oficial que no forme parte del
    * contrato canónico de Fakemon Studio.
    */
-  const source =
-    normalizeFakemonSpecies(
-      sourceSpecies
-    );
+  const source = normalizeFakemonSpecies(sourceSpecies);
 
-
-  const id =
-    generateAvailableVariantId(
-      source.id,
-      occupiedIds
-    );
-
+  const id = generateAvailableVariantId(source.id, occupiedIds);
 
   /*
    * El Pokédex # oficial no debe heredarse:
@@ -89,106 +37,48 @@ export function createFakemonDraftFromOfficial({
 
     id,
 
-    name:
-      `${source.name} Variant`,
+    name: `${source.name} Variant`,
 
-    dexNumber:
-      0,
+    dexNumber: 0,
 
     evolutionRefs: {
-      incoming:
-        [],
+      incoming: [],
 
-      outgoing:
-        []
-    }
+      outgoing: [],
+    },
   });
 }
 
-
-function generateAvailableVariantId(
-  sourceId,
-  occupiedIds = []
-) {
-
-  const normalizedSourceId =
-    normalizeId(
-      sourceId
-    );
-
+function generateAvailableVariantId(sourceId, occupiedIds = []) {
+  const normalizedSourceId = normalizeId(sourceId);
 
   if (!normalizedSourceId) {
-
-    throw new Error(
-      "No se puede generar un ID Fakemon desde una especie sin ID."
-    );
+    throw new Error("No se puede generar un ID Fakemon desde una especie sin ID.");
   }
 
+  const usedIds = new Set([...occupiedIds].map(normalizeId).filter(Boolean));
 
-  const usedIds =
-    new Set(
-      [
-        ...occupiedIds
-      ]
-        .map(
-          normalizeId
-        )
-        .filter(
-          Boolean
-        )
-    );
+  const base = `${normalizedSourceId}-variant`;
 
-
-  const base =
-    `${normalizedSourceId}-variant`;
-
-
-  if (
-    !usedIds.has(
-      base
-    )
-  ) {
+  if (!usedIds.has(base)) {
     return base;
   }
 
+  let suffix = 2;
 
-  let suffix =
-    2;
-
-
-  while (
-    usedIds.has(
-      `${base}-${suffix}`
-    )
-  ) {
-    suffix +=
-      1;
+  while (usedIds.has(`${base}-${suffix}`)) {
+    suffix += 1;
   }
-
 
   return `${base}-${suffix}`;
 }
 
-
-function compareSpecies(
-  left,
-  right
-) {
-
-  return String(
-    left?.name ??
-    left?.id ??
-    ""
-  ).localeCompare(
-    String(
-      right?.name ??
-      right?.id ??
-      ""
-    ),
+function compareSpecies(left, right) {
+  return String(left?.name ?? left?.id ?? "").localeCompare(
+    String(right?.name ?? right?.id ?? ""),
     "en",
     {
-      sensitivity:
-        "base"
-    }
+      sensitivity: "base",
+    },
   );
 }

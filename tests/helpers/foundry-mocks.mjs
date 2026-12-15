@@ -1,18 +1,13 @@
 import assert from "node:assert/strict";
 
 export function deepClone(value) {
-  return value == null
-    ? value
-    : structuredClone(value);
+  return value == null ? value : structuredClone(value);
 }
 
 export function getProperty(object, path) {
   return String(path)
     .split(".")
-    .reduce(
-      (value, key) => value?.[key],
-      object
-    );
+    .reduce((value, key) => value?.[key], object);
 }
 
 export function setProperty(object, path, value) {
@@ -34,8 +29,8 @@ export function installFoundryUtils() {
       deepClone,
       getProperty,
       hasProperty: (object, key) => key in object || getProperty(object, key) !== undefined,
-      setProperty
-    }
+      setProperty,
+    },
   };
 }
 
@@ -55,12 +50,17 @@ export function createHooks() {
     },
 
     off(name, handler) {
-      callbacks.set(name, (callbacks.get(name) ?? []).filter(entry => entry !== handler));
+      callbacks.set(
+        name,
+        (callbacks.get(name) ?? []).filter(entry => entry !== handler),
+      );
     },
 
     callAll(name, ...args) {
-      for (const handler of callbacks.get(name) ?? []) {handler(...args);}
-    }
+      for (const handler of callbacks.get(name) ?? []) {
+        handler(...args);
+      }
+    },
   };
 
   return {
@@ -68,24 +68,26 @@ export function createHooks() {
 
     handler(name, index = 0) {
       const handlers = callbacks.get(name) ?? [];
-      assert.ok(
-        handlers[index],
-        `No hook registered for ${name} at index ${index}.`
-      );
+      assert.ok(handlers[index], `No hook registered for ${name} at index ${index}.`);
       return handlers[index];
     },
 
     handlers(name) {
       return callbacks.get(name) ?? [];
-    }
+    },
   };
 }
 
 let rollMessageSequence = 0;
 export function renderMockRollMessage(data) {
   globalThis.requestAnimationFrame ??= callback => queueMicrotask(callback);
-  if (!globalThis.Hooks) {createHooks();}
-  const message = createFlagDocument({ uuid: `ChatMessage.roll${++rollMessageSequence}`, flags: data.flags });
+  if (!globalThis.Hooks) {
+    createHooks();
+  }
+  const message = createFlagDocument({
+    uuid: `ChatMessage.roll${++rollMessageSequence}`,
+    flags: data.flags,
+  });
   Hooks.callAll("dnd5e.renderChatMessage", message, { isConnected: true });
   return message;
 }
@@ -97,7 +99,7 @@ export function createFlagDocument({
   flags = {},
   items = [],
   effects = [],
-  system = {}
+  system = {},
 } = {}) {
   const storedFlags = structuredClone(flags);
 
@@ -127,7 +129,7 @@ export function createFlagDocument({
       return this;
     },
 
-    _flags: storedFlags
+    _flags: storedFlags,
   };
 }
 
@@ -145,7 +147,7 @@ export function createAbilityItem(abilityId) {
         return abilityId;
       }
       return undefined;
-    }
+    },
   };
 }
 
@@ -163,9 +165,7 @@ export class MockRoll {
 
   static validate(formula) {
     const text = String(formula ?? "").trim();
-    return Boolean(text) &&
-      !/\bRd\d+\b/i.test(text) &&
-      !/\bdice\b/i.test(text);
+    return Boolean(text) && !/\bRd\d+\b/i.test(text) && !/\bdice\b/i.test(text);
   }
 
   evaluateSync({ maximize = false } = {}) {
@@ -173,26 +173,17 @@ export class MockRoll {
       throw new Error(`Invalid formula: ${this.formula}`);
     }
 
-    const expression = this.formula.replace(
-      /(\d+)d(\d+)/gi,
-      (_match, count, sides) => {
-        const dice = Number(count);
-        const faces = Number(sides);
-        return String(
-          maximize
-            ? dice * faces
-            : dice
-        );
-      }
-    );
+    const expression = this.formula.replace(/(\d+)d(\d+)/gi, (_match, count, sides) => {
+      const dice = Number(count);
+      const faces = Number(sides);
+      return String(maximize ? dice * faces : dice);
+    });
 
     if (!/^[\d\s+\-*/().]+$/.test(expression)) {
       throw new Error(`Unsupported expression: ${expression}`);
     }
 
-    this.total = Function(
-      `"use strict"; return (${expression});`
-    )();
+    this.total = Function(`"use strict"; return (${expression});`)();
 
     return this;
   }

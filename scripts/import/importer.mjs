@@ -1,6 +1,25 @@
 import { escapeHtml } from "../core/html.mjs";
-import { MODULE_ID, POKEMON_TYPES, TYPE_LABELS, compareNumericLike, getWorldLanguage, localized, normalizeLanguage, normalizeSearch, normalizeSr, normalizeType, setWorldLanguage } from "./import-common.mjs";
-import { PokemonImportService, clampPokemonLevel, findPokemonActors, getPokemonImportLevel, getPokemonMinimumLevel, notifyImportResults } from "./pokemon-import-service.mjs";
+import {
+  MODULE_ID,
+  POKEMON_TYPES,
+  TYPE_LABELS,
+  compareNumericLike,
+  getWorldLanguage,
+  localized,
+  normalizeLanguage,
+  normalizeSearch,
+  normalizeSr,
+  normalizeType,
+  setWorldLanguage,
+} from "./import-common.mjs";
+import {
+  PokemonImportService,
+  clampPokemonLevel,
+  findPokemonActors,
+  getPokemonImportLevel,
+  getPokemonMinimumLevel,
+  notifyImportResults,
+} from "./pokemon-import-service.mjs";
 import { loadDatabase, repository } from "./pokemon-repository.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -9,68 +28,38 @@ function createImporterState(initial = {}) {
   const selected =
     initial.selected instanceof Set
       ? initial.selected
-      : new Set(
-          Array.isArray(initial.selected)
-            ? initial.selected
-            : []
-        );
+      : new Set(Array.isArray(initial.selected) ? initial.selected : []);
 
   const levels =
     initial.levels instanceof Map
       ? initial.levels
-      : new Map(
-          Array.isArray(initial.levels)
-            ? initial.levels
-            : []
-        );
+      : new Map(Array.isArray(initial.levels) ? initial.levels : []);
 
   return {
-    search:
-      typeof initial.search === "string"
-        ? initial.search
-        : "",
+    search: typeof initial.search === "string" ? initial.search : "",
 
-    type:
-      typeof initial.type === "string"
-        ? initial.type
-        : "",
+    type: typeof initial.type === "string" ? initial.type : "",
 
-    sr:
-      typeof initial.sr === "string"
-        ? initial.sr
-        : "",
+    sr: typeof initial.sr === "string" ? initial.sr : "",
 
-    language:
-      normalizeLanguage(
-        initial.language ??
-        getWorldLanguage()
-      ),
+    language: normalizeLanguage(initial.language ?? getWorldLanguage()),
 
-    updateExisting:
-      Boolean(
-        initial.updateExisting
-      ),
+    updateExisting: Boolean(initial.updateExisting),
 
-    createNewInstance:
-      Boolean(
-        initial.createNewInstance
-      ),
+    createNewInstance: Boolean(initial.createNewInstance),
 
     selected,
     levels,
 
-    busy:
-      Boolean(initial.busy)
+    busy: Boolean(initial.busy),
   };
 }
 
 function ensureImporterState(app) {
-  const current =
-    app._poke5eImporterState;
+  const current = app._poke5eImporterState;
 
   if (!current) {
-    app._poke5eImporterState =
-      createImporterState();
+    app._poke5eImporterState = createImporterState();
 
     return app._poke5eImporterState;
   }
@@ -81,52 +70,25 @@ function ensureImporterState(app) {
    * Esto también protege el importer si en una
    * futura modificación se crea un estado parcial.
    */
-  if (
-    !(current.selected instanceof Set)
-  ) {
-    current.selected =
-      new Set(
-        Array.isArray(
-          current.selected
-        )
-          ? current.selected
-          : []
-      );
+  if (!(current.selected instanceof Set)) {
+    current.selected = new Set(Array.isArray(current.selected) ? current.selected : []);
   }
 
   if (!(current.levels instanceof Map)) {
-    current.levels =
-      new Map(
-        Array.isArray(current.levels)
-          ? current.levels
-          : []
-      );
+    current.levels = new Map(Array.isArray(current.levels) ? current.levels : []);
   }
 
   current.search ??= "";
   current.type ??= "";
   current.sr ??= "";
 
-  current.language =
-    normalizeLanguage(
-      current.language ??
-      getWorldLanguage()
-    );
+  current.language = normalizeLanguage(current.language ?? getWorldLanguage());
 
-  current.updateExisting =
-    Boolean(
-      current.updateExisting
-    );
+  current.updateExisting = Boolean(current.updateExisting);
 
-  current.createNewInstance =
-    Boolean(
-      current.createNewInstance
-    );
+  current.createNewInstance = Boolean(current.createNewInstance);
 
-  current.busy =
-    Boolean(
-      current.busy
-    );
+  current.busy = Boolean(current.busy);
 
   return current;
 }
@@ -139,15 +101,13 @@ export class Poke5eImporter extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "poke5e-importer",
 
-    classes: [
-      "poke5e-importer"
-    ],
+    classes: ["poke5e-importer"],
 
     tagName: "div",
 
     position: {
       width: 1100,
-      height: 720
+      height: 720,
     },
 
     window: {
@@ -155,30 +115,24 @@ export class Poke5eImporter extends ApplicationV2 {
       positioned: true,
       resizable: true,
       title: "Poke5e Importer",
-      icon: "poke5e-icon-pokeball"
-    }
+      icon: "poke5e-icon-pokeball",
+    },
   };
 
   constructor(options = {}) {
     super(options);
 
-    this._poke5eImporterState =
-      createImporterState();
+    this._poke5eImporterState = createImporterState();
 
-    this._poke5eSearchTimer =
-      null;
+    this._poke5eSearchTimer = null;
 
-    this._poke5eSearchFocus =
-      null;
+    this._poke5eSearchFocus = null;
 
-    this._catalogPokemon =
-      [];
+    this._catalogPokemon = [];
 
-    this._catalogPokemonById =
-      new Map();
+    this._catalogPokemonById = new Map();
 
-    this._catalogSrValues =
-      [];
+    this._catalogSrValues = [];
   }
 
   get importerState() {
@@ -186,217 +140,97 @@ export class Poke5eImporter extends ApplicationV2 {
   }
 
   async _prepareContext() {
+    const database = await loadDatabase();
 
-    const database =
-      await loadDatabase();
+    this.#setCatalogPokemon(database.pokemon);
 
-
-    this.#setCatalogPokemon(
-      database.pokemon
-    );
-
-
-    const visible =
-      filterPokemon(
-        this._catalogPokemon,
-        this.importerState
-      );
-
+    const visible = filterPokemon(this._catalogPokemon, this.importerState);
 
     return {
-      pokemon:
-        visible,
+      pokemon: visible,
 
-      srValues:
-        this._catalogSrValues,
+      srValues: this._catalogSrValues,
 
-      selectedCount:
-        this.importerState.selected.size,
+      selectedCount: this.importerState.selected.size,
 
-      totalCount:
-        this._catalogPokemon.length,
+      totalCount: this._catalogPokemon.length,
 
-      visibleCount:
-        visible.length
+      visibleCount: visible.length,
     };
   }
 
+  #setCatalogPokemon(pokemon) {
+    this._catalogPokemon = Array.isArray(pokemon) ? pokemon : [];
 
-  #setCatalogPokemon(
-    pokemon
-  ) {
-
-    this._catalogPokemon =
-      Array.isArray(
-        pokemon
-      )
-        ? pokemon
-        : [];
-
-
-    this._catalogPokemonById =
-      new Map(
-        this._catalogPokemon
-          .filter(
-            entry =>
-              entry?.id
-          )
-          .map(
-            entry => [
-              String(
-                entry.id
-              ),
-
-              entry
-            ]
-          )
-      );
-
-
-    this._catalogSrValues =
-      [
-        ...new Set(
-          this._catalogPokemon
-            .map(
-              entry =>
-                entry.sr
-            )
-            .filter(
-              value =>
-                value != null
-            )
-        )
-      ]
-        .sort(
-          compareNumericLike
-        )
-        .map(
-          String
-        );
-  }
-
-
-  #getCatalogPokemon(
-    id
-  ) {
-
-    return (
-      this._catalogPokemonById
-        .get(
-          String(
-            id
-          )
-        ) ??
-      null
+    this._catalogPokemonById = new Map(
+      this._catalogPokemon.filter(entry => entry?.id).map(entry => [String(entry.id), entry]),
     );
+
+    this._catalogSrValues = [
+      ...new Set(this._catalogPokemon.map(entry => entry.sr).filter(value => value != null)),
+    ]
+      .sort(compareNumericLike)
+      .map(String);
   }
 
-  async _renderHTML(
-    context
-  ) {
-    const state =
-      this.importerState;
-    const typeOptions =
-      POKEMON_TYPES
-        .map(type => {
-          const selected =
-            state.type === type
-              ? " selected"
-              : "";
+  #getCatalogPokemon(id) {
+    return this._catalogPokemonById.get(String(id)) ?? null;
+  }
 
-          return (
-            `<option value="${escapeHtml(type)}"${selected}>` +
-            `${escapeHtml(TYPE_LABELS[state.language][type])}` +
-            `</option>`
-          );
-        })
-        .join("");
+  async _renderHTML(context) {
+    const state = this.importerState;
+    const typeOptions = POKEMON_TYPES.map(type => {
+      const selected = state.type === type ? " selected" : "";
 
-    const srOptions =
-      context.srValues
-        .map(sr => {
-          const selected =
-            this.importerState.sr === sr
-              ? " selected"
-              : "";
+      return (
+        `<option value="${escapeHtml(type)}"${selected}>` +
+        `${escapeHtml(TYPE_LABELS[state.language][type])}` +
+        `</option>`
+      );
+    }).join("");
 
-          return (
-            `<option value="${escapeHtml(sr)}"${selected}>` +
-            `SR ${escapeHtml(sr)}` +
-            `</option>`
-          );
-        })
-        .join("");
+    const srOptions = context.srValues
+      .map(sr => {
+        const selected = this.importerState.sr === sr ? " selected" : "";
 
-    const rows =
-      context.pokemon
-        .map(pokemon => {
-          const id =
-            String(
-              pokemon.id
-            );
+        return (
+          `<option value="${escapeHtml(sr)}"${selected}>` + `SR ${escapeHtml(sr)}` + `</option>`
+        );
+      })
+      .join("");
 
-          const checked =
-            state.selected.has(id)
-              ? " checked"
-              : "";
+    const rows = context.pokemon
+      .map(pokemon => {
+        const id = String(pokemon.id);
 
-          const minimumLevel =
-            getPokemonMinimumLevel(
-              pokemon
-            );
+        const checked = state.selected.has(id) ? " checked" : "";
 
-          const importLevel =
-            getPokemonImportLevel(
-              state,
-              pokemon
-            );
+        const minimumLevel = getPokemonMinimumLevel(pokemon);
 
-          const matchingActors =
-            findPokemonActors(
-              id,
-              importLevel
-            );
+        const importLevel = getPokemonImportLevel(state, pokemon);
 
-          const imported =
-            matchingActors.length >
-            0;
+        const matchingActors = findPokemonActors(id, importLevel);
 
-          const name =
-            localized(
-              pokemon.name,
-              state.language,
-              id
-            );
+        const imported = matchingActors.length > 0;
 
-          const dex =
-            pokemon.dexNumber ??
-            "—";
+        const name = localized(pokemon.name, state.language, id);
 
-          const primaryType =
-            normalizeType(
-              pokemon.primaryType ??
-              pokemon.types?.[0] ??
-              "normal"
-            );
+        const dex = pokemon.dexNumber ?? "—";
 
-          const typeLabel =
-            TYPE_LABELS[
-              this.importerState.language
-            ][primaryType] ??
-            primaryType;
+        const primaryType = normalizeType(pokemon.primaryType ?? pokemon.types?.[0] ?? "normal");
 
-          const status =
-            imported
-              ? `
+        const typeLabel = TYPE_LABELS[this.importerState.language][primaryType] ?? primaryType;
+
+        const status = imported
+          ? `
                 <i
                   class="fa-solid fa-circle-check"
                   title="${matchingActors.length} instancia(s) de este Pokémon y nivel ya importada(s)"
                 ></i>
               `
-              : "";
+          : "";
 
-          return `
+        return `
             <tr data-pokemon-id="${escapeHtml(id)}">
               <td>
                 <input
@@ -447,8 +281,8 @@ export class Poke5eImporter extends ApplicationV2 {
               </td>
             </tr>
           `;
-        })
-        .join("");
+      })
+      .join("");
 
     return `
       <section class="poke5e-importer__content">
@@ -560,10 +394,7 @@ export class Poke5eImporter extends ApplicationV2 {
             </thead>
 
             <tbody>
-              ${
-                rows ||
-                '<tr><td colspan="7">No hay resultados.</td></tr>'
-              }
+              ${rows || '<tr><td colspan="7">No hay resultados.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -572,723 +403,416 @@ export class Poke5eImporter extends ApplicationV2 {
           <button
             type="button"
             data-action="import"
-            ${
-              this.importerState.busy ||
-              !this.importerState.selected.size
-                ? " disabled"
-                : ""
-            }
+            ${this.importerState.busy || !this.importerState.selected.size ? " disabled" : ""}
           >
             <i class="fa-solid fa-file-import"></i>
 
-            ${
-              this.importerState.busy
-                ? "Procesando…"
-                : "Importar seleccionados"
-            }
+            ${this.importerState.busy ? "Procesando…" : "Importar seleccionados"}
           </button>
         </footer>
       </section>
     `;
   }
 
-  _replaceHTML(
-    result,
-    content
-  ) {
-    content.innerHTML =
-      result;
+  _replaceHTML(result, content) {
+    content.innerHTML = result;
   }
 
-  async _onRender(
-    context,
-    options
-  ) {
-    await super._onRender(
-      context,
-      options
-    );
+  async _onRender(context, options) {
+    await super._onRender(context, options);
 
-    const root =
-      this.element;
-    
-    const state =
-      this.importerState;
+    const root = this.element;
 
-    const searchInput =
-      root.querySelector(
-        '[data-role="search"]'
-      );
+    const state = this.importerState;
 
-    searchInput?.addEventListener(
-      "input",
-      event => {
-        const input =
-          event.currentTarget;
+    const searchInput = root.querySelector('[data-role="search"]');
 
-        state.search =
-          input.value;
+    searchInput?.addEventListener("input", event => {
+      const input = event.currentTarget;
 
-        this.#scheduleSearchRender(
-          input
-        );
+      state.search = input.value;
+
+      this.#scheduleSearchRender(input);
+    });
+
+    root.querySelector('[data-role="type-filter"]')?.addEventListener("change", event => {
+      state.type = event.currentTarget.value;
+
+      void this.render({
+        force: true,
+      });
+    });
+
+    root.querySelector('[data-role="sr-filter"]')?.addEventListener("change", event => {
+      state.sr = event.currentTarget.value;
+
+      void this.render({
+        force: true,
+      });
+    });
+
+    root.querySelector('[data-role="language"]')?.addEventListener("change", async event => {
+      state.language = normalizeLanguage(event.currentTarget.value);
+
+      await setWorldLanguage(state.language);
+
+      await this.render({
+        force: true,
+      });
+    });
+
+    root.querySelector('[data-role="update-existing"]')?.addEventListener("change", event => {
+      const checked = Boolean(event.currentTarget.checked);
+
+      state.updateExisting = checked;
+
+      if (!checked) {
+        return;
       }
-    );
 
-    root
-      .querySelector(
-        '[data-role="type-filter"]'
-      )
-      ?.addEventListener(
-        "change",
-        event => {
-          state.type =
-            event.currentTarget.value;
+      state.createNewInstance = false;
 
-          void this.render({
-            force: true
-          });
+      const createNewInput = root.querySelector('[data-role="create-new-instance"]');
+
+      if (createNewInput) {
+        createNewInput.checked = false;
+      }
+    });
+
+    root.querySelector('[data-role="create-new-instance"]')?.addEventListener("change", event => {
+      const checked = Boolean(event.currentTarget.checked);
+
+      state.createNewInstance = checked;
+
+      if (!checked) {
+        return;
+      }
+
+      state.updateExisting = false;
+
+      const updateInput = root.querySelector('[data-role="update-existing"]');
+
+      if (updateInput) {
+        updateInput.checked = false;
+      }
+    });
+
+    root.querySelectorAll('[data-role="pokemon-checkbox"]').forEach(input => {
+      input.addEventListener("change", event => {
+        const id = String(event.currentTarget.value);
+
+        if (event.currentTarget.checked) {
+          state.selected.add(id);
+        } else {
+          state.selected.delete(id);
         }
-      );
 
-    root
-      .querySelector(
-        '[data-role="sr-filter"]'
-      )
-      ?.addEventListener(
-        "change",
-        event => {
-          state.sr =
-            event.currentTarget.value;
+        this.#updateSelectionUi();
+      });
+    });
 
-          void this.render({
-            force: true
-          });
+    root.querySelector('[data-action="select-visible"]')?.addEventListener("click", async () => {
+      const visible = filterPokemon(this._catalogPokemon, this.importerState);
+
+      visible.forEach(pokemon => this.importerState.selected.add(String(pokemon.id)));
+
+      await this.render({
+        force: true,
+      });
+    });
+
+    root.querySelectorAll('[data-role="level-input"]').forEach(input => {
+      input.addEventListener("input", event => {
+        const element = event.currentTarget;
+
+        const id = String(element.dataset.pokemonId);
+
+        const pokemon = this.#getCatalogPokemon(id);
+
+        if (!pokemon) {
+          return;
         }
-      );
 
-    root
-      .querySelector(
-        '[data-role="language"]'
-      )
-      ?.addEventListener(
-        "change",
-        async event => {
-          state.language =
-            normalizeLanguage(
-              event.currentTarget.value
-            );
-
-          await setWorldLanguage(
-            state.language
-          );
-
-          await this.render({
-            force: true
-          });
-        }
-      );
-
-    root
-      .querySelector(
-        '[data-role="update-existing"]'
-      )
-      ?.addEventListener(
-        "change",
-        event => {
-          const checked =
-            Boolean(
-              event.currentTarget.checked
-            );
-
-          state.updateExisting =
-            checked;
-
-          if (!checked) {
-            return;
-          }
-
-          state.createNewInstance =
-            false;
-
-          const createNewInput =
-            root.querySelector(
-              '[data-role="create-new-instance"]'
-            );
-
-          if (createNewInput) {
-            createNewInput.checked =
-              false;
-          }
-        }
-      );
-
-    root
-      .querySelector(
-        '[data-role="create-new-instance"]'
-      )
-      ?.addEventListener(
-        "change",
-        event => {
-          const checked =
-            Boolean(
-              event.currentTarget.checked
-            );
-
-          state.createNewInstance =
-            checked;
-
-          if (!checked) {
-            return;
-          }
-
-          state.updateExisting =
-            false;
-
-          const updateInput =
-            root.querySelector(
-              '[data-role="update-existing"]'
-            );
-
-          if (updateInput) {
-            updateInput.checked =
-              false;
-          }
-        }
-      );
-
-    root
-      .querySelectorAll(
-        '[data-role="pokemon-checkbox"]'
-      )
-      .forEach(input => {
-        input.addEventListener(
-          "change",
-          event => {
-            const id =
-              String(
-                event.currentTarget.value
-              );
-
-            if (
-              event.currentTarget.checked
-            ) {
-              state.selected.add(
-                id
-              );
-            } else {
-              state.selected.delete(
-                id
-              );
-            }
-
-            this.#updateSelectionUi();
-          }
-        );
+        state.levels.set(id, clampPokemonLevel(pokemon, element.value));
       });
 
-    root
-      .querySelector(
-        '[data-action="select-visible"]'
-      )
-      ?.addEventListener(
-        "click",
-        async () => {
-          const visible =
-            filterPokemon(
-              this._catalogPokemon,
-              this.importerState
-            );
+      input.addEventListener("change", event => {
+        const element = event.currentTarget;
 
-          visible.forEach(
-            pokemon =>
-              this.importerState.selected.add(
-                String(
-                  pokemon.id
-                )
-              )
-          );
+        const id = String(element.dataset.pokemonId);
 
-          await this.render({
-            force: true
-          });
+        const pokemon = this.#getCatalogPokemon(id);
+
+        if (!pokemon) {
+          return;
         }
-      );
 
-    root
-      .querySelectorAll(
-        '[data-role="level-input"]'
-      )
-      .forEach(input => {
-        input.addEventListener(
-          "input",
-          event => {
-            const element =
-              event.currentTarget;
+        const level = clampPokemonLevel(pokemon, element.value);
 
-            const id =
-              String(
-                element.dataset.pokemonId
-              );
+        /*
+         * Guardar nivel específico para este Pokémon.
+         */
+        state.levels.set(id, level);
 
-            const pokemon =
-              this.#getCatalogPokemon(
-                id
-              );
+        /*
+         * Reflejar cualquier corrección.
+         *
+         * Ej:
+         * Rampardos min 5
+         * usuario escribe 2
+         * → vuelve automáticamente a 5.
+         */
+        element.value = String(level);
 
-            if (!pokemon) {
-              return;
-            }
+        const row = element.closest("tr");
 
-            state.levels.set(
-              id,
-              clampPokemonLevel(
-                pokemon,
-                element.value
-              )
-            );
-          }
-        );
+        const status = row?.querySelector(".poke5e-importer__status");
 
-        input.addEventListener(
-          "change",
-          event => {
-            const element =
-              event.currentTarget;
+        if (status) {
+          const imported = findPokemonActors(id, level).length > 0;
 
-            const id =
-              String(
-                element.dataset.pokemonId
-              );
-
-            const pokemon =
-              this.#getCatalogPokemon(
-                id
-              );
-
-            if (!pokemon) {
-              return;
-            }
-
-            const level =
-              clampPokemonLevel(
-                pokemon,
-                element.value
-              );
-
-            /*
-            * Guardar nivel específico para este Pokémon.
-            */
-            state.levels.set(
-              id,
-              level
-            );
-
-            /*
-            * Reflejar cualquier corrección.
-            *
-            * Ej:
-            * Rampardos min 5
-            * usuario escribe 2
-            * → vuelve automáticamente a 5.
-            */
-            element.value =
-              String(level);
-
-            const row =
-              element.closest("tr");
-
-            const status =
-              row?.querySelector(
-                ".poke5e-importer__status"
-              );
-
-            if (status) {
-              const imported =
-                findPokemonActors(
-                  id,
-                  level
-                ).length > 0;
-
-              status.innerHTML =
-                imported
-                  ? `
+          status.innerHTML = imported
+            ? `
                     <i
                       class="fa-solid fa-circle-check"
                       title="Este Pokémon y nivel ya están importados"
                     ></i>
                   `
-                  : "";
-            }
-          }
-        );
+            : "";
+        }
       });
+    });
 
-    root
-      .querySelector(
-        '[data-action="clear-selection"]'
-      )
-      ?.addEventListener(
-        "click",
-        async () => {
-          this.importerState.selected.clear();
+    root.querySelector('[data-action="clear-selection"]')?.addEventListener("click", async () => {
+      this.importerState.selected.clear();
 
-          await this.render({
-            force: true
-          });
-        }
-      );
+      await this.render({
+        force: true,
+      });
+    });
 
-    root
-      .querySelector(
-        '[data-action="import"]'
-      )
-      ?.addEventListener(
-        "click",
-        () => {
-          void this.importSelected();
-        }
-      );
+    root.querySelector('[data-action="import"]')?.addEventListener("click", () => {
+      void this.importSelected();
+    });
 
-    this.#restoreSearchFocus(
-      root
-    );
+    this.#restoreSearchFocus(root);
 
     this.#updateSelectionUi();
   }
 
   async importSelected() {
-    const state =
-      this.importerState;
+    const state = this.importerState;
 
-    if (
-      state.busy ||
-      !state.selected.size
-    ) {
+    if (state.busy || !state.selected.size) {
       return;
     }
 
     /*
-    * Snapshot inmutable de lo que el usuario
-    * ve y seleccionó ANTES de reconstruir la UI.
-    *
-    * Desde este punto la importación no vuelve
-    * a consultar los inputs ni recalcula el nivel.
-    */
-    const importPlan =
-      this.#createImportPlan();
+     * Snapshot inmutable de lo que el usuario
+     * ve y seleccionó ANTES de reconstruir la UI.
+     *
+     * Desde este punto la importación no vuelve
+     * a consultar los inputs ni recalcula el nivel.
+     */
+    const importPlan = this.#createImportPlan();
 
-    const updateExisting =
-      state.updateExisting;
+    const updateExisting = state.updateExisting;
 
-    const createNewInstance =
-      state.createNewInstance;
+    const createNewInstance = state.createNewInstance;
 
     state.busy = true;
 
     await this.render({
-      force: true
+      force: true,
     });
 
-    const service =
-      new PokemonImportService(
-        repository,
-        state.language
-      );
+    const service = new PokemonImportService(repository, state.language);
 
     const results = {
       created: 0,
       updated: 0,
       skipped: 0,
-      failed: 0
+      failed: 0,
     };
 
     try {
       await service.prepare();
 
-      for (
-        const request
-        of importPlan
-      ) {
-        const {
-          id,
-          pokemon,
-          level
-        } = request;
+      for (const request of importPlan) {
+        const { id, pokemon, level } = request;
 
         if (!pokemon) {
           results.failed += 1;
 
-          console.error(
-            `[${MODULE_ID}] Pokémon no encontrado: ${id}`
-          );
+          console.error(`[${MODULE_ID}] Pokémon no encontrado: ${id}`);
 
           continue;
         }
 
         try {
-          const result =
-            await service.importPokemon(
-              pokemon,
-              {
-                updateExisting,
-                createNewInstance,
-                level
-              }
-            );
+          const result = await service.importPokemon(pokemon, {
+            updateExisting,
+            createNewInstance,
+            level,
+          });
 
-          results[
-            result.status
-          ] += 1;
+          results[result.status] += 1;
 
-          if (
-            result.status !==
-            "skipped"
-          ) {
-            state.selected.delete(
-              id
-            );
+          if (result.status !== "skipped") {
+            state.selected.delete(id);
           }
         } catch (error) {
           results.failed += 1;
 
-          console.error(
-            `[${MODULE_ID}] ${pokemon.id}`,
-            error
-          );
+          console.error(`[${MODULE_ID}] ${pokemon.id}`, error);
         }
       }
 
-      notifyImportResults(
-        results
-      );
+      notifyImportResults(results);
     } finally {
-      state.busy =
-        false;
+      state.busy = false;
 
       await this.render({
-        force: true
+        force: true,
       });
     }
   }
 
   #createImportPlan() {
-    const state =
-      this.importerState;
+    const state = this.importerState;
 
-    const visibleLevels =
-      new Map();
+    const visibleLevels = new Map();
 
-    this.element
-      .querySelectorAll(
-        '[data-role="level-input"]'
-      )
-      .forEach(input => {
-        const id =
-          String(
-            input.dataset.pokemonId ??
-            ""
-          );
+    this.element.querySelectorAll('[data-role="level-input"]').forEach(input => {
+      const id = String(input.dataset.pokemonId ?? "");
 
-        if (!id) {
-          return;
-        }
+      if (!id) {
+        return;
+      }
 
-        const pokemon =
-          this.#getCatalogPokemon(
-            id
-          )
+      const pokemon = this.#getCatalogPokemon(id);
 
-        if (!pokemon) {
-          return;
-        }
+      if (!pokemon) {
+        return;
+      }
 
-        visibleLevels.set(
-          id,
-          clampPokemonLevel(
-            pokemon,
-            input.value
-          )
-        );
-      });
+      visibleLevels.set(id, clampPokemonLevel(pokemon, input.value));
+    });
 
-    return [
-      ...state.selected
-    ].map(id => {
-      const pokemon =
-        this.#getCatalogPokemon(
-          id
-        )
+    return [...state.selected].map(id => {
+      const pokemon = this.#getCatalogPokemon(id);
 
       if (!pokemon) {
         return {
           id,
           pokemon: null,
-          level: null
+          level: null,
         };
       }
 
-      const level =
-        visibleLevels.has(
-          id
-        )
-          ? visibleLevels.get(
-              id
-            )
-          : getPokemonImportLevel(
-              state,
-              pokemon
-            );
+      const level = visibleLevels.has(id)
+        ? visibleLevels.get(id)
+        : getPokemonImportLevel(state, pokemon);
 
-      state.levels.set(
-        id,
-        level
-      );
+      state.levels.set(id, level);
 
       return {
         id,
         pokemon,
-        level
+        level,
       };
     });
   }
 
-
   #updateSelectionUi() {
-    const state =
-      this.importerState;
+    const state = this.importerState;
 
     /*
-    * CONTADOR
-    */
-    const counter =
-      this.element.querySelector(
-        ".poke5e-importer__counter"
-      );
+     * CONTADOR
+     */
+    const counter = this.element.querySelector(".poke5e-importer__counter");
 
     if (counter) {
-      const visibleCount =
-        filterPokemon(
-          this._catalogPokemon,
-          state
-        ).length;
+      const visibleCount = filterPokemon(this._catalogPokemon, state).length;
 
       counter.textContent =
         `${visibleCount}/${this._catalogPokemon.length} visibles · ` +
         `${state.selected.size} seleccionados`;
     }
 
-
     /*
-    * BOTÓN IMPORTAR
-    */
-    const importButton =
-      this.element.querySelector(
-        '[data-action="import"]'
-      );
+     * BOTÓN IMPORTAR
+     */
+    const importButton = this.element.querySelector('[data-action="import"]');
 
     if (importButton) {
-      importButton.disabled =
-        state.busy ||
-        state.selected.size === 0;
+      importButton.disabled = state.busy || state.selected.size === 0;
     }
   }
 
   #scheduleSearchRender(input) {
-    if (
-      this._poke5eSearchTimer
-    ) {
-      clearTimeout(
-        this._poke5eSearchTimer
-      );
+    if (this._poke5eSearchTimer) {
+      clearTimeout(this._poke5eSearchTimer);
     }
 
-    const length =
-      input.value.length;
+    const length = input.value.length;
 
     this._poke5eSearchFocus = {
-      start:
-        input.selectionStart ??
-        length,
+      start: input.selectionStart ?? length,
 
-      end:
-        input.selectionEnd ??
-        length
+      end: input.selectionEnd ?? length,
     };
 
     /*
-    * No renderizamos en cada tecla.
-    *
-    * Esperamos una pequeña pausa para:
-    * - evitar reconstruir hasta 1151 filas continuamente;
-    * - mantener una escritura fluida;
-    * - reducir parpadeos.
-    */
-    this._poke5eSearchTimer =
-      window.setTimeout(
-        () => {
-          this._poke5eSearchTimer =
-            null;
+     * No renderizamos en cada tecla.
+     *
+     * Esperamos una pequeña pausa para:
+     * - evitar reconstruir hasta 1151 filas continuamente;
+     * - mantener una escritura fluida;
+     * - reducir parpadeos.
+     */
+    this._poke5eSearchTimer = window.setTimeout(() => {
+      this._poke5eSearchTimer = null;
 
-          void this.render({
-            force: true
-          });
-        },
-        150
-      );
+      void this.render({
+        force: true,
+      });
+    }, 150);
   }
 
-
   #restoreSearchFocus(root) {
-    const focus =
-      this._poke5eSearchFocus;
+    const focus = this._poke5eSearchFocus;
 
     if (!focus) {
       return;
     }
 
-    const input =
-      root.querySelector(
-        '[data-role="search"]'
-      );
+    const input = root.querySelector('[data-role="search"]');
 
     if (!input) {
       return;
     }
 
     input.focus({
-      preventScroll: true
+      preventScroll: true,
     });
 
-    const length =
-      input.value.length;
+    const length = input.value.length;
 
-    const start =
-      Math.min(
-        focus.start,
-        length
-      );
+    const start = Math.min(focus.start, length);
 
-    const end =
-      Math.min(
-        focus.end,
-        length
-      );
+    const end = Math.min(focus.end, length);
 
     try {
-      input.setSelectionRange(
-        start,
-        end
-      );
+      input.setSelectionRange(start, end);
     } catch {
       /*
-      * No hacemos nada si el navegador
-      * no permite seleccionar el rango.
-      */
+       * No hacemos nada si el navegador
+       * no permite seleccionar el rango.
+       */
     }
 
-    this._poke5eSearchFocus =
-      null;
+    this._poke5eSearchFocus = null;
   }
 }
 
@@ -1296,71 +820,33 @@ export class Poke5eImporter extends ApplicationV2 {
  * FILTERING
  * ============================================================ */
 
-function filterPokemon(
-  pokemon,
-  state
-) {
-  const query =
-    normalizeSearch(
-      state.search
-    );
+function filterPokemon(pokemon, state) {
+  const query = normalizeSearch(state.search);
 
-  return pokemon.filter(
-    entry => {
-      const primaryType =
-        normalizeType(
-          entry.primaryType ??
-          entry.types?.[0] ??
-          "normal"
-        );
+  return pokemon.filter(entry => {
+    const primaryType = normalizeType(entry.primaryType ?? entry.types?.[0] ?? "normal");
 
-      if (
-        state.type &&
-        primaryType !==
-        state.type
-      ) {
-        return false;
-      }
-
-      if (
-        state.sr &&
-        normalizeSr(
-          entry.sr
-        ) !== state.sr
-      ) {
-        return false;
-      }
-
-      if (!query) {
-        return true;
-      }
-
-      const names = [
-        entry.id,
-        entry.dexNumber,
-
-        localized(
-          entry.name,
-          "es",
-          ""
-        ),
-
-        localized(
-          entry.name,
-          "en",
-          ""
-        )
-      ].map(
-        normalizeSearch
-      );
-
-      return names.some(
-        value =>
-          value.includes(
-            query
-          )
-      );
+    if (state.type && primaryType !== state.type) {
+      return false;
     }
-  );
-}
 
+    if (state.sr && normalizeSr(entry.sr) !== state.sr) {
+      return false;
+    }
+
+    if (!query) {
+      return true;
+    }
+
+    const names = [
+      entry.id,
+      entry.dexNumber,
+
+      localized(entry.name, "es", ""),
+
+      localized(entry.name, "en", ""),
+    ].map(normalizeSearch);
+
+    return names.some(value => value.includes(query));
+  });
+}

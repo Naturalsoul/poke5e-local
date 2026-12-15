@@ -6,18 +6,15 @@ import {
   hasPokemonAbility,
   hasPokemonStatus,
   hasStatusImmunityAbility,
-  pokemonTypes
+  pokemonTypes,
 } from "../scripts/combat/status-runtime.mjs";
-import {
-  createAbilityItem,
-  createFlagDocument
-} from "./helpers/foundry-mocks.mjs";
+import { createAbilityItem, createFlagDocument } from "./helpers/foundry-mocks.mjs";
 
 const MODULE_ID = "poke5e-local";
 
 test("Comatose counts as effective Asleep without creating Asleep", () => {
   const actor = createFlagDocument({
-    items: [createAbilityItem("comatose")]
+    items: [createAbilityItem("comatose")],
   });
 
   assert.equal(hasPokemonStatus(actor, "asleep"), false);
@@ -27,7 +24,7 @@ test("Comatose counts as effective Asleep without creating Asleep", () => {
 
 test("Inner Focus grants Flinched immunity", () => {
   const actor = createFlagDocument({
-    items: [createAbilityItem("inner-focus")]
+    items: [createAbilityItem("inner-focus")],
   });
 
   assert.equal(hasStatusImmunityAbility(actor, "flinched"), true);
@@ -38,13 +35,10 @@ test("explicit activeAbilityId resolves ambiguity", () => {
     flags: {
       [MODULE_ID]: {
         activeAbilityId: "torrent",
-        types: ["water"]
-      }
+        types: ["water"],
+      },
     },
-    items: [
-      createAbilityItem("torrent"),
-      createAbilityItem("rain-dish")
-    ]
+    items: [createAbilityItem("torrent"), createAbilityItem("rain-dish")],
   });
 
   assert.equal(activePokemonAbilityId(actor), "torrent");

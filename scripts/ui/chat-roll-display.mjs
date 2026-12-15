@@ -8,12 +8,18 @@ function resultIsVisible(html) {
 }
 
 export function waitForVisibleResult(record) {
-  if (resultIsVisible(record.html)) {return Promise.resolve(true);}
-  if (record.html?.isConnected === false) {return Promise.resolve(false);}
+  if (resultIsVisible(record.html)) {
+    return Promise.resolve(true);
+  }
+  if (record.html?.isConnected === false) {
+    return Promise.resolve(false);
+  }
   return new Promise(resolve => {
     const observer = new MutationObserver(() => check());
     function check() {
-      if (!resultIsVisible(record.html)) {return;}
+      if (!resultIsVisible(record.html)) {
+        return;
+      }
       observer.disconnect();
       delete record.refresh;
       resolve(true);
@@ -36,7 +42,9 @@ export function afterPaint() {
 
 // The roll's message already exists: resolves once Dice So Nice has revealed it.
 export async function messageRollShown(message) {
-  if (message?.id) {await game.dice3d?.waitFor3DAnimationByMessageID?.(message.id);}
+  if (message?.id) {
+    await game.dice3d?.waitFor3DAnimationByMessageID?.(message.id);
+  }
   await afterPaint();
 }
 
@@ -46,23 +54,29 @@ export async function publishRollBeforeDamage(roll, data) {
   const key = `${game.user.id}:${Date.now()}:${++sequence}`;
   const record = {};
   let rendered;
-  const firstRender = new Promise(resolve => { rendered = resolve; });
+  const firstRender = new Promise(resolve => {
+    rendered = resolve;
+  });
   const listener = globalThis.Hooks?.on("dnd5e.renderChatMessage", (message, html) => {
-    if (message.getFlag(MODULE_ID, "rollDisplayKey") !== key) {return;}
+    if (message.getFlag(MODULE_ID, "rollDisplayKey") !== key) {
+      return;
+    }
     record.html = html;
     rendered();
     void afterPaint().then(() => record.refresh?.());
   });
   try {
-    const message = await roll.toMessage({ ...data, flags: { ...data.flags,
-      [MODULE_ID]: { ...data.flags?.[MODULE_ID], rollDisplayKey: key } } });
+    const message = await roll.toMessage({
+      ...data,
+      flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], rollDisplayKey: key } },
+    });
     if (!message?.id) {
       throw new Error("No se pudo publicar la tirada; no se aplicó el daño automático.");
     }
     await firstRender;
     await game.dice3d?.waitFor3DAnimationByMessageID?.(message.id);
     await afterPaint();
-    if (!await waitForVisibleResult(record)) {
+    if (!(await waitForVisibleResult(record))) {
       throw new Error("No se pudo mostrar la tirada en el chat; no se aplicó el daño automático.");
     }
     await afterPaint();
@@ -78,9 +92,13 @@ export function trackRollDisplay() {
   const key = `${game.user.id}:${Date.now()}:${++sequence}`;
   const record = {};
   let rendered;
-  const firstRender = new Promise(resolve => { rendered = resolve; });
+  const firstRender = new Promise(resolve => {
+    rendered = resolve;
+  });
   const listener = globalThis.Hooks?.on("dnd5e.renderChatMessage", (message, html) => {
-    if (message.getFlag(MODULE_ID, "rollDisplayKey") !== key) {return;}
+    if (message.getFlag(MODULE_ID, "rollDisplayKey") !== key) {
+      return;
+    }
     record.html = html;
     record.message = message;
     rendered();
@@ -101,6 +119,6 @@ export function trackRollDisplay() {
       } finally {
         stop();
       }
-    }
+    },
   };
 }

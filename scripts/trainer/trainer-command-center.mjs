@@ -1,43 +1,31 @@
 import { escapeHtml } from "../core/html.mjs";
-import { TRAINER_PATH_ACTION_ICONS, TRAINER_PATH_ACTION_RESOURCES, availableTrainerPathActions, trainerPathActionLabel, trainerPathActionName } from "./trainer-path-actions.mjs";
 import {
-  getTrainerLevel
-} from "./trainer-service.mjs";
+  TRAINER_PATH_ACTION_ICONS,
+  TRAINER_PATH_ACTION_RESOURCES,
+  availableTrainerPathActions,
+  trainerPathActionLabel,
+  trainerPathActionName,
+} from "./trainer-path-actions.mjs";
+import { getTrainerLevel } from "./trainer-service.mjs";
 
-import {
-  getTrainerProgressionState
-} from "./trainer-progression-service.mjs";
+import { getTrainerProgressionState } from "./trainer-progression-service.mjs";
 
-import {
-  getTrainerPartyState,
-  getTrainerPokeslotLimit
-} from "./trainer-party-service.mjs";
+import { getTrainerPartyState, getTrainerPokeslotLimit } from "./trainer-party-service.mjs";
 
-import {
-  canCurrentUserOperateTrainer
-} from "./trainer-ownership-service.mjs";
+import { canCurrentUserOperateTrainer } from "./trainer-ownership-service.mjs";
 
-import {
-  getPokemonExperienceState
-} from "../pokemon/pokemon-experience-service.mjs";
+import { getPokemonExperienceState } from "../pokemon/pokemon-experience-service.mjs";
 
-import {
-  MAX_SUPPORTED_TRAINER_LEVEL
-} from "./trainer-rules.mjs";
+import { MAX_SUPPORTED_TRAINER_LEVEL } from "./trainer-rules.mjs";
 import { getLanguage } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
-const ROOT_CLASS =
-  "poke5e-trainer-command-center";
+const ROOT_CLASS = "poke5e-trainer-command-center";
 
-const DEFAULT_POKEMON_ICON =
-  "icons/svg/mystery-man.svg";
-
+const DEFAULT_POKEMON_ICON = "icons/svg/mystery-man.svg";
 
 const LABELS = {
-
   es: {
     trainer: "Trainer",
     level: "Nv.",
@@ -46,94 +34,65 @@ const LABELS = {
     double: "Double",
     active: "Activos",
 
-    noActive:
-      "Sin Pokémon desplegados",
+    noActive: "Sin Pokémon desplegados",
 
-    noActiveHint:
-      "Despliega un Pokémon de la Party para comenzar.",
+    noActiveHint: "Despliega un Pokémon de la Party para comenzar.",
 
     party: "Party",
-
 
     deploy: "Desplegar",
     recall: "Retirar",
     switch: "Cambiar",
 
-    switchCancel:
-      "Cancelar cambio",
+    switchCancel: "Cancelar cambio",
 
-    switchIncoming:
-      "Entrar",
+    switchIncoming: "Entrar",
 
     activeBadge: "Activo",
 
-    openPokemonSheet:
-      "Abrir ficha",
+    openPokemonSheet: "Abrir ficha",
 
-    switchMode:
-      name =>
-        `Cambiando a ${name}: elige el Pokémon que entrará.`,
+    switchMode: name => `Cambiando a ${name}: elige el Pokémon que entrará.`,
 
     hp: "HP",
     ac: "AC",
 
-    noStatuses:
-      "Sin estados",
+    noStatuses: "Sin estados",
 
-    fainted:
-      "Debilitado",
+    fainted: "Debilitado",
 
-    moves:
-      "Moves",
+    moves: "Moves",
 
-    pp:
-      "PP",
+    pp: "PP",
 
-    use:
-      "Usar",
+    use: "Usar",
 
-    noMoves:
-      "Sin Moves conocidos",
+    noMoves: "Sin Moves conocidos",
 
-    noActivity:
-      "Sin actividad utilizable",
+    noActivity: "Sin actividad utilizable",
 
-    attack:
-      "Ataque",
+    attack: "Ataque",
 
-    save:
-      "Salvación",
+    save: "Salvación",
 
-    damage:
-      "Daño",
+    damage: "Daño",
 
-    utility:
-      "Usar",
-    
-    activeSlot:
-      "Slot activo disponible",
+    utility: "Usar",
 
-    trainerLevelUp:
-      "Subir Trainer",
+    activeSlot: "Slot activo disponible",
 
-    pokemonLevelUp:
-      "Subir nivel",
+    trainerLevelUp: "Subir Trainer",
 
-    pokemonLevelUpLocked:
-      remaining =>
-        `Faltan ${remaining} XP para subir de nivel`,
+    pokemonLevelUp: "Subir nivel",
 
-    pokemonLevelUpCapped:
-      level =>
-        `Al nivel de su Entrenador (Nv. ${level})`,
+    pokemonLevelUpLocked: remaining => `Faltan ${remaining} XP para subir de nivel`,
 
-    melee:
-      "Cuerpo a cuerpo",
+    pokemonLevelUpCapped: level => `Al nivel de su Entrenador (Nv. ${level})`,
 
-    ranged:
-      "A distancia",
+    melee: "Cuerpo a cuerpo",
+
+    ranged: "A distancia",
   },
-
 
   en: {
     trainer: "Trainer",
@@ -143,97 +102,68 @@ const LABELS = {
     double: "Double",
     active: "Active",
 
-    noActive:
-      "No Pokémon deployed",
+    noActive: "No Pokémon deployed",
 
-    noActiveHint:
-      "Deploy a Party Pokémon to begin.",
+    noActiveHint: "Deploy a Party Pokémon to begin.",
 
     party: "Party",
-
 
     deploy: "Deploy",
     recall: "Recall",
     switch: "Switch",
 
-    switchCancel:
-      "Cancel switch",
+    switchCancel: "Cancel switch",
 
-    switchIncoming:
-      "Switch in",
+    switchIncoming: "Switch in",
 
     activeBadge: "Active",
 
-    openPokemonSheet:
-      "Open sheet",
+    openPokemonSheet: "Open sheet",
 
-    switchMode:
-      name =>
-        `Switching ${name}: choose the incoming Pokémon.`,
+    switchMode: name => `Switching ${name}: choose the incoming Pokémon.`,
 
     hp: "HP",
     ac: "AC",
 
-    noStatuses:
-      "No conditions",
+    noStatuses: "No conditions",
 
-    fainted:
-      "Fainted",
+    fainted: "Fainted",
 
-    moves:
-      "Moves",
+    moves: "Moves",
 
-    pp:
-      "PP",
+    pp: "PP",
 
-    use:
-      "Use",
+    use: "Use",
 
-    noMoves:
-      "No known Moves",
+    noMoves: "No known Moves",
 
-    noActivity:
-      "No usable activity",
+    noActivity: "No usable activity",
 
-    attack:
-      "Attack",
+    attack: "Attack",
 
-    save:
-      "Save",
+    save: "Save",
 
-    damage:
-      "Damage",
+    damage: "Damage",
 
-    utility:
-      "Use",
+    utility: "Use",
 
-    activeSlot:
-      "Available active slot",
+    activeSlot: "Available active slot",
 
-    trainerLevelUp:
-      "Level Up Trainer",
+    trainerLevelUp: "Level Up Trainer",
 
-    pokemonLevelUp:
-      "Level Up",
+    pokemonLevelUp: "Level Up",
 
-    pokemonLevelUpLocked:
-      remaining =>
-        `${remaining} XP remaining to level up`,
+    pokemonLevelUpLocked: remaining => `${remaining} XP remaining to level up`,
 
-    pokemonLevelUpCapped:
-      level =>
-        `At its trainer's level (Lv. ${level})`,
+    pokemonLevelUpCapped: level => `At its trainer's level (Lv. ${level})`,
 
-    melee:
-      "Melee",
+    melee: "Melee",
 
-    ranged:
-      "Ranged",
-  }
+    ranged: "Ranged",
+  },
 };
 
 const TYPE_LABELS = {
-
   es: {
     normal: "Normal",
     fire: "Fuego",
@@ -253,9 +183,8 @@ const TYPE_LABELS = {
     dark: "Siniestro",
     steel: "Acero",
     fairy: "Hada",
-    typeless: "Sin tipo"
+    typeless: "Sin tipo",
   },
-
 
   en: {
     normal: "Normal",
@@ -276,97 +205,47 @@ const TYPE_LABELS = {
     dark: "Dark",
     steel: "Steel",
     fairy: "Fairy",
-    typeless: "Typeless"
-  }
+    typeless: "Typeless",
+  },
 };
 
-const RESOURCE_LABELS =
-  Object.freeze({
+const RESOURCE_LABELS = Object.freeze({
+  es: Object.freeze({
+    researcherUses: "Researcher",
 
-    es:
-      Object.freeze({
+    shadowPoints: "Shadow Points",
 
-        researcherUses:
-          "Researcher",
+    tacticalPoints: "Tactical Points",
 
-        shadowPoints:
-          "Shadow Points",
+    masterTrainerUses: "Master Trainer",
+    skillDice: "Skill Dice",
+    cheerleaderUses: "Cheerleader",
+  }),
+  en: Object.freeze({
+    researcherUses: "Researcher",
 
-        tacticalPoints:
-          "Tactical Points",
+    shadowPoints: "Shadow Points",
 
-        masterTrainerUses:
-          "Master Trainer",
-        skillDice:
-          "Skill Dice",
-        cheerleaderUses:
-          "Cheerleader"
-      }),
-    en:
-      Object.freeze({
+    tacticalPoints: "Tactical Points",
 
-        researcherUses:
-          "Researcher",
+    masterTrainerUses: "Master Trainer",
+    skillDice: "Skill Dice",
+    cheerleaderUses: "Cheerleader",
+  }),
+});
 
-        shadowPoints:
-          "Shadow Points",
-
-        tacticalPoints:
-          "Tactical Points",
-
-        masterTrainerUses:
-          "Master Trainer",
-        skillDice:
-          "Skill Dice",
-        cheerleaderUses:
-          "Cheerleader"
-      })
-  });
-
-
-
-function pokemonFromUuid(
-  uuid
-) {
-
-  return (
-    game.actors.find(
-      actor =>
-        actor.uuid ===
-        uuid
-    ) ??
-    null
-  );
+function pokemonFromUuid(uuid) {
+  return game.actors.find(actor => actor.uuid === uuid) ?? null;
 }
 
+function getTrainerView(trainer) {
+  const state = getTrainerPartyState(trainer);
 
-function getTrainerView(
-  trainer
-) {
+  const activeUuidSet = new Set(state.activePokemonUuids);
 
-  const state =
-    getTrainerPartyState(
-      trainer
-    );
+  const partyPokemon = state.pokemonUuids.map(pokemonFromUuid).filter(Boolean);
 
-  const activeUuidSet =
-    new Set(
-      state.activePokemonUuids
-    );
-
-  const partyPokemon =
-    state.pokemonUuids
-      .map(
-        pokemonFromUuid
-      )
-      .filter(Boolean);
-
-  const activePokemon =
-    state.activePokemonUuids
-      .map(
-        pokemonFromUuid
-      )
-      .filter(Boolean);
+  const activePokemon = state.activePokemonUuids.map(pokemonFromUuid).filter(Boolean);
 
   return {
     state,
@@ -374,10 +253,7 @@ function getTrainerView(
     partyPokemon,
     activePokemon,
 
-    pokeslotLimit:
-      getTrainerPokeslotLimit(
-        trainer
-      )
+    pokeslotLimit: getTrainerPokeslotLimit(trainer),
   };
 }
 
@@ -385,85 +261,37 @@ function getTrainerView(
  * TRAINER RESOURCES
  * ============================================================ */
 
-function normalizeResourceAmount(
-  value
-) {
+function normalizeResourceAmount(value) {
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  return Number.isFinite(
-    numeric
-  )
-    ? Math.max(
-        0,
-        Math.trunc(
-          numeric
-        )
-      )
-    : 0;
+  return Number.isFinite(numeric) ? Math.max(0, Math.trunc(numeric)) : 0;
 }
 
-
-function humanizeResourceId(
-  resourceId
-) {
-
-  const normalized =
-    String(
-      resourceId ??
-      ""
-    )
-      .replace(
-        /([a-z0-9])([A-Z])/g,
-        "$1 $2"
-      )
-      .replace(
-        /[-_]+/g,
-        " "
-      )
-      .trim();
-
+function humanizeResourceId(resourceId) {
+  const normalized = String(resourceId ?? "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[-_]+/g, " ")
+    .trim();
 
   if (!normalized) {
-
     return "Resource";
   }
 
-
-  return (
-    normalized
-      .charAt(0)
-      .toUpperCase() +
-    normalized.slice(1)
-  );
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
-
-function trainerResourceLabel(
-  resourceId
-) {
-
-  return (
-    RESOURCE_LABELS[
-      getLanguage()
-    ]?.[resourceId] ??
-    humanizeResourceId(
-      resourceId
-    )
-  );
+function trainerResourceLabel(resourceId) {
+  return RESOURCE_LABELS[getLanguage()]?.[resourceId] ?? humanizeResourceId(resourceId);
 }
-
 
 // Resources in shownByButtons are already displayed on their feature button.
 const GM_ENTRY_ACTIONS = ["trainer-skill-dice", "trainer-cheerleader"];
 
 // Only the GM types these uses back in: a value, or +N / -N.
 function resourceEntryMarkup(trainer, action) {
-  if (!GM_ENTRY_ACTIONS.includes(action) || !game.user?.isGM) {return "";}
+  if (!GM_ENTRY_ACTIONS.includes(action) || !game.user?.isGM) {
+    return "";
+  }
   const resourceId = TRAINER_PATH_ACTION_RESOURCES[action];
   const value = getTrainerProgressionState(trainer)?.resources?.[resourceId]?.value ?? 0;
   const name = trainerPathActionName(action);
@@ -472,71 +300,28 @@ function resourceEntryMarkup(trainer, action) {
     data-resource-id="${resourceId}" value="${value}" title="${label}" aria-label="${label}">`;
 }
 
-function trainerResourceCountersMarkup(
-  trainer,
-  shownByButtons = []
-) {
+function trainerResourceCountersMarkup(trainer, shownByButtons = []) {
+  const progression = getTrainerProgressionState(trainer);
 
-  const progression =
-    getTrainerProgressionState(
-      trainer
-    );
+  const resources = progression?.resources ?? {};
 
+  return Object.entries(resources)
+    .map(([resourceId, resource]) => {
+      const maximum = normalizeResourceAmount(resource?.max);
 
-  const resources =
-    progression
-      ?.resources ??
-    {};
+      if (shownByButtons.includes(resourceId)) {
+        return "";
+      }
 
+      if (maximum <= 0) {
+        return "";
+      }
 
-  return Object.entries(
-    resources
-  )
-    .map(
-      ([
-        resourceId,
-        resource
-      ]) => {
+      const value = Math.min(normalizeResourceAmount(resource?.value), maximum);
 
-        const maximum =
-          normalizeResourceAmount(
-            resource?.max
-          );
+      const label = trainerResourceLabel(resourceId);
 
-
-        if (
-          shownByButtons.includes(
-            resourceId
-          )
-        ) {
-          return "";
-        }
-
-
-        if (
-          maximum <= 0
-        ) {
-
-          return "";
-        }
-
-
-        const value =
-          Math.min(
-            normalizeResourceAmount(
-              resource?.value
-            ),
-            maximum
-          );
-
-
-        const label =
-          trainerResourceLabel(
-            resourceId
-          );
-
-
-        return `
+      return `
           <span
             title="${escapeHtml(label)}"
             data-trainer-resource="${escapeHtml(resourceId)}"
@@ -553,149 +338,52 @@ function trainerResourceCountersMarkup(
             </strong>
           </span>
         `;
-      }
-    )
+    })
     .join("");
 }
 
-function pokemonImage(
-  pokemon
-) {
-
-  return escapeHtml(
-    pokemon?.img ||
-    DEFAULT_POKEMON_ICON
-  );
+function pokemonImage(pokemon) {
+  return escapeHtml(pokemon?.img || DEFAULT_POKEMON_ICON);
 }
 
+function pokemonLevel(pokemon) {
+  const value = Number(pokemon.getFlag(MODULE_ID, "level"));
 
-function pokemonLevel(
-  pokemon
-) {
-
-  const value =
-    Number(
-      pokemon.getFlag(
-        MODULE_ID,
-        "level"
-      )
-    );
-
-  return Number.isFinite(
-    value
-  )
-    ? Math.trunc(
-        value
-      )
-    : null;
+  return Number.isFinite(value) ? Math.trunc(value) : null;
 }
 
-function normalizeType(
-  value
-) {
-
-  return String(
-    value ??
-    ""
-  )
+function normalizeType(value) {
+  return String(value ?? "")
     .trim()
     .toLowerCase();
 }
 
+export function localizedType(type) {
+  const normalized = normalizeType(type);
 
-export function localizedType(
-  type
-) {
-
-  const normalized =
-    normalizeType(
-      type
-    );
-
-
-  return (
-    TYPE_LABELS[
-      getLanguage()
-    ]?.[normalized] ??
-    normalized
-  );
+  return TYPE_LABELS[getLanguage()]?.[normalized] ?? normalized;
 }
 
+function pokemonTypes(pokemon) {
+  const stored = pokemon.getFlag(MODULE_ID, "types");
 
-function pokemonTypes(
-  pokemon
-) {
+  const primary = normalizeType(pokemon.getFlag(MODULE_ID, "primaryType"));
 
-  const stored =
-    pokemon.getFlag(
-      MODULE_ID,
-      "types"
-    );
+  const types = Array.isArray(stored) ? stored.map(normalizeType).filter(Boolean) : [];
 
-
-  const primary =
-    normalizeType(
-      pokemon.getFlag(
-        MODULE_ID,
-        "primaryType"
-      )
-    );
-
-
-  const types =
-    Array.isArray(
-      stored
-    )
-      ? stored
-          .map(
-            normalizeType
-          )
-          .filter(Boolean)
-      : [];
-
-
-  if (
-    !types.length &&
-    primary
-  ) {
-
-    types.push(
-      primary
-    );
+  if (!types.length && primary) {
+    types.push(primary);
   }
 
-
-  return [
-    ...new Set(
-      types
-    )
-  ].slice(
-    0,
-    2
-  );
+  return [...new Set(types)].slice(0, 2);
 }
 
-
-function pokemonPrimaryType(
-  pokemon
-) {
-
-  return (
-    pokemonTypes(
-      pokemon
-    )[0] ??
-    "normal"
-  );
+function pokemonPrimaryType(pokemon) {
+  return pokemonTypes(pokemon)[0] ?? "normal";
 }
 
-
-function pokemonTypeBadgesMarkup(
-  pokemon
-) {
-
-  return pokemonTypes(
-    pokemon
-  )
+function pokemonTypeBadgesMarkup(pokemon) {
+  return pokemonTypes(pokemon)
     .map(
       type => `
         <span
@@ -703,133 +391,58 @@ function pokemonTypeBadgesMarkup(
           data-pokemon-type="${escapeHtml(type)}"
           data-type="${escapeHtml(type)}"
         >
-          ${escapeHtml(
-            localizedType(
-              type
-            )
-          )}
+          ${escapeHtml(localizedType(type))}
         </span>
-      `
+      `,
     )
     .join("");
 }
 
+function pokemonHp(pokemon) {
+  const hp = pokemon.system?.attributes?.hp ?? {};
 
-function pokemonHp(
-  pokemon
-) {
+  const value = Number(hp.value ?? 0);
 
-  const hp =
-    pokemon.system
-      ?.attributes
-      ?.hp ??
-    {};
-
-  const value =
-    Number(
-      hp.value ??
-      0
-    );
-
-  const max =
-    Number(
-      hp.max ??
-      0
-    );
+  const max = Number(hp.max ?? 0);
 
   return {
-    value:
-      Number.isFinite(value)
-        ? value
-        : 0,
+    value: Number.isFinite(value) ? value : 0,
 
-    max:
-      Number.isFinite(max)
-        ? max
-        : 0
+    max: Number.isFinite(max) ? max : 0,
   };
 }
 
+function pokemonAc(pokemon) {
+  const ac = pokemon.system?.attributes?.ac ?? {};
 
-function pokemonAc(
-  pokemon
-) {
+  const value = Number(ac.value ?? ac.flat);
 
-  const ac =
-    pokemon.system
-      ?.attributes
-      ?.ac ??
-    {};
-
-  const value =
-    Number(
-      ac.value ??
-      ac.flat
-    );
-
-  return Number.isFinite(
-    value
-  )
-    ? value
-    : "—";
+  return Number.isFinite(value) ? value : "—";
 }
 
-
-function hpPercent(
-  hp
-) {
-
-  if (
-    hp.max <= 0
-  ) {
+function hpPercent(hp) {
+  if (hp.max <= 0) {
     return 0;
   }
 
-  return Math.max(
-    0,
-    Math.min(
-      100,
-      (
-        hp.value /
-        hp.max
-      ) * 100
-    )
-  );
+  return Math.max(0, Math.min(100, (hp.value / hp.max) * 100));
 }
 
-function pokemonExperienceMarkup(
-  pokemon,
-  variant
-) {
+function pokemonExperienceMarkup(pokemon, variant) {
+  const experience = getPokemonExperienceState(pokemon);
 
-  const experience =
-    getPokemonExperienceState(
-      pokemon
-    );
-
-
-  const percent =
-    Math.max(
-      0,
-      Math.min(
-        100,
-        Number(
-          experience.percent
-        ) ||
-        0
-      )
-    );
-
+  const percent = Math.max(0, Math.min(100, Number(experience.percent) || 0));
 
   let state = "progress";
-  if (experience.isMaxLevel) {state = "max";} else if (experience.readyToLevel) {state = "ready";}
+  if (experience.isMaxLevel) {
+    state = "max";
+  } else if (experience.readyToLevel) {
+    state = "ready";
+  }
 
-
-  const value =
-    experience.isMaxLevel
-      ? `${experience.total} MAX`
-      : `${experience.total}/${experience.nextLevelXp}`;
-
+  const value = experience.isMaxLevel
+    ? `${experience.total} MAX`
+    : `${experience.total}/${experience.nextLevelXp}`;
 
   return `
     <div
@@ -865,105 +478,48 @@ function pokemonExperienceMarkup(
   `;
 }
 
-function isPokemonFainted(
-  hp
-) {
-
-  return (
-    hp.max > 0 &&
-    hp.value <= 0
-  );
+function isPokemonFainted(hp) {
+  return hp.max > 0 && hp.value <= 0;
 }
 
-
-function getHpVisualState(
-  hp
-) {
-
-  if (
-    hp.max <= 0
-  ) {
-
+function getHpVisualState(hp) {
+  if (hp.max <= 0) {
     return "unknown";
   }
 
-
-  if (
-    isPokemonFainted(
-      hp
-    )
-  ) {
-
+  if (isPokemonFainted(hp)) {
     return "fainted";
   }
 
+  const ratio = hp.value / hp.max;
 
-  const ratio =
-    hp.value /
-    hp.max;
-
-
-  if (
-    ratio <= 0.2
-  ) {
-
+  if (ratio <= 0.2) {
     return "critical";
   }
 
-
-  if (
-    ratio <= 0.5
-  ) {
-
+  if (ratio <= 0.5) {
     return "warning";
   }
-
 
   return "healthy";
 }
 
-function activeStatusEffects(
-  pokemon
-) {
-
-  return [
-    ...pokemon.effects
-  ].filter(
-    effect => {
-
-      if (
-        effect.disabled
-      ) {
-        return false;
-      }
-
-      const statuses =
-        Array.from(
-          effect.statuses ??
-          []
-        );
-
-      return statuses.length >
-        0;
+function activeStatusEffects(pokemon) {
+  return [...pokemon.effects].filter(effect => {
+    if (effect.disabled) {
+      return false;
     }
-  );
+
+    const statuses = Array.from(effect.statuses ?? []);
+
+    return statuses.length > 0;
+  });
 }
 
+function statusMarkup(pokemon, labels) {
+  const effects = activeStatusEffects(pokemon);
 
-function statusMarkup(
-  pokemon,
-  labels
-) {
-
-  const effects =
-    activeStatusEffects(
-      pokemon
-    );
-
-  if (
-    !effects.length
-  ) {
-
+  if (!effects.length) {
     return `
       <span
         class="poke5e-trainer-command-card__status-empty"
@@ -985,7 +541,7 @@ function statusMarkup(
             alt="${escapeHtml(effect.name)}"
           >
         </span>
-      `
+      `,
     )
     .join("");
 }
@@ -1003,28 +559,15 @@ function actionButton({
   iconOnly = false,
   extraClass = "",
   disabled = false,
-  title = null
+  title = null,
 }) {
+  const primaryClass = primary ? " poke5e-trainer-command-action--primary" : "";
 
-  const primaryClass =
-    primary
-      ? " poke5e-trainer-command-action--primary"
-      : "";
+  const iconOnlyClass = iconOnly ? " poke5e-trainer-command-action--icon" : "";
 
-  const iconOnlyClass =
-    iconOnly
-      ? " poke5e-trainer-command-action--icon"
-      : "";
+  const customClass = extraClass ? ` ${extraClass}` : "";
 
-  const customClass =
-    extraClass
-      ? ` ${extraClass}`
-      : "";
-
-  const buttonTitle =
-    title ??
-    label;
-
+  const buttonTitle = title ?? label;
 
   return `
     <button
@@ -1034,11 +577,7 @@ function actionButton({
       data-pokemon-id="${escapeHtml(pokemon.id)}"
       title="${escapeHtml(buttonTitle)}"
       aria-label="${escapeHtml(buttonTitle)}"
-      ${
-        disabled
-          ? 'disabled data-command-persistent-disabled="true"'
-          : ""
-      }
+      ${disabled ? 'disabled data-command-persistent-disabled="true"' : ""}
     >
       <i
         class="${escapeHtml(icon)}"
@@ -1058,11 +597,7 @@ function actionButton({
   `;
 }
 
-function pokemonSheetButton(
-  pokemon,
-  labels
-) {
-
+function pokemonSheetButton(pokemon, labels) {
   return `
     <button
       type="button"
@@ -1089,124 +624,58 @@ function pokemonSheetButton(
   `;
 }
 
-function pokemonLevelUpButton(
-  pokemon,
-  labels,
-  {
-    iconOnly = false,
-    extraClass = ""
-  } = {}
-) {
+function pokemonLevelUpButton(pokemon, labels, { iconOnly = false, extraClass = "" } = {}) {
+  const level = pokemonLevel(pokemon);
 
-  const level =
-    pokemonLevel(
-      pokemon
-    );
-
-
-  if (
-    !game.user.isGM ||
-    level == null ||
-    level >= 20
-  ) {
-
+  if (!game.user.isGM || level == null || level >= 20) {
     return "";
   }
 
+  const experience = getPokemonExperienceState(pokemon);
 
-  const experience =
-    getPokemonExperienceState(
-      pokemon
-    );
+  const readyToLevel = experience.readyToLevel;
 
+  const lockedTitle = experience.atLevelCap
+    ? labels.pokemonLevelUpCapped(experience.levelCap)
+    : labels.pokemonLevelUpLocked(experience.xpRemaining);
 
-  const readyToLevel =
-    experience.readyToLevel;
-
-
-  const lockedTitle =
-    experience.atLevelCap
-      ? labels.pokemonLevelUpCapped(
-        experience.levelCap
-      )
-      : labels.pokemonLevelUpLocked(
-        experience.xpRemaining
-      );
-
-  const title =
-    readyToLevel
-      ? labels.pokemonLevelUp
-      : lockedTitle;
-
+  const title = readyToLevel ? labels.pokemonLevelUp : lockedTitle;
 
   return actionButton({
-    action:
-      "pokemon-level-up",
+    action: "pokemon-level-up",
 
     pokemon,
 
-    icon:
-      "fa-solid fa-arrow-up",
+    icon: "fa-solid fa-arrow-up",
 
-    label:
-      labels.pokemonLevelUp,
+    label: labels.pokemonLevelUp,
 
     title,
 
-    disabled:
-      !readyToLevel,
+    disabled: !readyToLevel,
 
     iconOnly,
 
-    extraClass
+    extraClass,
   });
 }
 
-function activeCardMarkup(
-  pokemon,
-  labels,
-  editable
-) {
+function activeCardMarkup(pokemon, labels, editable) {
+  const hp = pokemonHp(pokemon);
 
-  const hp =
-    pokemonHp(
-      pokemon
-    );
+  const level = pokemonLevel(pokemon);
 
+  const primaryType = pokemonPrimaryType(pokemon);
 
-  const level =
-    pokemonLevel(
-      pokemon
-    );
+  const hpState = getHpVisualState(hp);
 
+  const fainted = isPokemonFainted(hp);
 
-  const primaryType =
-    pokemonPrimaryType(
-      pokemon
-    );
-
-  const hpState =
-    getHpVisualState(
-      hp
-    );
-
-
-  const fainted =
-    isPokemonFainted(
-      hp
-    );
-
-  const levelUpCornerButton =
-    pokemonLevelUpButton(
-      pokemon,
-      labels,
-      {
-        iconOnly: true,
-        extraClass:
-          "poke5e-trainer-command-action--level-up poke5e-trainer-command-action--level-up-corner"
-      }
-    );
-
+  const levelUpCornerButton = pokemonLevelUpButton(pokemon, labels, {
+    iconOnly: true,
+    extraClass:
+      "poke5e-trainer-command-action--level-up poke5e-trainer-command-action--level-up-corner",
+  });
 
   return `
     <article
@@ -1263,9 +732,7 @@ function activeCardMarkup(
 
           <div class="poke5e-trainer-command-card__types">
 
-            ${pokemonTypeBadgesMarkup(
-              pokemon
-            )}
+            ${pokemonTypeBadgesMarkup(pokemon)}
 
           </div>
 
@@ -1319,17 +786,11 @@ function activeCardMarkup(
           </div>
 
 
-          ${pokemonExperienceMarkup(
-            pokemon,
-            "active"
-          )}
+          ${pokemonExperienceMarkup(pokemon, "active")}
 
 
           <div class="poke5e-trainer-command-card__statuses">
-            ${statusMarkup(
-              pokemon,
-              labels
-            )}
+            ${statusMarkup(pokemon, labels)}
 
           </div>
 
@@ -1341,39 +802,29 @@ function activeCardMarkup(
           ? `
             <div class="poke5e-trainer-command-card__actions">
 
-              ${pokemonSheetButton(
-                pokemon,
-                labels
-              )}
+              ${pokemonSheetButton(pokemon, labels)}
 
               ${actionButton({
-                action:
-                  "switch-start",
+                action: "switch-start",
 
                 pokemon,
 
-                icon:
-                  "fa-solid fa-right-left",
+                icon: "fa-solid fa-right-left",
 
-                label:
-                  labels.switch,
+                label: labels.switch,
 
-                primary:
-                  true
+                primary: true,
               })}
 
 
               ${actionButton({
-                action:
-                  "recall",
+                action: "recall",
 
                 pokemon,
 
-                icon:
-                  "fa-solid fa-arrow-down",
+                icon: "fa-solid fa-arrow-down",
 
-                label:
-                  labels.recall
+                label: labels.recall,
               })}
 
             </div>
@@ -1385,10 +836,7 @@ function activeCardMarkup(
   `;
 }
 
-function emptyActiveSlotMarkup(
-  labels
-) {
-
+function emptyActiveSlotMarkup(labels) {
   return `
     <article
       class="
@@ -1416,45 +864,14 @@ function emptyActiveSlotMarkup(
   `;
 }
 
-function activeMarkup(
-  view,
-  labels,
-  editable,
-  maxActive
-) {
+function activeMarkup(view, labels, editable, maxActive) {
+  const cards = view.activePokemon.map(pokemon => activeCardMarkup(pokemon, labels, editable));
 
-  const cards =
-    view.activePokemon.map(
-      pokemon =>
-        activeCardMarkup(
-          pokemon,
-          labels,
-          editable
-        )
-    );
+  const emptySlots = Math.max(maxActive - cards.length, 0);
 
-
-  const emptySlots =
-    Math.max(
-      maxActive -
-        cards.length,
-      0
-    );
-
-
-  for (
-    let index = 0;
-    index < emptySlots;
-    index += 1
-  ) {
-
-    cards.push(
-      emptyActiveSlotMarkup(
-        labels
-      )
-    );
+  for (let index = 0; index < emptySlots; index += 1) {
+    cards.push(emptyActiveSlotMarkup(labels));
   }
-
 
   return `
     <div class="poke5e-trainer-command-active-grid">
@@ -1465,113 +882,56 @@ function activeMarkup(
   `;
 }
 
+function partyCardMarkup(pokemon, active, switchOutgoingUuid, labels, editable) {
+  const hp = pokemonHp(pokemon);
 
-function partyCardMarkup(
-  pokemon,
-  active,
-  switchOutgoingUuid,
-  labels,
-  editable
-) {
-
-  const hp =
-    pokemonHp(
-      pokemon
-    );
-
-
-  const switching =
-    Boolean(
-      switchOutgoingUuid
-    );
-
+  const switching = Boolean(switchOutgoingUuid);
 
   const levelUpButton =
-    editable &&
-    !active &&
-    !switching
-      ? pokemonLevelUpButton(
-          pokemon,
-          labels,
-          {
-            iconOnly: true,
-            extraClass:
-              "poke5e-trainer-command-action--level-up"
-          }
-        )
+    editable && !active && !switching
+      ? pokemonLevelUpButton(pokemon, labels, {
+          iconOnly: true,
+          extraClass: "poke5e-trainer-command-action--level-up",
+        })
       : "";
 
+  let actions = "";
 
-  let actions =
-    "";
+  if (editable && !active) {
+    if (switching) {
+      actions = actionButton({
+        action: "switch-complete",
 
+        pokemon,
 
-  if (
-    editable &&
-    !active
-  ) {
+        icon: "fa-solid fa-arrow-right-to-bracket",
 
-    if (
-      switching
-    ) {
+        label: labels.switchIncoming,
 
-      actions =
-        actionButton({
-          action:
-            "switch-complete",
-
-          pokemon,
-
-          icon:
-            "fa-solid fa-arrow-right-to-bracket",
-
-          label:
-            labels.switchIncoming,
-
-          primary:
-            true
-        });
-
+        primary: true,
+      });
     } else {
-
       actions = `
         ${actionButton({
-          action:
-            "deploy",
+          action: "deploy",
 
           pokemon,
 
-          icon:
-            "fa-solid fa-bolt",
+          icon: "fa-solid fa-bolt",
 
-          label:
-            labels.deploy,
+          label: labels.deploy,
 
-          primary:
-            true
+          primary: true,
         })}
       `;
     }
   }
 
+  const primaryType = pokemonPrimaryType(pokemon);
 
-  const primaryType =
-    pokemonPrimaryType(
-      pokemon
-    );
+  const hpState = getHpVisualState(hp);
 
-
-  const hpState =
-    getHpVisualState(
-      hp
-    );
-
-
-  const fainted =
-    isPokemonFainted(
-      hp
-    );
-
+  const fainted = isPokemonFainted(hp);
 
   return `
     <article
@@ -1660,10 +1020,7 @@ function partyCardMarkup(
         </div>
 
 
-        ${pokemonExperienceMarkup(
-          pokemon,
-          "party"
-        )}
+        ${pokemonExperienceMarkup(pokemon, "party")}
 
       </div>
 
@@ -1682,55 +1039,32 @@ function partyCardMarkup(
   `;
 }
 
-
-function partyMarkup(
-  view,
-  state,
-  labels,
-  editable
-) {
-
+function partyMarkup(view, state, labels, editable) {
   return view.partyPokemon
-    .map(
-      pokemon =>
-        partyCardMarkup(
-          pokemon,
+    .map(pokemon =>
+      partyCardMarkup(
+        pokemon,
 
-          view.activeUuidSet.has(
-            pokemon.uuid
-          ),
+        view.activeUuidSet.has(pokemon.uuid),
 
-          state.switchOutgoingUuid,
-          labels,
-          editable
-        )
+        state.switchOutgoingUuid,
+        labels,
+        editable,
+      ),
     )
     .join("");
 }
 
-
-function switchBannerMarkup(
-  state,
-  labels
-) {
-
-  if (
-    !state.switchOutgoingUuid
-  ) {
+function switchBannerMarkup(state, labels) {
+  if (!state.switchOutgoingUuid) {
     return "";
   }
 
-
-  const outgoing =
-    pokemonFromUuid(
-      state.switchOutgoingUuid
-    );
-
+  const outgoing = pokemonFromUuid(state.switchOutgoingUuid);
 
   if (!outgoing) {
     return "";
   }
-
 
   return `
     <div class="poke5e-trainer-switch-banner">
@@ -1742,11 +1076,7 @@ function switchBannerMarkup(
           aria-hidden="true"
         ></i>
 
-        ${escapeHtml(
-          labels.switchMode(
-            outgoing.name
-          )
-        )}
+        ${escapeHtml(labels.switchMode(outgoing.name))}
 
       </span>
 
@@ -1761,30 +1091,12 @@ function switchBannerMarkup(
   `;
 }
 
+export function buildTrainerCommandCenter(trainer, state) {
+  const labels = LABELS[getLanguage()];
 
-export function buildTrainerCommandCenter(
-  trainer,
-  state
-) {
+  const view = getTrainerView(trainer);
 
-  const labels =
-    LABELS[
-      getLanguage()
-    ];
-
-
-  const view =
-    getTrainerView(
-      trainer
-    );
-
-
-  const level =
-    getTrainerLevel(
-      trainer
-    ) ??
-    1;
-
+  const level = getTrainerLevel(trainer) ?? 1;
 
   /*
    * Contrato de permisos:
@@ -1801,29 +1113,15 @@ export function buildTrainerCommandCenter(
    * Observer / Limited:
    * - solo visualización
    */
-  const editable =
-    canCurrentUserOperateTrainer(
-      trainer
-    );
+  const editable = canCurrentUserOperateTrainer(trainer);
 
+  const root = document.createElement("section");
 
-  const root =
-    document.createElement(
-      "section"
-    );
+  root.className = ROOT_CLASS;
 
+  root.dataset.trainerId = trainer.id;
 
-  root.className =
-    ROOT_CLASS;
-
-  root.dataset.trainerId =
-    trainer.id;
-
-  root.dataset.maxActive =
-    String(
-      state.maxActive
-    );
-
+  root.dataset.maxActive = String(state.maxActive);
 
   root.innerHTML = `
     <header class="poke5e-trainer-command-header">
@@ -1847,9 +1145,7 @@ export function buildTrainerCommandCenter(
 
 
         ${
-          game.user.isGM &&
-          level <
-            MAX_SUPPORTED_TRAINER_LEVEL
+          game.user.isGM && level < MAX_SUPPORTED_TRAINER_LEVEL
             ? `
               <button
                 type="button"
@@ -1894,16 +1190,22 @@ export function buildTrainerCommandCenter(
         ${trainerResourceCountersMarkup(
           trainer,
           editable
-            ? availableTrainerPathActions(trainer).map(action => TRAINER_PATH_ACTION_RESOURCES[action])
-            : []
+            ? availableTrainerPathActions(trainer).map(
+                action => TRAINER_PATH_ACTION_RESOURCES[action],
+              )
+            : [],
         )}
         ${
           editable
-            ? availableTrainerPathActions(trainer).map(action => `
+            ? availableTrainerPathActions(trainer)
+                .map(
+                  action => `
               <button type="button" class="poke5e-trainer-command-feature" data-command-action="${action}">
                 <i class="fa-solid ${TRAINER_PATH_ACTION_ICONS[action]}" aria-hidden="true"></i>
                 ${escapeHtml(trainerPathActionLabel(trainer, action))}
-              </button>${resourceEntryMarkup(trainer, action)}`).join("")
+              </button>${resourceEntryMarkup(trainer, action)}`,
+                )
+                .join("")
             : ""
         }
       </div>
@@ -1946,10 +1248,7 @@ export function buildTrainerCommandCenter(
     </header>
 
 
-    ${switchBannerMarkup(
-      state,
-      labels
-    )}
+    ${switchBannerMarkup(state, labels)}
 
 
     <section
@@ -1973,12 +1272,7 @@ export function buildTrainerCommandCenter(
       </header>
 
 
-      ${activeMarkup(
-        view,
-        labels,
-        editable,
-        state.maxActive
-      )}
+      ${activeMarkup(view, labels, editable, state.maxActive)}
 
     </section>
 
@@ -2001,18 +1295,12 @@ export function buildTrainerCommandCenter(
 
       <div class="poke5e-trainer-party-grid-inline">
 
-        ${partyMarkup(
-          view,
-          state,
-          labels,
-          editable
-        )}
+        ${partyMarkup(view, state, labels, editable)}
 
       </div>
 
     </section>
   `;
-
 
   return root;
 }

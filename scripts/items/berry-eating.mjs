@@ -10,13 +10,26 @@ const tokenSide = actor => actor?.getActiveTokens?.()[0]?.document?.disposition 
 // The opponent in the current combat whose Unnerve stops `pokemon` from eating berries.
 export function unnervedBy(pokemon) {
   const side = tokenSide(pokemon);
-  return [...game.combat?.combatants ?? []].map(combatant => combatant.actor)
-    .find(actor => actor && actor !== pokemon && UNNERVE.some(abilityId => hasPokemonAbility(actor, abilityId))
-      && tokenSide(actor) !== side) ?? null;
+  return (
+    [...(game.combat?.combatants ?? [])]
+      .map(combatant => combatant.actor)
+      .find(
+        actor =>
+          actor &&
+          actor !== pokemon &&
+          UNNERVE.some(abilityId => hasPokemonAbility(actor, abilityId)) &&
+          tokenSide(actor) !== side,
+      ) ?? null
+  );
 }
 
 // Harvest and Cud Chew need the berry that was eaten and when.
 export async function rememberEatenBerry(pokemon, source) {
-  if (!source || !["harvest", "cud-chew"].some(abilityId => hasPokemonAbility(pokemon, abilityId))) {return;}
+  if (
+    !source ||
+    !["harvest", "cud-chew"].some(abilityId => hasPokemonAbility(pokemon, abilityId))
+  ) {
+    return;
+  }
   await pokemon.setFlag(MODULE_ID, EATEN_FLAG, { source, round: game.combat?.round ?? null });
 }

@@ -4,7 +4,7 @@ import {
   createAbilityItem,
   createFlagDocument,
   createHooks,
-  installFoundryUtils
+  installFoundryUtils,
 } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
@@ -16,18 +16,18 @@ globalThis.CONFIG = {
   DND5E: {
     healingTypes: {
       healing: {
-        label: "Healing"
-      }
-    }
-  }
+        label: "Healing",
+      },
+    },
+  },
 };
 
 globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -37,15 +37,15 @@ globalThis.ChatMessage = {
   async create(data) {
     chatMessages.push(data);
     return data;
-  }
+  },
 };
 
 globalThis.ui = {
   notifications: {
     warn() {},
     error() {},
-    info() {}
-  }
+    info() {},
+  },
 };
 
 globalThis.fromUuidSync = uuid => actorsByUuid.get(uuid) ?? null;
@@ -61,13 +61,13 @@ class DamageRollMock {
   alter(multiplier) {
     const formula = this.formula.replace(
       /(\d+)d(\d+)/gi,
-      (_match, count, sides) => `${Number(count) * multiplier}d${sides}`
+      (_match, count, sides) => `${Number(count) * multiplier}d${sides}`,
     );
     return new this.constructor(
       formula,
       this.data,
       structuredClone(this.options),
-      this.isDeterministic
+      this.isDeterministic,
     );
   }
 }
@@ -78,11 +78,9 @@ function pokemonActor({
   hpValue = 10,
   hpMax = 10,
   abilityId = null,
-  effects = []
+  effects = [],
 }) {
-  const items = abilityId
-    ? [createAbilityItem(abilityId)]
-    : [];
+  const items = abilityId ? [createAbilityItem(abilityId)] : [];
   const actor = createFlagDocument({
     uuid,
     name,
@@ -91,18 +89,18 @@ function pokemonActor({
     flags: {
       "poke5e-local": {
         kind: "pokemon",
-        sourceId: uuid.toLowerCase()
-      }
+        sourceId: uuid.toLowerCase(),
+      },
     },
     system: {
       attributes: {
         hp: {
           value: hpValue,
           max: hpMax,
-          temp: 0
-        }
-      }
-    }
+          temp: 0,
+        },
+      },
+    },
   });
   actorsByUuid.set(uuid, actor);
   return actor;
@@ -113,12 +111,12 @@ function burnedEffect() {
     disabled: false,
     flags: {
       "poke5e-local": {
-        status: "burned"
-      }
+        status: "burned",
+      },
     },
     getFlag(moduleId, key) {
       return this.flags[moduleId]?.[key];
-    }
+    },
   };
 }
 
@@ -128,7 +126,7 @@ function moveItem({
   stab = null,
   instantDrain = null,
   instantRecoil = null,
-  struggle = null
+  struggle = null,
 }) {
   const flags = {
     kind: "move",
@@ -136,7 +134,7 @@ function moveItem({
     stab,
     instantDrain,
     instantRecoil,
-    struggle
+    struggle,
   };
   return {
     uuid: `Item.${sourceId}`,
@@ -149,7 +147,7 @@ function moveItem({
         return undefined;
       }
       return flags[key];
-    }
+    },
   };
 }
 
@@ -158,14 +156,14 @@ function damageConfig(actor, item) {
     hookNames: new Set(["damage"]),
     subject: {
       actor,
-      item
-    }
+      item,
+    },
   };
 }
 
 function originatingMessage(item, activityType = "attack") {
   const activity = {
-    type: activityType
+    type: activityType,
   };
   return {
     getAssociatedItem() {
@@ -176,7 +174,7 @@ function originatingMessage(item, activityType = "attack") {
     },
     getOriginatingMessage() {
       return this;
-    }
+    },
   };
 }
 
@@ -197,46 +195,29 @@ damageEngine.registerPokemonDamageEngine();
 test("Burned replaces a random damage roll with two rolls keeping the lower result", () => {
   const actor = pokemonActor({
     uuid: "Actor.burned",
-    effects: [burnedEffect()]
+    effects: [burnedEffect()],
   });
   const item = moveItem({ sourceActor: actor, sourceId: "burned-move" });
   const rolls = [new DamageRollMock("2d6 + 3")];
 
-  hooks.handler("dnd5e.postRollConfiguration")(
-    rolls,
-    damageConfig(actor, item)
-  );
+  hooks.handler("dnd5e.postRollConfiguration")(rolls, damageConfig(actor, item));
 
   assert.equal(rolls[0].formula, "{2d6 + 3, 2d6 + 3}kl");
-  assert.equal(
-    rolls[0].options["poke5e-local"].burnedKeepLower,
-    true
-  );
-  assert.equal(
-    rolls[0].options["poke5e-local"].originalFormula,
-    "2d6 + 3"
-  );
+  assert.equal(rolls[0].options["poke5e-local"].burnedKeepLower, true);
+  assert.equal(rolls[0].options["poke5e-local"].originalFormula, "2d6 + 3");
 });
 
 test("Burned leaves deterministic and healing rolls unchanged", () => {
   const actor = pokemonActor({
     uuid: "Actor.burned-exclusions",
-    effects: [burnedEffect()]
+    effects: [burnedEffect()],
   });
   const item = moveItem({ sourceActor: actor, sourceId: "burned-exclusions" });
   const deterministic = new DamageRollMock("4", {}, {}, true);
-  const healing = new DamageRollMock(
-    "1d8 + 2",
-    {},
-    { type: "healing" },
-    false
-  );
+  const healing = new DamageRollMock("1d8 + 2", {}, { type: "healing" }, false);
   const rolls = [deterministic, healing];
 
-  hooks.handler("dnd5e.postRollConfiguration")(
-    rolls,
-    damageConfig(actor, item)
-  );
+  hooks.handler("dnd5e.postRollConfiguration")(rolls, damageConfig(actor, item));
 
   assert.equal(rolls[0].formula, "4");
   assert.equal(rolls[1].formula, "1d8 + 2");
@@ -247,56 +228,41 @@ test("threshold STAB ability adds only the extra STAB bonus", () => {
     uuid: "Actor.blaze",
     hpValue: 5,
     hpMax: 20,
-    abilityId: "blaze"
+    abilityId: "blaze",
   });
   const item = moveItem({
     sourceActor: actor,
     sourceId: "ember",
     stab: {
       eligible: true,
-      bonus: 2
-    }
+      bonus: 2,
+    },
   });
   const rolls = [new DamageRollMock("2d6 + 1 + 2")];
 
-  hooks.handler("dnd5e.postRollConfiguration")(
-    rolls,
-    damageConfig(actor, item)
-  );
+  hooks.handler("dnd5e.postRollConfiguration")(rolls, damageConfig(actor, item));
 
   assert.equal(rolls[0].formula, "2d6 + 1 + 2 + 2");
-  assert.equal(
-    rolls[0].options["poke5e-local"].stabAbilityBoost.totalBonus,
-    4
-  );
+  assert.equal(rolls[0].options["poke5e-local"].stabAbilityBoost.totalBonus, 4);
 });
 
 test("active Anger Point modifier doubles damage dice once and is consumed", async () => {
   const actor = pokemonActor({ uuid: "Actor.anger-point" });
   const item = moveItem({ sourceActor: actor, sourceId: "anger-move" });
 
-  await moveModifiers.armFollowingTurnMoveModifier(
-    actor,
-    {
-      sourceAbility: "anger-point",
-      timing: "following-turn",
-      usesRemaining: 1,
-      damageDiceMultiplier: 2
-    }
-  );
+  await moveModifiers.armFollowingTurnMoveModifier(actor, {
+    sourceAbility: "anger-point",
+    timing: "following-turn",
+    usesRemaining: 1,
+    damageDiceMultiplier: 2,
+  });
   await moveModifiers.activateFollowingTurnMoveModifiers(actor);
 
   const rolls = [new DamageRollMock("2d6 + 3")];
-  hooks.handler("dnd5e.postRollConfiguration")(
-    rolls,
-    damageConfig(actor, item)
-  );
+  hooks.handler("dnd5e.postRollConfiguration")(rolls, damageConfig(actor, item));
 
   assert.equal(rolls[0].formula, "4d6 + 3");
-  assert.equal(
-    rolls[0].options["poke5e-local"].moveModifier.damageDiceMultiplier,
-    2
-  );
+  assert.equal(rolls[0].options["poke5e-local"].moveModifier.damageDiceMultiplier, 2);
 
   await waitFor(() => moveModifiers.activeDamageDiceModifier(actor) === null);
   assert.equal(moveModifiers.activeDamageDiceModifier(actor), null);
@@ -307,24 +273,24 @@ test("Berserk doubles positive attack damage before defensive type processing", 
     uuid: "Actor.berserk-damage",
     hpValue: 2,
     hpMax: 10,
-    abilityId: "berserk"
+    abilityId: "berserk",
   });
   const target = pokemonActor({ uuid: "Actor.berserk-target" });
   const item = moveItem({ sourceActor: source, sourceId: "berserk-attack" });
   const damages = [
     { value: 4, type: "normal" },
     { value: 3, type: "fire" },
-    { value: 0, type: "water" }
+    { value: 0, type: "water" },
   ];
   const options = {
-    originatingMessage: originatingMessage(item, "attack")
+    originatingMessage: originatingMessage(item, "attack"),
   };
 
   hooks.handler("dnd5e.preCalculateDamage")(target, damages, options);
 
   assert.deepEqual(
     damages.map(entry => entry.value),
-    [8, 6, 0]
+    [8, 6, 0],
   );
   assert.equal(options["poke5e-local"].berserkDamage.multiplier, 2);
 });
@@ -334,37 +300,29 @@ test("Berserk does not amplify Save damage or Struggle", () => {
     uuid: "Actor.berserk-exclusions",
     hpValue: 1,
     hpMax: 10,
-    abilityId: "berserk"
+    abilityId: "berserk",
   });
   const target = pokemonActor({ uuid: "Actor.berserk-exclusion-target" });
   const saveItem = moveItem({ sourceActor: source, sourceId: "berserk-save-damage" });
   const saveDamages = [{ value: 7, type: "fire" }];
 
-  hooks.handler("dnd5e.preCalculateDamage")(
-    target,
-    saveDamages,
-    {
-      originatingMessage: originatingMessage(saveItem, "save")
-    }
-  );
+  hooks.handler("dnd5e.preCalculateDamage")(target, saveDamages, {
+    originatingMessage: originatingMessage(saveItem, "save"),
+  });
   assert.equal(saveDamages[0].value, 7);
 
   const struggleItem = moveItem({
     sourceActor: source,
     sourceId: "struggle",
     struggle: {
-      noAmplification: true
-    }
+      noAmplification: true,
+    },
   });
   const struggleDamages = [{ value: 4, type: "typeless" }];
 
-  hooks.handler("dnd5e.preCalculateDamage")(
-    target,
-    struggleDamages,
-    {
-      originatingMessage: originatingMessage(struggleItem, "attack")
-    }
-  );
+  hooks.handler("dnd5e.preCalculateDamage")(target, struggleDamages, {
+    originatingMessage: originatingMessage(struggleItem, "attack"),
+  });
   assert.equal(struggleDamages[0].value, 4);
 });
 
@@ -372,7 +330,7 @@ test("Drain and Recoil use actual applied damage and resolve in recoil-then-drai
   const source = pokemonActor({
     uuid: "Actor.drain-recoil-source",
     hpValue: 10,
-    hpMax: 20
+    hpMax: 20,
   });
   source.damageCalls = [];
   source.applyDamage = async amount => {
@@ -385,7 +343,7 @@ test("Drain and Recoil use actual applied damage and resolve in recoil-then-drai
   const target = pokemonActor({
     uuid: "Actor.drain-recoil-target",
     hpValue: 10,
-    hpMax: 10
+    hpMax: 10,
   });
   target.system.attributes.hp.temp = 2;
 
@@ -395,21 +353,21 @@ test("Drain and Recoil use actual applied damage and resolve in recoil-then-drai
     instantDrain: {
       kind: "instant-drain",
       fraction: 0.5,
-      round: "floor"
+      round: "floor",
     },
     instantRecoil: {
       kind: "instant-recoil",
       fraction: 0.5,
       round: "floor",
-      damageType: "typeless"
-    }
+      damageType: "typeless",
+    },
   });
   const options = {
-    originatingMessage: originatingMessage(item, "attack")
+    originatingMessage: originatingMessage(item, "attack"),
   };
   const updates = {
     "system.attributes.hp.value": 4,
-    "system.attributes.hp.temp": 0
+    "system.attributes.hp.temp": 0,
   };
 
   hooks.handler("dnd5e.preApplyDamage")(target, 8, updates, options);

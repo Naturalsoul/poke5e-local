@@ -23,7 +23,9 @@ export const lerp = (from, to, t) => from + (to - from) * t;
 export const easeOut = t => 1 - (1 - t) ** 3;
 
 function tokenOf(sceneId, tokenId) {
-  if (canvas?.scene?.id !== sceneId) {return null;}
+  if (canvas?.scene?.id !== sceneId) {
+    return null;
+  }
   return canvas.tokens?.get(tokenId) ?? null;
 }
 
@@ -32,21 +34,33 @@ const hiddenTokens = new WeakSet();
 let keepingHidden = false;
 
 function keepHidden(token) {
-  if (!hiddenTokens.has(token)) {return;}
+  if (!hiddenTokens.has(token)) {
+    return;
+  }
   token.renderable = false;
-  if (token.mesh) {token.mesh.renderable = false;}
+  if (token.mesh) {
+    token.mesh.renderable = false;
+  }
 }
 
 // Only on this screen: the token's image and its frame, bars and name.
 export function setShown(token, shown) {
-  if (!token || token.destroyed) {return;}
+  if (!token || token.destroyed) {
+    return;
+  }
   if (!keepingHidden) {
     keepingHidden = true;
     Hooks.on("refreshToken", keepHidden);
   }
-  if (shown) {hiddenTokens.delete(token);} else {hiddenTokens.add(token);}
+  if (shown) {
+    hiddenTokens.delete(token);
+  } else {
+    hiddenTokens.add(token);
+  }
   token.renderable = shown;
-  if (token.mesh) {token.mesh.renderable = shown;}
+  if (token.mesh) {
+    token.mesh.renderable = shown;
+  }
 }
 
 export function animate(duration, step) {
@@ -83,14 +97,19 @@ export function flash(layer, { x, y }, radius, color = 0xffffff) {
 export function groundShadow(size) {
   const shadow = new globalThis.PIXI.Graphics();
   for (const spread of [1, 0.8, 0.6, 0.4]) {
-    shadow.beginFill(0x000000, 0.22).drawEllipse(0, 0, size * 0.5 * spread, size * 0.18 * spread).endFill();
+    shadow
+      .beginFill(0x000000, 0.22)
+      .drawEllipse(0, 0, size * 0.5 * spread, size * 0.18 * spread)
+      .endFill();
   }
   return shadow;
 }
 
 function placeShadow(capture, ground, lift = 0) {
   const { shadow, size } = capture;
-  if (!shadow || shadow.destroyed) {return;}
+  if (!shadow || shadow.destroyed) {
+    return;
+  }
   shadow.position.set(ground.x + size * 0.1, ground.y + size * 0.45);
   shadow.scale.set(1 - lift * 0.45);
   shadow.alpha = 1 - lift * 0.6;
@@ -117,11 +136,19 @@ export function scatter(layer, at, pieces, reach, duration) {
     const angle = (Math.PI * 2 * index) / pieces.length + Math.random() * 0.4;
     piece.position.set(at.x, at.y);
     layer.addChild(piece);
-    return { piece, angle, spin: (Math.random() - 0.5) * 6, reach: reach * (0.7 + Math.random() * 0.5) };
+    return {
+      piece,
+      angle,
+      spin: (Math.random() - 0.5) * 6,
+      reach: reach * (0.7 + Math.random() * 0.5),
+    };
   });
   return animate(duration, t => {
     for (const { piece, angle, spin, reach: far } of flying) {
-      piece.position.set(at.x + Math.cos(angle) * far * easeOut(t), at.y + Math.sin(angle) * far * easeOut(t) - 10 * Math.sin(t * Math.PI));
+      piece.position.set(
+        at.x + Math.cos(angle) * far * easeOut(t),
+        at.y + Math.sin(angle) * far * easeOut(t) - 10 * Math.sin(t * Math.PI),
+      );
       piece.rotation = spin * t;
       piece.alpha = 1 - t * t;
     }
@@ -134,32 +161,51 @@ export function scatter(layer, at, pieces, reach, duration) {
  */
 export async function startCapture(cardId, { sceneId, tokenId, ballId, from = null }) {
   const token = tokenOf(sceneId, tokenId);
-  if (!token || captures.has(cardId) || reducedMotion()) {return;}
+  if (!token || captures.has(cardId) || reducedMotion()) {
+    return;
+  }
   const layer = canvas.interface;
   // The sprite covers the Pokémon, but never more than one square: past Medium the ball stays Medium.
   const box = Math.min(token.w, token.h, canvas.grid.size);
   const size = box * SPRITE_FILL;
   const texture = await foundry.canvas.loadTexture(pokeBallSprite(ballId));
-  if (!texture || token.destroyed) {return;}
+  if (!texture || token.destroyed) {
+    return;
+  }
   texture.baseTexture.scaleMode = globalThis.PIXI.SCALE_MODES.NEAREST;
   const ball = new globalThis.PIXI.Sprite(texture);
   ball.anchor.set(0.5);
   ball.width = ball.height = box;
   const base = ball.scale.x;
   const target = token.center;
-  const start = from ?? { x: target.x - canvas.grid.size * 1.5, y: target.y - canvas.grid.size * 2.5 };
+  const start = from ?? {
+    x: target.x - canvas.grid.size * 1.5,
+    y: target.y - canvas.grid.size * 2.5,
+  };
   ball.position.set(start.x, start.y);
   const shadow = groundShadow(size);
   layer.addChild(shadow, ball);
   let landed;
-  const capture = { ball, shadow, size, box, token, base, landed: new Promise(resolve => { landed = resolve; }) };
+  const capture = {
+    ball,
+    shadow,
+    size,
+    box,
+    token,
+    base,
+    landed: new Promise(resolve => {
+      landed = resolve;
+    }),
+  };
   placeShadow(capture, start, 0.4);
   captures.set(cardId, capture);
   capture.timeout = setTimeout(() => cancelCapture(cardId), GIVE_UP_MS);
 
   const arc = Math.max(canvas.grid.size, Math.hypot(target.x - start.x, target.y - start.y) * 0.35);
   await animate(FLIGHT_MS, t => {
-    if (ball.destroyed) {return;}
+    if (ball.destroyed) {
+      return;
+    }
     const along = easeOut(t);
     const ground = { x: lerp(start.x, target.x, along), y: lerp(start.y, target.y, along) };
     ball.position.set(ground.x, ground.y - Math.sin(t * Math.PI) * arc);
@@ -174,19 +220,25 @@ export async function startCapture(cardId, { sceneId, tokenId, ballId, from = nu
   setShown(token, false);
   void flash(layer, target, box * 0.6);
   await animate(DROP_MS, t => {
-    if (ball.destroyed) {return;}
+    if (ball.destroyed) {
+      return;
+    }
     ball.rotation = 0;
     ball.scale.set(base * lerp(1.25, 1, easeOut(t)));
     placeShadow(capture, target, lerp(0.25, 0, easeOut(t)));
   });
-  if (captures.get(cardId) === capture) {rock(cardId);}
+  if (captures.get(cardId) === capture) {
+    rock(cardId);
+  }
   landed();
 }
 
 // Three rocks, a pause, again: the Pokémon struggling inside.
 function rock(cardId) {
   const capture = captures.get(cardId);
-  if (!capture) {return;}
+  if (!capture) {
+    return;
+  }
   const start = performance.now();
   const home = capture.ball.position.clone();
   capture.tick = () => {
@@ -202,18 +254,31 @@ function rock(cardId) {
 
 function stopRocking(capture) {
   clearTimeout(capture.timeout);
-  if (capture.tick) {canvas.app.ticker.remove(capture.tick);}
+  if (capture.tick) {
+    canvas.app.ticker.remove(capture.tick);
+  }
   capture.ball.rotation = 0;
 }
 
 // Stage two, once the result shows in chat. A client that missed stage one (it joined later) sees just the ending.
 export async function finishCapture(cardId, success, { sceneId, tokenId, ballId }) {
-  if (!captures.has(cardId)) {await startCapture(cardId, { sceneId, tokenId, ballId, from: tokenOf(sceneId, tokenId)?.center });}
+  if (!captures.has(cardId)) {
+    await startCapture(cardId, {
+      sceneId,
+      tokenId,
+      ballId,
+      from: tokenOf(sceneId, tokenId)?.center,
+    });
+  }
   const capture = captures.get(cardId);
-  if (!capture) {return;}
+  if (!capture) {
+    return;
+  }
   // The result can come in while the ball is still in the air: it lands first.
   await capture.landed;
-  if (captures.get(cardId) !== capture) {return;}
+  if (captures.get(cardId) !== capture) {
+    return;
+  }
   captures.delete(cardId);
   stopRocking(capture);
   const { ball, token, base, box } = capture;
@@ -221,24 +286,36 @@ export async function finishCapture(cardId, success, { sceneId, tokenId, ballId 
   const layer = canvas.interface;
   if (success) {
     await animate(350, t => ball.scale.set(base * (1 + Math.sin(t * Math.PI) * 0.08)));
-    const stars = Array.from({ length: 7 }, (_, index) => star(box * 0.09, [0xffe066, 0xfff4b8, 0xffffff][index % 3]));
+    const stars = Array.from({ length: 7 }, (_, index) =>
+      star(box * 0.09, [0xffe066, 0xfff4b8, 0xffffff][index % 3]),
+    );
     void scatter(layer, at, stars, box * 0.7, 900);
     await animate(900, t => {
       ball.alpha = 1 - t;
-      if (!capture.shadow.destroyed) {capture.shadow.alpha = 1 - t;}
+      if (!capture.shadow.destroyed) {
+        capture.shadow.alpha = 1 - t;
+      }
     });
     removeBall(capture);
     return;
   }
-  await animate(220, t => { ball.rotation = Math.sin(t * Math.PI * 8) * 0.5; });
-  const shards = Array.from({ length: 14 }, (_, index) => new globalThis.PIXI.Graphics()
-    .beginFill([0xdc2f26, 0xf2f0ea, 0x26262a][index % 3], 1).drawPolygon([0, -6, 5, 4, -4, 3]).endFill());
+  await animate(220, t => {
+    ball.rotation = Math.sin(t * Math.PI * 8) * 0.5;
+  });
+  const shards = Array.from({ length: 14 }, (_, index) =>
+    new globalThis.PIXI.Graphics()
+      .beginFill([0xdc2f26, 0xf2f0ea, 0x26262a][index % 3], 1)
+      .drawPolygon([0, -6, 5, 4, -4, 3])
+      .endFill(),
+  );
   void flash(layer, at, box * 0.75, 0xfff4d6);
   void scatter(layer, at, shards, box * 0.9, 650);
   removeBall(capture);
   setShown(token, true);
   if (token && !token.destroyed && token.mesh) {
-    await animate(300, t => { token.mesh.alpha = t; });
+    await animate(300, t => {
+      token.mesh.alpha = t;
+    });
     token.renderFlags?.set({ refreshVisibility: true });
   }
 }
@@ -246,7 +323,9 @@ export async function finishCapture(cardId, success, { sceneId, tokenId, ballId 
 // The roll never came, the card was deleted or the canvas is going away: the Pokémon is back, the ball gone.
 export function cancelCapture(cardId) {
   const capture = captures.get(cardId);
-  if (!capture) {return;}
+  if (!capture) {
+    return;
+  }
   captures.delete(cardId);
   stopRocking(capture);
   removeBall(capture);
@@ -254,5 +333,7 @@ export function cancelCapture(cardId) {
 }
 
 export function cancelAllCaptures() {
-  for (const cardId of [...captures.keys()]) {cancelCapture(cardId);}
+  for (const cardId of [...captures.keys()]) {
+    cancelCapture(cardId);
+  }
 }

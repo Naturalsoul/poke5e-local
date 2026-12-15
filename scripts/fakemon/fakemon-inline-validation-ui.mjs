@@ -1,936 +1,433 @@
-import {
-  POKEMON_TYPE_IDS
-} from "../pokemon/types.mjs";
+import { POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
 
-const ATTRIBUTE_ROLES = [
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha"
-].map(
-  abilityId =>
-    `attribute-${abilityId}`
+const ATTRIBUTE_ROLES = ["str", "dex", "con", "int", "wis", "cha"].map(
+  abilityId => `attribute-${abilityId}`,
 );
 
-const CANONICAL_ID_PATTERN =
-  /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CANONICAL_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const VALID_TYPE_IDS =
-  new Set(
-    POKEMON_TYPE_IDS
-  );
+const VALID_TYPE_IDS = new Set(POKEMON_TYPE_IDS);
 
+export function bindFakemonInlineValidationUi(root) {
+  bindTextValidation(root, "species-name", validateRequiredName);
 
-export function bindFakemonInlineValidationUi(
-  root
-) {
+  bindTextValidation(root, "species-id", validateCanonicalIdInput);
 
-  bindTextValidation(
-    root,
-    "species-name",
-    validateRequiredName
-  );
+  bindNumberValidation(root, "sr", {
+    min: 0,
 
-  bindTextValidation(
-    root,
-    "species-id",
-    validateCanonicalIdInput
-  );
+    integer: false,
 
-  bindNumberValidation(
-    root,
-    "sr",
-    {
-      min:
-        0,
+    emptyAsZero: true,
 
-      integer:
-        false,
+    label: "SR",
+  });
 
-      emptyAsZero:
-        true,
+  bindNumberValidation(root, "minimum-level", {
+    min: 1,
 
-      label:
-        "SR"
-    }
-  );
+    max: 20,
 
-  bindNumberValidation(
-    root,
-    "minimum-level",
-    {
-      min:
-        1,
+    integer: true,
 
-      max:
-        20,
+    label: "Nivel mínimo",
+  });
 
-      integer:
-        true,
+  bindNumberValidation(root, "ac", {
+    min: 1,
 
-      label:
-        "Nivel mínimo"
-    }
-  );
+    integer: true,
 
-  bindNumberValidation(
-    root,
-    "ac",
-    {
-      min:
-        1,
+    label: "AC",
+  });
 
-      integer:
-        true,
+  bindNumberValidation(root, "hp", {
+    min: 1,
 
-      label:
-        "AC"
-    }
-  );
+    integer: true,
 
-  bindNumberValidation(
-    root,
-    "hp",
-    {
-      min:
-        1,
+    label: "HP",
+  });
 
-      integer:
-        true,
+  for (const role of ATTRIBUTE_ROLES) {
+    bindNumberValidation(root, role, {
+      min: 1,
 
-      label:
-        "HP"
-    }
-  );
+      integer: true,
 
-  for (
-    const role
-    of ATTRIBUTE_ROLES
-  ) {
-
-    bindNumberValidation(
-      root,
-      role,
-      {
-        min:
-          1,
-
-        integer:
-          true,
-
-        label:
-          role
-            .replace(
-              "attribute-",
-              ""
-            )
-            .toUpperCase()
-      }
-    );
+      label: role.replace("attribute-", "").toUpperCase(),
+    });
   }
 
-  bindTypeValidation(
-    root
-  );
+  bindTypeValidation(root);
 
-  bindAbilityRequirement(
-    root
-  );
+  bindAbilityRequirement(root);
 }
 
-
-function bindTextValidation(
-  root,
-  role,
-  validator
-) {
-
-  const control =
-    root.querySelector(
-      `[data-role="${role}"]`
-    );
-
+function bindTextValidation(root, role, validator) {
+  const control = root.querySelector(`[data-role="${role}"]`);
 
   if (!control) {
     return;
   }
 
+  const update = () => {
+    setControlValidation(control, validator(control.value));
+  };
 
-  const update =
-    () => {
+  control.addEventListener("input", update);
 
-      setControlValidation(
-        control,
-        validator(
-          control.value
-        )
-      );
-    };
-
-
-  control.addEventListener(
-    "input",
-    update
-  );
-
-  control.addEventListener(
-    "change",
-    update
-  );
-
+  control.addEventListener("change", update);
 
   update();
 }
 
-
-function bindNumberValidation(
-  root,
-  role,
-  rule
-) {
-
-  const control =
-    root.querySelector(
-      `[data-role="${role}"]`
-    );
-
+function bindNumberValidation(root, role, rule) {
+  const control = root.querySelector(`[data-role="${role}"]`);
 
   if (!control) {
     return;
   }
 
+  const update = () => {
+    setControlValidation(control, validateNumber(control.value, rule));
+  };
 
-  const update =
-    () => {
+  control.addEventListener("input", update);
 
-      setControlValidation(
-        control,
-        validateNumber(
-          control.value,
-          rule
-        )
-      );
-    };
-
-
-  control.addEventListener(
-    "input",
-    update
-  );
-
-  control.addEventListener(
-    "change",
-    update
-  );
-
+  control.addEventListener("change", update);
 
   update();
 }
 
+function bindTypeValidation(root) {
+  const primary = root.querySelector('[data-role="primary-type"]');
 
-function bindTypeValidation(
-  root
-) {
+  const secondary = root.querySelector('[data-role="secondary-type"]');
 
-  const primary =
-    root.querySelector(
-      '[data-role="primary-type"]'
-    );
-
-  const secondary =
-    root.querySelector(
-      '[data-role="secondary-type"]'
-    );
-
-
-  if (
-    !primary ||
-    !secondary
-  ) {
+  if (!primary || !secondary) {
     return;
   }
 
+  const update = () => {
+    const primaryType = String(primary.value ?? "").trim();
 
-  const update =
-    () => {
+    const secondaryType = String(secondary.value ?? "").trim();
 
-      const primaryType =
-        String(
-          primary.value ??
-          ""
-        ).trim();
+    setControlValidation(primary, validatePrimaryType(primaryType, secondaryType));
 
-      const secondaryType =
-        String(
-          secondary.value ??
-          ""
-        ).trim();
+    setControlValidation(secondary, validateSecondaryType(primaryType, secondaryType));
+  };
 
+  primary.addEventListener("change", update);
 
-      setControlValidation(
-        primary,
-        validatePrimaryType(
-          primaryType,
-          secondaryType
-        )
-      );
-
-      setControlValidation(
-        secondary,
-        validateSecondaryType(
-          primaryType,
-          secondaryType
-        )
-      );
-    };
-
-
-  primary.addEventListener(
-    "change",
-    update
-  );
-
-  secondary.addEventListener(
-    "change",
-    update
-  );
-
+  secondary.addEventListener("change", update);
 
   update();
 }
 
+function bindAbilityRequirement(root) {
+  const addButton = root.querySelector('[data-action="add-ability"]');
 
-function bindAbilityRequirement(
-  root
-) {
-
-  const addButton =
-    root.querySelector(
-      '[data-action="add-ability"]'
-    );
-
-  const card =
-    addButton?.closest(
-      ".fakemon-studio__moves-card"
-    );
-
+  const card = addButton?.closest(".fakemon-studio__moves-card");
 
   if (!card) {
     return;
   }
 
+  const inputs = [...card.querySelectorAll('[data-role="ability-row"] [data-field="id"]')];
 
-  const inputs = [
-    ...card.querySelectorAll(
-      '[data-role="ability-row"] [data-field="id"]'
-    )
-  ];
+  const update = () => {
+    const count = inputs.filter(input => String(input.value ?? "").trim()).length;
 
-  const update =
-    () => {
+    const validation =
+      count > 0
+        ? {
+            kind: "valid",
 
-      const count =
-        inputs.filter(
-          input =>
-            String(
-              input.value ??
-              ""
-            ).trim()
-        ).length;
+            message: `${count} ${count === 1 ? "Ability configurada" : "Abilities configuradas"}.`,
+          }
+        : {
+            kind: "invalid",
 
-      const validation =
-        count > 0
-          ? {
-              kind:
-                "valid",
+            message: "La especie requiere al menos una Ability con ID.",
+          };
 
-              message:
-                `${count} ${
-                  count === 1
-                    ? "Ability configurada"
-                    : "Abilities configuradas"
-                }.`
-            }
-          : {
-              kind:
-                "invalid",
+    setGroupValidation(card, validation);
+  };
 
-              message:
-                "La especie requiere al menos una Ability con ID."
-            };
+  for (const input of inputs) {
+    input.addEventListener("input", update);
 
-
-      setGroupValidation(
-        card,
-        validation
-      );
-    };
-
-
-  for (
-    const input
-    of inputs
-  ) {
-
-    input.addEventListener(
-      "input",
-      update
-    );
-
-    input.addEventListener(
-      "change",
-      update
-    );
+    input.addEventListener("change", update);
   }
-
 
   update();
 }
 
-
-function validateRequiredName(
-  value
-) {
-
-  const text =
-    String(
-      value ??
-      ""
-    ).trim();
-
+function validateRequiredName(value) {
+  const text = String(value ?? "").trim();
 
   if (!text) {
-
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        "Nombre obligatorio."
+      message: "Nombre obligatorio.",
     };
   }
 
-
   return {
-    kind:
-      "valid",
+    kind: "valid",
 
-    message:
-      "Nombre válido."
+    message: "Nombre válido.",
   };
 }
 
-
-function validateCanonicalIdInput(
-  value
-) {
-
-  const text =
-    String(
-      value ??
-      ""
-    ).trim();
-
+function validateCanonicalIdInput(value) {
+  const text = String(value ?? "").trim();
 
   if (!text) {
-
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        "ID canónico obligatorio."
+      message: "ID canónico obligatorio.",
     };
   }
 
-
-  if (
-    !containsCanonicalIdContent(
-      text
-    )
-  ) {
-
+  if (!containsCanonicalIdContent(text)) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        "El valor no genera un ID canónico válido."
+      message: "El valor no genera un ID canónico válido.",
     };
   }
 
-
-  if (
-    CANONICAL_ID_PATTERN.test(
-      text
-    )
-  ) {
-
+  if (CANONICAL_ID_PATTERN.test(text)) {
     return {
-      kind:
-        "valid",
+      kind: "valid",
 
-      message:
-        "ID ya está en formato canónico."
+      message: "ID ya está en formato canónico.",
     };
   }
-
 
   return {
-    kind:
-      "warning",
+    kind: "warning",
 
-    message:
-      "El modelo normalizará este ID al guardar."
+    message: "El modelo normalizará este ID al guardar.",
   };
 }
 
-
-function containsCanonicalIdContent(
-  value
-) {
-
+function containsCanonicalIdContent(value) {
   return /[a-z0-9]/i.test(
-    String(
-      value ??
-      ""
-    )
-      .normalize(
-        "NFD"
-      )
-      .replace(
-        /[\u0300-\u036f]/g,
-        ""
-      )
+    String(value ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, ""),
   );
 }
 
-
 function validateNumber(
   value,
-  {
-    min = null,
-    max = null,
-    integer = false,
-    emptyAsZero = false,
-    label
-  }
+  { min = null, max = null, integer = false, emptyAsZero = false, label },
 ) {
+  const text = String(value ?? "").trim();
 
-  const text =
-    String(
-      value ??
-      ""
-    ).trim();
-
-
-  if (
-    !text &&
-    !emptyAsZero
-  ) {
-
+  if (!text && !emptyAsZero) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        `${label} es obligatorio.`
+      message: `${label} es obligatorio.`,
     };
   }
 
+  const numeric = Number(text);
 
-  const numeric =
-    Number(
-      text
-    );
-
-
-  if (
-    !Number.isFinite(
-      numeric
-    )
-  ) {
-
+  if (!Number.isFinite(numeric)) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        `${label} debe ser un número válido.`
+      message: `${label} debe ser un número válido.`,
     };
   }
 
-
-  if (
-    integer &&
-    !Number.isInteger(
-      numeric
-    )
-  ) {
-
+  if (integer && !Number.isInteger(numeric)) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        `${label} debe ser un entero.`
+      message: `${label} debe ser un entero.`,
     };
   }
 
-
-  if (
-    min != null &&
-    numeric < min
-  ) {
-
+  if (min != null && numeric < min) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        `${label} no puede ser menor que ${min}.`
+      message: `${label} no puede ser menor que ${min}.`,
     };
   }
 
-
-  if (
-    max != null &&
-    numeric > max
-  ) {
-
+  if (max != null && numeric > max) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        `${label} no puede ser mayor que ${max}.`
+      message: `${label} no puede ser mayor que ${max}.`,
     };
   }
 
-
-  if (
-    !text &&
-    emptyAsZero
-  ) {
-
+  if (!text && emptyAsZero) {
     return {
-      kind:
-        "warning",
+      kind: "warning",
 
-      message:
-        `${label} vacío se normalizará como 0.`
+      message: `${label} vacío se normalizará como 0.`,
     };
   }
-
 
   return {
-    kind:
-      "valid",
+    kind: "valid",
 
-    message:
-      `${label} válido.`
+    message: `${label} válido.`,
   };
 }
 
-
-function validatePrimaryType(
-  primaryType,
-  secondaryType
-) {
-
-  if (
-    !VALID_TYPE_IDS.has(
-      primaryType
-    )
-  ) {
-
+function validatePrimaryType(primaryType, secondaryType) {
+  if (!VALID_TYPE_IDS.has(primaryType)) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        "Tipo primario no válido."
+      message: "Tipo primario no válido.",
     };
   }
 
-
-  if (
-    secondaryType &&
-    primaryType ===
-      secondaryType
-  ) {
-
+  if (secondaryType && primaryType === secondaryType) {
     return {
-      kind:
-        "warning",
+      kind: "warning",
 
-      message:
-        "Coincide con el tipo secundario; se conservará una sola vez."
+      message: "Coincide con el tipo secundario; se conservará una sola vez.",
     };
   }
-
 
   return {
-    kind:
-      "valid",
+    kind: "valid",
 
-    message:
-      "Tipo primario válido."
+    message: "Tipo primario válido.",
   };
 }
 
-
-function validateSecondaryType(
-  primaryType,
-  secondaryType
-) {
-
+function validateSecondaryType(primaryType, secondaryType) {
   if (!secondaryType) {
-
     return {
-      kind:
-        "neutral",
+      kind: "neutral",
 
-      message:
-        "Tipo secundario opcional."
+      message: "Tipo secundario opcional.",
     };
   }
 
-
-  if (
-    !VALID_TYPE_IDS.has(
-      secondaryType
-    )
-  ) {
-
+  if (!VALID_TYPE_IDS.has(secondaryType)) {
     return {
-      kind:
-        "invalid",
+      kind: "invalid",
 
-      message:
-        "Tipo secundario no válido."
+      message: "Tipo secundario no válido.",
     };
   }
 
-
-  if (
-    primaryType ===
-      secondaryType
-  ) {
-
+  if (primaryType === secondaryType) {
     return {
-      kind:
-        "warning",
+      kind: "warning",
 
-      message:
-        "Duplicado del tipo primario; se conservará una sola vez."
+      message: "Duplicado del tipo primario; se conservará una sola vez.",
     };
   }
-
 
   return {
-    kind:
-      "valid",
+    kind: "valid",
 
-    message:
-      "Tipo secundario válido."
+    message: "Tipo secundario válido.",
   };
 }
 
-
-function setControlValidation(
-  control,
-  validation
-) {
-
-  const container =
-    control.closest(
-      [
-        ".fakemon-studio__field",
-        ".fakemon-studio__metric-card",
-        ".fakemon-studio__stat-card"
-      ].join(
-        ","
-      )
-    );
-
+function setControlValidation(control, validation) {
+  const container = control.closest(
+    [".fakemon-studio__field", ".fakemon-studio__metric-card", ".fakemon-studio__stat-card"].join(
+      ",",
+    ),
+  );
 
   if (!container) {
     return;
   }
 
+  container.dataset.inlineState = validation.kind;
 
-  container.dataset.inlineState =
-    validation.kind;
+  control.setAttribute("aria-invalid", String(validation.kind === "invalid"));
 
-  control.setAttribute(
-    "aria-invalid",
-    String(
-      validation.kind ===
-        "invalid"
-    )
-  );
+  const feedback = ensureFeedbackElement(container);
 
+  feedback.dataset.kind = validation.kind;
 
-  const feedback =
-    ensureFeedbackElement(
-      container
-    );
+  feedback.innerHTML = `${statusIcon(validation.kind)}<span></span>`;
 
-
-  feedback.dataset.kind =
-    validation.kind;
-
-  feedback.innerHTML =
-    `${statusIcon(
-      validation.kind
-    )}<span></span>`;
-
-
-  const text =
-    feedback.querySelector(
-      "span"
-    );
-
+  const text = feedback.querySelector("span");
 
   if (text) {
-    text.textContent =
-      validation.message;
+    text.textContent = validation.message;
   }
 }
 
+function setGroupValidation(container, validation) {
+  container.dataset.inlineState = validation.kind;
 
-function setGroupValidation(
-  container,
-  validation
-) {
-
-  container.dataset.inlineState =
-    validation.kind;
-
-
-  let feedback =
-    container.querySelector(
-      ":scope > [data-inline-group-validation]"
-    );
-
+  let feedback = container.querySelector(":scope > [data-inline-group-validation]");
 
   if (!feedback) {
+    feedback = document.createElement("div");
 
-    feedback =
-      document.createElement(
-        "div"
-      );
+    feedback.className = "fakemon-studio__inline-group-validation";
 
-    feedback.className =
-      "fakemon-studio__inline-group-validation";
+    feedback.dataset.inlineGroupValidation = "";
 
-    feedback.dataset.inlineGroupValidation =
-      "";
-
-    container.append(
-      feedback
-    );
+    container.append(feedback);
   }
 
+  feedback.dataset.kind = validation.kind;
 
-  feedback.dataset.kind =
-    validation.kind;
+  feedback.innerHTML = `${statusIcon(validation.kind)}<span></span>`;
 
-  feedback.innerHTML =
-    `${statusIcon(
-      validation.kind
-    )}<span></span>`;
-
-
-  const text =
-    feedback.querySelector(
-      "span"
-    );
-
+  const text = feedback.querySelector("span");
 
   if (text) {
-    text.textContent =
-      validation.message;
+    text.textContent = validation.message;
   }
 }
 
-
-function ensureFeedbackElement(
-  container
-) {
-
-  let feedback =
-    container.querySelector(
-      ":scope > [data-inline-validation]"
-    );
-
+function ensureFeedbackElement(container) {
+  let feedback = container.querySelector(":scope > [data-inline-validation]");
 
   if (feedback) {
     return feedback;
   }
 
+  feedback = document.createElement("small");
 
-  feedback =
-    document.createElement(
-      "small"
-    );
+  feedback.className = "fakemon-studio__inline-validation";
 
-  feedback.className =
-    "fakemon-studio__inline-validation";
+  feedback.dataset.inlineValidation = "";
 
-  feedback.dataset.inlineValidation =
-    "";
-
-  container.append(
-    feedback
-  );
-
+  container.append(feedback);
 
   return feedback;
 }
 
-
-function statusIcon(
-  kind
-) {
-
-  if (
-    kind ===
-      "valid"
-  ) {
-
-    return (
-      '<i class="fa-solid fa-circle-check"></i>'
-    );
+function statusIcon(kind) {
+  if (kind === "valid") {
+    return '<i class="fa-solid fa-circle-check"></i>';
   }
 
-
-  if (
-    kind ===
-      "warning"
-  ) {
-
-    return (
-      '<i class="fa-solid fa-triangle-exclamation"></i>'
-    );
+  if (kind === "warning") {
+    return '<i class="fa-solid fa-triangle-exclamation"></i>';
   }
 
-
-  if (
-    kind ===
-      "invalid"
-  ) {
-
-    return (
-      '<i class="fa-solid fa-circle-xmark"></i>'
-    );
+  if (kind === "invalid") {
+    return '<i class="fa-solid fa-circle-xmark"></i>';
   }
 
-
-  return (
-    '<i class="fa-regular fa-circle"></i>'
-  );
+  return '<i class="fa-regular fa-circle"></i>';
 }

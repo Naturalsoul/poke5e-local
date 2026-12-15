@@ -4,15 +4,15 @@ import {
   endOfNextTurnFlags,
   expireEndOfNextTurnEffects,
   markEndOfNextTurnEffectsStarted,
-  refreshEndOfNextTurnDuration
+  refreshEndOfNextTurnDuration,
 } from "../scripts/combat/turn-duration-runtime.mjs";
 
 function effect(id, started = false) {
   const flags = {
     "poke5e-local": {
       expireAtEndOfNextTurn: true,
-      nextTurnStarted: started
-    }
+      nextTurnStarted: started,
+    },
   };
 
   return {
@@ -26,14 +26,14 @@ function effect(id, started = false) {
           flags["poke5e-local"].nextTurnStarted = value;
         }
       }
-    }
+    },
   };
 }
 
 test("end-of-next-turn flags start unarmed", () => {
   assert.deepEqual(endOfNextTurnFlags(), {
     expireAtEndOfNextTurn: true,
-    nextTurnStarted: false
+    nextTurnStarted: false,
   });
 });
 
@@ -45,22 +45,18 @@ test("effect is marked at next turn and expires at its end", async () => {
       for (const update of updates) {
         if (update._id === targetEffect.id) {
           await targetEffect.update({
-            "flags.poke5e-local.nextTurnStarted":
-              update["flags.poke5e-local.nextTurnStarted"]
+            "flags.poke5e-local.nextTurnStarted": update["flags.poke5e-local.nextTurnStarted"],
           });
         }
       }
     },
     async deleteEmbeddedDocuments(_type, ids) {
       this.deleted = ids;
-    }
+    },
   };
 
   await markEndOfNextTurnEffectsStarted(actor);
-  assert.equal(
-    targetEffect.getFlag("poke5e-local", "nextTurnStarted"),
-    true
-  );
+  assert.equal(targetEffect.getFlag("poke5e-local", "nextTurnStarted"), true);
 
   await expireEndOfNextTurnEffects(actor);
   assert.deepEqual(actor.deleted, ["Effect.one"]);
@@ -69,8 +65,5 @@ test("effect is marked at next turn and expires at its end", async () => {
 test("refresh returns an existing effect to waiting state", async () => {
   const targetEffect = effect("Effect.refresh", true);
   await refreshEndOfNextTurnDuration(targetEffect);
-  assert.equal(
-    targetEffect.getFlag("poke5e-local", "nextTurnStarted"),
-    false
-  );
+  assert.equal(targetEffect.getFlag("poke5e-local", "nextTurnStarted"), false);
 });

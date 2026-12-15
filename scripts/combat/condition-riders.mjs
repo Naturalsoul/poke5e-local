@@ -22,12 +22,36 @@ export const CONDITION_KIND = "move-condition";
 const ICONS = "systems/dnd5e/icons/svg/statuses";
 
 const LABELS = {
-  es: { frightened: "Asustado", blinded: "Cegado", prone: "Derribado", grappled: "Apresado", trapped: "Mean Look — No puede huir ni cambiarse", shackled: "Atrapado — No puede huir ni cambiarse",
-    salted: "Salt Cure — Salado", "heal-blocked": "Psychic Noise — No puede recuperar PG", save: "Salvación contra", overcomes: "se sobrepone a", saltHurts: "sufre daño por Salt Cure",
-    saltEnds: "ya no sufre Salt Cure", cantLeave: (name, source) => `${name} no puede huir ni ser cambiado (${source}).` },
-  en: { frightened: "Frightened", blinded: "Blinded", prone: "Prone", grappled: "Grappled", trapped: "Mean Look — Can't flee or switch out", shackled: "Trapped — Can't flee or switch out",
-    salted: "Salt Cure — Salted", "heal-blocked": "Psychic Noise — Can't regain HP", save: "Save against", overcomes: "overcomes", saltHurts: "is hurt by Salt Cure",
-    saltEnds: "is no longer hurt by Salt Cure", cantLeave: (name, source) => `${name} can't flee or be switched out (${source}).` }
+  es: {
+    frightened: "Asustado",
+    blinded: "Cegado",
+    prone: "Derribado",
+    grappled: "Apresado",
+    trapped: "Mean Look — No puede huir ni cambiarse",
+    shackled: "Atrapado — No puede huir ni cambiarse",
+    salted: "Salt Cure — Salado",
+    "heal-blocked": "Psychic Noise — No puede recuperar PG",
+    save: "Salvación contra",
+    overcomes: "se sobrepone a",
+    saltHurts: "sufre daño por Salt Cure",
+    saltEnds: "ya no sufre Salt Cure",
+    cantLeave: (name, source) => `${name} no puede huir ni ser cambiado (${source}).`,
+  },
+  en: {
+    frightened: "Frightened",
+    blinded: "Blinded",
+    prone: "Prone",
+    grappled: "Grappled",
+    trapped: "Mean Look — Can't flee or switch out",
+    shackled: "Trapped — Can't flee or switch out",
+    salted: "Salt Cure — Salted",
+    "heal-blocked": "Psychic Noise — Can't regain HP",
+    save: "Save against",
+    overcomes: "overcomes",
+    saltHurts: "is hurt by Salt Cure",
+    saltEnds: "is no longer hurt by Salt Cure",
+    cantLeave: (name, source) => `${name} can't flee or be switched out (${source}).`,
+  },
 };
 const text = () => LABELS[game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es"];
 const escape = value => foundry.utils.escapeHTML(String(value ?? ""));
@@ -43,8 +67,18 @@ export const CONDITION_RIDERS = Object.freeze({
   "snap-trap": { condition: "grappled", trigger: "failed-save" },
   // shortcut: being hit by Ground Moves while grounded is the GM's; no engine tracks Ground immunity yet.
   "thousand-arrows": { condition: "prone", trigger: "failed-save" },
-  ...Object.fromEntries(["rock-slide", "surf", "waterfall", "syrup-bomb", "hydro-cannon"].map(id => [id, { condition: "prone", trigger: "failed-save" }])),
-  ...Object.fromEntries(["body-slam", "low-sweep", "thunderous-kick"].map(id => [id, { condition: "prone", trigger: "hit-and-failed-save" }])),
+  ...Object.fromEntries(
+    ["rock-slide", "surf", "waterfall", "syrup-bomb", "hydro-cannon"].map(id => [
+      id,
+      { condition: "prone", trigger: "failed-save" },
+    ]),
+  ),
+  ...Object.fromEntries(
+    ["body-slam", "low-sweep", "thunderous-kick"].map(id => [
+      id,
+      { condition: "prone", trigger: "hit-and-failed-save" },
+    ]),
+  ),
   headbutt: { condition: "prone", trigger: "natural-attack-18+" },
   "icy-wind": { condition: "prone", trigger: "natural-attack-18+" },
   "grass-knot": { condition: "prone", trigger: "natural-attack-19+" },
@@ -52,66 +86,112 @@ export const CONDITION_RIDERS = Object.freeze({
   "smack-down": { condition: "prone", trigger: "hit" },
   "spirit-shackle": { condition: "shackled", trigger: "hit", img: "icons/svg/net.svg" },
   "thousand-waves": { condition: "shackled", trigger: "failed-save", img: "icons/svg/net.svg" },
-  "mean-look": { condition: "trapped", trigger: "failed-save", img: "icons/svg/net.svg", rounds: 3 },
+  "mean-look": {
+    condition: "trapped",
+    trigger: "failed-save",
+    img: "icons/svg/net.svg",
+    rounds: 3,
+  },
   // shortcut: it ends at the end of the target's next turn, not the user's.
-  "psychic-noise": { condition: "heal-blocked", trigger: "failed-save", img: "icons/svg/silenced.svg", untilEndOfNextTurn: true },
-  "salt-cure": { condition: "salted", trigger: "failed-save", img: "icons/svg/acid.svg",
-    startTurnDamage: { formula: "1d4", type: "rock", vulnerableTypes: ["water", "steel"] } }
+  "psychic-noise": {
+    condition: "heal-blocked",
+    trigger: "failed-save",
+    img: "icons/svg/silenced.svg",
+    untilEndOfNextTurn: true,
+  },
+  "salt-cure": {
+    condition: "salted",
+    trigger: "failed-save",
+    img: "icons/svg/acid.svg",
+    startTurnDamage: { formula: "1d4", type: "rock", vulnerableTypes: ["water", "steel"] },
+  },
 });
 const DND_CONDITIONS = new Set(["frightened", "blinded", "grappled", "prone"]);
 
-const effectId = (moveId, condition) => `P5c${moveId}${condition}`.replace(/[^A-Za-z0-9]/g, "").padEnd(16, "0").slice(0, 16);
+const effectId = (moveId, condition) =>
+  `P5c${moveId}${condition}`
+    .replace(/[^A-Za-z0-9]/g, "")
+    .padEnd(16, "0")
+    .slice(0, 16);
 
 export function buildConditionEffects(move, language = "es") {
   const rider = CONDITION_RIDERS[move?.id];
-  if (!rider) {return [];}
+  if (!rider) {
+    return [];
+  }
   const labels = LABELS[language === "en" ? "en" : "es"];
-  return [{
-    _id: effectId(move.id, rider.condition),
-    name: labels[rider.condition],
-    img: rider.img ?? `${ICONS}/${rider.condition}.svg`,
-    disabled: false,
-    transfer: false,
-    statuses: DND_CONDITIONS.has(rider.condition) ? [rider.condition] : [],
-    changes: [],
-    duration: rider.rounds ? { rounds: rider.rounds } : {},
-    flags: { [MODULE_ID]: {
-      kind: CONDITION_KIND, condition: rider.condition, trigger: rider.trigger, sourceMove: move.id,
-      ...(rider.repeatSave ? { repeatSave: rider.repeatSave } : {}),
-      ...(rider.startTurnDamage ? { startTurnDamage: rider.startTurnDamage } : {}),
-      ...(rider.untilEndOfNextTurn ? endOfNextTurnFlags() : {})
-    } }
-  }];
+  return [
+    {
+      _id: effectId(move.id, rider.condition),
+      name: labels[rider.condition],
+      img: rider.img ?? `${ICONS}/${rider.condition}.svg`,
+      disabled: false,
+      transfer: false,
+      statuses: DND_CONDITIONS.has(rider.condition) ? [rider.condition] : [],
+      changes: [],
+      duration: rider.rounds ? { rounds: rider.rounds } : {},
+      flags: {
+        [MODULE_ID]: {
+          kind: CONDITION_KIND,
+          condition: rider.condition,
+          trigger: rider.trigger,
+          sourceMove: move.id,
+          ...(rider.repeatSave ? { repeatSave: rider.repeatSave } : {}),
+          ...(rider.startTurnDamage ? { startTurnDamage: rider.startTurnDamage } : {}),
+          ...(rider.untilEndOfNextTurn ? endOfNextTurnFlags() : {}),
+        },
+      },
+    },
+  ];
 }
 
-const conditions = (actor, condition) => Array.from(actor?.effects ?? []).filter(effect =>
-  effect.getFlag?.(MODULE_ID, "kind") === CONDITION_KIND && (!condition || effect.getFlag(MODULE_ID, "condition") === condition));
+const conditions = (actor, condition) =>
+  Array.from(actor?.effects ?? []).filter(
+    effect =>
+      effect.getFlag?.(MODULE_ID, "kind") === CONDITION_KIND &&
+      (!condition || effect.getFlag(MODULE_ID, "condition") === condition),
+  );
 
 async function chat(actor, html) {
-  await ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }), content: `<div class="poke5e-turn-message">${html}</div>` });
+  await ChatMessage.implementation.create({
+    speaker: ChatMessage.implementation.getSpeaker({ actor }),
+    content: `<div class="poke5e-turn-message">${html}</div>`,
+  });
 }
 
 // Mean Look: the switch and recall services refuse while it lasts (a fainted Pokémon still goes back).
 export function assertCanLeaveField(pokemon) {
-  const hold = [...conditions(pokemon, "trapped"), ...conditions(pokemon, "shackled")].find(effect => !effect.disabled);
-  if (Number(pokemon?.system?.attributes?.hp?.value) > 0 && hold) {throw new Error(text().cantLeave(pokemon.name, hold.name));}
+  const hold = [...conditions(pokemon, "trapped"), ...conditions(pokemon, "shackled")].find(
+    effect => !effect.disabled,
+  );
+  if (Number(pokemon?.system?.attributes?.hp?.value) > 0 && hold) {
+    throw new Error(text().cantLeave(pokemon.name, hold.name));
+  }
 }
 
 // The Move's save DC, from the Move that applied it.
 function moveDc(effect) {
   const item = effect.origin ? fromUuidSync(effect.origin, { strict: false }) : null;
-  const save = Array.from(item?.system?.activities ?? []).find(activity => activity.type === "save");
+  const save = Array.from(item?.system?.activities ?? []).find(
+    activity => activity.type === "save",
+  );
   return Number(save?.save?.dc?.value) || null;
 }
 
 // Start of the creature's turn: Salt Cure's damage.
 export async function processConditionRidersStartTurn(actor) {
-  for (const effect of conditions(actor).filter(entry => entry.getFlag(MODULE_ID, "startTurnDamage"))) {
+  for (const effect of conditions(actor).filter(entry =>
+    entry.getFlag(MODULE_ID, "startTurnDamage"),
+  )) {
     const { formula, type, vulnerableTypes = [] } = effect.getFlag(MODULE_ID, "startTurnDamage");
     const roll = await new Roll(formula).evaluate();
-    const message = await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: `${effect.name} (${type})` });
+    const message = await roll.toMessage({
+      speaker: ChatMessage.implementation.getSpeaker({ actor }),
+      flavor: `${effect.name} (${type})`,
+    });
     await game.dice3d?.waitFor3DAnimationByMessageID?.(message?.id);
-    const value = roll.total * (pokemonTypes(actor).some(entry => vulnerableTypes.includes(entry)) ? 2 : 1);
+    const value =
+      roll.total * (pokemonTypes(actor).some(entry => vulnerableTypes.includes(entry)) ? 2 : 1);
     await actor.applyDamage([{ value, type }]);
     await chat(actor, `<strong>${escape(actor.name)}</strong> ${text().saltHurts}: ${value}.`);
   }
@@ -121,44 +201,72 @@ export async function processConditionRidersStartTurn(actor) {
 export async function processConditionRidersEndTurn(actor) {
   for (const effect of conditions(actor).filter(entry => entry.getFlag(MODULE_ID, "repeatSave"))) {
     const dc = moveDc(effect);
-    if (!dc) {continue;}
+    if (!dc) {
+      continue;
+    }
     const ability = effect.getFlag(MODULE_ID, "repeatSave");
-    const [roll] = await actor.rollSavingThrow({ ability, target: dc }, { configure: false },
-      { data: { flavor: `${text().save} ${effect.name} — ${actor.name} (DC ${dc})` } }) ?? [];
-    if (!roll || roll.total < dc || !actor.effects.get(effect.id)) {continue;}
+    const [roll] =
+      (await actor.rollSavingThrow(
+        { ability, target: dc },
+        { configure: false },
+        { data: { flavor: `${text().save} ${effect.name} — ${actor.name} (DC ${dc})` } },
+      )) ?? [];
+    if (!roll || roll.total < dc || !actor.effects.get(effect.id)) {
+      continue;
+    }
     await effect.delete();
-    await chat(actor, `<strong>${escape(actor.name)}</strong> ${text().overcomes} <strong>${escape(effect.name)}</strong>.`);
+    await chat(
+      actor,
+      `<strong>${escape(actor.name)}</strong> ${text().overcomes} <strong>${escape(effect.name)}</strong>.`,
+    );
   }
 }
 
 // Salt Cure ends when the creature is healed or leaves the field.
 async function endSaltCure(actor) {
   const salted = conditions(actor, "salted");
-  if (!salted.length) {return;}
-  await actor.deleteEmbeddedDocuments("ActiveEffect", salted.map(effect => effect.id));
+  if (!salted.length) {
+    return;
+  }
+  await actor.deleteEmbeddedDocuments(
+    "ActiveEffect",
+    salted.map(effect => effect.id),
+  );
   await chat(actor, `<strong>${escape(actor.name)}</strong> ${text().saltEnds}.`);
 }
 
-const logged = task => { void task.catch(error => console.error(`[${MODULE_ID}] condition riders`, error)); };
+const logged = task => {
+  void task.catch(error => console.error(`[${MODULE_ID}] condition riders`, error));
+};
 
 function onPreUpdateActor(actor, changes, options) {
-  if (conditions(actor, "salted").length) {options[MODULE_ID] = { ...options[MODULE_ID], saltHpBefore: actor.system.attributes.hp.value };}
+  if (conditions(actor, "salted").length) {
+    options[MODULE_ID] = { ...options[MODULE_ID], saltHpBefore: actor.system.attributes.hp.value };
+  }
 }
 
 // Only the client that healed it reacts, so it ends once.
 function onUpdateActor(actor, changes, options, userId) {
   const before = options?.[MODULE_ID]?.saltHpBefore;
   const after = foundry.utils.getProperty(changes, "system.attributes.hp.value");
-  if (userId === game.user.id && before !== undefined && after > before) {logged(endSaltCure(actor));}
+  if (userId === game.user.id && before !== undefined && after > before) {
+    logged(endSaltCure(actor));
+  }
 }
 
 let registered = false;
 
 export function registerConditionRiders() {
-  if (registered) {return;}
+  if (registered) {
+    return;
+  }
   registered = true;
   Hooks.on("preUpdateActor", onPreUpdateActor);
   Hooks.on("updateActor", onUpdateActor);
   // The switching client owns the Pokémon leaving the field.
-  Hooks.on("poke5ePokemonSwitched", ({ outgoing }) => { if (outgoing?.isOwner) {logged(endSaltCure(outgoing));} });
+  Hooks.on("poke5ePokemonSwitched", ({ outgoing }) => {
+    if (outgoing?.isOwner) {
+      logged(endSaltCure(outgoing));
+    }
+  });
 }

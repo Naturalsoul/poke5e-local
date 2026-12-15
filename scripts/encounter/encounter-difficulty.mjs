@@ -1,4 +1,7 @@
-import { getPokemonExperienceState, getPokemonLevelCap } from "../pokemon/pokemon-experience-service.mjs";
+import {
+  getPokemonExperienceState,
+  getPokemonLevelCap,
+} from "../pokemon/pokemon-experience-service.mjs";
 import { getPokemonTypes } from "../pokemon/pokemon-type-service.mjs";
 import { isTrainerActor } from "../trainer/trainer-service.mjs";
 import { calculatePokemonDefenses } from "../pokemon/types.mjs";
@@ -27,8 +30,10 @@ import { getTrainerOwnedPokemon, getTrainerPartyState } from "../trainer/trainer
 
 const MODULE_ID = "poke5e-local";
 
-const POWER_BY_LEVEL = Object.freeze([0, 50, 100, 150, 250, 500, 600, 750, 900, 1100, 1200, 1600, 2000, 2200, 2500,
-  2800, 3200, 3900, 4200, 4900, 5700]);
+const POWER_BY_LEVEL = Object.freeze([
+  0, 50, 100, 150, 250, 500, 600, 750, 900, 1100, 1200, 1600, 2000, 2200, 2500, 2800, 3200, 3900,
+  4200, 4900, 5700,
+]);
 
 // A trainer's Pokémon against a wild one of the same level.
 export const TRAINER_POKEMON_BONUS = 1.2;
@@ -40,10 +45,21 @@ const EVEN_TRAINER_BATTLE = 1.5;
  * What the rivals' extras are worth, as a guess to tune at the table: +1 to every score is about +5% to hit, damage,
  * DCs and HP each; a super effective Move doubles one attack in four; an item or berry is a small edge.
  */
-export function boostMultiplier({ statBonus = 0, coverage = false, items = false, bestMoves = false, tmMoves = false } = {}) {
-  return (1 + 0.1 * Math.max(0, Math.min(2, Number(statBonus) || 0))) * (coverage ? 1.1 : 1) * (items ? 1.05 : 1) *
+export function boostMultiplier({
+  statBonus = 0,
+  coverage = false,
+  items = false,
+  bestMoves = false,
+  tmMoves = false,
+} = {}) {
+  return (
+    (1 + 0.1 * Math.max(0, Math.min(2, Number(statBonus) || 0))) *
+    (coverage ? 1.1 : 1) *
+    (items ? 1.05 : 1) *
     // The team's Moves by role (control, setup, coverage) weigh about ×1.45 in simulated fights; TMs, harder still.
-    (bestMoves ? 1.45 : 1) * (tmMoves ? 1.1 : 1);
+    (bestMoves ? 1.45 : 1) *
+    (tmMoves ? 1.1 : 1)
+  );
 }
 
 // From the lowest: each tier starts at this many times the party's weight.
@@ -54,7 +70,7 @@ export const DIFFICULTIES = Object.freeze([
   { id: "hard", label: "Difícil", from: 1.5 },
   { id: "deadly", label: "Mortal", from: 2.2 },
   // Past 3 the players win under half of the fights: the ceiling of Deadly, which ranks don't aim at.
-  { id: "extreme", label: "Extrema", from: 3 }
+  { id: "extreme", label: "Extrema", from: 3 },
 ]);
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(Number(value)) || min));
@@ -64,14 +80,20 @@ export const pokemonPower = value => POWER_BY_LEVEL[level(value)];
 // Each extra rival per party Pokémon adds half: 2 against 1 is ×1.5, 3 against 1 is ×2.
 const crowd = (foes, partySize) => 1 + 0.5 * Math.max(0, foes / Math.max(1, partySize) - 1);
 // Rival Pokémon on the field against the players': past even, each extra one costs them more (fitted on simulated fights).
-export const fieldWeight = (onField, size) => { const share = onField / size; return share ** (share > 1 ? 0.7 : 0.6); };
+export const fieldWeight = (onField, size) => {
+  const share = onField / size;
+  return share ** (share > 1 ? 0.7 : 0.6);
+};
 const quantity = row => Math.max(0, Number(row.quantity ?? 1) || 0);
 
 // A rival's species SR against the players' mean, ^0.35 between ×0.5 and ×2 (fitted on simulated fights); 1 when unknown.
 const SPECIES_EXPONENT = 0.35;
 export function speciesWeight(sr, partySr) {
-  const rival = Number(sr); const players = Number(partySr);
-  return rival > 0 && players > 0 ? Math.min(2, Math.max(0.5, (rival / players) ** SPECIES_EXPONENT)) : 1;
+  const rival = Number(sr);
+  const players = Number(partySr);
+  return rival > 0 && players > 0
+    ? Math.min(2, Math.max(0.5, (rival / players) ** SPECIES_EXPONENT))
+    : 1;
 }
 const meanSr = pokemon => {
   const known = (pokemon ?? []).map(each => Number(each.sr)).filter(sr => sr > 0);
@@ -85,12 +107,22 @@ const meanSr = pokemon => {
  * without deciding it. 1 when either side's types are unknown.
  */
 export function typeMatchup(rivalTypes = [], partyPokemon = []) {
-  if (!rivalTypes.length || !partyPokemon.length) {return 1;}
+  if (!rivalTypes.length || !partyPokemon.length) {
+    return 1;
+  }
   const rivalDefense = calculatePokemonDefenses(rivalTypes).multipliers;
   const best = (types, multipliers) => Math.max(...types.map(type => multipliers[type] ?? 1));
   const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
-  const offense = mean(partyPokemon.map(pokemon => best(rivalTypes, calculatePokemonDefenses(pokemon.types).multipliers)));
-  const defense = mean(partyPokemon.map(pokemon => best(pokemon.moveTypes?.length ? pokemon.moveTypes : pokemon.types, rivalDefense)));
+  const offense = mean(
+    partyPokemon.map(pokemon =>
+      best(rivalTypes, calculatePokemonDefenses(pokemon.types).multipliers),
+    ),
+  );
+  const defense = mean(
+    partyPokemon.map(pokemon =>
+      best(pokemon.moveTypes?.length ? pokemon.moveTypes : pokemon.types, rivalDefense),
+    ),
+  );
   return Math.min(2, Math.max(0.5, Math.sqrt(Math.max(0.25, offense) / Math.max(0.25, defense))));
 }
 
@@ -105,19 +137,39 @@ export function typeMatchup(rivalTypes = [], partyPokemon = []) {
 export function encounterDifficulty(party, rows, { onField = 0, boosts } = {}) {
   const size = clamp(party?.size, 1, 12);
   const trainerBattle = onField > 0;
-  const partyPower = size * (trainerBattle ? clamp(party?.team, 1, 6) : 1) * pokemonPower(party?.level);
+  const partyPower =
+    size * (trainerBattle ? clamp(party?.team, 1, 6) : 1) * pokemonPower(party?.level);
   const weight = rows.reduce((total, row) => total + pokemonPower(row.level) * quantity(row), 0);
   const partySr = meanSr(party?.pokemon);
   const matched = trainerBattle
-    ? rows.reduce((total, row) => total + pokemonPower(row.level) * quantity(row) * typeMatchup(row.types, party?.pokemon) *
-      speciesWeight(row.sr, partySr), 0)
+    ? rows.reduce(
+        (total, row) =>
+          total +
+          pokemonPower(row.level) *
+            quantity(row) *
+            typeMatchup(row.types, party?.pokemon) *
+            speciesWeight(row.sr, partySr),
+        0,
+      )
     : weight;
-  const power = Math.round(trainerBattle
-    ? matched * TRAINER_POKEMON_BONUS * boostMultiplier(boosts) * fieldWeight(onField, size) * EVEN_TRAINER_BATTLE
-    : weight * crowd(rows.reduce((total, row) => total + quantity(row), 0), size));
+  const power = Math.round(
+    trainerBattle
+      ? matched *
+          TRAINER_POKEMON_BONUS *
+          boostMultiplier(boosts) *
+          fieldWeight(onField, size) *
+          EVEN_TRAINER_BATTLE
+      : weight *
+          crowd(
+            rows.reduce((total, row) => total + quantity(row), 0),
+            size,
+          ),
+  );
   const ratio = power / partyPower;
   const tier = DIFFICULTIES.findLast(entry => ratio >= entry.from) ?? DIFFICULTIES[0];
-  const levelGap = rows.length ? rows.reduce((total, row) => total + level(row.level), 0) / rows.length - level(party?.level) : 0;
+  const levelGap = rows.length
+    ? rows.reduce((total, row) => total + level(row.level), 0) / rows.length - level(party?.level)
+    : 0;
   const win = trainerBattle ? rivalWinChance(ratio, levelGap) : null;
   return { tier, power, partyPower, ratio, win, weight, matchup: weight ? matched / weight : 1 };
 }
@@ -132,27 +184,125 @@ export function encounterDifficulty(party, rows, { onField = 0, boosts } = {}) {
  * its Pokémon takes on its turn, like a D&D boss; an extra action weighs a bit more than one more Pokémon on the field.
  */
 export const TRAINER_RANKS = Object.freeze([
-  { id: "route", label: "Entrenador de ruta", target: "easy", levels: [-3, -1], trainers: [1, 6], team: [1, 3],
-    onField: [1, 2], extras: {} },
-  { id: "veteran", label: "Entrenador Veterano", winChance: 20, levels: [-1, 0], trainers: [1, 4], team: [2, 5],
-    onField: [1, 3], fieldCap: 3, extras: { statBonus: 1, coverage: true, bestMoves: true } },
-  { id: "ace-trainer", label: "Entrenador Guay", winChance: 40, levels: [-1, 1], ace: [1, 1], trainers: [1, 4], team: [2, 5],
-    onField: [1, 3], fieldCap: 2, extras: { statBonus: 1, coverage: true, items: true, bestMoves: true } },
-  { id: "rival", label: "Rival", winChance: 50, levels: [-1, 1], ace: [1, 2], trainers: [1, 4], team: [3, 6],
-    onField: [1, 6], fieldCap: 2, extras: { statBonus: 2, coverage: true, items: true, bestMoves: true } },
-  { id: "gym-leader", label: "Líder de Gimnasio", winChance: 60, levels: [-1, 0], ace: [1, 1], trainers: [1, 4],
-    team: [1, 6], onField: [1, 6], fieldCap: 2, monotype: true, extras: { statBonus: 1, coverage: true, items: true, bestMoves: true } },
-  { id: "elite-four", label: "Alto Mando", winChance: 75, levels: [0, 1], ace: [1, 1], trainers: [1, 4], team: [2, 6],
-    onField: [1, 6], fieldCap: 1, monotype: true, extras: { statBonus: 2, coverage: true, items: true, bestMoves: true } },
-  { id: "champion", label: "Campeón", winChance: 80, levels: [0, 1], ace: [1, 2], trainers: [1, 4], team: [3, 6],
-    onField: [1, 6], fieldCap: 2, extras: { statBonus: 2, coverage: true, items: true, bestMoves: true } },
-  { id: "legend", label: "Leyenda", winChance: 90, levels: [1, 2], ace: [2, 3], trainers: [1, 4], team: [4, 6],
-    onField: [1, 6], fieldCap: 3, extras: { statBonus: 2, coverage: true, items: true, bestMoves: true, tmMoves: true } },
+  {
+    id: "route",
+    label: "Entrenador de ruta",
+    target: "easy",
+    levels: [-3, -1],
+    trainers: [1, 6],
+    team: [1, 3],
+    onField: [1, 2],
+    extras: {},
+  },
+  {
+    id: "veteran",
+    label: "Entrenador Veterano",
+    winChance: 20,
+    levels: [-1, 0],
+    trainers: [1, 4],
+    team: [2, 5],
+    onField: [1, 3],
+    fieldCap: 3,
+    extras: { statBonus: 1, coverage: true, bestMoves: true },
+  },
+  {
+    id: "ace-trainer",
+    label: "Entrenador Guay",
+    winChance: 40,
+    levels: [-1, 1],
+    ace: [1, 1],
+    trainers: [1, 4],
+    team: [2, 5],
+    onField: [1, 3],
+    fieldCap: 2,
+    extras: { statBonus: 1, coverage: true, items: true, bestMoves: true },
+  },
+  {
+    id: "rival",
+    label: "Rival",
+    winChance: 50,
+    levels: [-1, 1],
+    ace: [1, 2],
+    trainers: [1, 4],
+    team: [3, 6],
+    onField: [1, 6],
+    fieldCap: 2,
+    extras: { statBonus: 2, coverage: true, items: true, bestMoves: true },
+  },
+  {
+    id: "gym-leader",
+    label: "Líder de Gimnasio",
+    winChance: 60,
+    levels: [-1, 0],
+    ace: [1, 1],
+    trainers: [1, 4],
+    team: [1, 6],
+    onField: [1, 6],
+    fieldCap: 2,
+    monotype: true,
+    extras: { statBonus: 1, coverage: true, items: true, bestMoves: true },
+  },
+  {
+    id: "elite-four",
+    label: "Alto Mando",
+    winChance: 75,
+    levels: [0, 1],
+    ace: [1, 1],
+    trainers: [1, 4],
+    team: [2, 6],
+    onField: [1, 6],
+    fieldCap: 1,
+    monotype: true,
+    extras: { statBonus: 2, coverage: true, items: true, bestMoves: true },
+  },
+  {
+    id: "champion",
+    label: "Campeón",
+    winChance: 80,
+    levels: [0, 1],
+    ace: [1, 2],
+    trainers: [1, 4],
+    team: [3, 6],
+    onField: [1, 6],
+    fieldCap: 2,
+    extras: { statBonus: 2, coverage: true, items: true, bestMoves: true },
+  },
+  {
+    id: "legend",
+    label: "Leyenda",
+    winChance: 90,
+    levels: [1, 2],
+    ace: [2, 3],
+    trainers: [1, 4],
+    team: [4, 6],
+    onField: [1, 6],
+    fieldCap: 3,
+    extras: { statBonus: 2, coverage: true, items: true, bestMoves: true, tmMoves: true },
+  },
   // The whole party against one trainer: up to 12 Pokémon, up to 6 on the field, more than one action each.
-  { id: "boss", label: "Entrenador boss", target: "deadly", levels: [0, 1], ace: [1, 2], trainers: [1, 1], team: [6, 12],
-    onField: [1, 6], actions: [1, 3], extras: { statBonus: 2, coverage: true, items: true, bestMoves: true } },
-  { id: "totem", label: "Pokémon Dominante", target: "hard", levels: [-1, 0], ace: [1, 2], trainers: [1, 4], team: [1, 6],
-    onField: [1, 6], extras: { statBonus: 2, items: true } }
+  {
+    id: "boss",
+    label: "Entrenador boss",
+    target: "deadly",
+    levels: [0, 1],
+    ace: [1, 2],
+    trainers: [1, 1],
+    team: [6, 12],
+    onField: [1, 6],
+    actions: [1, 3],
+    extras: { statBonus: 2, coverage: true, items: true, bestMoves: true },
+  },
+  {
+    id: "totem",
+    label: "Pokémon Dominante",
+    target: "hard",
+    levels: [-1, 0],
+    ace: [1, 2],
+    trainers: [1, 4],
+    team: [1, 6],
+    onField: [1, 6],
+    extras: { statBonus: 2, items: true },
+  },
 ]);
 
 // A rival trainer's team: the games' 6, or up to 12 for a boss.
@@ -161,8 +311,17 @@ export const MAX_TRAINER_TEAM = 12;
 // What a trainer battle weighs on the field: each trainer's Pokémon out at once (no more than it has) times their actions.
 // An extra action weighs 1.25 Pokémon on the field: at that weight a Deadly boss and a Deadly Champion win as often.
 const ACTION_WEIGHT = 1.25;
-export const fieldedActions = (trainers, countOf) => Math.max(1, trainers.reduce((total, trainer) =>
-  total + Math.min(Number(trainer.onField) || 1, countOf(trainer)) * (1 + ACTION_WEIGHT * ((Number(trainer.actions) || 1) - 1)), 0));
+export const fieldedActions = (trainers, countOf) =>
+  Math.max(
+    1,
+    trainers.reduce(
+      (total, trainer) =>
+        total +
+        Math.min(Number(trainer.onField) || 1, countOf(trainer)) *
+          (1 + ACTION_WEIGHT * ((Number(trainer.actions) || 1) - 1)),
+      0,
+    ),
+  );
 
 /*
  * A rival trainer's chance to win, fitted on 640 simulated battles of every rank with Moves de equipo against the
@@ -174,9 +333,16 @@ export const fieldedActions = (trainers, countOf) => Math.max(1, trainers.reduce
 const WIN_CURVE = Object.freeze({ a: -8.95, b: 8.02, level: -0.97 });
 export const BOSS_WIN_CHANCES = Object.freeze([60, 70, 80, 90]);
 export const rivalWinChance = (ratio, levelGap = 0) =>
-  1 / (1 + Math.exp(-(WIN_CURVE.a + WIN_CURVE.b * Math.log(Math.max(0.01, ratio)) + WIN_CURVE.level * levelGap)));
+  1 /
+  (1 +
+    Math.exp(
+      -(WIN_CURVE.a + WIN_CURVE.b * Math.log(Math.max(0.01, ratio)) + WIN_CURVE.level * levelGap),
+    ));
 // Within 5 points of the chance asked (in %).
-export const winRange = percent => ({ winFrom: percent / 100 - 0.05, winTo: Math.min(0.99, percent / 100 + 0.05) });
+export const winRange = percent => ({
+  winFrom: percent / 100 - 0.05,
+  winTo: Math.min(0.99, percent / 100 + 0.05),
+});
 
 export const getTrainerRank = id => TRAINER_RANKS.find(rank => rank.id === id) ?? TRAINER_RANKS[0];
 
@@ -192,7 +358,9 @@ export function distanceToTier(ratio, tierId) {
   const index = DIFFICULTIES.findIndex(entry => entry.id === tierId);
   const from = DIFFICULTIES[index]?.from ?? 0;
   const to = DIFFICULTIES[index + 1]?.from ?? Infinity;
-  if (ratio < from) {return from - ratio;}
+  if (ratio < from) {
+    return from - ratio;
+  }
   return ratio >= to ? ratio - to : 0;
 }
 
@@ -205,15 +373,27 @@ export function distanceToTier(ratio, tierId) {
 export function generateForDifficulty(generate, measure, difficulty, attempts = 300) {
   let best = null;
   // Inside its band a win target keeps looking for a roll near the centre, or every roll sits on the edge it enters from.
-  const centre = difficulty?.winFrom === undefined ? null : (difficulty.winFrom + difficulty.winTo) / 2;
+  const centre =
+    difficulty?.winFrom === undefined ? null : (difficulty.winFrom + difficulty.winTo) / 2;
   const offCentre = win => (centre === null ? 0 : Math.abs(win - centre));
-  for (let attempt = 0; attempt < attempts && !(best?.distance === 0 && offCentre(best.win) <= 0.02); attempt++) {
+  for (
+    let attempt = 0;
+    attempt < attempts && !(best?.distance === 0 && offCentre(best.win) <= 0.02);
+    attempt++
+  ) {
     const result = generate();
     const { tier, ratio, win } = measure(result);
     let distance = distanceToTier(ratio, difficulty);
-    if (centre !== null) {distance = Math.max(0, difficulty.winFrom - win, win - difficulty.winTo);}
-    else if (typeof difficulty === "object") {distance = Math.max(0, difficulty.from - ratio, ratio - difficulty.to);}
-    if (!best || distance < best.distance || (distance === best.distance && offCentre(win) < offCentre(best.win))) {
+    if (centre !== null) {
+      distance = Math.max(0, difficulty.winFrom - win, win - difficulty.winTo);
+    } else if (typeof difficulty === "object") {
+      distance = Math.max(0, difficulty.from - ratio, ratio - difficulty.to);
+    }
+    if (
+      !best ||
+      distance < best.distance ||
+      (distance === best.distance && offCentre(win) < offCentre(best.win))
+    ) {
       best = { result, tier, ratio, win, distance };
     }
   }
@@ -224,15 +404,28 @@ export const pokemonLevel = pokemon => Number(pokemon?.getFlag?.(MODULE_ID, "lev
 const average = values => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
 
 // The types of the Moves on its sheet that deal damage.
-const damagingMoveTypes = pokemon => [...new Set((pokemon.items?.contents ?? Array.from(pokemon.items ?? []))
-  .filter(item => item.getFlag?.(MODULE_ID, "kind") === "move" && item.getFlag(MODULE_ID, "moveDefinition")?.damage)
-  .map(item => item.getFlag(MODULE_ID, "moveType"))
-  .filter(Boolean))];
+const damagingMoveTypes = pokemon => [
+  ...new Set(
+    (pokemon.items?.contents ?? Array.from(pokemon.items ?? []))
+      .filter(
+        item =>
+          item.getFlag?.(MODULE_ID, "kind") === "move" &&
+          item.getFlag(MODULE_ID, "moveDefinition")?.damage,
+      )
+      .map(item => item.getFlag(MODULE_ID, "moveType"))
+      .filter(Boolean),
+  ),
+];
 
 // The players' strongest Pokémon, with its XP and its trainer's level cap: { name, level, xp, cap }.
 const strongestOf = candidates => {
-  const pokemon = candidates.reduce((best, each) => (pokemonLevel(each) > pokemonLevel(best ?? {}) ? each : best), null);
-  if (!pokemon) {return null;}
+  const pokemon = candidates.reduce(
+    (best, each) => (pokemonLevel(each) > pokemonLevel(best ?? {}) ? each : best),
+    null,
+  );
+  if (!pokemon) {
+    return null;
+  }
   let xp = 0;
   try {
     xp = getPokemonExperienceState(pokemon).total;
@@ -252,9 +445,13 @@ const typesOf = pokemon => {
 
 // The players' trainers and their Pokémon: their team, or else every Pokémon they own.
 export function playerTeams() {
-  const trainers = (game.actors?.contents ?? Array.from(game.actors ?? [])).filter(actor => isTrainerActor(actor) && actor.hasPlayerOwner);
+  const trainers = (game.actors?.contents ?? Array.from(game.actors ?? [])).filter(
+    actor => isTrainerActor(actor) && actor.hasPlayerOwner,
+  );
   return trainers.map(trainer => {
-    const team = getTrainerPartyState(trainer).pokemonUuids.map(uuid => fromUuidSync(uuid, { strict: false })).filter(Boolean);
+    const team = getTrainerPartyState(trainer)
+      .pokemonUuids.map(uuid => fromUuidSync(uuid, { strict: false }))
+      .filter(Boolean);
     return { trainer, pokemon: team.length ? team : getTrainerOwnedPokemon(trainer) };
   });
 }
@@ -270,14 +467,31 @@ const byFrequency = values => {
 // or else every Pokémon they own), and the attacking types super effective against any of those Pokémon, those that
 // hit the most of them first.
 export function detectEncounterParty() {
-  const players = playerTeams().map(({ trainer, pokemon }) => {
-    const matchups = pokemon.map(each => ({ types: typesOf(each), moveTypes: damagingMoveTypes(each), sr: Number(each.getFlag?.(MODULE_ID, "sr")) || 0 }));
-    const weakTo = matchups.flatMap(each => calculatePokemonDefenses(each.types).vulnerabilities);
-    return { name: trainer.name, list: pokemon.map(each => ({ name: each.name, level: pokemonLevel(each) })),
-      level: Math.max(0, ...pokemon.map(pokemonLevel)), team: Math.min(6, pokemon.length), weakTo, matchups,
-      strongest: pokemon.reduce((best, each) => (pokemonLevel(each) > pokemonLevel(best ?? {}) ? each : best), null) };
-  }).filter(player => player.level > 0);
-  if (!players.length) {return null;}
+  const players = playerTeams()
+    .map(({ trainer, pokemon }) => {
+      const matchups = pokemon.map(each => ({
+        types: typesOf(each),
+        moveTypes: damagingMoveTypes(each),
+        sr: Number(each.getFlag?.(MODULE_ID, "sr")) || 0,
+      }));
+      const weakTo = matchups.flatMap(each => calculatePokemonDefenses(each.types).vulnerabilities);
+      return {
+        name: trainer.name,
+        list: pokemon.map(each => ({ name: each.name, level: pokemonLevel(each) })),
+        level: Math.max(0, ...pokemon.map(pokemonLevel)),
+        team: Math.min(6, pokemon.length),
+        weakTo,
+        matchups,
+        strongest: pokemon.reduce(
+          (best, each) => (pokemonLevel(each) > pokemonLevel(best ?? {}) ? each : best),
+          null,
+        ),
+      };
+    })
+    .filter(player => player.level > 0);
+  if (!players.length) {
+    return null;
+  }
   return {
     size: players.length,
     level: level(average(players.map(player => player.level))),
@@ -286,6 +500,6 @@ export function detectEncounterParty() {
     pokemon: players.flatMap(player => player.matchups),
     strongest: strongestOf(players.map(player => player.strongest)),
     // Who was read, for the Grupo view: each trainer and their Pokémon by name and level.
-    roster: players.map(player => ({ name: player.name, pokemon: player.list }))
+    roster: players.map(player => ({ name: player.name, pokemon: player.list })),
   };
 }

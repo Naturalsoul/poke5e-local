@@ -1,761 +1,325 @@
-import {
-  getNatureDefinition,
-  natureFromD100
-} from "./nature-rules.mjs";
+import { getNatureDefinition, natureFromD100 } from "./nature-rules.mjs";
 
-import {
-  historicalPokemonConHpAdjustment
-} from "./pokemon-hp-rules.mjs";
+import { historicalPokemonConHpAdjustment } from "./pokemon-hp-rules.mjs";
 
-import {
-  refreshPokemonMoves
-} from "../moves/pokemon-move-refresh-service.mjs";
+import { refreshPokemonMoves } from "../moves/pokemon-move-refresh-service.mjs";
 import { getLanguage as currentLanguage } from "../core/i18n.mjs";
 
+const MODULE_ID = "poke5e-local";
 
-const MODULE_ID =
-  "poke5e-local";
-
-const NATURE_EFFECT_KIND =
-  "pokemon-nature";
-
+const NATURE_EFFECT_KIND = "pokemon-nature";
 
 /* ============================================================
  * VALIDATION
  * ============================================================ */
 
-function assertPokemonActor(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor" ||
-
-    actor.getFlag?.(
-      MODULE_ID,
-      "kind"
-    ) !==
-      "pokemon"
-  ) {
-
-    throw new TypeError(
-      `${actor?.name ?? "Actor"} no es un Pokémon Poke5e.`
-    );
+function assertPokemonActor(actor) {
+  if (actor?.documentName !== "Actor" || actor.getFlag?.(MODULE_ID, "kind") !== "pokemon") {
+    throw new TypeError(`${actor?.name ?? "Actor"} no es un Pokémon Poke5e.`);
   }
 }
-
 
 /* ============================================================
  * STATE
  * ============================================================ */
 
-function normalizeNatureRoll(
-  value
-) {
-
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-
+function normalizeNatureRoll(value) {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
+  const numeric = Number(value);
 
-  const numeric =
-    Number(
-      value
-    );
-
-
-  return (
-    Number.isInteger(
-      numeric
-    ) &&
-    numeric >= 1 &&
-    numeric <= 100
-  )
-
-    ? numeric
-
-    : null;
+  return Number.isInteger(numeric) && numeric >= 1 && numeric <= 100 ? numeric : null;
 }
 
-
-function normalizedNatureState(
-  value
-) {
-
-  const definition =
-    getNatureDefinition(
-      value?.id
-    );
-
+function normalizedNatureState(value) {
+  const definition = getNatureDefinition(value?.id);
 
   if (!definition) {
-
     return null;
   }
 
-
   return Object.freeze({
-    id:
-      definition.id,
+    id: definition.id,
 
-    roll:
-      normalizeNatureRoll(
-        value?.roll
-      ),
+    roll: normalizeNatureRoll(value?.roll),
 
-    definition
+    definition,
   });
 }
 
-
-export function getPokemonNature(
-  actor
-) {
-
-  if (
-    actor?.documentName !==
-      "Actor"
-  ) {
-
+export function getPokemonNature(actor) {
+  if (actor?.documentName !== "Actor") {
     return null;
   }
 
-
-  return normalizedNatureState(
-    actor.getFlag?.(
-      MODULE_ID,
-      "nature"
-    )
-  );
+  return normalizedNatureState(actor.getFlag?.(MODULE_ID, "nature"));
 }
-
 
 /* ============================================================
  * EFFECT
  * ============================================================ */
 
-function natureEffects(
-  actor
-) {
-
+function natureEffects(actor) {
   if (!actor) {
-
     return [];
   }
 
-
-  return actor.effects.filter(
-    effect =>
-      effect.getFlag?.(
-        MODULE_ID,
-        "kind"
-      ) ===
-        NATURE_EFFECT_KIND
-  );
+  return actor.effects.filter(effect => effect.getFlag?.(MODULE_ID, "kind") === NATURE_EFFECT_KIND);
 }
 
-
-function addAbilityScore(
-  abilityId,
-  value
-) {
-
+function addAbilityScore(abilityId, value) {
   return {
-    key:
-      `system.abilities.${abilityId}.value`,
+    key: `system.abilities.${abilityId}.value`,
 
-    mode:
-      CONST.ACTIVE_EFFECT_MODES.ADD,
+    mode: CONST.ACTIVE_EFFECT_MODES.ADD,
 
-    value:
-      String(
-        value
-      ),
+    value: String(value),
 
-    priority:
-      10
+    priority: 10,
   };
 }
 
+function natureChanges(definition) {
+  const changes = [];
 
-function natureChanges(
-  definition
-) {
-
-  const changes =
-    [];
-
-
-  if (
-    definition.increase
-  ) {
-
-    changes.push(
-      addAbilityScore(
-        definition.increase,
-        1
-      )
-    );
+  if (definition.increase) {
+    changes.push(addAbilityScore(definition.increase, 1));
   }
 
-
-  if (
-    definition.decrease
-  ) {
-
-    changes.push(
-      addAbilityScore(
-        definition.decrease,
-        -1
-      )
-    );
+  if (definition.decrease) {
+    changes.push(addAbilityScore(definition.decrease, -1));
   }
-
 
   return changes;
 }
 
+function natureEffectSource(definition) {
+  const language = currentLanguage();
 
-function natureEffectSource(
-  definition
-) {
-
-  const language =
-    currentLanguage();
-
-
-  const name =
-    language === "en"
-
-      ? definition.name.en
-
-      : definition.name.es;
-
+  const name = language === "en" ? definition.name.en : definition.name.es;
 
   return {
-    name:
-      language === "en"
+    name: language === "en" ? `Nature — ${name}` : `Naturaleza — ${name}`,
 
-        ? `Nature — ${name}`
+    img: "icons/svg/aura.svg",
 
-        : `Naturaleza — ${name}`,
+    disabled: false,
 
-    img:
-      "icons/svg/aura.svg",
+    transfer: false,
 
-    disabled:
-      false,
+    duration: {},
 
-    transfer:
-      false,
-
-    duration:
-      {},
-
-    changes:
-      natureChanges(
-        definition
-      ),
+    changes: natureChanges(definition),
 
     flags: {
-
       [MODULE_ID]: {
+        managed: true,
 
-        managed:
-          true,
+        kind: NATURE_EFFECT_KIND,
 
-        kind:
-          NATURE_EFFECT_KIND,
-
-        natureId:
-          definition.id
-      }
-    }
+        natureId: definition.id,
+      },
+    },
   };
 }
 
+async function synchronizeNatureEffect(actor, definition) {
+  const effects = natureEffects(actor);
 
-async function synchronizeNatureEffect(
-  actor,
-  definition
-) {
+  const source = natureEffectSource(definition);
 
-  const effects =
-    natureEffects(
-      actor
-    );
-
-
-  const source =
-    natureEffectSource(
-      definition
-    );
-
-
-  const primary =
-    effects[0] ??
-    null;
-
+  const primary = effects[0] ?? null;
 
   if (primary) {
-
     await primary.update({
-      name:
-        source.name,
+      name: source.name,
 
-      img:
-        source.img,
+      img: source.img,
 
-      disabled:
-        false,
+      disabled: false,
 
-      changes:
-        foundry.utils.deepClone(
-          source.changes
-        ),
+      changes: foundry.utils.deepClone(source.changes),
 
-      [`flags.${MODULE_ID}.managed`]:
-        true,
+      [`flags.${MODULE_ID}.managed`]: true,
 
-      [`flags.${MODULE_ID}.kind`]:
-        NATURE_EFFECT_KIND,
+      [`flags.${MODULE_ID}.kind`]: NATURE_EFFECT_KIND,
 
-      [`flags.${MODULE_ID}.natureId`]:
-        definition.id
+      [`flags.${MODULE_ID}.natureId`]: definition.id,
     });
-
   } else {
+    const created = await actor.createEmbeddedDocuments("ActiveEffect", [source]);
 
-    const created =
-      await actor.createEmbeddedDocuments(
-        "ActiveEffect",
-        [
-          source
-        ]
-      );
-
-
-    if (
-      !created[0]
-    ) {
-
-      throw new Error(
-        `${actor.name}: no se pudo crear el efecto de Nature.`
-      );
+    if (!created[0]) {
+      throw new Error(`${actor.name}: no se pudo crear el efecto de Nature.`);
     }
   }
 
+  const duplicateIds = effects
+    .slice(1)
+    .map(effect => effect.id)
+    .filter(Boolean);
 
-  const duplicateIds =
-    effects
-      .slice(
-        1
-      )
-      .map(
-        effect =>
-          effect.id
-      )
-      .filter(Boolean);
-
-
-  if (
-    duplicateIds.length
-  ) {
-
-    await actor.deleteEmbeddedDocuments(
-      "ActiveEffect",
-      duplicateIds
-    );
+  if (duplicateIds.length) {
+    await actor.deleteEmbeddedDocuments("ActiveEffect", duplicateIds);
   }
 }
-
 
 /* ============================================================
  * CON / HP
  * ============================================================ */
 
-function abilityModifier(
-  score
-) {
-
-  return Math.floor(
-    (
-      Number(
-        score ??
-        10
-      ) -
-      10
-    ) /
-    2
-  );
+function abilityModifier(score) {
+  return Math.floor((Number(score ?? 10) - 10) / 2);
 }
 
+function pokemonLevel(actor) {
+  const value = Number(actor.getFlag(MODULE_ID, "level"));
 
-function pokemonLevel(
-  actor
-) {
-
-  const value =
-    Number(
-      actor.getFlag(
-        MODULE_ID,
-        "level"
-      )
-    );
-
-
-  return Number.isFinite(
-    value
-  )
-
+  return Number.isFinite(value)
     ? Math.min(
         20,
 
-        Math.max(
-          1,
-          Math.trunc(
-            value
-          )
-        )
+        Math.max(1, Math.trunc(value)),
       )
-
     : 1;
 }
 
-
-function hpSnapshot(
-  actor
-) {
-
-  const hp =
-    actor.system
-      ?.attributes
-      ?.hp ??
-    {};
-
+function hpSnapshot(actor) {
+  const hp = actor.system?.attributes?.hp ?? {};
 
   return {
-    value:
-      Number(
-        hp.value ??
-        0
-      ),
+    value: Number(hp.value ?? 0),
 
-    max:
-      Number(
-        hp.max ??
-        0
-      ),
+    max: Number(hp.max ?? 0),
 
-    temp:
-      Math.max(
-        0,
-        Number(
-          hp.temp ??
-          0
-        )
-      )
+    temp: Math.max(0, Number(hp.temp ?? 0)),
   };
 }
 
-
-async function applyConHpAdjustment(
-  actor,
-  previousHp,
-  previousConModifier,
-  nextConModifier
-) {
-
-  if (
-    previousConModifier ===
-    nextConModifier
-  ) {
-
+async function applyConHpAdjustment(actor, previousHp, previousConModifier, nextConModifier) {
+  if (previousConModifier === nextConModifier) {
     return 0;
   }
 
+  const progression = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "pokemonProgression") ?? {});
 
-  const progression =
-    foundry.utils.deepClone(
-      actor.getFlag(
-        MODULE_ID,
-        "pokemonProgression"
-      ) ??
-      {}
-    );
+  const adjustment = historicalPokemonConHpAdjustment({
+    progression,
 
+    currentLevel: pokemonLevel(actor),
 
-  const adjustment =
-    historicalPokemonConHpAdjustment({
-      progression,
+    previousConModifier,
+    nextConModifier,
+  });
 
-      currentLevel:
-        pokemonLevel(
-          actor
-        ),
-
-      previousConModifier,
-      nextConModifier
-    });
-
-
-  if (
-    adjustment === 0
-  ) {
-
+  if (adjustment === 0) {
     return 0;
   }
 
+  const newMaximum = Math.max(1, previousHp.max + adjustment);
 
-  const newMaximum =
-    Math.max(
-      1,
-      previousHp.max +
-        adjustment
-    );
-
-
-  const missingHp =
-    Math.max(
-      0,
-      previousHp.max -
-        previousHp.value
-    );
-
+  const missingHp = Math.max(0, previousHp.max - previousHp.value);
 
   let newValue;
 
-
-  if (
-    previousHp.value <= 0
-  ) {
-
-    newValue =
-      0;
-
-  } else if (
-    previousHp.max > 0 &&
-    previousHp.value >=
-      previousHp.max
-  ) {
-
-    newValue =
-      newMaximum;
-
+  if (previousHp.value <= 0) {
+    newValue = 0;
+  } else if (previousHp.max > 0 && previousHp.value >= previousHp.max) {
+    newValue = newMaximum;
   } else {
-
-    newValue =
-      Math.max(
-        0,
-        newMaximum -
-          missingHp
-      );
+    newValue = Math.max(0, newMaximum - missingHp);
   }
 
-
   await actor.update({
-    "system.attributes.hp.max":
-      newMaximum,
+    "system.attributes.hp.max": newMaximum,
 
-    "system.attributes.hp.value":
-      Math.min(
-        newMaximum,
-        newValue
-      ),
+    "system.attributes.hp.value": Math.min(newMaximum, newValue),
 
-    "system.attributes.hp.temp":
-      previousHp.temp
+    "system.attributes.hp.temp": previousHp.temp,
   });
-
 
   return adjustment;
 }
-
 
 /* ============================================================
  * ASSIGN / REPLACE
  * ============================================================ */
 
-export async function assignPokemonNature(
-  actor,
-  natureId,
-  {
-    roll = null
-  } = {}
-) {
+export async function assignPokemonNature(actor, natureId, { roll = null } = {}) {
+  assertPokemonActor(actor);
 
-  assertPokemonActor(
-    actor
-  );
-
-
-  const definition =
-    getNatureDefinition(
-      natureId
-    );
-
+  const definition = getNatureDefinition(natureId);
 
   if (!definition) {
-
-    throw new RangeError(
-      `Nature desconocida: ${String(natureId)}.`
-    );
+    throw new RangeError(`Nature desconocida: ${String(natureId)}.`);
   }
 
+  const previousNature = getPokemonNature(actor);
 
-  const previousNature =
-    getPokemonNature(
-      actor
-    );
+  const previousHp = hpSnapshot(actor);
 
+  const previousConModifier = abilityModifier(actor.system?.abilities?.con?.value);
 
-  const previousHp =
-    hpSnapshot(
-      actor
-    );
+  await synchronizeNatureEffect(actor, definition);
 
+  await actor.setFlag(MODULE_ID, "nature", {
+    id: definition.id,
 
-  const previousConModifier =
-    abilityModifier(
-      actor.system
-        ?.abilities
-        ?.con
-        ?.value
-    );
+    roll: normalizeNatureRoll(roll),
+  });
 
+  const nextConModifier = abilityModifier(actor.system?.abilities?.con?.value);
 
-  await synchronizeNatureEffect(
+  const hpAdjustment = await applyConHpAdjustment(
     actor,
-    definition
+    previousHp,
+    previousConModifier,
+    nextConModifier,
   );
 
-
-  await actor.setFlag(
-    MODULE_ID,
-    "nature",
-    {
-      id:
-        definition.id,
-
-      roll:
-        normalizeNatureRoll(
-          roll
-        )
-    }
-  );
-
-
-  const nextConModifier =
-    abilityModifier(
-      actor.system
-        ?.abilities
-        ?.con
-        ?.value
-    );
-
-
-  const hpAdjustment =
-    await applyConHpAdjustment(
-      actor,
-      previousHp,
-      previousConModifier,
-      nextConModifier
-    );
-
-
-  const moveRefresh =
-    await refreshPokemonMoves(
-      actor
-    );
-
+  const moveRefresh = await refreshPokemonMoves(actor);
 
   return {
     previousNature,
 
-    nature:
-      getPokemonNature(
-        actor
-      ),
+    nature: getPokemonNature(actor),
 
     hpAdjustment,
 
-    movesRefreshed:
-      moveRefresh.refreshed
+    movesRefreshed: moveRefresh.refreshed,
   };
 }
 
-
-export async function replacePokemonNature(
-  actor,
-  natureId
-) {
-
-  return assignPokemonNature(
-    actor,
-    natureId,
-    {
-      roll:
-        null
-    }
-  );
+export async function replacePokemonNature(actor, natureId) {
+  return assignPokemonNature(actor, natureId, {
+    roll: null,
+  });
 }
-
 
 /* ============================================================
  * RANDOM
  * ============================================================ */
 
-export async function rollPokemonNature(
-  actor
-) {
+export async function rollPokemonNature(actor) {
+  assertPokemonActor(actor);
 
-  assertPokemonActor(
-    actor
-  );
-
-
-  const roll =
-    Roll.create(
-      "1d100"
-    );
-
+  const roll = Roll.create("1d100");
 
   await roll.evaluate();
 
+  const result = Number(roll.total);
 
-  const result =
-    Number(
-      roll.total
-    );
+  const definition = natureFromD100(result);
 
-
-  const definition =
-    natureFromD100(
-      result
-    );
-
-
-  const application =
-    await assignPokemonNature(
-      actor,
-      definition.id,
-      {
-        roll:
-          result
-      }
-    );
-
+  const application = await assignPokemonNature(actor, definition.id, {
+    roll: result,
+  });
 
   return {
     ...application,
 
-    roll:
-      result
+    roll: result,
   };
 }

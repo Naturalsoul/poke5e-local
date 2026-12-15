@@ -1,5 +1,14 @@
 import { clampInteger } from "../core/numbers.mjs";
-import { ABILITY_IDS, MODULE_ID, abilityScoreModifier, isPokemonDamageType, nonNegativeNumber, normalizeStringArray, normalizeType, unique } from "./builder-common.mjs";
+import {
+  ABILITY_IDS,
+  MODULE_ID,
+  abilityScoreModifier,
+  isPokemonDamageType,
+  nonNegativeNumber,
+  normalizeStringArray,
+  normalizeType,
+  unique,
+} from "./builder-common.mjs";
 
 const SIZE_MAP = {
   tiny: "tiny",
@@ -7,7 +16,7 @@ const SIZE_MAP = {
   medium: "med",
   large: "lg",
   huge: "huge",
-  gargantuan: "grg"
+  gargantuan: "grg",
 };
 
 const MOVEMENT_MAP = {
@@ -23,7 +32,7 @@ const MOVEMENT_MAP = {
   burrow: "burrow",
   burrowing: "burrow",
   // dnd5e models hover as a fly speed plus the hover toggle.
-  hover: "fly"
+  hover: "fly",
 };
 
 const SKILL_MAP = {
@@ -64,64 +73,33 @@ const SKILL_MAP = {
   stealth: "ste",
   ste: "ste",
   survival: "sur",
-  sur: "sur"
+  sur: "sur",
 };
 
 function getPokemonMinimumLevel(pokemon) {
-  const value = Number(
-    pokemon?.minimumLevel ??
-    pokemon?.minLevel ??
-    1
-  );
+  const value = Number(pokemon?.minimumLevel ?? pokemon?.minLevel ?? 1);
 
-  return Math.clamp(
-    Number.isFinite(value) ? Math.trunc(value) : 1,
-    1,
-    20
-  );
+  return Math.clamp(Number.isFinite(value) ? Math.trunc(value) : 1, 1, 20);
 }
 
 function getPokemonBaseHp(pokemon) {
-  const value = Number(
-    pokemon?.combat?.hp ??
-    pokemon?.hp ??
-    1
-  );
+  const value = Number(pokemon?.combat?.hp ?? pokemon?.hp ?? 1);
 
-  return Math.max(
-    1,
-    Number.isFinite(value)
-      ? Math.trunc(value)
-      : 1
-  );
+  return Math.max(1, Number.isFinite(value) ? Math.trunc(value) : 1);
 }
 
-function getPokemonHitDie(
-  pokemon
-) {
-  const value =
-    String(
-      pokemon
-        ?.combat
-        ?.hitDie ??
-      pokemon
-        ?.combat
-        ?.hitDice ??
-      pokemon
-        ?.hitDie ??
-      pokemon
-        ?.hitDice ??
-      "d6"
-    )
-      .trim()
-      .toLowerCase();
-
-
-  return /^d(4|6|8|10|12|20)$/.test(
-    value
+function getPokemonHitDie(pokemon) {
+  const value = String(
+    pokemon?.combat?.hitDie ??
+      pokemon?.combat?.hitDice ??
+      pokemon?.hitDie ??
+      pokemon?.hitDice ??
+      "d6",
   )
-    ? value
-    : "d6";
+    .trim()
+    .toLowerCase();
+
+  return /^d(4|6|8|10|12|20)$/.test(value) ? value : "d6";
 }
 
 function getHitDieAverage(hitDie) {
@@ -139,49 +117,20 @@ function getHitDieAverage(hitDie) {
   return Math.floor(sides / 2) + 1;
 }
 
-export function calculatePokemonHp(
-  pokemon,
-  level,
-  abilities
-) {
-  const minimumLevel =
-    getPokemonMinimumLevel(
-      pokemon
-    );
+export function calculatePokemonHp(pokemon, level, abilities) {
+  const minimumLevel = getPokemonMinimumLevel(pokemon);
 
-  const targetLevel =
-    clampInteger(
-      level,
-      minimumLevel,
-      20,
-      minimumLevel
-    );
+  const targetLevel = clampInteger(level, minimumLevel, 20, minimumLevel);
 
-  const baseHp =
-    getPokemonBaseHp(
-      pokemon
-    );
+  const baseHp = getPokemonBaseHp(pokemon);
 
-  const hitDie =
-    getPokemonHitDie(
-      pokemon
-    );
+  const hitDie = getPokemonHitDie(pokemon);
 
-  const dieAverage =
-    getHitDieAverage(
-      hitDie
-    );
+  const dieAverage = getHitDieAverage(hitDie);
 
-  const conScore =
-    Number(
-      abilities?.con?.value ??
-      10
-    );
+  const conScore = Number(abilities?.con?.value ?? 10);
 
-  const conModifier =
-    abilityScoreModifier(
-      conScore
-    );
+  const conModifier = abilityScoreModifier(conScore);
 
   /*
    * Para imports deterministas usamos el
@@ -189,35 +138,19 @@ export function calculatePokemonHp(
    * volver a tirar HP cada vez que se
    * reimporta el mismo Pokémon.
    */
-  const hpPerExtraLevel =
-    Math.max(
-      1,
-      dieAverage +
-      conModifier
-    );
+  const hpPerExtraLevel = Math.max(1, dieAverage + conModifier);
 
-  const extraLevels =
-    Math.max(
-      0,
-      targetLevel -
-      minimumLevel
-    );
+  const extraLevels = Math.max(0, targetLevel - minimumLevel);
 
   return {
-    max:
-      baseHp +
-      (
-        extraLevels *
-        hpPerExtraLevel
-      ),
+    max: baseHp + extraLevels * hpPerExtraLevel,
 
     /*
      * D&D5e utiliza esta fórmula también
      * para identificar cantidad y tipo
      * de Hit Dice del NPC.
      */
-    formula:
-      `${targetLevel}${hitDie}`,
+    formula: `${targetLevel}${hitDie}`,
 
     baseHp,
     minimumLevel,
@@ -226,23 +159,14 @@ export function calculatePokemonHp(
     dieAverage,
     conModifier,
     hpPerExtraLevel,
-    extraLevels
+    extraLevels,
   };
 }
 
 export function proficiency(level) {
-  const normalizedLevel = Math.clamp(
-    Math.trunc(Number(level) || 1),
-    1,
-    20
-  );
+  const normalizedLevel = Math.clamp(Math.trunc(Number(level) || 1), 1, 20);
 
-  return Math.min(
-    6,
-    2 + Math.floor(
-      (normalizedLevel - 1) / 4
-    )
-  );
+  return Math.min(6, 2 + Math.floor((normalizedLevel - 1) / 4));
 }
 
 export function buildPokemonProficiencyEffect(level) {
@@ -259,8 +183,8 @@ export function buildPokemonProficiencyEffect(level) {
         key: "system.attributes.prof",
         mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
         value: String(pb),
-        priority: 20
-      }
+        priority: 20,
+      },
     ],
 
     flags: {
@@ -268,236 +192,95 @@ export function buildPokemonProficiencyEffect(level) {
         managed: true,
         kind: "pokemon-proficiency",
         level,
-        proficiencyBonus: pb
-      }
-    }
+        proficiencyBonus: pb,
+      },
+    },
   };
 }
 
-export function validatePokemonDefenseTraits(
-  pokemon,
-  defenses,
-  traits
-) {
-  const multipliers =
-    extractDefenseMultipliers(
-      defenses
-    );
+export function validatePokemonDefenseTraits(pokemon, defenses, traits) {
+  const multipliers = extractDefenseMultipliers(defenses);
 
   if (!Object.keys(multipliers).length) {
     console.warn(
       `[${MODULE_ID}] ${pokemon.id}: ` +
-      "calculatePokemonDefenses() no entregó multiplicadores reconocibles.",
-      defenses
+        "calculatePokemonDefenses() no entregó multiplicadores reconocibles.",
+      defenses,
     );
 
     return;
   }
 
-  const expectedSpecial =
-    Object.values(
-      multipliers
-    ).some(
-      multiplier =>
-        Number(multiplier) !== 1
-    );
+  const expectedSpecial = Object.values(multipliers).some(multiplier => Number(multiplier) !== 1);
 
   const actualSpecial =
-    (
-      traits.di.value.length +
-      traits.dr.value.length +
-      traits.dv.value.length
-    ) > 0;
+    traits.di.value.length + traits.dr.value.length + traits.dv.value.length > 0;
 
-  if (
-    expectedSpecial &&
-    !actualSpecial
-  ) {
+  if (expectedSpecial && !actualSpecial) {
     console.error(
       `[${MODULE_ID}] ${pokemon.id}: ` +
-      "existen multiplicadores Pokémon especiales, " +
-      "pero no se generaron traits D&D5e.",
+        "existen multiplicadores Pokémon especiales, " +
+        "pero no se generaron traits D&D5e.",
       {
         multipliers,
-        traits
-      }
+        traits,
+      },
     );
   }
 }
 
-export function normalizeAbilityScoreGains(
-  value
-) {
-
-  const source =
-    value &&
-    typeof value ===
-      "object"
-      ? value
-      : {};
-
+export function normalizeAbilityScoreGains(value) {
+  const source = value && typeof value === "object" ? value : {};
 
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      abilityId => {
+    ABILITY_IDS.map(abilityId => {
+      const numeric = Number(source[abilityId]);
 
-        const numeric =
-          Number(
-            source[
-              abilityId
-            ]
-          );
-
-
-        return [
-          abilityId,
-
-          Number.isFinite(
-            numeric
-          )
-            ? Math.max(
-                0,
-                Math.trunc(
-                  numeric
-                )
-              )
-            : 0
-        ];
-      }
-    )
+      return [abilityId, Number.isFinite(numeric) ? Math.max(0, Math.trunc(numeric)) : 0];
+    }),
   );
 }
 
-export function normalizeAbilityScoreBase(
-  value
-) {
+export function normalizeAbilityScoreBase(value) {
+  const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
 
-  const source =
-    value &&
-    typeof value ===
-      "object" &&
-    !Array.isArray(
-      value
-    )
-      ? value
-      : {};
+  const result = {};
 
+  for (const abilityId of ABILITY_IDS) {
+    const numeric = Number(source[abilityId]);
 
-  const result =
-    {};
-
-
-  for (
-    const abilityId
-    of ABILITY_IDS
-  ) {
-
-    const numeric =
-      Number(
-        source[
-          abilityId
-        ]
-      );
-
-
-    if (
-      !Number.isFinite(
-        numeric
-      )
-    ) {
-
+    if (!Number.isFinite(numeric)) {
       continue;
     }
 
-
-    result[
-      abilityId
-    ] =
-      Math.clamp(
-        Math.trunc(
-          numeric
-        ),
-        1,
-        30
-      );
+    result[abilityId] = Math.clamp(Math.trunc(numeric), 1, 30);
   }
-
 
   return result;
 }
 
-export function normalizeAdditionalSkillProficiencies(
-  value
-) {
-
-  if (
-    !value ||
-    typeof value !==
-      "object" ||
-    Array.isArray(
-      value
-    )
-  ) {
-
+export function normalizeAdditionalSkillProficiencies(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     return {};
   }
 
+  const result = {};
 
-  const result =
-    {};
-
-
-  for (
-    const [
-      rawId,
-      rawEntry
-    ]
-    of Object.entries(
-      value
-    )
-  ) {
-
-    const skillId =
-      normalizeSkillId(
-        rawId
-      );
-
+  for (const [rawId, rawEntry] of Object.entries(value)) {
+    const skillId = normalizeSkillId(rawId);
 
     if (!skillId) {
-
       continue;
     }
 
+    const entry = rawEntry && typeof rawEntry === "object" ? rawEntry : {};
 
-    const entry =
-      rawEntry &&
-      typeof rawEntry ===
-        "object"
-        ? rawEntry
-        : {};
+    result[skillId] = {
+      value: clampInteger(entry.value ?? entry.proficient, 0, 2, 1),
 
-
-    result[
-      skillId
-    ] = {
-
-      value:
-        clampInteger(
-          entry.value ??
-          entry.proficient,
-          0,
-          2,
-          1
-        ),
-
-      ability:
-        String(
-          entry.ability ??
-          ""
-        )
+      ability: String(entry.ability ?? ""),
     };
   }
-
 
   return result;
 }
@@ -506,287 +289,125 @@ export function buildAbilities(
   pokemon,
   abilityScoreGains = {},
   abilityScoreBase = {},
-  additionalSavingThrows = []
+  additionalSavingThrows = [],
 ) {
+  const speciesScores = pokemon.combat?.attributes ?? {};
 
-  const speciesScores =
-    pokemon.combat
-      ?.attributes ??
-    {};
+  const proficientSaves = new Set([
+    ...normalizeStringArray(pokemon.combat?.savingThrows),
 
-
-  const proficientSaves =
-    new Set([
-      ...normalizeStringArray(
-        pokemon.combat
-          ?.savingThrows
-      ),
-
-      ...normalizeStringArray(
-        additionalSavingThrows
-      )
-    ]);
-
+    ...normalizeStringArray(additionalSavingThrows),
+  ]);
 
   return Object.fromEntries(
-    ABILITY_IDS.map(
-      id => {
+    ABILITY_IDS.map(id => {
+      const hasIndividualBase = Object.prototype.hasOwnProperty.call(abilityScoreBase, id);
 
-        const hasIndividualBase =
-          Object.prototype
-            .hasOwnProperty
-            .call(
-              abilityScoreBase,
-              id
-            );
+      const baseScore = clampInteger(
+        hasIndividualBase ? abilityScoreBase[id] : speciesScores[id],
+        1,
+        30,
+        10,
+      );
 
+      const bonus = Math.max(0, Math.trunc(Number(abilityScoreGains[id] ?? 0)));
 
-        const baseScore =
-          clampInteger(
-            hasIndividualBase
-              ? abilityScoreBase[
-                  id
-                ]
-              : speciesScores[
-                  id
-                ],
-            1,
-            30,
-            10
-          );
+      return [
+        id,
 
+        {
+          value: Math.min(30, baseScore + bonus),
 
-        const bonus =
-          Math.max(
-            0,
-            Math.trunc(
-              Number(
-                abilityScoreGains[
-                  id
-                ] ??
-                0
-              )
-            )
-          );
+          proficient: proficientSaves.has(id) ? 1 : 0,
 
+          bonuses: {
+            check: "",
 
-        return [
-          id,
-
-          {
-            value:
-              Math.min(
-                30,
-                baseScore +
-                bonus
-              ),
-
-            proficient:
-              proficientSaves.has(
-                id
-              )
-                ? 1
-                : 0,
-
-            bonuses: {
-              check:
-                "",
-
-              save:
-                ""
-            }
-          }
-        ];
-      }
-    )
+            save: "",
+          },
+        },
+      ];
+    }),
   );
 }
 
-export function buildSkills(
-  rawSkills,
-  additionalSkills = {}
-) {
+export function buildSkills(rawSkills, additionalSkills = {}) {
+  const skills = {};
 
-  const skills =
-    {};
+  for (const entry of Array.isArray(rawSkills) ? rawSkills : []) {
+    const rawId = typeof entry === "string" ? entry : (entry?.id ?? entry?.name);
 
-
-  for (
-    const entry
-    of Array.isArray(
-      rawSkills
-    )
-      ? rawSkills
-      : []
-  ) {
-
-    const rawId =
-      typeof entry ===
-        "string"
-        ? entry
-        : entry?.id ??
-          entry?.name;
-
-
-    const skillId =
-      normalizeSkillId(
-        rawId
-      );
-
+    const skillId = normalizeSkillId(rawId);
 
     if (!skillId) {
-
       continue;
     }
 
+    skills[skillId] = {
+      value: clampInteger(
+        typeof entry === "object" ? (entry.value ?? entry.proficient) : 1,
+        0,
+        2,
+        1,
+      ),
 
-    skills[
-      skillId
-    ] = {
-
-      value:
-        clampInteger(
-          typeof entry ===
-            "object"
-            ? entry.value ??
-              entry.proficient
-            : 1,
-          0,
-          2,
-          1
-        ),
-
-      ability:
-        typeof entry ===
-          "object"
-          ? entry.ability ??
-            ""
-          : "",
+      ability: typeof entry === "object" ? (entry.ability ?? "") : "",
 
       bonuses: {
-        check:
-          "",
+        check: "",
 
-        passive:
-          ""
-      }
+        passive: "",
+      },
     };
   }
 
-
-  for (
-    const [
-      skillId,
-      entry
-    ]
-    of Object.entries(
-      additionalSkills
-    )
-  ) {
-
-    const normalizedSkillId =
-      normalizeSkillId(
-        skillId
-      );
-
+  for (const [skillId, entry] of Object.entries(additionalSkills)) {
+    const normalizedSkillId = normalizeSkillId(skillId);
 
     if (!normalizedSkillId) {
-
       continue;
     }
 
+    const retainedValue = clampInteger(entry?.value ?? entry?.proficient, 0, 2, 1);
 
-    const retainedValue =
-      clampInteger(
-        entry?.value ??
-        entry?.proficient,
-        0,
-        2,
-        1
-      );
-
-
-    const current =
-      skills[
-        normalizedSkillId
-      ];
-
+    const current = skills[normalizedSkillId];
 
     if (!current) {
+      skills[normalizedSkillId] = {
+        value: retainedValue,
 
-      skills[
-        normalizedSkillId
-      ] = {
-
-        value:
-          retainedValue,
-
-        ability:
-          String(
-            entry?.ability ??
-            ""
-          ),
+        ability: String(entry?.ability ?? ""),
 
         bonuses: {
-          check:
-            "",
+          check: "",
 
-          passive:
-            ""
-        }
+          passive: "",
+        },
       };
-
 
       continue;
     }
 
+    current.value = Math.max(current.value, retainedValue);
 
-    current.value =
-      Math.max(
-        current.value,
-        retainedValue
-      );
-
-
-    if (
-      !current.ability
-    ) {
-
-      current.ability =
-        String(
-          entry?.ability ??
-          ""
-        );
+    if (!current.ability) {
+      current.ability = String(entry?.ability ?? "");
     }
   }
-
 
   return skills;
 }
 
-function normalizeSkillId(
-  value
-) {
-  const key =
-    String(
-      value ?? ""
-    )
-      .trim()
-      .toLowerCase()
-      .replace(
-        /_/g,
-        "-"
-      );
+function normalizeSkillId(value) {
+  const key = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, "-");
 
-  return (
-    SKILL_MAP[key] ??
-    null
-  );
+  return SKILL_MAP[key] ?? null;
 }
 
-export function buildMovement(
-  rawSpeed
-) {
+export function buildMovement(rawSpeed) {
   const movement = {
     walk: 0,
     burrow: 0,
@@ -794,21 +415,13 @@ export function buildMovement(
     fly: 0,
     swim: 0,
     units: "ft",
-    hover: false
+    hover: false,
   };
 
-  for (
-    const entry
-    of Array.isArray(rawSpeed)
-      ? rawSpeed
-      : []
-  ) {
+  for (const entry of Array.isArray(rawSpeed) ? rawSpeed : []) {
     const key =
       MOVEMENT_MAP[
-        String(
-          entry?.type ??
-          ""
-        )
+        String(entry?.type ?? "")
           .trim()
           .toLowerCase()
       ];
@@ -817,15 +430,11 @@ export function buildMovement(
       continue;
     }
 
-    movement[key] =
-      Math.max(
-        movement[key],
+    movement[key] = Math.max(
+      movement[key],
 
-        nonNegativeNumber(
-          entry?.value,
-          0
-        )
-      );
+      nonNegativeNumber(entry?.value, 0),
+    );
     if (key === "fly" && String(entry?.type).trim().toLowerCase() === "hover") {
       movement.hover = true;
     }
@@ -838,51 +447,35 @@ export function buildMovement(
 // Only movement with no fly speed at all is touched, so hand-edited speeds stay.
 export function missingHoverMovementUpdate(current = {}, rawSpeed = []) {
   const expected = buildMovement(rawSpeed);
-  if (!expected.hover || current?.hover || Number(current?.fly) > 0) {return null;}
-  return { "system.attributes.movement.fly": expected.fly, "system.attributes.movement.hover": true };
+  if (!expected.hover || current?.hover || Number(current?.fly) > 0) {
+    return null;
+  }
+  return {
+    "system.attributes.movement.fly": expected.fly,
+    "system.attributes.movement.hover": true,
+  };
 }
 
-export function buildSenses(
-  rawSenses
-) {
+export function buildSenses(rawSenses) {
   const senses = {
     darkvision: 0,
     blindsight: 0,
     tremorsense: 0,
     truesight: 0,
     units: "ft",
-    special: ""
+    special: "",
   };
 
   const special = [];
 
-  for (
-    const entry
-    of Array.isArray(rawSenses)
-      ? rawSenses
-      : []
-  ) {
-    const raw =
-      typeof entry ===
-      "string"
-        ? entry
-        : entry?.name ??
-          entry?.type ??
-          "";
+  for (const entry of Array.isArray(rawSenses) ? rawSenses : []) {
+    const raw = typeof entry === "string" ? entry : (entry?.name ?? entry?.type ?? "");
 
-    const value =
-      typeof entry ===
-      "object"
-        ? entry?.value
-        : null;
+    const value = typeof entry === "object" ? entry?.value : null;
 
-    const text =
-      String(raw).trim();
+    const text = String(raw).trim();
 
-    const match =
-      text.match(
-        /(darkvision|blindsight|tremorsense|truesight)\s*(\d+)?/i
-      );
+    const match = text.match(/(darkvision|blindsight|tremorsense|truesight)\s*(\d+)?/i);
 
     if (!match) {
       if (text) {
@@ -892,26 +485,14 @@ export function buildSenses(
       continue;
     }
 
-    const key =
-      match[1]
-        .toLowerCase();
+    const key = match[1].toLowerCase();
 
-    const distance =
-      nonNegativeNumber(
-        value ??
-        match[2],
-        0
-      );
+    const distance = nonNegativeNumber(value ?? match[2], 0);
 
-    senses[key] =
-      Math.max(
-        senses[key],
-        distance
-      );
+    senses[key] = Math.max(senses[key], distance);
   }
 
-  senses.special =
-    special.join("; ");
+  senses.special = special.join("; ");
 
   return senses;
 }
@@ -924,41 +505,40 @@ export function buildTraits(defenses, size) {
 
     di: {
       value: categorized.immunities,
-      custom: ""
+      custom: "",
     },
 
     dr: {
       value: categorized.resistances,
-      custom: ""
+      custom: "",
     },
 
     dv: {
       value: categorized.vulnerabilities,
-      custom: ""
+      custom: "",
     },
 
     ci: {
       value: [],
-      custom: ""
-    }
+      custom: "",
+    },
   };
 }
 
 function categorizeDefenses(defenses) {
-  const explicitImmunities = extractExplicitDefenseList(
-    defenses,
-    ["immunities", "immune", "di"]
-  );
+  const explicitImmunities = extractExplicitDefenseList(defenses, ["immunities", "immune", "di"]);
 
-  const explicitResistances = extractExplicitDefenseList(
-    defenses,
-    ["resistances", "resistant", "dr"]
-  );
+  const explicitResistances = extractExplicitDefenseList(defenses, [
+    "resistances",
+    "resistant",
+    "dr",
+  ]);
 
-  const explicitVulnerabilities = extractExplicitDefenseList(
-    defenses,
-    ["vulnerabilities", "vulnerable", "dv"]
-  );
+  const explicitVulnerabilities = extractExplicitDefenseList(defenses, [
+    "vulnerabilities",
+    "vulnerable",
+    "dv",
+  ]);
 
   const multipliers = extractDefenseMultipliers(defenses);
 
@@ -970,10 +550,7 @@ function categorizeDefenses(defenses) {
     const normalizedType = normalizeType(type);
     const value = Number(multiplier);
 
-    if (
-      !normalizedType ||
-      !Number.isFinite(value)
-    ) {
+    if (!normalizedType || !Number.isFinite(value)) {
       continue;
     }
 
@@ -1003,49 +580,29 @@ function categorizeDefenses(defenses) {
   return {
     immunities: [...immunities],
     resistances: [...resistances],
-    vulnerabilities: [...vulnerabilities]
+    vulnerabilities: [...vulnerabilities],
   };
 }
 
 function extractExplicitDefenseList(defenses, keys) {
   for (const key of keys) {
-    const candidates = [
-      defenses?.[key],
-      defenses?.traits?.[key],
-      defenses?.dnd?.[key]
-    ];
+    const candidates = [defenses?.[key], defenses?.traits?.[key], defenses?.dnd?.[key]];
 
     for (const value of candidates) {
       if (Array.isArray(value)) {
-        return unique(
-          value
-            .map(normalizeType)
-            .filter(Boolean)
-        );
+        return unique(value.map(normalizeType).filter(Boolean));
       }
 
       if (value instanceof Set) {
-        return unique(
-          [...value]
-            .map(normalizeType)
-            .filter(Boolean)
-        );
+        return unique([...value].map(normalizeType).filter(Boolean));
       }
 
       if (Array.isArray(value?.value)) {
-        return unique(
-          value.value
-            .map(normalizeType)
-            .filter(Boolean)
-        );
+        return unique(value.value.map(normalizeType).filter(Boolean));
       }
 
       if (value?.value instanceof Set) {
-        return unique(
-          [...value.value]
-            .map(normalizeType)
-            .filter(Boolean)
-        );
+        return unique([...value.value].map(normalizeType).filter(Boolean));
       }
     }
   }
@@ -1063,7 +620,7 @@ function extractDefenseMultipliers(defenses) {
     defenses.rawMultipliers,
     defenses.typeMultipliers,
     defenses.raw,
-    defenses.chart
+    defenses.chart,
   ];
 
   for (const candidate of candidates) {
@@ -1096,39 +653,22 @@ function normalizeMultiplierCollection(value) {
     return Object.fromEntries(
       [...value.entries()]
         .filter(
-          ([type, multiplier]) =>
-            isPokemonDamageType(type) &&
-            Number.isFinite(Number(multiplier))
+          ([type, multiplier]) => isPokemonDamageType(type) && Number.isFinite(Number(multiplier)),
         )
-        .map(
-          ([type, multiplier]) => [
-            normalizeType(type),
-            Number(multiplier)
-          ]
-        )
+        .map(([type, multiplier]) => [normalizeType(type), Number(multiplier)]),
     );
   }
 
-  if (
-    typeof value !== "object" ||
-    Array.isArray(value)
-  ) {
+  if (typeof value !== "object" || Array.isArray(value)) {
     return {};
   }
 
   return Object.fromEntries(
     Object.entries(value)
       .filter(
-        ([type, multiplier]) =>
-          isPokemonDamageType(type) &&
-          Number.isFinite(Number(multiplier))
+        ([type, multiplier]) => isPokemonDamageType(type) && Number.isFinite(Number(multiplier)),
       )
-      .map(
-        ([type, multiplier]) => [
-          normalizeType(type),
-          Number(multiplier)
-        ]
-      )
+      .map(([type, multiplier]) => [normalizeType(type), Number(multiplier)]),
   );
 }
 
@@ -1136,19 +676,10 @@ export function extractDefenseMetadata(defenses) {
   return extractDefenseMultipliers(defenses);
 }
 
-function normalizeSize(
-  value
-) {
-  const key =
-    String(
-      value ??
-      "medium"
-    )
-      .trim()
-      .toLowerCase();
+function normalizeSize(value) {
+  const key = String(value ?? "medium")
+    .trim()
+    .toLowerCase();
 
-  return (
-    SIZE_MAP[key] ??
-    "med"
-  );
+  return SIZE_MAP[key] ?? "med";
 }

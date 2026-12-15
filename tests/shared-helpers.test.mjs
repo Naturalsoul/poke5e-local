@@ -17,9 +17,15 @@ test("only the active GM is the automation authority", () => {
 
 test("actorFromUuid returns Actors, Token actors, or null", () => {
   const actor = { documentName: "Actor" };
-  const docs = { "Actor.a": actor, "Scene.s.Token.t": { documentName: "Token", actor }, "Scene.s": { documentName: "Scene" } };
+  const docs = {
+    "Actor.a": actor,
+    "Scene.s.Token.t": { documentName: "Token", actor },
+    "Scene.s": { documentName: "Scene" },
+  };
   globalThis.fromUuidSync = uuid => {
-    if (uuid === "bad") { throw new Error("invalid"); }
+    if (uuid === "bad") {
+      throw new Error("invalid");
+    }
     return docs[uuid] ?? null;
   };
   assert.equal(actorFromUuid("Actor.a"), actor);
@@ -32,7 +38,9 @@ test("actorFromUuid returns Actors, Token actors, or null", () => {
 test("getLanguage falls back to Spanish when the setting is unavailable", () => {
   globalThis.game = { settings: { get: () => "en" } };
   assert.equal(getLanguage(), "en");
-  game.settings.get = () => { throw new Error("not registered"); };
+  game.settings.get = () => {
+    throw new Error("not registered");
+  };
   assert.equal(getLanguage(), "es");
 });
 
@@ -52,5 +60,7 @@ test("resolveNumberEntry sets a value or adds +N / -N, kept between the limits",
   assert.equal(resolveNumberEntry("+50", 20, 0, 30), 30);
   assert.equal(resolveNumberEntry("-50", 20, 0, 30), 0);
   assert.equal(resolveNumberEntry("99", 20, 0, 30), 30);
-  for (const bad of ["", "abc", "1.5", "5-", "--3"]) {assert.equal(resolveNumberEntry(bad, 20, 0, 30), null, bad);}
+  for (const bad of ["", "abc", "1.5", "5-", "--3"]) {
+    assert.equal(resolveNumberEntry(bad, 20, 0, 30), null, bad);
+  }
 });

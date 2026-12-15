@@ -1,11 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  createFlagDocument,
-  createHooks,
-  installFoundryUtils
-} from "./helpers/foundry-mocks.mjs";
+import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();
@@ -22,17 +18,17 @@ globalThis.document = {
       dataset: {},
       disabled: false,
       innerHTML: "",
-      type: ""
+      type: "",
     };
-  }
+  },
 };
 
 globalThis.game = {
   settings: {
     get() {
       return "es";
-    }
-  }
+    },
+  },
 };
 
 const notifications = [];
@@ -46,8 +42,8 @@ globalThis.ui = {
     },
     error(message) {
       throw new Error(`Unexpected notification: ${message}`);
-    }
-  }
+    },
+  },
 };
 
 globalThis.ChatMessage = {
@@ -56,15 +52,13 @@ globalThis.ChatMessage = {
   },
   async create(data) {
     return data;
-  }
+  },
 };
 
 const uuidDocuments = new Map();
 globalThis.fromUuidSync = uuid => uuidDocuments.get(uuid) ?? null;
 
-const {
-  registerMultiTargetEngine
-} = await import("../scripts/moves/multi-target-engine.mjs");
+const { registerMultiTargetEngine } = await import("../scripts/moves/multi-target-engine.mjs");
 
 registerMultiTargetEngine();
 
@@ -75,18 +69,18 @@ function sourceActor(id = "source") {
     flags: {
       "poke5e-local": {
         sourceId: id,
-        level: 3
-      }
+        level: 3,
+      },
     },
     system: {
       attributes: {
         hp: {
           value: 5,
           max: 20,
-          temp: 0
-        }
-      }
-    }
+          temp: 0,
+        },
+      },
+    },
   });
 
   actor.damageCalls = [];
@@ -95,7 +89,7 @@ function sourceActor(id = "source") {
     if (Number(value) < 0) {
       this.system.attributes.hp.value = Math.min(
         this.system.attributes.hp.max,
-        this.system.attributes.hp.value - Number(value)
+        this.system.attributes.hp.value - Number(value),
       );
     }
     return this;
@@ -115,9 +109,9 @@ function moveItem(source, id = "absorb") {
       round: "floor",
       cap: {
         kind: "level-multiplier",
-        multiplier: 2
-      }
-    }
+        multiplier: 2,
+      },
+    },
   };
 
   return {
@@ -126,9 +120,11 @@ function moveItem(source, id = "absorb") {
     actor: source,
     documentName: "Item",
     getFlag(moduleId, key) {
-      if (moduleId !== "poke5e-local") {return undefined;}
+      if (moduleId !== "poke5e-local") {
+        return undefined;
+      }
       return flags[key];
-    }
+    },
   };
 }
 
@@ -143,7 +139,7 @@ function damageMessage(id, item) {
         return "damage";
       }
       return undefined;
-    }
+    },
   };
 }
 
@@ -156,10 +152,10 @@ function targetActor(id, before, beforeTemp = 0) {
         hp: {
           value: before,
           max: before,
-          temp: beforeTemp
-        }
-      }
-    }
+          temp: beforeTemp,
+        },
+      },
+    },
   });
 }
 
@@ -169,11 +165,11 @@ function collectDamage({ message, target, after, afterTemp = 0, amount = 1 }) {
     amount,
     {
       "system.attributes.hp.value": after,
-      "system.attributes.hp.temp": afterTemp
+      "system.attributes.hp.temp": afterTemp,
     },
     {
-      originatingMessage: message
-    }
+      originatingMessage: message,
+    },
   );
 }
 
@@ -182,7 +178,7 @@ function renderResolver(message) {
     appended: [],
     append(button) {
       this.appended.push(button);
-    }
+    },
   };
 
   const html = {
@@ -194,7 +190,7 @@ function renderResolver(message) {
         return container;
       }
       return null;
-    }
+    },
   };
 
   hooks.handler("dnd5e.renderChatMessage")(message, html);
@@ -208,13 +204,11 @@ async function clickButton(button) {
   listener({
     target: {
       closest(selector) {
-        return selector === '[data-poke5e-action="resolve-multi-target"]'
-          ? button
-          : null;
-      }
+        return selector === '[data-poke5e-action="resolve-multi-target"]' ? button : null;
+      },
     },
     preventDefault() {},
-    stopPropagation() {}
+    stopPropagation() {},
   });
   await new Promise(resolve => setImmediate(resolve));
 }
@@ -229,13 +223,13 @@ test("multi-target drain aggregates effective damage across different targets an
     target: targetActor("multi-a", 10, 2),
     after: 4,
     afterTemp: 0,
-    amount: 8
+    amount: 8,
   });
   collectDamage({
     message,
     target: targetActor("multi-b", 12),
     after: 2,
-    amount: 10
+    amount: 10,
   });
 
   const button = renderResolver(message);
@@ -279,7 +273,7 @@ test("multi-target resolver is idempotent after a usage has been resolved", asyn
   assert.deepEqual(source.damageCalls, [-3]);
   assert.equal(
     notifications.some(entry => /ya fue resuelta/i.test(entry.message)),
-    true
+    true,
   );
 });
 

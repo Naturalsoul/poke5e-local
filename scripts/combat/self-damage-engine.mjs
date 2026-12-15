@@ -2,105 +2,59 @@ import { fractionalAmount } from "../core/numbers.mjs";
 
 import { getLanguage as language } from "../core/i18n.mjs";
 
-const MODULE_ID =
-  "poke5e-local";
+const MODULE_ID = "poke5e-local";
 
+const PENDING_FLAG = "pendingSelfDamage";
 
-const PENDING_FLAG =
-  "pendingSelfDamage";
+const MAX_PROCESSED_ACTIVATIONS = 200;
 
+const pendingByActor = new Map();
 
-const MAX_PROCESSED_ACTIVATIONS =
-  200;
-
-
-const pendingByActor =
-  new Map();
-
-
-const processedActivations =
-  new Set();
-
+const processedActivations = new Set();
 
 /* ============================================================
  * LABELS
  * ============================================================ */
 
 const LABELS = {
-
   es: {
+    recoil: "recibe daño de retroceso",
 
-    recoil:
-      "recibe daño de retroceso",
+    "self-damage": "recibe daño propio",
 
-    "self-damage":
-      "recibe daño propio",
+    basis: "Base",
 
-    basis:
-      "Base",
-
-    source:
-      "por"
+    source: "por",
   },
 
-
   en: {
+    recoil: "takes recoil damage",
 
-    recoil:
-      "takes recoil damage",
+    "self-damage": "takes self-damage",
 
-    "self-damage":
-      "takes self-damage",
+    basis: "Basis",
 
-    basis:
-      "Basis",
-
-    source:
-      "from"
-  }
+    source: "from",
+  },
 };
 
-
-function label(
-  key
-) {
-
-  return (
-    LABELS[
-      language()
-    ]?.[key] ??
-    key
-  );
+function label(key) {
+  return LABELS[language()]?.[key] ?? key;
 }
-
 
 /* ============================================================
  * DEFINITION
  * ============================================================ */
 
-function selfDamageDefinition(
-  item
-) {
+function selfDamageDefinition(item) {
+  const definition = item?.getFlag?.(MODULE_ID, "selfDamage");
 
-  const definition =
-    item?.getFlag?.(
-      MODULE_ID,
-      "selfDamage"
-    );
-
-
-  if (
-    definition?.kind !==
-    "self-damage"
-  ) {
-
+  if (definition?.kind !== "self-damage") {
     return null;
   }
 
-
   return definition;
 }
-
 
 /* ============================================================
  * ACTIVATION ID
@@ -109,43 +63,27 @@ function selfDamageDefinition(
  * una activación concreta.
  * ============================================================ */
 
-function activationId(
-  activity,
-  results
-) {
-
-  const messageId =
-    results?.message?.id;
-
+function activationId(activity, results) {
+  const messageId = results?.message?.id;
 
   if (messageId) {
-
     return messageId;
   }
-
 
   /*
    * Fallback para usos sin ChatMessage.
    */
 
   return [
+    activity?.actor?.uuid ?? "actor",
 
-    activity?.actor?.uuid ??
-      "actor",
+    activity?.item?.id ?? "item",
 
-    activity?.item?.id ??
-      "item",
+    activity?.id ?? "activity",
 
-    activity?.id ??
-      "activity",
-
-    Date.now()
-
-  ].join(
-    ":"
-  );
+    Date.now(),
+  ].join(":");
 }
-
 
 /* ============================================================
  * PENDING MARKER
@@ -156,48 +94,23 @@ function activationId(
  * rollDamage entrega posteriormente el DamageRoll evaluado.
  * ============================================================ */
 
-function buildPendingMarker(
-  activity,
-  definition,
-  results
-) {
-
+function buildPendingMarker(activity, definition, results) {
   return {
+    activationId: activationId(activity, results),
 
-    activationId:
-      activationId(
-        activity,
-        results
-      ),
+    actorUuid: activity.actor?.uuid ?? null,
 
-    actorUuid:
-      activity.actor?.uuid ??
-      null,
+    itemId: activity.item?.id ?? null,
 
-    itemId:
-      activity.item?.id ??
-      null,
+    itemSourceId: activity.item?.getFlag?.(MODULE_ID, "sourceId") ?? null,
 
-    itemSourceId:
-      activity.item?.getFlag?.(
-        MODULE_ID,
-        "sourceId"
-      ) ??
-      null,
+    activityId: activity.id,
 
-    activityId:
-      activity.id,
+    definition: foundry.utils.deepClone(definition),
 
-    definition:
-      foundry.utils.deepClone(
-        definition
-      ),
-
-    createdAt:
-      Date.now()
+    createdAt: Date.now(),
   };
 }
-
 
 /* ============================================================
  * PROCESSED ACTIVATIONS
@@ -206,182 +119,81 @@ function buildPendingMarker(
  * repetidamente el botón Damage de la misma activación.
  * ============================================================ */
 
-function rememberProcessedActivation(
-  activationIdValue
-) {
-
+function rememberProcessedActivation(activationIdValue) {
   if (!activationIdValue) {
-
     return;
   }
 
-
-  processedActivations.add(
-    activationIdValue
-  );
-
+  processedActivations.add(activationIdValue);
 
   /*
    * Memoria acotada.
    */
 
-  while (
-    processedActivations.size >
-    MAX_PROCESSED_ACTIVATIONS
-  ) {
+  while (processedActivations.size > MAX_PROCESSED_ACTIVATIONS) {
+    const oldest = processedActivations.values().next().value;
 
-    const oldest =
-      processedActivations
-        .values()
-        .next()
-        .value;
-
-
-    processedActivations.delete(
-      oldest
-    );
+    processedActivations.delete(oldest);
   }
 }
 
-
-function isProcessedActivation(
-  activationIdValue
-) {
-
-  return Boolean(
-
-    activationIdValue &&
-
-    processedActivations.has(
-      activationIdValue
-    )
-  );
+function isProcessedActivation(activationIdValue) {
+  return Boolean(activationIdValue && processedActivations.has(activationIdValue));
 }
-
 
 /* ============================================================
  * MATCH PENDING
  * ============================================================ */
 
-function matchingPendingMarker(
-  actor,
-  activity
-) {
-
-  const inMemory =
-    pendingByActor.get(
-      actor.uuid
-    );
-
+function matchingPendingMarker(actor, activity) {
+  const inMemory = pendingByActor.get(actor.uuid);
 
   /*
    * El flag permite sobrevivir a recargas de UI.
    */
 
-  const persisted =
-    actor.getFlag(
-      MODULE_ID,
-      PENDING_FLAG
-    );
+  const persisted = actor.getFlag(MODULE_ID, PENDING_FLAG);
 
-
-  const marker =
-    inMemory ??
-    persisted;
-
+  const marker = inMemory ?? persisted;
 
   if (!marker) {
-
     return null;
   }
 
-
-  if (
-    marker.itemId !==
-      activity.item?.id ||
-
-    marker.activityId !==
-      activity.id
-  ) {
-
+  if (marker.itemId !== activity.item?.id || marker.activityId !== activity.id) {
     return null;
   }
-
 
   return marker;
 }
-
 
 /* ============================================================
  * PERSIST PENDING
  * ============================================================ */
 
-async function persistPendingMarker(
-  actor,
-  marker
-) {
+async function persistPendingMarker(actor, marker) {
+  pendingByActor.set(actor.uuid, marker);
 
-  pendingByActor.set(
-    actor.uuid,
-    marker
-  );
-
-
-  await actor.setFlag(
-    MODULE_ID,
-    PENDING_FLAG,
-    marker
-  );
+  await actor.setFlag(MODULE_ID, PENDING_FLAG, marker);
 }
-
 
 /* ============================================================
  * CLEAR PENDING
  * ============================================================ */
 
-async function clearPendingMarker(
-  actor,
-  activationIdValue
-) {
+async function clearPendingMarker(actor, activationIdValue) {
+  const current = pendingByActor.get(actor.uuid);
 
-  const current =
-    pendingByActor.get(
-      actor.uuid
-    );
-
-
-  if (
-    !current ||
-
-    current.activationId ===
-      activationIdValue
-  ) {
-
-    pendingByActor.delete(
-      actor.uuid
-    );
+  if (!current || current.activationId === activationIdValue) {
+    pendingByActor.delete(actor.uuid);
   }
 
+  const persisted = actor.getFlag(MODULE_ID, PENDING_FLAG);
 
-  const persisted =
-    actor.getFlag(
-      MODULE_ID,
-      PENDING_FLAG
-    );
-
-
-  if (
-    persisted?.activationId ===
-    activationIdValue
-  ) {
-
-    await actor.unsetFlag(
-      MODULE_ID,
-      PENDING_FLAG
-    );
+  if (persisted?.activationId === activationIdValue) {
+    await actor.unsetFlag(MODULE_ID, PENDING_FLAG);
   }
 }
-
 
 /* ============================================================
  * DAMAGE ROLL TOTAL
@@ -400,83 +212,38 @@ async function clearPendingMarker(
  * - HP restante del objetivo.
  * ============================================================ */
 
-function damageRollTotal(
-  rolls
-) {
+function damageRollTotal(rolls) {
+  return Array.from(rolls ?? []).reduce(
+    (total, roll) => total + Math.max(0, Number(roll?.total ?? 0)),
 
-  return Array.from(
-    rolls ??
-    []
-  ).reduce(
-
-    (
-      total,
-      roll
-    ) =>
-
-      total +
-
-      Math.max(
-        0,
-        Number(
-          roll?.total ??
-          0
-        )
-      ),
-
-    0
+    0,
   );
 }
-
 
 /* ============================================================
  * MAX HP
  * ============================================================ */
 
-function maxHp(
-  actor
-) {
-
-  return Math.max(
-    0,
-    Number(
-      actor?.system
-        ?.attributes
-        ?.hp
-        ?.max ??
-      0
-    )
-  );
+function maxHp(actor) {
+  return Math.max(0, Number(actor?.system?.attributes?.hp?.max ?? 0));
 }
-
 
 /* ============================================================
  * CHAT
  * ============================================================ */
 
-async function postSelfDamageMessage(
-  actor,
-  itemName,
-  definition,
-  amount,
-  basisValue
-) {
-
+async function postSelfDamageMessage(actor, itemName, definition, amount, basisValue) {
   await ChatMessage.create({
-
-    speaker:
-      ChatMessage.getSpeaker({
-        actor
-      }),
+    speaker: ChatMessage.getSpeaker({
+      actor,
+    }),
 
     content: `
       <div class="poke5e-turn-message">
 
         <strong>${actor.name}</strong>
 
-        ${label(
-          definition.classification
-        )}
+        ${label(definition.classification)}
 
         <strong>${amount}</strong>
 
@@ -489,10 +256,9 @@ async function postSelfDamageMessage(
         </small>
 
       </div>
-    `
+    `,
   });
 }
-
 
 /* ============================================================
  * APPLY SELF DAMAGE
@@ -503,43 +269,17 @@ async function postSelfDamageMessage(
  * de resistencias/vulnerabilidades Pokémon.
  * ============================================================ */
 
-async function applySelfDamage(
-  actor,
-  itemName,
-  definition,
-  basisValue
-) {
+async function applySelfDamage(actor, itemName, definition, basisValue) {
+  const amount = fractionalAmount(basisValue, definition.fraction, definition.round);
 
-  const amount =
-    fractionalAmount(
-      basisValue,
-      definition.fraction,
-      definition.round
-    );
-
-
-  if (
-    amount <= 0
-  ) {
-
+  if (amount <= 0) {
     return;
   }
 
+  await actor.applyDamage(amount);
 
-  await actor.applyDamage(
-    amount
-  );
-
-
-  await postSelfDamageMessage(
-    actor,
-    itemName,
-    definition,
-    amount,
-    basisValue
-  );
+  await postSelfDamageMessage(actor, itemName, definition, amount, basisValue);
 }
-
 
 /* ============================================================
  * MAX HP BASIS
@@ -547,47 +287,25 @@ async function applySelfDamage(
  * Chloroblast.
  * ============================================================ */
 
-async function processMaxHpSelfDamage(
-  activity,
-  definition,
-  activationIdValue
-) {
+async function processMaxHpSelfDamage(activity, definition, activationIdValue) {
+  const actor = activity.actor;
 
-  const actor =
-    activity.actor;
-
-
-  if (
-    !actor ||
-
-    isProcessedActivation(
-      activationIdValue
-    )
-  ) {
-
+  if (!actor || isProcessedActivation(activationIdValue)) {
     return;
   }
 
-
-  rememberProcessedActivation(
-    activationIdValue
-  );
-
+  rememberProcessedActivation(activationIdValue);
 
   await applySelfDamage(
-
     actor,
 
     activity.item.name,
 
     definition,
 
-    maxHp(
-      actor
-    )
+    maxHp(actor),
   );
 }
-
 
 /* ============================================================
  * QUEUE DAMAGE-ROLL BASIS
@@ -595,62 +313,28 @@ async function processMaxHpSelfDamage(
  * Light of Ruin / Mind Blown.
  * ============================================================ */
 
-async function queueDamageRollSelfDamage(
-  activity,
-  definition,
-  results
-) {
-
-  const actor =
-    activity.actor;
-
+async function queueDamageRollSelfDamage(activity, definition, results) {
+  const actor = activity.actor;
 
   if (!actor) {
-
     return;
   }
 
+  const marker = buildPendingMarker(activity, definition, results);
 
-  const marker =
-    buildPendingMarker(
-      activity,
-      definition,
-      results
-    );
-
-
-  await persistPendingMarker(
-    actor,
-    marker
-  );
+  await persistPendingMarker(actor, marker);
 }
-
 
 /* ============================================================
  * RESOLVE DAMAGE-ROLL BASIS
  * ============================================================ */
 
-async function processDamageRollSelfDamage(
-  rolls,
-  activity,
-  marker
-) {
+async function processDamageRollSelfDamage(rolls, activity, marker) {
+  const actor = activity.actor;
 
-  const actor =
-    activity.actor;
-
-
-  if (
-    !actor ||
-
-    isProcessedActivation(
-      marker.activationId
-    )
-  ) {
-
+  if (!actor || isProcessedActivation(marker.activationId)) {
     return;
   }
-
 
   /*
    * Primero marcamos como procesado.
@@ -659,31 +343,20 @@ async function processDamageRollSelfDamage(
    * no puede duplicar el self-damage.
    */
 
-  rememberProcessedActivation(
-    marker.activationId
-  );
+  rememberProcessedActivation(marker.activationId);
 
-
-  await clearPendingMarker(
-    actor,
-    marker.activationId
-  );
-
+  await clearPendingMarker(actor, marker.activationId);
 
   await applySelfDamage(
-
     actor,
 
     activity.item.name,
 
     marker.definition,
 
-    damageRollTotal(
-      rolls
-    )
+    damageRollTotal(rolls),
   );
 }
-
 
 /* ============================================================
  * POST USE ACTIVITY
@@ -700,104 +373,53 @@ async function processDamageRollSelfDamage(
  * conocer el DamageRoll evaluado.
  * ============================================================ */
 
-function onPostUseActivity(
-  activity,
-  _usageConfig,
-  results
-) {
+function onPostUseActivity(activity, _usageConfig, results) {
+  const definition = selfDamageDefinition(activity?.item);
 
-  const definition =
-    selfDamageDefinition(
-      activity?.item
-    );
-
-
-  if (
-    !definition ||
-
-    !activity?.actor
-  ) {
-
+  if (!definition || !activity?.actor) {
     return;
   }
 
-
-  const currentActivationId =
-    activationId(
-      activity,
-      results
-    );
-
+  const currentActivationId = activationId(activity, results);
 
   /* ==========================================================
    * MAX HP
    * ========================================================== */
 
-  if (
-    definition.basis ===
-    "max-hp"
-  ) {
-
+  if (definition.basis === "max-hp") {
     void processMaxHpSelfDamage(
-
       activity,
 
       definition,
 
-      currentActivationId
-
-    ).catch(
-      error => {
-
-        console.error(
-          `[${MODULE_ID}] Error aplicando self-damage de ${activity.item.name}:`,
-          error
-        );
-      }
-    );
-
+      currentActivationId,
+    ).catch(error => {
+      console.error(`[${MODULE_ID}] Error aplicando self-damage de ${activity.item.name}:`, error);
+    });
 
     return;
   }
-
 
   /* ==========================================================
    * DAMAGE ROLL
    * ========================================================== */
 
-  if (
-    definition.basis !==
-    "damage-roll"
-  ) {
-
-    console.warn(
-      `[${MODULE_ID}] Basis de self-damage no soportada: ${definition.basis}.`
-    );
-
+  if (definition.basis !== "damage-roll") {
+    console.warn(`[${MODULE_ID}] Basis de self-damage no soportada: ${definition.basis}.`);
 
     return;
   }
 
-
   void queueDamageRollSelfDamage(
-
     activity,
 
     definition,
 
-    results
-
-  ).catch(
-    error => {
-
-      console.error(
-        `[${MODULE_ID}] Error preparando self-damage de ${activity.item.name}:`,
-        error
-      );
-    }
-  );
+    results,
+  ).catch(error => {
+    console.error(`[${MODULE_ID}] Error preparando self-damage de ${activity.item.name}:`, error);
+  });
 }
-
 
 /* ============================================================
  * ROLL DAMAGE
@@ -805,107 +427,52 @@ function onPostUseActivity(
  * Este hook recibe DamageRoll[] ya evaluados.
  * ============================================================ */
 
-function onRollDamage(
-  rolls,
-  data
-) {
+function onRollDamage(rolls, data) {
+  const activity = data?.subject;
 
-  const activity =
-    data?.subject;
+  const actor = activity?.actor;
 
-
-  const actor =
-    activity?.actor;
-
-
-  if (
-    !actor ||
-
-    !activity?.item
-  ) {
-
+  if (!actor || !activity?.item) {
     return;
   }
 
+  const definition = selfDamageDefinition(activity.item);
 
-  const definition =
-    selfDamageDefinition(
-      activity.item
-    );
-
-
-  if (
-    definition?.basis !==
-    "damage-roll"
-  ) {
-
+  if (definition?.basis !== "damage-roll") {
     return;
   }
 
-
-  const marker =
-    matchingPendingMarker(
-      actor,
-      activity
-    );
-
+  const marker = matchingPendingMarker(actor, activity);
 
   if (!marker) {
-
     return;
   }
 
-
   void processDamageRollSelfDamage(
-
     rolls,
 
     activity,
 
-    marker
-
-  ).catch(
-    error => {
-
-      console.error(
-        `[${MODULE_ID}] Error resolviendo self-damage de ${activity.item.name}:`,
-        error
-      );
-    }
-  );
+    marker,
+  ).catch(error => {
+    console.error(`[${MODULE_ID}] Error resolviendo self-damage de ${activity.item.name}:`, error);
+  });
 }
-
 
 /* ============================================================
  * REGISTER
  * ============================================================ */
 
-let registered =
-  false;
-
+let registered = false;
 
 export function registerPokemonSelfDamageEngine() {
-
-  if (
-    registered
-  ) {
-
+  if (registered) {
     return;
   }
 
+  registered = true;
 
-  registered =
-    true;
+  Hooks.on("dnd5e.postUseActivity", onPostUseActivity);
 
-
-  Hooks.on(
-    "dnd5e.postUseActivity",
-    onPostUseActivity
-  );
-
-
-  Hooks.on(
-    "dnd5e.rollDamage",
-    onRollDamage
-  );
+  Hooks.on("dnd5e.rollDamage", onRollDamage);
 }

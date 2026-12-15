@@ -1,20 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createHooks
-} from "./helpers/foundry-mocks.mjs";
+import { createHooks } from "./helpers/foundry-mocks.mjs";
 
 const hooks = createHooks();
 
 const actors = new Map();
 globalThis.fromUuidSync = uuid => actors.get(uuid) ?? null;
 
-const {
-  registerAttackOutcomeEngine
-} = await import("../scripts/combat/attack-outcome-engine.mjs");
-const {
-  registerPokemonAttackStatusEngine
-} = await import("../scripts/combat/attack-status-engine.mjs");
+const { registerAttackOutcomeEngine } = await import("../scripts/combat/attack-outcome-engine.mjs");
+const { registerPokemonAttackStatusEngine } =
+  await import("../scripts/combat/attack-status-engine.mjs");
 
 registerAttackOutcomeEngine();
 registerPokemonAttackStatusEngine();
@@ -34,7 +29,7 @@ function targetActor(uuid = "Actor.target") {
       assert.equal(type, "ActiveEffect");
       this.createdEffects.push(...sources);
       return sources;
-    }
+    },
   };
 }
 
@@ -42,7 +37,7 @@ function statusTemplate(trigger, status = "burned") {
   const flags = {
     kind: "pokemon-status",
     trigger,
-    status
+    status,
   };
 
   return {
@@ -60,11 +55,11 @@ function statusTemplate(trigger, status = "burned") {
         name: status,
         flags: {
           "poke5e-local": {
-            ...flags
-          }
-        }
+            ...flags,
+          },
+        },
       };
-    }
+    },
   };
 }
 
@@ -90,7 +85,7 @@ function moveItem(sourceId, trigger) {
       }
 
       return undefined;
-    }
+    },
   };
 }
 
@@ -98,32 +93,27 @@ function activity(item) {
   return {
     id: "attack",
     actor: {
-      uuid: "Actor.source"
+      uuid: "Actor.source",
     },
     item,
     attack: {
       type: {
-        value: "ranged"
-      }
-    }
+        value: "ranged",
+      },
+    },
   };
 }
 
-function attackRoll({
-  natural,
-  total,
-  targetAc,
-  targetUuid
-}) {
+function attackRoll({ natural, total, targetAc, targetUuid }) {
   return {
     d20: {
       results: [
         {
           result: natural,
           active: true,
-          discarded: false
-        }
-      ]
+          discarded: false,
+        },
+      ],
     },
     total,
     isCritical: false,
@@ -132,18 +122,15 @@ function attackRoll({
     hasDisadvantage: false,
     options: {
       target: targetAc,
-      poke5eTargetActorUuid: targetUuid
-    }
+      poke5eTargetActorUuid: targetUuid,
+    },
   };
 }
 
 async function dispatchAttack(item, roll) {
-  hooks.handler("dnd5e.rollAttack")(
-    [roll],
-    {
-      subject: activity(item)
-    }
-  );
+  hooks.handler("dnd5e.rollAttack")([roll], {
+    subject: activity(item),
+  });
 
   await flushAsyncSubscribers();
 }
@@ -158,16 +145,13 @@ test("Scald applies its natural-16+ status trigger even when the attack misses",
       natural: 16,
       total: 18,
       targetAc: 30,
-      targetUuid: target.uuid
-    })
+      targetUuid: target.uuid,
+    }),
   );
 
   assert.equal(target.createdEffects.length, 1);
   assert.equal(target.createdEffects[0]._id, undefined);
-  assert.equal(
-    target.createdEffects[0].flags["poke5e-local"].status,
-    "burned"
-  );
+  assert.equal(target.createdEffects[0].flags["poke5e-local"].status, "burned");
 });
 
 test("Scald does not trigger below natural 16", async () => {
@@ -180,8 +164,8 @@ test("Scald does not trigger below natural 16", async () => {
       natural: 15,
       total: 40,
       targetAc: 10,
-      targetUuid: target.uuid
-    })
+      targetUuid: target.uuid,
+    }),
   );
 
   assert.equal(target.createdEffects.length, 0);
@@ -201,8 +185,8 @@ test("Will-O-Wisp hit trigger applies only after a resolved hit", async () => {
       natural: 10,
       total: 18,
       targetAc: 12,
-      targetUuid: hitTarget.uuid
-    })
+      targetUuid: hitTarget.uuid,
+    }),
   );
 
   await dispatchAttack(
@@ -211,8 +195,8 @@ test("Will-O-Wisp hit trigger applies only after a resolved hit", async () => {
       natural: 10,
       total: 8,
       targetAc: 12,
-      targetUuid: missTarget.uuid
-    })
+      targetUuid: missTarget.uuid,
+    }),
   );
 
   assert.equal(hitTarget.createdEffects.length, 1);
