@@ -18,6 +18,8 @@ const PROGRESSION_VERSION = 2;
 
 const PROFICIENCY_EFFECT_KIND = "trainer-proficiency";
 
+const BASE_WALK_SPEED = 30;
+
 const ABILITY_IDS = Object.freeze(["str", "dex", "con", "int", "wis", "cha"]);
 
 function assertTrainer(trainer) {
@@ -474,26 +476,13 @@ function normalizeMovementValue(value) {
   return Number.isFinite(numeric) ? Math.max(0, numeric) : 0;
 }
 
+// A new Actor has no speed of its own: dnd5e expects it from a species, which trainers lack.
 function getBaseTrainerMovement(trainer, previousProgression) {
-  const stored = previousProgression?.baseMovement;
-
-  if (stored) {
-    return {
-      walk: normalizeMovementValue(stored.walk),
-
-      climb: normalizeMovementValue(stored.climb),
-
-      swim: normalizeMovementValue(stored.swim),
-    };
-  }
-
-  const movement = trainer.system?.attributes?.movement ?? {};
+  const movement = previousProgression?.baseMovement ?? trainer.system?.attributes?.movement ?? {};
 
   return {
-    walk: normalizeMovementValue(movement.walk),
-
+    walk: normalizeMovementValue(movement.walk) || BASE_WALK_SPEED,
     climb: normalizeMovementValue(movement.climb),
-
     swim: normalizeMovementValue(movement.swim),
   };
 }
@@ -541,6 +530,43 @@ function buildTrainerMovement({ baseMovement, origin, originChoices, path }) {
   }
 
   return movement;
+}
+
+// Trainers configured before 1.1.9 were saved with a walk speed of 0. A speed typed by hand is kept.
+export async function migrateTrainerWalkSpeed(trainer) {
+  const progression = getTrainerProgressionState(trainer);
+
+  const stored = progression?.baseMovement;
+
+  if (!stored || normalizeMovementValue(stored.walk) > 0) {
+    return;
+  }
+
+  const speedsFrom = baseMovement =>
+    buildTrainerMovement({
+      baseMovement,
+      origin: progression.origin,
+      originChoices: progression.origin.choices ?? {},
+      path: progression.path,
+    });
+
+  const wrong = speedsFrom({ climb: 0, swim: 0, ...stored, walk: 0 });
+
+  const right = speedsFrom(getBaseTrainerMovement(trainer, progression));
+
+  const current = trainer._source.system.attributes.movement;
+
+  const updates = {
+    [`flags.${MODULE_ID}.trainerProgression.baseMovement.walk`]: BASE_WALK_SPEED,
+  };
+
+  for (const [type, speed] of Object.entries(right)) {
+    if (normalizeMovementValue(current[type]) === wrong[type]) {
+      updates[`system.attributes.movement.${type}`] = speed;
+    }
+  }
+
+  await trainer.update(updates);
 }
 
 async function ensureProficiencyEffect(trainer, proficiencyBonus) {

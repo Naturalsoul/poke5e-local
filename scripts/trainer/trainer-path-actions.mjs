@@ -6,6 +6,7 @@ import {
 } from "./trainer-party-service.mjs";
 import {
   ensureTrainerPathFeatureResources,
+  migrateTrainerWalkSpeed,
   getTrainerProgressionResource,
   getTrainerProgressionState,
   spendTrainerProgressionResource,
@@ -1210,6 +1211,7 @@ export function registerTrainerPathActions() {
     run(
       (async () => {
         for (const trainer of game.actors.filter(isTrainerActor)) {
+          await migrateTrainerWalkSpeed(trainer);
           await ensureTrainerPathFeatureResources(trainer);
           await refreshTrainerFeatureIcons(trainer);
         }
