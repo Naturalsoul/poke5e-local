@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 import {
   canUsePokemonHeldItem, getHeldItemActions, heldItemActionButtons, usePokemonHeldItem
-} from "../scripts/pokemon-held-item-actions.mjs";
-import { heldItemConfiguration, BERRY_ACTIVITY_ID } from "../scripts/held-item-config.mjs";
-import { buildPoke5eCatalogItem } from "../scripts/item-catalog-service.mjs";
+} from "../scripts/items/pokemon-held-item-actions.mjs";
+import { heldItemConfiguration, BERRY_ACTIVITY_ID } from "../scripts/items/held-item-config.mjs";
+import { buildPoke5eCatalogItem } from "../scripts/items/item-catalog-service.mjs";
 
 installFoundryUtils();
 foundry.applications = { api: { DialogV2: { confirm: async () => true } } };

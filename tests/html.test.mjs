@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { escapeHtml, stripActiveHtml } from "../scripts/html.mjs";
+import { escapeHtml, stripActiveHtml } from "../scripts/core/html.mjs";
 
 test("escapeHtml turns markup into text", () => {
   assert.equal(escapeHtml(`<b a="1">Tom & 'Jerry'</b>`), "&lt;b a=&quot;1&quot;&gt;Tom &amp; &#039;Jerry&#039;&lt;/b&gt;");

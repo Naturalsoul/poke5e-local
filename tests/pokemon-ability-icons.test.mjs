@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { POKEMON_ABILITY_ICON_PATHS, pokemonAbilityIcon, refreshPokemonAbilityIcons } from "../scripts/pokemon-ability-icons.mjs";
+import { POKEMON_ABILITY_ICON_PATHS, pokemonAbilityIcon, refreshPokemonAbilityIcons } from "../scripts/abilities/pokemon-ability-icons.mjs";
 
 const FOUNDRY_PUBLIC = "G:/Foundry/Foundry Virtual Tabletop/resources/app/public/";
 

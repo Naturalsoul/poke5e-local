@@ -20,7 +20,7 @@ globalThis.FXMASTER = { api: {
     stop: async ({ particles, filters }) => calls.push(["stop-custom", ...particles, ...filters]),
     filters: { stop: async ids => calls.push(["untint", ...ids]) } }
 } };
-const effects = await import("../scripts/battlefield-effects.mjs");
+const effects = await import("../scripts/combat/battlefield-effects.mjs");
 
 function scene() {
   let flag = null;

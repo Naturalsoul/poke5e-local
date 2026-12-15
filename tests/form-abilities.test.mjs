@@ -7,8 +7,8 @@ const MODULE_ID = "poke5e-local";
 const chat = [];
 globalThis.game = { user: { targets: new Set(), id: "gm", isGM: true }, users: { activeGM: null }, settings: { get: () => "es" }, combat: null };
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
-const forms = await import("../scripts/form-ability-engine.mjs");
-const field = await import("../scripts/battlefield-service.mjs");
+const forms = await import("../scripts/abilities/form-ability-engine.mjs");
+const field = await import("../scripts/combat/battlefield-service.mjs");
 
 function pokemon(abilityId, { hp = 20, level = 5, str = 14, wis = 8, held = null } = {}) {
   const items = [createAbilityItem(abilityId)];
@@ -63,7 +63,7 @@ test("Protean, Libero and Color Change take the type they were given; Stakeout m
   const other = pokemon("static");
   await other.setFlag(MODULE_ID, "shiftedType", "water");
   assert.equal(forms.formTypes(other), null, "only with the Ability");
-  const { staked } = await import("../scripts/rider-ability-engine.mjs");
+  const { staked } = await import("../scripts/abilities/rider-ability-engine.mjs");
   const gumshoos = pokemon("stakeout");
   const replacement = pokemon("static");
   game.combat = { round: 3, combatants: [] };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SPECIES_SIZE_CHANGES, revisedSpeciesSize, revisedTokenSize } from "../scripts/species-size-changes.mjs";
+import { SPECIES_SIZE_CHANGES, revisedSpeciesSize, revisedTokenSize } from "../scripts/pokemon/species-size-changes.mjs";
 
 const WORD = { tiny: "tiny", sm: "small", med: "medium", lg: "large", huge: "huge", grg: "gargantuan" };
 const species = JSON.parse(readFileSync(new URL("../data/normalized/pokemon.json", import.meta.url), "utf8")).items;

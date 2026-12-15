@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHooks, createFlagDocument } from "./helpers/foundry-mocks.mjs";
-import { publishRollBeforeDamage } from "../scripts/chat-roll-display.mjs";
+import { publishRollBeforeDamage } from "../scripts/ui/chat-roll-display.mjs";
 
 const hooks = createHooks();
 const frames = [];

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createFlagDocument, createHooks, installFoundryUtils, MockRoll, renderMockRollMessage } from "./helpers/foundry-mocks.mjs";
-import { buildMoveItem } from "../scripts/builder.mjs";
-import { buildMovePeriodicEffects } from "../scripts/periodic-effects.mjs";
+import { buildMoveItem } from "../scripts/import/builder.mjs";
+import { buildMovePeriodicEffects } from "../scripts/combat/periodic-effects.mjs";
 import {
   applyPeriodicEffect, applyBindingDamageBonus, captureBindingDamage, recordBindingDamage,
   processPokemonPeriodicEndTurn, validateBindingContinuation, synchronizeBindingMoves
-} from "../scripts/periodic-engine.mjs";
+} from "../scripts/combat/periodic-engine.mjs";
 
 installFoundryUtils();
 createHooks();

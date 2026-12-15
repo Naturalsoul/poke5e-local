@@ -3,7 +3,7 @@ import test from "node:test";
 import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 
 installFoundryUtils();
-const { detectEncounterParty, distanceToTier, encounterDifficulty, pokemonPower } = await import("../scripts/encounter-difficulty.mjs");
+const { detectEncounterParty, distanceToTier, encounterDifficulty, pokemonPower } = await import("../scripts/encounter/encounter-difficulty.mjs");
 
 const tier = (party, rows) => encounterDifficulty(party, rows).tier.id;
 
@@ -53,7 +53,7 @@ test("the party is each player's trainer, at their strongest team Pokémon's lev
 });
 
 test("generating by difficulty rerolls until it lands in the tier, or keeps the closest", async () => {
-  const { generateForDifficulty } = await import("../scripts/encounter-difficulty.mjs");
+  const { generateForDifficulty } = await import("../scripts/encounter/encounter-difficulty.mjs");
   const party = { size: 1, level: 5 };
   const measure = rows => encounterDifficulty(party, rows);
   const rolls = [[{ level: 2 }], [{ level: 9 }], [{ level: 5 }], [{ level: 1 }]];
@@ -67,7 +67,7 @@ test("generating by difficulty rerolls until it lands in the tier, or keeps the 
 });
 
 test("a win target keeps rolling past the band's edge for one near its centre", async () => {
-  const { generateForDifficulty, winRange } = await import("../scripts/encounter-difficulty.mjs");
+  const { generateForDifficulty, winRange } = await import("../scripts/encounter/encounter-difficulty.mjs");
   const wins = [0.2, 0.36, 0.44, 0.41, 0.4, 0.3];
   let calls = 0;
   const best = generateForDifficulty(() => wins[calls++], win => ({ tier: null, ratio: 1, win }), winRange(40), wins.length);
@@ -92,7 +92,7 @@ test("trainer battles: whole teams, Pokémon on the field both ways, an even bat
 });
 
 test("rival extras raise a trainer battle's difficulty without levels", async () => {
-  const { boostMultiplier } = await import("../scripts/encounter-difficulty.mjs");
+  const { boostMultiplier } = await import("../scripts/encounter/encounter-difficulty.mjs");
   assert.equal(boostMultiplier(), 1);
   assert.equal(boostMultiplier({ statBonus: 2, coverage: true, items: true }).toFixed(3), "1.386");
   const party = { size: 4, level: 8, team: 3 };
@@ -103,7 +103,7 @@ test("rival extras raise a trainer battle's difficulty without levels", async ()
 });
 
 test("coverage brings a super effective damaging Move into the four", async () => {
-  const { selectEncounterMoves } = await import("../scripts/encounter-move-selector.mjs");
+  const { selectEncounterMoves } = await import("../scripts/encounter/encounter-move-selector.mjs");
   const move = (id, type, damage = true) => ({ id, type, damage: damage ? { dice: { 1: "1d6" } } : null });
   const moves = [move("a", "normal"), move("b", "normal"), move("c", "normal"), move("d", "normal"), move("e", "normal"),
     move("growl", "fire", false), move("ember", "fire")];
@@ -123,7 +123,7 @@ test("coverage brings a super effective damaging Move into the four", async () =
 });
 
 test("ranks keep levels near the party's and put the ace above", async () => {
-  const { getTrainerRank, rankLevels } = await import("../scripts/encounter-difficulty.mjs");
+  const { getTrainerRank, rankLevels } = await import("../scripts/encounter/encounter-difficulty.mjs");
   assert.deepEqual(rankLevels(8, getTrainerRank("route")), { min: 5, max: 7, ace: null });
   assert.deepEqual(rankLevels(8, getTrainerRank("gym-leader")), { min: 7, max: 8, ace: [9, 9] });
   assert.deepEqual(rankLevels(8, getTrainerRank("champion")), { min: 8, max: 9, ace: [9, 10] });
@@ -133,7 +133,7 @@ test("ranks keep levels near the party's and put the ace above", async () => {
 });
 
 test("types tilt a trainer battle: advantage up, disadvantage down, unknown neutral", async () => {
-  const { typeMatchup } = await import("../scripts/encounter-difficulty.mjs");
+  const { typeMatchup } = await import("../scripts/encounter/encounter-difficulty.mjs");
   const grass = [{ types: ["grass"], moveTypes: ["grass"] }];
   assert.ok(typeMatchup(["fire"], grass) > 1.5, "Fire against Grass");
   assert.ok(typeMatchup(["water"], grass) < 0.7, "Water against Grass");
@@ -147,8 +147,8 @@ test("types tilt a trainer battle: advantage up, disadvantage down, unknown neut
 });
 
 test("every tier rank reaches its difficulty for parties of 2 to 6, adding helpers only when needed", async () => {
-  const { TRAINER_RANKS, generateForDifficulty, rankLevels } = await import("../scripts/encounter-difficulty.mjs");
-  const { rankTarget } = await import("../scripts/encounter-planner-generation.mjs");
+  const { TRAINER_RANKS, generateForDifficulty, rankLevels } = await import("../scripts/encounter/encounter-difficulty.mjs");
+  const { rankTarget } = await import("../scripts/encounter/encounter-planner-generation.mjs");
   const pick = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
   for (const party of [{ size: 2, level: 8, team: 3 }, { size: 4, level: 8, team: 3 }, { size: 6, level: 8, team: 4 }]) {
     // Ranks that aim at a win chance (the boss too, since 0.72.0) lean on their field cap and action weight,

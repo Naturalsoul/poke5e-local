@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createAbilityItem, createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
-import { registerAttackOutcomeEngine } from "../scripts/attack-outcome-engine.mjs";
-import { registerPokemonReactiveHitAbilityEngine } from "../scripts/reactive-hit-ability-engine.mjs";
+import { registerAttackOutcomeEngine } from "../scripts/combat/attack-outcome-engine.mjs";
+import { registerPokemonReactiveHitAbilityEngine } from "../scripts/abilities/reactive-hit-ability-engine.mjs";
 
 installFoundryUtils();
 const hooks = createHooks();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildMovement, missingHoverMovementUpdate } from "../scripts/builder.mjs";
+import { buildMovement, missingHoverMovementUpdate } from "../scripts/import/builder.mjs";
 
 const { items: pokemon } = JSON.parse(readFileSync(new URL("../data/normalized/pokemon.json", import.meta.url), "utf8"));
 const species = id => pokemon.find(entry => entry.id === id);

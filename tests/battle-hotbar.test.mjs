@@ -22,7 +22,7 @@ macros.documentClass = {
 };
 macros.push(macro({ id: "theirs", name: "Mi macro" }));
 macros.get = id => macros.find(doc => doc.id === id);
-const hotbar = await import("../scripts/battle-hotbar.mjs");
+const hotbar = await import("../scripts/ui/battle-hotbar.mjs");
 hotbar.registerBattleHotbar();
 
 function trainer(pathId, level) {

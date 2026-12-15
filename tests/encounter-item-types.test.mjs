@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fitsHolderTypes } from "../scripts/encounter-item-selector.mjs";
+import { fitsHolderTypes } from "../scripts/encounter/encounter-item-selector.mjs";
 
 const items = JSON.parse(readFileSync(new URL("../data/normalized/items.json", import.meta.url), "utf8"));
 const byId = id => (Array.isArray(items) ? items : Object.values(items.items ?? items)).find(item => item.id === id);

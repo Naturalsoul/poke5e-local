@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
-import { buildMoveModifierEffects } from "../scripts/modifier-effects.mjs";
+import { buildMoveModifierEffects } from "../scripts/combat/modifier-effects.mjs";
 import { registerMoveModifierAutomation, synchronizeAutomatedMoveModifiers, clearEncounterMoveModifiers,
-  onPreCreateModifierEffect, synchronizeMoveStatusTemplates } from "../scripts/modifier-automation.mjs";
-import { buildMoveStatusEffects } from "../scripts/status-effects.mjs";
-import { getPokemonMoveEffects, managePokemonMoveEffect, pokemonMoveEffectsMarkup } from "../scripts/pokemon-move-effects.mjs";
+  onPreCreateModifierEffect, synchronizeMoveStatusTemplates } from "../scripts/combat/modifier-automation.mjs";
+import { buildMoveStatusEffects } from "../scripts/combat/status-effects.mjs";
+import { getPokemonMoveEffects, managePokemonMoveEffect, pokemonMoveEffectsMarkup } from "../scripts/moves/pokemon-move-effects.mjs";
 
 installFoundryUtils();
 createHooks();

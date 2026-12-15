@@ -6,8 +6,8 @@ installFoundryUtils();
 const hooks = createHooks();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { user: { targets: new Set() }, settings: { get: () => "es" } };
-const passive = await import("../scripts/passive-ability-engine.mjs");
-const { hasStatusImmunityAbility } = await import("../scripts/status-runtime.mjs");
+const passive = await import("../scripts/abilities/passive-ability-engine.mjs");
+const { hasStatusImmunityAbility } = await import("../scripts/combat/status-runtime.mjs");
 passive.registerPassiveAbilityEngine();
 
 function pokemon(abilityId, { types = [], hp = { value: 10, max: 20 }, statuses = [], resists = [] } = {}) {

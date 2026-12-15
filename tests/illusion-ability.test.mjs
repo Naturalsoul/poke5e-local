@@ -17,8 +17,8 @@ globalThis.foundry = { ...globalThis.foundry, applications: { api: { DialogV2: {
   return answer === "use" ? options.buttons[0].callback({}, { form: { elements: [{ name: "model", value: "onix-token" }] } }) : "skip";
 } } } } };
 globalThis.canvas = { scene: null };
-const illusion = await import("../scripts/illusion-ability-service.mjs");
-const active = await import("../scripts/active-ability-service.mjs");
+const illusion = await import("../scripts/abilities/illusion-ability-service.mjs");
+const active = await import("../scripts/abilities/active-ability-service.mjs");
 illusion.registerIllusionAbilityService();
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 

@@ -11,7 +11,7 @@ globalThis.document = { addEventListener() {} };
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
 globalThis.ui = { notifications: { warn: message => chat.push(message) } };
 globalThis.fromUuidSync = uuid => game.actors.find(actor => actor.uuid === uuid) ?? null;
-const service = await import("../scripts/active-ability-service.mjs");
+const service = await import("../scripts/abilities/active-ability-service.mjs");
 service.registerActiveAbilityService();
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 

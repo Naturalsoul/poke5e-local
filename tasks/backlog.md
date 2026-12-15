@@ -8,7 +8,7 @@ All other trainer paths are automated and merged into `master`. This one stayed 
 
 - Breeding data is still missing: egg groups and gender rates per species.
 - After that, automate the Breeder path features. Use the same approach as Commander: a world setting for the
-  supplement, then `missingPathRequirement` in `scripts/trainer-rules.mjs` unblocks the path ("breeding" is blocked
+  supplement, then `missingPathRequirement` in `scripts/trainer/trainer-rules.mjs` unblocks the path ("breeding" is blocked
   today).
 
 ## Still manual (no system for them yet)

@@ -3,7 +3,7 @@ import test from "node:test";
 import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 import {
   getPokemonHeldItem, isTrainerInventoryBerry, transferTrainerBerryToPokemon
-} from "../scripts/pokemon-held-item-service.mjs";
+} from "../scripts/items/pokemon-held-item-service.mjs";
 
 installFoundryUtils();
 globalThis.game = { user: { isGM: true } };
@@ -181,7 +181,7 @@ test("the Pokemon sheet transfers a trainer berry instead of calling the default
     } },
     api: { HandlebarsApplicationMixin: Base => Base }
   };
-  const { PokemonActorSheet } = await import("../scripts/pokemon-actor-sheet.mjs");
+  const { PokemonActorSheet } = await import("../scripts/pokemon/pokemon-actor-sheet.mjs");
   const value = fixture(3);
   const sheet = new PokemonActorSheet({ document: value.pokemon });
   const held = await sheet._onDropItem({}, value.berry);

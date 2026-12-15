@@ -6,8 +6,8 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { user: { targets: new Set(), id: "gm", isGM: true }, users: { activeGM: null }, settings: { get: () => "es" }, combat: null };
 globalThis.canvas = { grid: { measurePath: ([from, to]) => ({ distance: Math.abs(from.x - to.x) }) } };
-const auras = await import("../scripts/aura-ability-engine.mjs");
-const { hasPokemonAbility } = await import("../scripts/status-runtime.mjs");
+const auras = await import("../scripts/abilities/aura-ability-engine.mjs");
+const { hasPokemonAbility } = await import("../scripts/combat/status-runtime.mjs");
 
 function pokemon(abilityId, { x = 0, side = 1, types = ["normal"], cha = 0, level = 5 } = {}) {
   const actor = createFlagDocument({ uuid: `Actor.${abilityId}-${Math.random()}`, name: abilityId, items: [createAbilityItem(abilityId)],

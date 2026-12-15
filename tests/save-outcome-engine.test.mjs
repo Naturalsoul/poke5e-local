@@ -209,7 +209,7 @@ function damageMessage(item, origin, onSave) {
   };
 }
 
-const saveOutcome = await import("../scripts/save-outcome-engine.mjs");
+const saveOutcome = await import("../scripts/combat/save-outcome-engine.mjs");
 saveOutcome.registerSaveOutcomeEngine();
 
 test("native saving throws carry the exact move and target context without requiring save advantage", () => {

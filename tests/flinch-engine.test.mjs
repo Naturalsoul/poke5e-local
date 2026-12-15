@@ -28,7 +28,7 @@ globalThis.game = {
 
 const {
   registerPokemonFlinchEngine
-} = await import("../scripts/flinch-engine.mjs");
+} = await import("../scripts/combat/flinch-engine.mjs");
 
 registerPokemonFlinchEngine();
 

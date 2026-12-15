@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, genderShares, gmDexMarks, habitatFacts, learnsetLists, listPosition, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokedex-entries.mjs";
+import { abilityModifier, closestNumber, combatSeenSpecies, countsForPokedex, dexFilterOptions, ENTRY_TABS, entryTabs, evolutionFamily, evolutionStages, genderShares, gmDexMarks, habitatFacts, learnsetLists, listPosition, listRows, matchesDexFilters, matchesQuery, playerHeldSpecies, pokedexEntries, replaceWords, rowMark, searchTarget, isUntranslated, sortedRows, speciesWithSprites, withFeet, withNewIds } from "../scripts/pokemon/pokedex-entries.mjs";
 
 const species = [
   { id: "ivysaur", name: "Ivysaur", dexNumber: 2 },

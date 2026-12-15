@@ -9,7 +9,7 @@ const warnings = [];
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 globalThis.ui = { notifications: { warn: text => warnings.push(text) } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, settings: { get: () => "es" } };
-const sleep = await import("../scripts/sleep-moves.mjs");
+const sleep = await import("../scripts/moves/sleep-moves.mjs");
 sleep.registerSleepMoves();
 
 function pokemon(value, statuses = []) {

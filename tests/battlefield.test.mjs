@@ -7,9 +7,9 @@ const MODULE_ID = "poke5e-local";
 const chat = [];
 globalThis.game = { user: { targets: new Set(), id: "gm", isGM: true }, users: { activeGM: null }, settings: { get: () => "es" }, combat: null };
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) } };
-const field = await import("../scripts/battlefield-service.mjs");
-const rider = await import("../scripts/rider-ability-engine.mjs");
-const events = await import("../scripts/event-ability-engine.mjs");
+const field = await import("../scripts/combat/battlefield-service.mjs");
+const rider = await import("../scripts/abilities/rider-ability-engine.mjs");
+const events = await import("../scripts/abilities/event-ability-engine.mjs");
 
 function pokemon(abilityId, { types = ["normal"], dex = 10, level = 7, hp = 20, fly = 0 } = {}) {
   const actor = createFlagDocument({ uuid: `Actor.${abilityId}-${Math.random()}`, name: abilityId, items: [createAbilityItem(abilityId)],

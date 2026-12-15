@@ -13,7 +13,7 @@ globalThis.ui = { notifications: {
 globalThis.foundry ??= {};
 globalThis.foundry.applications ??= { api: { ApplicationV2: class {} } };
 
-const { activatePokemonSheetActions } = await import("../scripts/pokemon-sheet-actions.mjs");
+const { activatePokemonSheetActions } = await import("../scripts/pokemon/pokemon-sheet-actions.mjs");
 
 const ACTION_SELECTOR = "button[data-pokemon-sheet-action]";
 

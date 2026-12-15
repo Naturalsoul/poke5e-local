@@ -6,7 +6,7 @@ installFoundryUtils();
 const MODULE_ID = "poke5e-local";
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => undefined } };
 globalThis.fromUuidSync = uuid => game.actors.find(each => each.uuid === uuid) ?? null;
-const { BOX_SIZE, boxOccupancy, boxSlotPlace, BOX_THEMES, moveSlot, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcTransfers, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon-pc-boxes.mjs");
+const { BOX_SIZE, boxOccupancy, boxSlotPlace, BOX_THEMES, moveSlot, pcArrowTarget, pcBoxCount, pcBoxSettings, pcDisplayName, pcTransfers, planPcMove, resolvePcLayout, spriteGroundShift, staticSpriteSource, trainerPcEntries } = await import("../scripts/pokemon/pokemon-pc-boxes.mjs");
 
 function actor(name, flags, extra = {}) {
   const document = createFlagDocument({ uuid: `Actor.${name}`, documentName: "Actor", flags: { [MODULE_ID]: flags } });
@@ -186,7 +186,7 @@ test("each box keeps its saved name and theme, and new boxes take the next type 
 });
 
 test("a Pokémon's Poké Ball falls back to the Poké Ball when unset or unknown", async () => {
-  const { resolvePokeBall, pokeBallSprite, POKE_BALLS } = await import("../scripts/pokemon-ball-service.mjs");
+  const { resolvePokeBall, pokeBallSprite, POKE_BALLS } = await import("../scripts/pokemon/pokemon-ball-service.mjs");
   assert.equal(resolvePokeBall(undefined), "poke-ball");
   assert.equal(resolvePokeBall("cherish-ball"), "poke-ball");
   assert.equal(resolvePokeBall("toString"), "poke-ball");

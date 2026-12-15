@@ -6,7 +6,7 @@ import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 installFoundryUtils();
 let saved;
 globalThis.game = { actors: [], user: { isGM: true }, settings: { get: () => saved } };
-const { currentPokemonSheetDesign, pokemonSheetSize } = await import("../scripts/pokemon-sheet-pc.mjs");
+const { currentPokemonSheetDesign, pokemonSheetSize } = await import("../scripts/pokemon/pokemon-sheet-pc.mjs");
 
 test("an unknown saved design falls back to the classic sheet and its size", () => {
   saved = "removed-design";
@@ -21,8 +21,8 @@ test("the PC design opens a smaller window than the classic one", () => {
 });
 
 test("every panel of the classic sheet lands in a tab, or it would vanish from the PC design", () => {
-  const sheet = readFileSync("scripts/pokemon-sheet-ui.mjs", "utf8");
-  const layout = readFileSync("scripts/pokemon-sheet-pc.mjs", "utf8");
+  const sheet = readFileSync("scripts/pokemon/pokemon-sheet-ui.mjs", "utf8");
+  const layout = readFileSync("scripts/pokemon/pokemon-sheet-pc.mjs", "utf8");
   const panels = new Set(sheet.match(/poke5e-pokemon-panel--[a-z-]+/g));
   assert.ok(panels.size >= 7);
   for (const panel of panels) {assert.ok(layout.includes(`.${panel}`), `${panel} has no tab`);}

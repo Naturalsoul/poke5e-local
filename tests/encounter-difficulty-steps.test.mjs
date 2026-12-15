@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { TRAINER_STEPS, WILD_STEPS, adaptTrainerMoves, climbToNextTier, describeClimbChanges, nextStep, previewSteps } = await import("../scripts/encounter-difficulty-steps.mjs");
+const { TRAINER_STEPS, WILD_STEPS, adaptTrainerMoves, climbToNextTier, describeClimbChanges, nextStep, previewSteps } = await import("../scripts/encounter/encounter-difficulty-steps.mjs");
 
 const base = () => ({
   trainers: [{ id: "t1", archetypeId: "bug-catcher", onField: 1 }],
@@ -119,7 +119,7 @@ test("adapt a trainer's Moves: kept rows stay and are teammates, the rest pick a
 });
 
 test("ace berry: the marked or highest-level Pokémon of each trainer, unless it has an item", async () => {
-  const { withAceBerry } = await import("../scripts/encounter-difficulty-steps.mjs");
+  const { withAceBerry } = await import("../scripts/encounter/encounter-difficulty-steps.mjs");
   const rows = [
     { id: "a", trainerId: "t1", level: 7 }, { id: "b", trainerId: "t1", level: 9 },
     { id: "c", trainerId: "t2", level: 4 }, { id: "d", trainerId: "t2", level: 5, ace: true },

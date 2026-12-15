@@ -1,6 +1,6 @@
 # Tasks: Pokémon Abilities (branch feature/pokemon_abilities)
 
-Coverage of every Ability: `scripts/ability-coverage.mjs` (checked by `tests/ability-coverage.test.mjs`).
+Coverage of every Ability: `scripts/abilities/ability-coverage.mjs` (checked by `tests/ability-coverage.test.mjs`).
 Before batch 1: 21 of 311 current Abilities automated. After batch 6: 192 automated, 67 pending, 52 manual.
 Order: the campaign's Pokémon first, then the modules with the most Abilities that are easy to read from tables.
 Pending work outside this branch lives in [backlog.md](backlog.md).

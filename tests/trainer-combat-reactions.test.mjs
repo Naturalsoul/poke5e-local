@@ -26,8 +26,8 @@ class FakeRoll {
 }
 globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { return { formula: this.formula, total: 4, terms: [{ toJSON: () => ({ class: "Die", faces: 6, results: [{ result: 4 }] }) }] }; } };
 
-const { registerAttackOutcomeEngine, subscribeAttackOutcome } = await import("../scripts/attack-outcome-engine.mjs");
-const combat = await import("../scripts/trainer-combat-reactions.mjs");
+const { registerAttackOutcomeEngine, subscribeAttackOutcome } = await import("../scripts/combat/attack-outcome-engine.mjs");
+const combat = await import("../scripts/trainer/trainer-combat-reactions.mjs");
 registerAttackOutcomeEngine();
 combat.registerTrainerCombatReactions();
 

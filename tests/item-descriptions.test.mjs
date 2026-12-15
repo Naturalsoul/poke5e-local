@@ -6,9 +6,9 @@ import {
   buildPoke5eCatalogItem,
   synchronizeDefaultIconImages,
   synchronizeMissingCatalogDescriptions
-} from "../scripts/item-catalog-service.mjs";
-import { adaptedItemSource, ADAPTED_ITEM_NOTICES, itemDescriptionFingerprint } from "../scripts/item-description-format.mjs";
-import { hideAdaptedItemSource } from "../scripts/item-source-ui.mjs";
+} from "../scripts/items/item-catalog-service.mjs";
+import { adaptedItemSource, ADAPTED_ITEM_NOTICES, itemDescriptionFingerprint } from "../scripts/items/item-description-format.mjs";
+import { hideAdaptedItemSource } from "../scripts/items/item-source-ui.mjs";
 
 installFoundryUtils();
 const { items } = JSON.parse(readFileSync(

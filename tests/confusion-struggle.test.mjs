@@ -10,7 +10,7 @@ import {
 
 import {
   STRUGGLE_ACTIVITY_IDS
-} from "../scripts/struggle-rules.mjs";
+} from "../scripts/moves/struggle-rules.mjs";
 
 installFoundryUtils();
 
@@ -99,7 +99,7 @@ globalThis.fromUuidSync = () => null;
 
 const {
   processConfusionStartTurn
-} = await import("../scripts/confusion-engine.mjs");
+} = await import("../scripts/combat/confusion-engine.mjs");
 
 function confusedEffect() {
   const flags = {

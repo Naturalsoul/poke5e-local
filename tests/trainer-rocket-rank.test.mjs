@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
-import { getRocketRank, rejectsRocketRankChange, ROCKET_RANKS } from "../scripts/trainer-rocket-rank.mjs";
+import { getRocketRank, rejectsRocketRankChange, ROCKET_RANKS } from "../scripts/trainer/trainer-rocket-rank.mjs";
 
 installFoundryUtils();
 const MODULE_ID = "poke5e-local";

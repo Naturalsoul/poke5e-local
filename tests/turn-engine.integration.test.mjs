@@ -77,7 +77,7 @@ globalThis.fromUuidSync = () => null;
 
 const {
   registerPokemonTurnEngine
-} = await import("../scripts/turn-engine.mjs");
+} = await import("../scripts/combat/turn-engine.mjs");
 
 registerPokemonTurnEngine();
 
@@ -404,7 +404,7 @@ test("Frozen's save DC uses the current proficiency of whoever froze it", async 
 });
 
 test("Badly Poisoned is a Poisoned effect that deals twice the proficiency bonus at the end of the turn", async () => {
-  const { buildPokemonStatusEffect } = await import("../scripts/status-effects.mjs");
+  const { buildPokemonStatusEffect } = await import("../scripts/combat/status-effects.mjs");
   const built = buildPokemonStatusEffect("badly-poisoned", "en");
   assert.deepEqual([built.name, built.statuses, built.flags["poke5e-local"].status, built.flags["poke5e-local"].badlyPoisoned],
     ["Badly Poisoned", ["poisoned"], "poisoned", true]);

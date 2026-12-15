@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coverageNotice, registerMoveCoverageNotice } from "../scripts/move-coverage-notice.mjs";
-import { MOVE_COVERAGE } from "../scripts/move-coverage.mjs";
+import { coverageNotice, registerMoveCoverageNotice } from "../scripts/moves/move-coverage-notice.mjs";
+import { MOVE_COVERAGE } from "../scripts/moves/move-coverage.mjs";
 
 test("the usage card warns about every Move the module does not fully resolve", () => {
   assert.deepEqual(coverageNotice("ally-switch"), { kind: "manual", note: null });

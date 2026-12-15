@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evolveRolledPokemon } from "../scripts/encounter-evolution.mjs";
-import { encounterDifficulty, speciesWeight } from "../scripts/encounter-difficulty.mjs";
+import { evolveRolledPokemon } from "../scripts/encounter/encounter-evolution.mjs";
+import { encounterDifficulty, speciesWeight } from "../scripts/encounter/encounter-difficulty.mjs";
 
 const evolutions = [
   { from: "totodile", to: "croconaw", conditions: [{ type: "level", value: 6 }] },

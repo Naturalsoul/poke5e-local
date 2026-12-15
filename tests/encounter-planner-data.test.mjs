@@ -7,8 +7,8 @@ import {
   findSavedEncounter,
   normalizeEncounterStudioTab,
   validateTrainerState
-} from "../scripts/encounter-planner-data.mjs";
-import { mergeTrainerRerollRows } from "../scripts/encounter-planner-generation.mjs";
+} from "../scripts/encounter/encounter-planner-data.mjs";
+import { mergeTrainerRerollRows } from "../scripts/encounter/encounter-planner-generation.mjs";
 
 test("a reroll keeps locked rows in place and fills the rest in order", () => {
   const current = [{ id: "a", locked: true }, { id: "b" }, { id: "c", locked: true }, { id: "d" }];

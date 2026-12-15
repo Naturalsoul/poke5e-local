@@ -5,7 +5,7 @@ import {
   expireEndOfNextTurnEffects,
   markEndOfNextTurnEffectsStarted,
   refreshEndOfNextTurnDuration
-} from "../scripts/turn-duration-runtime.mjs";
+} from "../scripts/combat/turn-duration-runtime.mjs";
 
 function effect(id, started = false) {
   const flags = {

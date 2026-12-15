@@ -5,9 +5,9 @@ import { createFlagDocument, installFoundryUtils } from "./helpers/foundry-mocks
 installFoundryUtils();
 
 const { getPokemonExperienceState, getPokemonExperienceThreshold, setPokemonExperience } =
-  await import("../scripts/pokemon-experience-service.mjs");
+  await import("../scripts/pokemon/pokemon-experience-service.mjs");
 const { canTrainerControlPokemon, getTrainerControlLevel, assertTrainerCanControlPokemon } =
-  await import("../scripts/trainer-control-service.mjs");
+  await import("../scripts/trainer/trainer-control-service.mjs");
 
 const M = "poke5e-local";
 const trainer = (level, path = null) => createFlagDocument({

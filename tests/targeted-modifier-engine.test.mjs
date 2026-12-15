@@ -94,7 +94,7 @@ globalThis.canvas = {
 
 const {
   registerPokemonTargetedModifierEngine
-} = await import("../scripts/targeted-modifier-engine.mjs");
+} = await import("../scripts/combat/targeted-modifier-engine.mjs");
 
 registerPokemonTargetedModifierEngine();
 
@@ -227,7 +227,7 @@ test("roll modes give advantage, disadvantage, or both cancelling, and respect v
 });
 
 test("next-attack roll modes are spent by the GM when the attack message is created", async () => {
-  const { consumeAttackRollModes } = await import("../scripts/targeted-modifier-engine.mjs");
+  const { consumeAttackRollModes } = await import("../scripts/combat/targeted-modifier-engine.mjs");
   const twice = rollModeEffect({ against: 1, nextAttack: 2 });
   const lasting = rollModeEffect({ against: 1 });
   const snarl = rollModeEffect({ own: -1, vsSource: true, nextAttack: 1 }, "Actor.elsewhere");

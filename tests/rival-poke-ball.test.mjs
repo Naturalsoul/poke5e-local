@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rivalBallWeights, rivalPokeBall } from "../scripts/rival-poke-ball.mjs";
+import { rivalBallWeights, rivalPokeBall } from "../scripts/encounter/rival-poke-ball.mjs";
 
 const draw = (pokemon, count = 4000) => {
   const tally = {};

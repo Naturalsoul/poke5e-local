@@ -7,7 +7,7 @@ import {
   hasPokemonStatus,
   hasStatusImmunityAbility,
   pokemonTypes
-} from "../scripts/status-runtime.mjs";
+} from "../scripts/combat/status-runtime.mjs";
 import {
   createAbilityItem,
   createFlagDocument

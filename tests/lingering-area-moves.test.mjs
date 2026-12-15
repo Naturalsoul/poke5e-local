@@ -9,7 +9,7 @@ globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, MULTIPLY: 1 } };
 globalThis.game = { user: { id: "gm", isGM: true }, users: { activeGM: { id: "gm" } }, settings: { get: () => "es" } };
 const documents = new Map();
 globalThis.fromUuidSync = uuid => documents.get(uuid) ?? null;
-const areas = await import("../scripts/lingering-area-moves.mjs");
+const areas = await import("../scripts/moves/lingering-area-moves.mjs");
 
 function pokemon(name) {
   const actor = createFlagDocument({ uuid: `Actor.${name}`, flags: { [MODULE_ID]: { kind: "pokemon", level: 5 } } });

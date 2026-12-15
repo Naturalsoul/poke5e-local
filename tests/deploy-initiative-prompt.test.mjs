@@ -4,7 +4,7 @@ import test from "node:test";
 const chat = [];
 globalThis.game = { settings: { get: () => "es" }, users: [{ id: "player" }, { id: "gm" }, { id: "other" }], combat: null };
 globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), create: async data => chat.push(data) } };
-const { promptDeployInitiative } = await import("../scripts/deploy-initiative-prompt.mjs");
+const { promptDeployInitiative } = await import("../scripts/pokemon/deploy-initiative-prompt.mjs");
 
 const pokemon = (tokens = 1) => ({ uuid: "Actor.pikachu", name: "Pikachu", getActiveTokens: () => Array(tokens).fill({}),
   testUserPermission: user => user.id !== "other" });

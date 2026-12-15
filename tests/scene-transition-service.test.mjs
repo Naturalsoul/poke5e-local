@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BALL_TYPES, pickBallType, resolveSceneTransitionEffect, SCENE_TRANSITION_EFFECTS } from "../scripts/scene-transition-service.mjs";
+import { BALL_TYPES, pickBallType, resolveSceneTransitionEffect, SCENE_TRANSITION_EFFECTS } from "../scripts/ui/scene-transition-service.mjs";
 
 test("the scene flag wins over the world default", () => {
   assert.equal(resolveSceneTransitionEffect("rain", "grow"), "rain");

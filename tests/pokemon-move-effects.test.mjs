@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPokemonMoveEffects, managePokemonMoveEffect, pokemonMoveEffectsMarkup } from "../scripts/pokemon-move-effects.mjs";
+import { getPokemonMoveEffects, managePokemonMoveEffect, pokemonMoveEffectsMarkup } from "../scripts/moves/pokemon-move-effects.mjs";
 
 globalThis.game = { user: { isGM: true }, settings: { get: () => "es" } };
 
@@ -88,7 +88,7 @@ test("move effect controls cannot modify concentration, other actor effects or i
 
 test("sheet clicks dispatch effect controls and refresh the affected Pokemon", async () => {
   globalThis.foundry = { applications: { api: { ApplicationV2: class {} } } };
-  const { activatePokemonSheetActions } = await import("../scripts/pokemon-sheet-actions.mjs");
+  const { activatePokemonSheetActions } = await import("../scripts/pokemon/pokemon-sheet-actions.mjs");
   const { pokemon, binding } = fixture();
   let listener;
   let refreshed = 0;
