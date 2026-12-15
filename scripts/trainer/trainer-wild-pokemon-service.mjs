@@ -1,6 +1,4 @@
-import {
-  importPokemon
-} from "../import/importer.mjs";
+import { importPokemon } from "../import/pokemon-import-service.mjs";
 
 import {
   assignPokemonNature,

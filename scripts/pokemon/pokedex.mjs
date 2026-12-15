@@ -2,7 +2,7 @@ import { buildPokemonMedia } from "../import/builder.mjs";
 import { dragByCasing } from "../items/device-drag.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import { getLanguage } from "../core/i18n.mjs";
-import { loadDatabase } from "../import/importer.mjs";
+import { loadDatabase } from "../import/pokemon-repository.mjs";
 import { abilityModifier, genderShares, SIZE_STEPS, combatSeenSpecies, DEX_FILTER_KEYS, DEX_STATES, dexFilterOptions, entryTabs, evolutionStages, gmDexMarks, closestNumber, DEX_SORTS, habitatFacts, learnsetLists, matchesDexFilters, MOVE_LISTS, playerHeldSpecies, pokedexEntries, replaceWords, listPosition, ENTRY_TABS, matchesQuery, rowMark, searchTarget, isUntranslated, sortedRows, withFeet, speciesWithSprites, withNewIds } from "./pokedex-entries.mjs";
 import { localizedType } from "../trainer/trainer-command-center.mjs";
 import { playPokemonCry } from "./pokemon-cry-service.mjs";

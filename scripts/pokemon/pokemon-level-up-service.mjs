@@ -1,7 +1,5 @@
-import {
-  importPokemon,
-  loadDatabase
-} from "../import/importer.mjs";
+import { importPokemon } from "../import/pokemon-import-service.mjs";
+import { loadDatabase } from "../import/pokemon-repository.mjs";
 
 import {
   getPokemonTrainerUuid,

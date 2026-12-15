@@ -2,10 +2,8 @@ import {
   buildAbilityItem
 } from "../import/builder.mjs";
 
-import {
-  loadDatabase,
-  rebuildPokemonAsSpecies
-} from "../import/importer.mjs";
+import { loadDatabase } from "../import/pokemon-repository.mjs";
+import { rebuildPokemonAsSpecies } from "../import/pokemon-import-service.mjs";
 
 import {
   getPokemonTrainerUuid,
