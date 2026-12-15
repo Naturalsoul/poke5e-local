@@ -737,9 +737,11 @@ export async function resetTrainerLongRestResources(trainer) {
   return nextProgression;
 }
 
-export async function configureTrainerProgression(trainer, configuration) {
-  assertTrainer(trainer);
+/* ============================================================
+ * CONFIGURATION
+ * ============================================================ */
 
+function resolveTrainerBasics(configuration) {
   const level = Math.trunc(Number(configuration?.level ?? 1));
 
   if (level < 1 || level > MAX_SUPPORTED_TRAINER_LEVEL) {
@@ -747,8 +749,6 @@ export async function configureTrainerProgression(trainer, configuration) {
       `Esta versión de Trainer Progression admite niveles 1 a ${MAX_SUPPORTED_TRAINER_LEVEL}.`,
     );
   }
-
-  const levelRule = getTrainerLevelRule(level);
 
   const origin = getTrainerOrigin(configuration?.originId);
 
@@ -767,6 +767,133 @@ export async function configureTrainerProgression(trainer, configuration) {
       `${path.name} requiere el subsistema ${path.requires}, que no está activo en este mundo.`,
     );
   }
+
+  return { level, origin, path };
+}
+
+function resolveTrainerSaves(level, origin, configuration, previous) {
+  const saveIds = new Set(["cha", ...(origin.savingThrowProficiencies ?? [])]);
+
+  if (!(level >= 10)) {
+    return { saveIds, trainerResolveSaveId: null };
+  }
+
+  const trainerResolveSaveId = String(
+    configuration?.trainerResolveSaveId ?? previous?.trainerResolveSaveId ?? "",
+  ).trim();
+
+  if (!ABILITY_IDS.includes(trainerResolveSaveId)) {
+    throw new Error("Trainer's Resolve requiere una Saving Throw válida.");
+  }
+
+  if (saveIds.has(trainerResolveSaveId)) {
+    throw new Error("Trainer's Resolve debe otorgar proficiency en una Saving Throw nueva.");
+  }
+
+  saveIds.add(trainerResolveSaveId);
+
+  return { saveIds, trainerResolveSaveId };
+}
+
+function resolveEpicBoonFeatName(level, configuration, previous) {
+  if (!(level >= 19)) {
+    return null;
+  }
+
+  const epicBoonFeatName = String(
+    configuration?.epicBoonFeatName ?? previous?.epicBoonFeatName ?? "",
+  ).trim();
+
+  if (!epicBoonFeatName) {
+    throw new Error("Un Trainer de nivel 19 o superior requiere una elección de Epic Boon.");
+  }
+
+  return epicBoonFeatName;
+}
+
+/*
+ * Trainer's Resolve (10): inmune a Frightened.
+ * Se conservan las demás inmunidades del actor.
+ */
+function trainerConditionImmunities(trainer, level) {
+  const conditionImmunities = new Set(trainer.system?.traits?.ci?.value ?? []);
+
+  conditionImmunities.delete("frightened");
+
+  if (level >= 10) {
+    conditionImmunities.add("frightened");
+  }
+
+  return [...conditionImmunities];
+}
+
+// The damage already taken is kept when the maximum changes.
+function trainerHpUpdates(trainer, hpMaximum) {
+  const currentMaximum = Number(trainer.system?.attributes?.hp?.max ?? 0);
+
+  const currentValue = Number(trainer.system?.attributes?.hp?.value ?? currentMaximum);
+
+  const existingDamage = Math.max(0, currentMaximum - currentValue);
+
+  return {
+    "system.attributes.hp.max": hpMaximum,
+    "system.attributes.hp.value": Math.max(0, hpMaximum - existingDamage),
+  };
+}
+
+// What an earlier configuration granted is cleared before the new choices apply.
+function trainerBuildUpdates({ movement, abilities, skills, saveIds, origin, previous }) {
+  const previousSkillIds = previous?.managedSkillIds ?? [];
+
+  const previousSaveIds = previous?.managedSaveIds ?? [];
+
+  const updates = {};
+
+  updates["system.attributes.movement.walk"] = movement.walk;
+
+  updates["system.attributes.movement.climb"] = movement.climb;
+
+  updates["system.attributes.movement.swim"] = movement.swim;
+
+  for (const id of ABILITY_IDS) {
+    updates[`system.abilities.${id}.value`] = abilities[id];
+  }
+
+  for (const id of previousSkillIds) {
+    updates[`system.skills.${id}.value`] = 0;
+  }
+
+  for (const [id, value] of skills) {
+    updates[`system.skills.${id}.value`] = value;
+  }
+
+  for (const id of previousSaveIds) {
+    updates[`system.abilities.${id}.proficient`] = 0;
+  }
+
+  for (const id of saveIds) {
+    updates[`system.abilities.${id}.proficient`] = 1;
+  }
+
+  /*
+   * Los regionales no existen en CONFIG.DND5E,
+   * así que permanecen correctamente como
+   * custom languages.
+   */
+
+  updates["system.traits.languages.value"] = ["common"];
+
+  updates["system.traits.languages.custom"] = origin.regionalLanguage;
+
+  return updates;
+}
+
+export async function configureTrainerProgression(trainer, configuration) {
+  assertTrainer(trainer);
+
+  const { level, origin, path } = resolveTrainerBasics(configuration);
+
+  const levelRule = getTrainerLevelRule(level);
 
   const originChoices = configuration?.originChoices ?? {};
 
@@ -804,33 +931,14 @@ export async function configureTrainerProgression(trainer, configuration) {
 
   applyAbilityScoreGains(abilities, abilityScoreGains);
 
-  const saveIds = new Set(["cha", ...(origin.savingThrowProficiencies ?? [])]);
+  const { saveIds, trainerResolveSaveId } = resolveTrainerSaves(
+    level,
+    origin,
+    configuration,
+    previous,
+  );
 
-  const trainerResolveSaveId =
-    level >= 10
-      ? String(configuration?.trainerResolveSaveId ?? previous?.trainerResolveSaveId ?? "").trim()
-      : null;
-
-  if (level >= 10) {
-    if (!ABILITY_IDS.includes(trainerResolveSaveId)) {
-      throw new Error("Trainer's Resolve requiere una Saving Throw válida.");
-    }
-
-    if (saveIds.has(trainerResolveSaveId)) {
-      throw new Error("Trainer's Resolve debe otorgar proficiency en una Saving Throw nueva.");
-    }
-
-    saveIds.add(trainerResolveSaveId);
-  }
-
-  const epicBoonFeatName =
-    level >= 19
-      ? String(configuration?.epicBoonFeatName ?? previous?.epicBoonFeatName ?? "").trim()
-      : null;
-
-  if (level >= 19 && !epicBoonFeatName) {
-    throw new Error("Un Trainer de nivel 19 o superior requiere una elección de Epic Boon.");
-  }
+  const epicBoonFeatName = resolveEpicBoonFeatName(level, configuration, previous);
 
   const hpGains = foundry.utils.deepClone(configuration?.hpGains ?? previous?.hpGains ?? {});
 
@@ -854,74 +962,11 @@ export async function configureTrainerProgression(trainer, configuration) {
 
   const managedSkillIds = [...skills.keys()];
 
-  const previousSkillIds = previous?.managedSkillIds ?? [];
-
-  const previousSaveIds = previous?.managedSaveIds ?? [];
-
-  const updates = {};
-
-  updates["system.attributes.movement.walk"] = movement.walk;
-
-  updates["system.attributes.movement.climb"] = movement.climb;
-
-  updates["system.attributes.movement.swim"] = movement.swim;
-
-  for (const id of ABILITY_IDS) {
-    updates[`system.abilities.${id}.value`] = abilities[id];
-  }
-
-  for (const id of previousSkillIds) {
-    updates[`system.skills.${id}.value`] = 0;
-  }
-
-  for (const [id, value] of skills) {
-    updates[`system.skills.${id}.value`] = value;
-  }
-
-  for (const id of previousSaveIds) {
-    updates[`system.abilities.${id}.proficient`] = 0;
-  }
-
-  for (const id of saveIds) {
-    updates[`system.abilities.${id}.proficient`] = 1;
-  }
-
-  /*
-   * Trainer's Resolve (10): inmune a Frightened.
-   * Se conservan las demás inmunidades del actor.
-   */
-
-  const conditionImmunities = new Set(trainer.system?.traits?.ci?.value ?? []);
-
-  conditionImmunities.delete("frightened");
-
-  if (level >= 10) {
-    conditionImmunities.add("frightened");
-  }
-
-  updates["system.traits.ci.value"] = [...conditionImmunities];
-
-  /*
-   * Los regionales no existen en CONFIG.DND5E,
-   * así que permanecen correctamente como
-   * custom languages.
-   */
-
-  updates["system.traits.languages.value"] = ["common"];
-
-  updates["system.traits.languages.custom"] = origin.regionalLanguage;
-
-  const hpMaximum = calculateTrainerHp(level, abilities.con, hpGains);
-
-  const currentMaximum = Number(trainer.system?.attributes?.hp?.max ?? 0);
-
-  const currentValue = Number(trainer.system?.attributes?.hp?.value ?? currentMaximum);
-
-  const existingDamage = Math.max(0, currentMaximum - currentValue);
-
-  updates["system.attributes.hp.max"] = hpMaximum;
-
-  updates["system.attributes.hp.value"] = Math.max(0, hpMaximum - existingDamage);
+  const updates = {
+    ...trainerBuildUpdates({ movement, abilities, skills, saveIds, origin, previous }),
+    "system.traits.ci.value": trainerConditionImmunities(trainer, level),
+    ...trainerHpUpdates(trainer, calculateTrainerHp(level, abilities.con, hpGains)),
+  };
 
   await trainer.update(updates);
 

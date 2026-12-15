@@ -101,8 +101,13 @@ class MockDocument {
     return this;
   }
 
+  // An embedded document is written through its parent, so the parent records it.
   async update(changes) {
-    mergeUpdate(this._source, changes);
+    if (this.parent) {
+      await this.parent.updateEmbeddedDocuments(this.documentName, [{ _id: this.id, ...changes }]);
+    } else {
+      mergeUpdate(this._source, changes);
+    }
     return this;
   }
 
@@ -178,11 +183,11 @@ export class MockActor extends MockDocument {
 
   async updateEmbeddedDocuments(type, changes) {
     this.#record(`update${type}`, changes);
-    return Promise.all(
-      changes.map(({ _id, ...change }) =>
-        this.#documents[type].find(document => document.id === _id).update(change),
-      ),
-    );
+    return changes.map(({ _id, ...change }) => {
+      const document = this.#documents[type].find(candidate => candidate.id === _id);
+      mergeUpdate(document._source, change);
+      return document;
+    });
   }
 
   async deleteEmbeddedDocuments(type, ids) {
