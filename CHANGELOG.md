@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.8] — 2026-12-15
+
+- **Una subida de entrenador que falla ya no se salta un nivel:** si algo fallaba a mitad de la subida, el entrenador
+  podía quedar en el nivel nuevo sin lo que había elegido, y al reintentar pasaba al siguiente. Ahora vuelve a como
+  estaba y se puede repetir.
+
 ## [1.1.7] — 2026-12-15
 
 - **Progresión de entrenador más ordenada por dentro:** la función que aplica origen, camino, atributos y HP del

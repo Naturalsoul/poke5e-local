@@ -268,6 +268,8 @@ export function createTrainer({ level = 20, items = [] } = {}) {
   return Actor.create({
     name: "Trainer",
     type: "character",
+    img: "icons/svg/mystery-man.svg",
+    prototypeToken: { actorLink: true },
     items,
     flags: flagsOf({ kind: "trainer", trainerLevel: level }),
   });
