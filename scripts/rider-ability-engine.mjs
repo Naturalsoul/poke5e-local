@@ -1,6 +1,6 @@
 import { hasPokemonAbility, hasPokemonStatus, pokemonStatus } from "./status-runtime.mjs";
 import { originatingMoveItem } from "./damage-engine.mjs";
-import { doubleDamageDice } from "./active-ability-service.mjs";
+import { doubleDamageDice } from "./damage-dice.mjs";
 import { SOUND_MOVES } from "./passive-ability-engine.mjs";
 import { messageRollShown } from "./chat-roll-display.mjs";
 import { abilityWeather, activeTerrain, distanceBetween, hasWeather, isGrounded } from "./battlefield-service.mjs";

@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.5] — 2026-12-14
+
+- **Sin imports circulares en el módulo, sin cambios en la partida:** `doubleDamageDice` (Huge Power, Pure Power) pasa a `damage-dice.mjs`, y Unnerve, As One y el recuerdo de la baya comida (para Harvest y Cud Chew) pasan a `berry-eating.mjs`. Con eso se rompen los dos últimos ciclos: habilidades activas ↔ riders, y bayas ↔ objetos equipados.
+
 ## [0.160.4] — 2026-12-14
 
 - **Servicios de entrenador sin imports circulares, sin cambios en la partida:** `isPokemonActor` pasa a su propio módulo, `pokemon-actor.mjs`, y `trainer-party-service` la sigue exportando, así que nadie más cambia. Con eso se rompen dos ciclos: el de carpetas, equipo y entrenador, y el de equipo y permisos.
