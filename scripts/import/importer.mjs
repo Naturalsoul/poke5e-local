@@ -1,10 +1,7 @@
 import { escapeHtml } from "../core/html.mjs";
 import { MODULE_ID, POKEMON_TYPES, TYPE_LABELS, compareNumericLike, getWorldLanguage, localized, normalizeLanguage, normalizeSearch, normalizeSr, normalizeType, setWorldLanguage } from "./import-common.mjs";
-import { PokemonImportService, clampPokemonLevel, findPokemonActors, getPokemonImportLevel, getPokemonMinimumLevel, importPokemon, notifyImportResults } from "./pokemon-import-service.mjs";
+import { PokemonImportService, clampPokemonLevel, findPokemonActors, getPokemonImportLevel, getPokemonMinimumLevel, notifyImportResults } from "./pokemon-import-service.mjs";
 import { loadDatabase, repository } from "./pokemon-repository.mjs";
-import { migratePokemonPrototypeTokens } from "./pokemon-data-migrations.mjs";
-
-const IMPORTER_VERSION = "0.18.9";
 
 const { ApplicationV2 } = foundry.applications.api;
 
@@ -1295,130 +1292,6 @@ export class Poke5eImporter extends ApplicationV2 {
   }
 }
 
-let importerApp = null;
-
-let importerRegistered = false;
-
-export function registerPokemonImporter() {
-  if (importerRegistered) {
-    return;
-  }
-
-  importerRegistered = true;
-
-  Hooks.on(
-    "getSceneControlButtons",
-    controls => {
-      if (
-        !controls.tokens
-          ?.tools
-      ) {
-        return;
-      }
-
-      controls.tokens.tools
-        .poke5eImporter = {
-          name:
-            "poke5eImporter",
-
-          title:
-            "Importar Pokémon Poke5e",
-
-          icon:
-            "poke5e-icon-pokeball",
-
-          order:
-            Object.keys(
-              controls.tokens.tools
-            ).length,
-
-          button: true,
-
-          visible:
-            game.user.isGM,
-
-          onChange:
-            () =>
-              openPokemonImporter()
-        };
-    }
-  );
-
-  const migrateTokens = () => {
-  if (!game.user.isGM) {
-    return;
-  }
-
-  void migratePokemonPrototypeTokens({
-    notify: true
-  }).catch(error => {
-    console.error(
-      `[${MODULE_ID}] Error migrando Prototype Tokens Pokémon:`,
-      error
-    );
-  });
-};
-
-  if (game.ready) {
-    migrateTokens();
-  } else {
-    Hooks.once(
-      "ready",
-      migrateTokens
-    );
-  }
-
-  const module =
-    game.modules.get(
-      MODULE_ID
-    );
-
-  if (module) {
-    module.api = {
-      ...(module.api ?? {}),
-      loadDatabase,
-      openImporter:
-        openPokemonImporter,
-
-      migratePokemonPrototypeTokens,
-
-      importPokemon,
-      repository
-    };
-  }
-
-  console.log(
-    `[${MODULE_ID}] Importer ${IMPORTER_VERSION} registrado.`
-  );
-}
-
-export function openPokemonImporter() {
-  if (!game.user.isGM) {
-    ui.notifications.warn(
-      "Solo el GM puede abrir el importador Pokémon."
-    );
-
-    return null;
-  }
-
-  if (
-    importerApp?.rendered
-  ) {
-    importerApp.bringToFront();
-
-    return importerApp;
-  }
-
-  importerApp =
-    new Poke5eImporter();
-
-  void importerApp.render({
-    force: true
-  });
-
-  return importerApp;
-}
-
 /* ============================================================
  * FILTERING
  * ============================================================ */
@@ -1491,15 +1364,3 @@ function filterPokemon(
   );
 }
 
-/* ============================================================
- * COMPATIBILITY EXPORTS
- * ============================================================ */
-
-export const registerImporter =
-  registerPokemonImporter;
-
-export const registerPoke5eImporter =
-  registerPokemonImporter;
-
-export const openImporter =
-  openPokemonImporter;
