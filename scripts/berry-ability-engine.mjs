@@ -5,37 +5,23 @@ import { BERRY_ACTIVITY_ID } from "./held-item-config.mjs";
 import { prepareBerryHealing, publishBerryHealing } from "./berry-healing.mjs";
 import { publishRollBeforeDamage } from "./chat-roll-display.mjs";
 import { usePokemonHeldItem } from "./pokemon-held-item-actions.mjs";
+import { EATEN_FLAG, rememberEatenBerry, unnervedBy } from "./berry-eating.mjs";
 
 /* ============================================================
  * BERRY ABILITIES
  *
  * Ripen and Cheek Pouch change the berry's healing (berry-healing.mjs). Here:
- * - Unnerve / As One: opponents in the same combat cannot eat berries;
+ * - Unnerve / As One (berry-eating.mjs): opponents in the same combat cannot eat berries;
  * - Gluttony: the held berry is eaten as soon as the Pokémon falls to half its HP or less;
  * - Harvest: at the end of its turn, after eating a berry, a d4 of 3-4 gives the berry back;
  * - Cud Chew: at the end of its next turn, the berry's healing happens again.
  * ============================================================ */
 
 const MODULE_ID = "poke5e-local";
-const EATEN_FLAG = "eatenBerry";
-const UNNERVE = ["unnerve", "as-one"];
 
 const en = () => game.settings.get(MODULE_ID, "language") === "en";
-const tokenSide = actor => actor?.getActiveTokens?.()[0]?.document?.disposition ?? null;
 
-// The opponent in the current combat whose Unnerve stops `pokemon` from eating berries.
-export function unnervedBy(pokemon) {
-  const side = tokenSide(pokemon);
-  return [...game.combat?.combatants ?? []].map(combatant => combatant.actor)
-    .find(actor => actor && actor !== pokemon && UNNERVE.some(abilityId => hasPokemonAbility(actor, abilityId))
-      && tokenSide(actor) !== side) ?? null;
-}
-
-// Harvest and Cud Chew need the berry that was eaten and when.
-export async function rememberEatenBerry(pokemon, source) {
-  if (!source || !["harvest", "cud-chew"].some(abilityId => hasPokemonAbility(pokemon, abilityId))) {return;}
-  await pokemon.setFlag(MODULE_ID, EATEN_FLAG, { source, round: game.combat?.round ?? null });
-}
+export { rememberEatenBerry, unnervedBy };
 
 /* ============================================================
  * GLUTTONY

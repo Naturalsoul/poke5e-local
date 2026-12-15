@@ -3,7 +3,7 @@ import { getPokemonHeldItem } from "./pokemon-held-item-service.mjs";
 import { canCurrentUserOperateTrainerPokemon } from "./trainer-ownership-service.mjs";
 import { isPokemonActor } from "./trainer-party-service.mjs";
 import { prepareBerryHealing, publishBerryHealing } from "./berry-healing.mjs";
-import { rememberEatenBerry, unnervedBy } from "./berry-ability-engine.mjs";
+import { rememberEatenBerry, unnervedBy } from "./berry-eating.mjs";
 
 const pendingUses = new WeakSet();
 const LABELS = {
