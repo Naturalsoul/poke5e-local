@@ -1023,16 +1023,12 @@ function damageConfigTypes(
       ?.types;
 
 
-  const types =
-    stored instanceof Set
-      ? [
-          ...stored
-        ]
-      : Array.isArray(
-          stored
-        )
-        ? stored
-        : [];
+  let types = [];
+  if (stored instanceof Set) {
+    types = [...stored];
+  } else if (Array.isArray(stored)) {
+    types = stored;
+  }
 
 
   if (explicit) {

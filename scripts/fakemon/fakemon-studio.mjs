@@ -2773,14 +2773,8 @@ class FakemonStudio
         );
 
 
-      const statusLabel =
-        result.status ===
-          "created"
-          ? "creado"
-          : result.status ===
-              "updated"
-            ? "actualizado"
-            : "ya existía";
+      let statusLabel = "ya existía";
+      if (result.status === "created") {statusLabel = "creado";} else if (result.status === "updated") {statusLabel = "actualizado";}
 
 
       ui.notifications.info(
@@ -5817,14 +5811,8 @@ function renderValidation(
   }
 
 
-  const icon =
-    validation.kind ===
-      "success"
-      ? "fa-solid fa-circle-check"
-      : validation.kind ===
-          "error"
-        ? "fa-solid fa-triangle-exclamation"
-        : "fa-solid fa-circle-info";
+  let icon = "fa-solid fa-circle-info";
+  if (validation.kind === "success") {icon = "fa-solid fa-circle-check";} else if (validation.kind === "error") {icon = "fa-solid fa-triangle-exclamation";}
 
 
   return `

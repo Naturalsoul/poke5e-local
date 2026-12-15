@@ -821,12 +821,8 @@ function pokemonExperienceMarkup(
     );
 
 
-  const state =
-    experience.isMaxLevel
-      ? "max"
-      : experience.readyToLevel
-        ? "ready"
-        : "progress";
+  let state = "progress";
+  if (experience.isMaxLevel) {state = "max";} else if (experience.readyToLevel) {state = "ready";}
 
 
   const value =

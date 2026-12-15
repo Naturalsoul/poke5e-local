@@ -1137,6 +1137,10 @@ function switchMarkup(
       : " disabled";
 
 
+  let switchHint = labels.switch;
+  if (!hasOutgoing) {switchHint = labels.noSwitchOutgoing;} else if (!hasIncoming) {switchHint = labels.noSwitchIncoming;}
+
+
   return `
     <section
       class="
@@ -1162,11 +1166,7 @@ function switchMarkup(
 
           <p>
             ${
-              !hasOutgoing
-                ? labels.noSwitchOutgoing
-                : !hasIncoming
-                  ? labels.noSwitchIncoming
-                  : labels.switch
+              switchHint
             }
           </p>
 

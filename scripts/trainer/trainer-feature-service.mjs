@@ -915,22 +915,12 @@ function originSpecificLines(
       ).trim();
 
 
-    return [
-      selected
-        ? (
-            es
-              ? `Ability Scores elegidos: ${selected}.`
-              : `Chosen Ability Scores: ${selected}.`
-          )
-        : null,
+    const scoresLine = es ? `Ability Scores elegidos: ${selected}.` : `Chosen Ability Scores: ${selected}.`;
+    const featLine = es ? `Feat elegido: ${feat}.` : `Chosen Feat: ${feat}.`;
 
-      feat
-        ? (
-            es
-              ? `Feat elegido: ${feat}.`
-              : `Chosen Feat: ${feat}.`
-          )
-        : null
+    return [
+      selected ? scoresLine : null,
+      feat ? featLine : null
     ];
   }
 
@@ -969,14 +959,10 @@ function originSpecificLines(
         .join(", ");
 
 
+    const skillsLine = es ? `Skills adicionales: ${selected}.` : `Additional Skills: ${selected}.`;
+
     return [
-      selected
-        ? (
-            es
-              ? `Skills adicionales: ${selected}.`
-              : `Additional Skills: ${selected}.`
-          )
-        : null
+      selected ? skillsLine : null
     ];
   }
 

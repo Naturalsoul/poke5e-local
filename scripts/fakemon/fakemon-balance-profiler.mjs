@@ -662,22 +662,8 @@ function rawCombatFeatures(
     );
 
 
-  const offense =
-    offenseMode ===
-      "physical"
-
-      ? physical
-
-      : offenseMode ===
-          "special"
-
-        ? special
-
-        : (
-            physical +
-            special
-          ) /
-          2;
+  let offense = (physical + special) / 2;
+  if (offenseMode === "physical") {offense = physical;} else if (offenseMode === "special") {offense = special;}
 
 
   return {

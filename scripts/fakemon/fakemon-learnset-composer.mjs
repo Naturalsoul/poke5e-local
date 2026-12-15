@@ -377,20 +377,9 @@ function buildSchedule({
         );
 
 
+      const minimumCount = starting ? 1 : 0;
       const targetCount =
-        samples.length
-          ? Math.max(
-              starting
-                ? 1
-                : 0,
-
-              Math.round(
-                averageObservedCount
-              )
-            )
-          : starting
-            ? 1
-            : 0;
+        samples.length ? Math.max(minimumCount, Math.round(averageObservedCount)) : minimumCount;
 
 
       return {
@@ -1192,12 +1181,8 @@ function compositionSignature(
     "none";
 
 
-  const resolution =
-    move?.attack
-      ? "attack"
-      : move?.save
-        ? "save"
-        : "other";
+  let resolution = "other";
+  if (move?.attack) {resolution = "attack";} else if (move?.save) {resolution = "save";}
 
 
   return (

@@ -816,14 +816,13 @@ export function renderTrainerRandomControls({
     );
 
 
+  const mixedDescription =
+    mixedArchetypeIds.length
+      ? "Cada Entrenador recibe uno de los arquetipos permitidos."
+      : "Selecciona al menos un arquetipo permitido.";
+
   const description =
-    isMixed
-      ? (
-          mixedArchetypeIds.length
-            ? "Cada Entrenador recibe uno de los arquetipos permitidos."
-            : "Selecciona al menos un arquetipo permitido."
-        )
-      : getTrainerArchetypeDescription(
+    isMixed ? mixedDescription : getTrainerArchetypeDescription(
           archetype,
           "es"
         );
@@ -1020,12 +1019,8 @@ export function renderTrainerRandomControls({
 
         <span data-role="trainer-archetype-description-meta">
           ${
-            isMixed
-              ? (
-                  mixedArchetypeIds.length
-                    ? `${countLabel(mixedArchetypeIds.length, "arquetipo permitido", "arquetipos permitidos")}.`
-                    : ""
-                )
+            isMixed && mixedArchetypeIds.length
+              ? `${countLabel(mixedArchetypeIds.length, "arquetipo permitido", "arquetipos permitidos")}.`
               : ""
           }
         </span>
@@ -2630,21 +2625,11 @@ function renderEncounterCard(
     );
 
 
+  const lockScope = encounterType === "trainer" ? " de este entrenador" : "";
   const lockTitle =
-    row.locked ===
-      true
-      ? (
-          encounterType ===
-            "trainer"
-            ? "Desbloquear para el próximo sorteo de este entrenador"
-            : "Desbloquear para el próximo sorteo"
-        )
-      : (
-          encounterType ===
-            "trainer"
-            ? "Conservar en el próximo sorteo de este entrenador"
-            : "Conservar en el próximo sorteo"
-        );
+    row.locked === true
+      ? `Desbloquear para el próximo sorteo${lockScope}`
+      : `Conservar en el próximo sorteo${lockScope}`;
 
 
   return `
@@ -3240,6 +3225,7 @@ function renderPlannerLibrary({ state, context, view, existingOptions, editingLa
 }
 
 function renderPlannerConsoleHead({ state, context, view, trainerEncounter, generateBlocked, publishHint, actionHint }) {
+  const submitLabel = state.encounterKey ? "Guardar cambios" : "Crear encuentro";
   return `<header class="poke5e-encounter-planner__console-head">
             <div class="poke5e-encounter-planner__crumbs">
               <span>Biblioteca</span>
@@ -3383,11 +3369,7 @@ function renderPlannerConsoleHead({ state, context, view, trainerEncounter, gene
               ></i>
 
               ${
-                state.busy
-                  ? "Guardando…"
-                  : state.encounterKey
-                    ? "Guardar cambios"
-                    : "Crear encuentro"
+                state.busy ? "Guardando…" : submitLabel
               }
 
             </button>
@@ -4245,14 +4227,14 @@ export function renderPlannerContent(
     const { itemPolicy } = view;
 
     // Why «Crear encuentro» / «Guardar cambios» (or, after the combat, «Publicar recompensa») is off, in words.
-    const generateBlocked =
-      !context.rows.length
-        ? "Añade Pokémon para crear el encuentro."
-        : unassignedCount
-          ? `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`
-          : state.encounterKey && !view.dirty
-            ? "Sin cambios que guardar."
-            : "";
+    let generateBlocked = "";
+    if (!context.rows.length) {
+      generateBlocked = "Añade Pokémon para crear el encuentro.";
+    } else if (unassignedCount) {
+      generateBlocked = `Asigna un entrenador ${unassignedCount === 1 ? "al Pokémon pendiente" : `a los ${unassignedCount} Pokémon pendientes`} antes de crear el encuentro.`;
+    } else if (state.encounterKey && !view.dirty) {
+      generateBlocked = "Sin cambios que guardar.";
+    }
     // After the combat the hint is kept, hidden, so marking a result by hand (no render) can switch it off and on.
     const publishHint = state.combatPhase === "after" && context.rows.length > 0;
     const actionHint = publishHint && !hasCombatResults(context.rows) ? "" : generateBlocked;

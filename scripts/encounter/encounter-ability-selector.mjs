@@ -197,19 +197,7 @@ function createAbilityIndex(
 
 
   const collection =
-    Array.isArray(
-      source
-    )
-      ? source
-      : Array.isArray(
-          source?.items
-        )
-        ? source.items
-        : Array.isArray(
-            source?.abilities
-          )
-          ? source.abilities
-          : [];
+    [source, source?.items, source?.abilities].find(Array.isArray) ?? [];
 
 
   return new Map(

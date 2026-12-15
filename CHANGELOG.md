@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.8] — 2026-12-14
+
+- **Sin ternarios anidados, sin cambios en la partida:** los 61 casos se reescriben y la regla `no-nested-ternary` vuelve a ser error. Los 35 textos que dependían del idioma dentro de otra condición usan `byLanguage(language, en, es)` de `core/i18n.mjs`, con los textos copiados tal cual por un script y comprobados contra el árbol de sintaxis original. Los demás pasan a `if`, a `[...].find(Array.isArray)` o a una constante previa. El HTML del planificador sale idéntico en 512 estados, incluido el arquetipo mixto.
+
 ## [0.160.7] — 2026-12-14
 
 - **Exports sin uso eliminados, sin cambios en la partida:** se borran 6 funciones que nadie llamaba (`listEncounterAbilities`, `downloadFakemonBackup`, `getFakemonArchetype`, `canCurrentUserModifyPokemonTypes`, `listShinyRules`, `movePokemonOutOfTrainerFolders`) y 48 constantes, funciones y clases que solo usa su propio archivo dejan de exportarse.

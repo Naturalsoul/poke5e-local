@@ -1818,6 +1818,12 @@ function natureMarkup(
  * SHINY
  * ============================================================ */
 
+function shinyStateId(resolved, isShiny) {
+  if (!resolved) {return "unresolved";}
+  return isShiny ? "shiny" : "normal";
+}
+
+
 function shinyMarkup(
   shinyState,
   labels
@@ -1848,11 +1854,7 @@ function shinyMarkup(
 
 
   const stateId =
-    !resolved
-      ? "unresolved"
-      : isShiny
-        ? "shiny"
-        : "normal";
+    shinyStateId(resolved, isShiny);
 
 
   /*
@@ -3745,12 +3747,8 @@ function pokemonStatusesMarkup({
           .map(
             status => {
 
-              const kind =
-                status.nonVolatile
-                  ? "non-volatile"
-                  : status.volatile
-                    ? "volatile"
-                    : "other";
+              let kind = "other";
+              if (status.nonVolatile) {kind = "non-volatile";} else if (status.volatile) {kind = "volatile";}
 
 
               return `
@@ -5135,11 +5133,7 @@ function buildPokemonSummary(
     primaryType;
 
   root.dataset.shinyState =
-    !shinyState
-      ? "unresolved"
-      : shinyState.isShiny
-        ? "shiny"
-        : "normal";
+    shinyStateId(shinyState, shinyState?.isShiny);
 
   root.dataset.fainted =
     hp.value <= 0

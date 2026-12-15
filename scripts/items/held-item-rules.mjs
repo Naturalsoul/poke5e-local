@@ -108,7 +108,8 @@ export function metronomeBonus(record, use) {
 // Registro tras infligir daño; varias tiradas en el mismo turno no alargan la racha.
 export function nextMetronomeRecord(record, use) {
   if (!use.combatId) {return null;}
-  const streak = !continues(record, use) ? 1 : record.round === use.round ? record.streak : record.streak + 1;
+  let streak = 1;
+  if (continues(record, use)) {streak = record.round === use.round ? record.streak : record.streak + 1;}
   return { moveId: use.moveId, combatId: use.combatId, round: use.round, streak };
 }
 

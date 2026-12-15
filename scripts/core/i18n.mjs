@@ -8,3 +8,6 @@ export function getLanguage() {
     return "es";
   }
 }
+
+// Picks the English or Spanish text; both are already built, so keep them free of side effects.
+export const byLanguage = (language, en, es) => (language === "en" ? en : es);

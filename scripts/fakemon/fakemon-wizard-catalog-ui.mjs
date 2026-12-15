@@ -1,3 +1,4 @@
+import { byLanguage } from "../core/i18n.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import {
   POKEMON_TYPES
@@ -518,9 +519,7 @@ function renderEvolutionContinuity(
                 )
               )
             : (
-                language === "en"
-                  ? "No comparable retention sample"
-                  : "Sin muestra comparable de retención"
+                byLanguage(language, "No comparable retention sample", "Sin muestra comparable de retención")
               )
         }
 
@@ -625,14 +624,10 @@ function renderRecommendationEvidence(
           const band =
             entry.powerBandApplied
               ? (
-                  language === "en"
-                    ? "power band"
-                    : "rango de poder"
+                  byLanguage(language, "power band", "rango de poder")
                 )
               : (
-                  language === "en"
-                    ? "expanded pool"
-                    : "pool ampliado"
+                  byLanguage(language, "expanded pool", "pool ampliado")
                 );
 
 

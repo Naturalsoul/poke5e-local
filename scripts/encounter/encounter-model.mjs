@@ -176,26 +176,27 @@ function normalizeTrainers(
    * Compatibilidad con encuentros Trainer
    * creados antes de existir trainers[].
    */
+  const legacyTrainers =
+    Array.isArray(
+      legacyPokemon
+    ) &&
+    legacyPokemon.length
+      ? [
+          {
+            id:
+              "trainer-1",
+
+            name:
+              "Entrenador",
+
+            pokemon:
+              legacyPokemon
+          }
+        ]
+      : [];
+
   const trainers =
-    source.length
-      ? source
-      : Array.isArray(
-          legacyPokemon
-        ) &&
-        legacyPokemon.length
-        ? [
-            {
-              id:
-                "trainer-1",
-
-              name:
-                "Entrenador",
-
-              pokemon:
-                legacyPokemon
-            }
-          ]
-        : [];
+    source.length ? source : legacyTrainers;
 
 
   const usedIds =

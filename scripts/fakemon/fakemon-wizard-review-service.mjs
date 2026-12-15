@@ -1605,6 +1605,9 @@ function buildEvolutionContinuityChecks(
         );
 
 
+    const gapSeverity = severeGap ? "warning" : "info";
+
+
     checks.push(
       check(
         aligned
@@ -1613,9 +1616,7 @@ function buildEvolutionContinuityChecks(
 
         aligned
           ? "pass"
-          : severeGap
-            ? "warning"
-            : "info",
+          : gapSeverity,
 
         "evolution",
 

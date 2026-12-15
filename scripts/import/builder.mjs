@@ -1432,16 +1432,12 @@ function resolveGrantedHiddenAbilityIds(
         )
     );
 
-  const requested =
-    grantedHiddenAbilities instanceof Set
-      ? [
-          ...grantedHiddenAbilities
-        ]
-      : Array.isArray(
-          grantedHiddenAbilities
-        )
-        ? grantedHiddenAbilities
-        : [];
+  let requested = [];
+  if (grantedHiddenAbilities instanceof Set) {
+    requested = [...grantedHiddenAbilities];
+  } else if (Array.isArray(grantedHiddenAbilities)) {
+    requested = grantedHiddenAbilities;
+  }
 
   return new Set(
     requested
@@ -3527,6 +3523,10 @@ function legacyMoveArea(
     );
 
 
+  let origin = null;
+  if (centeredOnSelf) {origin = "self";} else if (centeredOnPoint) {origin = "point";}
+
+
   return {
     type:
       "radius",
@@ -3539,12 +3539,7 @@ function legacyMoveArea(
     unit:
       "ft",
 
-    origin:
-      centeredOnSelf
-        ? "self"
-        : centeredOnPoint
-          ? "point"
-          : null
+    origin
   };
 }
 
@@ -4270,18 +4265,7 @@ function resolveMoveAbility(
   pokemon
 ) {
   const candidates =
-    Array.isArray(
-      move.powerAbilities
-    )
-      ? move.powerAbilities
-      : Array.isArray(
-          move.power
-        )
-        ? move.power
-        : [
-            move.powerAbilities ??
-            move.power
-          ];
+    [move.powerAbilities, move.power].find(Array.isArray) ?? [move.powerAbilities ?? move.power];
 
   const valid =
     candidates

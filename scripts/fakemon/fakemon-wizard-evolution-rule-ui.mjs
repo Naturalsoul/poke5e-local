@@ -1,3 +1,4 @@
+import { byLanguage } from "../core/i18n.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import {
   FAKEMON_EVOLUTION_ABILITY_SCORE_MODES,
@@ -412,14 +413,10 @@ function renderEvolutionRuleStep({
           ${
             tradeoff
               ? (
-                  language === "en"
-                    ? "Tradeoff: -4 to +4 per Ability Score, final maximum 24. Every newly created point above 20 requires one sacrificed point elsewhere."
-                    : "Tradeoff: -4 a +4 por Ability Score, máximo final 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica."
+                  byLanguage(language, "Tradeoff: -4 to +4 per Ability Score, final maximum 24. Every newly created point above 20 requires one sacrificed point elsewhere.", "Tradeoff: -4 a +4 por Ability Score, máximo final 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.")
                 )
               : (
-                  language === "en"
-                    ? "Standard: only increases, maximum +4 per Ability Score and final maximum 20."
-                    : "Standard: solo aumentos, máximo +4 por Ability Score y máximo final 20."
+                  byLanguage(language, "Standard: only increases, maximum +4 per Ability Score and final maximum 20.", "Standard: solo aumentos, máximo +4 por Ability Score y máximo final 20.")
                 )
           }
         </span>

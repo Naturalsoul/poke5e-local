@@ -681,30 +681,34 @@ export class EncounterGenerationService {
       );
 
 
+    // Only rolled when there is no plan and the moves must be chosen, so the selectors run at most once.
+    const autoSelectedMoves = () =>
+      bestMoves
+        ? selectTeamMoves({
+            pokemon,
+            moves:
+              this.movesById,
+            level,
+            teammates,
+            coverageTypes,
+            sources: {
+              tm:
+                tmMoves
+            }
+          }).moves
+        : selectEncounterMoves({
+            pokemon,
+            moves:
+              this.movesById,
+            level,
+            coverageTypes
+          });
+
     const selectedMoves =
       planned ??
       (
         shouldSelect
-        ? bestMoves
-          ? selectTeamMoves({
-              pokemon,
-              moves:
-                this.movesById,
-              level,
-              teammates,
-              coverageTypes,
-              sources: {
-                tm:
-                  tmMoves
-              }
-            }).moves
-          : selectEncounterMoves({
-              pokemon,
-              moves:
-                this.movesById,
-              level,
-              coverageTypes
-            })
+        ? autoSelectedMoves()
         : storedMoveIds
             .map(
               moveId =>

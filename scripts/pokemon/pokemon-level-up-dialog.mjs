@@ -7,7 +7,7 @@ import {
 import {
   openPokemonEvolutionDialog
 } from "./pokemon-evolution-dialog.mjs";
-import { getLanguage } from "../core/i18n.mjs";
+import { getLanguage, byLanguage } from "../core/i18n.mjs";
 
 const MODULE_ID =
   "poke5e-local";
@@ -77,36 +77,22 @@ function abilityScoreIncreaseMarkup(
   const title =
     isPeakPower
       ? "Peak Power"
-      : language === "en"
-        ? "Ability Score Improvement"
-        : "Mejora de características";
+      : byLanguage(language, "Ability Score Improvement", "Mejora de características");
 
 
   const hint =
     isPeakPower
       ? (
-          language === "en"
-            ? (
-                `Peak Power grants another Ability Score Improvement. ` +
+          byLanguage(language, `Peak Power grants another Ability Score Improvement. ` +
                 `Allocate exactly ${asi.points} points. ` +
-                `Ability scores may now reach ${asi.cap}.`
-              )
-            : (
-                `Peak Power otorga otra Mejora de Características. ` +
+                `Ability scores may now reach ${asi.cap}.`, `Peak Power otorga otra Mejora de Características. ` +
                 `Distribuye exactamente ${asi.points} puntos. ` +
-                `Las características ahora pueden alcanzar ${asi.cap}.`
-              )
+                `Las características ahora pueden alcanzar ${asi.cap}.`)
         )
       : (
-          language === "en"
-            ? (
-                `Allocate exactly ${asi.points} points. ` +
-                `Maximum score: ${asi.cap}.`
-              )
-            : (
-                `Distribuye exactamente ${asi.points} puntos. ` +
-                `Máximo por característica: ${asi.cap}.`
-              )
+          byLanguage(language, `Allocate exactly ${asi.points} points. ` +
+                `Maximum score: ${asi.cap}.`, `Distribuye exactamente ${asi.points} puntos. ` +
+                `Máximo por característica: ${asi.cap}.`)
         );
 
 
@@ -119,9 +105,7 @@ function abilityScoreIncreaseMarkup(
   const peakPowerLabel =
     isPeakPower
       ? (
-          language === "en"
-            ? `SR ${asi.sourceSr} · Peak Power maximum: ${asi.cap}`
-            : `SR ${asi.sourceSr} · Máximo de Peak Power: ${asi.cap}`
+          byLanguage(language, `SR ${asi.sourceSr} · Peak Power maximum: ${asi.cap}`, `SR ${asi.sourceSr} · Máximo de Peak Power: ${asi.cap}`)
         )
       : "";
 
@@ -607,22 +591,14 @@ function syncAbilityScoreIncreaseUi(
     statusElement.textContent =
       complete
         ? (
-            language === "en"
-              ? "Distribution complete. You can level up."
-              : "Distribución completa. Puedes subir de nivel."
+            byLanguage(language, "Distribution complete. You can level up.", "Distribución completa. Puedes subir de nivel.")
           )
         : (
-            language === "en"
-              ? (
-                  remaining === 1
+            byLanguage(language, remaining === 1
                     ? "1 point remaining."
-                    : `${remaining} points remaining.`
-                )
-              : (
-                  remaining === 1
+                    : `${remaining} points remaining.`, remaining === 1
                     ? "Queda 1 punto por asignar."
-                    : `Quedan ${remaining} puntos por asignar.`
-                )
+                    : `Quedan ${remaining} puntos por asignar.`)
           );
   }
 
@@ -1718,14 +1694,10 @@ export async function openPokemonLevelUpDialog(
     ui.notifications.warn(
       maximumLevelReached
         ? (
-            language === "en"
-              ? `${pokemon.name} has already reached the maximum Pokémon level.`
-              : `${pokemon.name} ya alcanzó el nivel máximo Pokémon.`
+            byLanguage(language, `${pokemon.name} has already reached the maximum Pokémon level.`, `${pokemon.name} ya alcanzó el nivel máximo Pokémon.`)
           )
         : (
-            language === "en"
-              ? "Pokémon progression is currently implemented up to level 20."
-              : "La progresión Pokémon está implementada actualmente hasta nivel 20."
+            byLanguage(language, "Pokémon progression is currently implemented up to level 20.", "La progresión Pokémon está implementada actualmente hasta nivel 20.")
           )
     );
 

@@ -25,6 +25,7 @@ export function resolveNumberEntry(entry, current, min, max) {
     return null;
   }
   const amount = Number(match[2]);
-  const next = match[1] === "+" ? current + amount : match[1] === "-" ? current - amount : amount;
+  let next = amount;
+  if (match[1] === "+") {next = current + amount;} else if (match[1] === "-") {next = current - amount;}
   return Math.min(max, Math.max(min, next));
 }

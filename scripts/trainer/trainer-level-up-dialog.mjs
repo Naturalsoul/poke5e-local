@@ -17,7 +17,7 @@ import {
 import {
   getTrainerProgressionState
 } from "./trainer-progression-service.mjs";
-import { getLanguage } from "../core/i18n.mjs";
+import { getLanguage, byLanguage } from "../core/i18n.mjs";
 
 
 const ABILITY_IDS = [
@@ -168,10 +168,7 @@ function pathOptions(
 
         const suffix =
           blocked
-            ? language ===
-                "en"
-              ? ` — Requires ${path.requires}`
-              : ` — Requiere ${path.requires}`
+            ? byLanguage(language, ` — Requires ${path.requires}`, ` — Requiere ${path.requires}`)
             : "";
 
 

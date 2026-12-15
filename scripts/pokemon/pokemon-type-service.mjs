@@ -192,15 +192,7 @@ export function getPokemonTypes(
 
 
   const candidates =
-    Array.isArray(
-      stored
-    )
-      ? stored
-      : primary
-        ? [
-            primary
-          ]
-        : [];
+    Array.isArray(stored) ? stored : [primary].filter(Boolean);
 
 
   return [
