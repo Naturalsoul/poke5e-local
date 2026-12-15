@@ -744,7 +744,7 @@ export async function resetTrainerLongRestResources(trainer) {
 function resolveTrainerBasics(configuration) {
   const level = Math.trunc(Number(configuration?.level ?? 1));
 
-  if (level < 1 || level > MAX_SUPPORTED_TRAINER_LEVEL) {
+  if (!(level >= 1 && level <= MAX_SUPPORTED_TRAINER_LEVEL)) {
     throw new Error(
       `Esta versión de Trainer Progression admite niveles 1 a ${MAX_SUPPORTED_TRAINER_LEVEL}.`,
     );
@@ -774,7 +774,7 @@ function resolveTrainerBasics(configuration) {
 function resolveTrainerSaves(level, origin, configuration, previous) {
   const saveIds = new Set(["cha", ...(origin.savingThrowProficiencies ?? [])]);
 
-  if (!(level >= 10)) {
+  if (level < 10) {
     return { saveIds, trainerResolveSaveId: null };
   }
 
@@ -796,7 +796,7 @@ function resolveTrainerSaves(level, origin, configuration, previous) {
 }
 
 function resolveEpicBoonFeatName(level, configuration, previous) {
-  if (!(level >= 19)) {
+  if (level < 19) {
     return null;
   }
 

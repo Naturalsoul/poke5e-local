@@ -1,3 +1,4 @@
+import { restoreActorState } from "../core/actor-state-restore.mjs";
 import {
   configureTrainerProgression,
   getTrainerProgressionState,
@@ -393,7 +394,25 @@ export async function levelUpTrainer(
     abilityScoreIncreaseHistory,
   });
 
-  const progression = await configureTrainerProgression(trainer, configuration);
+  const snapshot = trainer.toObject();
+
+  let progression = null;
+
+  try {
+    progression = await configureTrainerProgression(trainer, configuration);
+  } catch (error) {
+    try {
+      await restoreActorState(trainer, snapshot, "trainerProgression");
+    } catch (rollbackError) {
+      throw new AggregateError(
+        [error, rollbackError],
+        "Level Up falló y también falló el rollback.",
+        { cause: rollbackError },
+      );
+    }
+
+    throw error;
+  }
 
   const conModifier = abilityModifier(trainer.system?.abilities?.con?.value);
 

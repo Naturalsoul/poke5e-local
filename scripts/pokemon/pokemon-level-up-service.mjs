@@ -11,7 +11,7 @@ import { refreshPokemonMoves } from "../moves/pokemon-move-refresh-service.mjs";
 
 import { historicalPokemonConHpAdjustment, pokemonHpGainForRoll } from "./pokemon-hp-rules.mjs";
 
-import { restorePokemonState } from "./pokemon-state-restore.mjs";
+import { restoreActorState } from "../core/actor-state-restore.mjs";
 
 import {
   evolvePokemonForLevelUp,
@@ -871,7 +871,7 @@ export async function levelUpPokemon(
     } else {
       const snapshot = pokemon.toObject();
 
-      rollback = () => restorePokemonState(pokemon, snapshot);
+      rollback = () => restoreActorState(pokemon, snapshot, "pokemonProgression");
     }
 
     const {

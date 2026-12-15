@@ -219,6 +219,7 @@ test("an invalid configuration is refused before anything is written", async () 
   const refusals = [
     [{ level: 0 }, /admite niveles 1 a 20/],
     [{ level: 21 }, /admite niveles 1 a 20/],
+    [{ level: "x" }, /admite niveles 1 a 20/],
     [{ originId: "x", classSkillIds: [], level: 2 }, /Trainer Origin válido/],
     [{ level: 2, classSkillIds: [] }, /requiere un Trainer Path/],
     [{ level: 2, pathId: "pokemon-breeder" }, /requiere el subsistema breeding/],
@@ -318,4 +319,49 @@ test("a rolled level uses the die and a wrong choice writes nothing", async () =
     /no puede cambiarse/,
   );
   assert.deepEqual(trainer.calls, []);
+});
+
+test("a level up that fails at any write leaves the trainer as it was", async () => {
+  const choices = { specializationId: "black-belt" };
+  const start = { level: 6, pathId: "researcher", hpGains: { 6: { mode: "roll", base: 2 } } };
+  const complete = await configured(start);
+  await levelUpTrainer(complete, choices);
+  const writes = complete.calls.length;
+  assert.ok(writes >= 5);
+
+  for (let failing = 1; failing <= writes; failing += 1) {
+    const trainer = await configured(start);
+    const before = trainer.toObject();
+    const byId = (left, right) => left._id.localeCompare(right._id);
+    let write = 0;
+    trainer.failOnce(() => ++write === failing, "base de datos");
+
+    await assert.rejects(levelUpTrainer(trainer, choices), /base de datos/);
+    const after = trainer.toObject();
+    for (const state of [before, after]) {
+      state.items.sort(byId);
+      state.effects.sort(byId);
+    }
+    assert.deepEqual(after, before, `write ${failing}`);
+
+    const { level } = await levelUpTrainer(trainer, choices);
+    assert.equal(level, 7);
+    assert.deepEqual(progressionOf(trainer).specializationIds, ["hiker", "black-belt"]);
+  }
+});
+
+test("a level up whose restore also fails reports both errors", async () => {
+  const trainer = await configured({ level: 2, pathId: "guru" });
+  trainer.failOnce(
+    (operation, changes) => `flags.${MODULE_ID}.trainerProgression` in changes,
+    "subida",
+  );
+  trainer.failOnce((operation, changes) => "flags" in changes, "restauración");
+  await assert.rejects(levelUpTrainer(trainer), error => {
+    assert.deepEqual(
+      error.errors.map(({ message }) => message),
+      ["subida", "restauración"],
+    );
+    return true;
+  });
 });
