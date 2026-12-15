@@ -4,7 +4,7 @@ Módulo de Foundry VTT para poke5e sobre dnd5e 5.3.3. El Foundry del usuario es 
 
 ### Flujo de cada cambio
 1. Una rama por cambio, desde `master`.
-2. Sube `version` en `module.json`: minor si agrega o quita algo, patch si arregla o reordena. Agrega la entrada arriba de `CHANGELOG.md`, en español: `## [x.y.z] — AAAA-MM-DD` y una viñeta con **título en negrita** que diga qué cambia para quien juega.
+2. Sube `version` en `module.json`: minor si agrega o quita algo, patch si arregla o reordena, major solo si obliga a rehacer o migrar a mano los mundos existentes (y eso se consulta antes). Agrega la entrada arriba de `CHANGELOG.md`, en español: `## [x.y.z] — AAAA-MM-DD` y una viñeta con **título en negrita** que diga qué cambia para quien juega.
 3. `npm run format`, `npm test` y `npm run lint` (0 errores; las advertencias son conocidas).
 4. `/code-review medium` sobre el diff, arregla lo que encuentre y repórtalo con ReportFindings.
 5. Actualiza el grafo: `/c/Users/MaxR7/AppData/Local/Programs/Python/Python311/Scripts/graphify.exe update .` (no está en el PATH).
@@ -16,6 +16,7 @@ Módulo de Foundry VTT para poke5e sobre dnd5e 5.3.3. El Foundry del usuario es 
 - Prettier (`.prettierrc.json`: ancho 100, flechas sin paréntesis) formatea `scripts/` y `tests/`. El commit del formateo está en `.git-blame-ignore-revs`.
 - La copia de trabajo usa CRLF y git guarda LF. Al editar con scripts, conserva el final de línea que tenga el archivo.
 - Textos de interfaz en español e inglés con `byLanguage(language, en, es)` de `scripts/core/i18n.mjs`; ESLint prohíbe los ternarios anidados.
+- Desde la 1.0.0, un cambio en cómo se guardan los datos de Actores, Items o flags trae su migración en `scripts/import/pokemon-data-migrations.mjs` (o junto a su servicio), idempotente y llamada al cargar el mundo, con su prueba. No borres una migración mientras pueda quedar un mundo sin migrar.
 - Al mover o dividir código, verifica que siga igual: mismas declaraciones o el mismo árbol de sintaxis, y en Foundry el mismo HTML que antes (guárdalo con el código nuevo, vuelve al commit anterior, recarga y compara). Agrega un control que rompa algo a propósito para confirmar que la comparación detecta cambios.
 
 ### Probar en Foundry
