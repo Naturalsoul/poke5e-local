@@ -35,7 +35,6 @@ import { registerTrainerPathActions } from "./trainer/trainer-path-actions.mjs";
 import {
   Poke5eImporter,
   loadDatabase,
-  migrateLegacyPokemonGender,
   migratePokemonHoverMovement,
   migratePokemonSpeciesSizes,
   SPECIES_SIZES_SETTING
@@ -795,13 +794,6 @@ Hooks.once(
       await migratePokemonSpeciesSizes({ notify: true });
     } catch (error) {
       console.error(`[${MODULE_ID}] Error actualizando tamaños de especie.`, error);
-    }
-
-    // Without the gender ratio flag, gender-engine never rolls a gender for that Pokémon.
-    try {
-      await migrateLegacyPokemonGender({ notify: true });
-    } catch (error) {
-      console.error(`[${MODULE_ID}] Error migrando género Pokémon legacy.`, error);
     }
 
     try {

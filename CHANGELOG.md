@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.0] — 2026-12-14
+
+- **Fuera las migraciones antiguas del importador:** se borran la reparación de ítems con fórmulas de daño inválidas, la migración Shiny de Pokémon de Entrenador y la migración de género, junto con el botón «Reparar datos antiguos» y sus llamadas al cargar el mundo. Los 811 Pokémon del mundo ya tenían su proporción de género. También sale el alias `migratePokemonLinkedPrototypeTokens`. La migración de tokens, la de levitación y la de tamaños de especie siguen igual. El importador baja de 5780 a 4519 líneas.
+
 ## [0.160.9] — 2026-12-14
 
 - **Pestaña Opciones del planificador dividida, sin cambios visibles:** `renderOptionsPanel` (344 líneas) queda en un marco de 48 y llama a `renderRerollOptions`, `renderItemOptions` y `renderAbilityOptions`, una por grupo. El HTML sale idéntico en 512 estados.

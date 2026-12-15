@@ -443,12 +443,9 @@ i.poke5e-icon-bag {
   font-weight: 600;
 }
 
-.poke5e-importer__footer button[data-action="repair"] {
-  flex: 0 0 auto;
-}
-
 .poke5e-importer__footer button[data-action="import"] {
   flex: 0 0 auto;
+  margin-left: auto;
   min-width: 190px;
 }
 
