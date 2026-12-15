@@ -37,17 +37,6 @@ export function renderEditor({
   evolutionMarkup,
   busy,
 }) {
-  const levelMoves =
-    draft.levelMoves ??
-    draft.learnset?.level?.flatMap(group =>
-      (group.moveIds ?? []).map(moveId => ({
-        level: group.level,
-
-        moveId,
-      })),
-    ) ??
-    [];
-
   const selectedTab = STUDIO_TABS.has(activeTab) ? activeTab : "general";
 
   return `
@@ -69,7 +58,67 @@ export function renderEditor({
         })}
 
 
-        <div class="fakemon-studio__editor-actions">
+        ${renderEditorActions({ originalId, options, dirty, busy })}
+
+      </header>
+
+      ${renderStudioTabs(selectedTab)}
+
+      ${renderValidation(validation)}
+
+
+      ${renderGeneralPanel({ draft, originalId, language, selectedTab })}
+
+
+      ${renderStatsPanel({ draft, language, selectedTab })}
+
+
+      ${renderMovesWorkspace({
+        draft,
+        levelMoves: draftLevelMoves(draft),
+        moves,
+        abilities,
+        language,
+        selectedTab,
+      })}
+
+
+      ${renderHabitatPanel({ draft, options, selectedTab })}
+
+      <div
+        data-studio-tab="evolution"
+        ${selectedTab === "evolution" ? "" : "hidden"}
+      >
+        ${evolutionMarkup}
+      </div>
+
+      ${renderFakemonMediaEditor({
+        media: draft.media,
+
+        visible: selectedTab === "media",
+      })}
+
+    </form>
+  `;
+}
+
+/** Drafts from the catalog keep their level Moves grouped in the learnset. */
+function draftLevelMoves(draft) {
+  return (
+    draft.levelMoves ??
+    draft.learnset?.level?.flatMap(group =>
+      (group.moveIds ?? []).map(moveId => ({
+        level: group.level,
+
+        moveId,
+      })),
+    ) ??
+    []
+  );
+}
+
+function renderEditorActions({ originalId, options, dirty, busy }) {
+  return `<div class="fakemon-studio__editor-actions">
           <span
             class="fakemon-studio__dirty-indicator"
             data-role="species-dirty-indicator"
@@ -123,16 +172,13 @@ export function renderEditor({
             ${busy ? "Guardando…" : "Guardar"}
           </button>
 
-        </div>
+        </div>`;
+}
 
-      </header>
+function renderGeneralPanel({ draft, originalId, language, selectedTab }) {
+  const description = draft.description ?? {};
 
-      ${renderStudioTabs(selectedTab)}
-
-      ${renderValidation(validation)}
-
-
-      <section
+  return `<section
         class="fakemon-studio__panel"
         data-studio-tab="general"
         ${selectedTab === "general" ? "" : "hidden"}
@@ -251,7 +297,7 @@ export function renderEditor({
 
             role: "description-es",
 
-            value: draft.description?.es ?? "",
+            value: description.es ?? "",
           })}
 
 
@@ -260,12 +306,20 @@ export function renderEditor({
 
             role: "description-en",
 
-            value: draft.description?.en ?? "",
+            value: description.en ?? "",
           })}
 
         </div>
 
-        <div class="fakemon-studio__section-label">
+        ${renderBiologyFields(draft)}
+
+      </section>`;
+}
+
+function renderBiologyFields(draft) {
+  const biology = draft.biology ?? {};
+
+  return `<div class="fakemon-studio__section-label">
 
           <i class="fa-solid fa-dna"></i>
 
@@ -283,7 +337,7 @@ export function renderEditor({
 
             role: "egg-groups",
 
-            value: (draft.biology?.eggGroups ?? []).join(", "),
+            value: (biology.eggGroups ?? []).join(", "),
 
             hint: "Grupos separados por coma.",
           })}
@@ -294,17 +348,18 @@ export function renderEditor({
 
             role: "gender-ratio",
 
-            value: draft.biology?.genderRatio ?? "1:1",
+            value: biology.genderRatio ?? "1:1",
 
             hint: "Formato Poke5e, por ejemplo 1:1 o 1:7.",
           })}
 
-        </div>
+        </div>`;
+}
 
-      </section>
+function renderStatsPanel({ draft, language, selectedTab }) {
+  const combat = draft.combat ?? {};
 
-
-      <section
+  return `<section
         class="fakemon-studio__panel fakemon-studio__panel--stats"
         data-studio-tab="stats"
         ${selectedTab === "stats" ? "" : "hidden"}
@@ -325,7 +380,137 @@ export function renderEditor({
         </header>
 
 
-        <div class="fakemon-studio__stats-overview">
+        ${renderStatsOverview(combat)}
+
+
+        <div class="fakemon-studio__stats-block">
+
+          <div class="fakemon-studio__stats-block-header">
+
+            <div>
+
+              <i class="fa-solid fa-chart-column"></i>
+
+              <strong>
+                Base Attributes
+              </strong>
+
+            </div>
+
+
+            <small>
+              Estadísticas base Poke5e
+            </small>
+
+          </div>
+
+
+          <div class="fakemon-studio__stat-grid">
+
+            ${ABILITY_IDS.map(abilityId =>
+              renderAbilityStatCard(abilityId, combat.attributes?.[abilityId] ?? 10),
+            ).join("")}
+
+          </div>
+
+        </div>
+
+
+        <div class="fakemon-studio__stats-block">
+
+          <div class="fakemon-studio__stats-block-header">
+
+            <div>
+
+              <i class="fa-solid fa-graduation-cap"></i>
+
+              <strong>
+                Proficiencies
+              </strong>
+
+            </div>
+
+          </div>
+
+          ${renderFakemonProficiencies({
+            skills: combat.skills ?? [],
+
+            savingThrows: combat.savingThrows ?? [],
+
+            language,
+          })}
+
+        </div>
+
+
+        <div class="fakemon-studio__stats-detail-grid">
+
+          <div class="fakemon-studio__stats-block">
+
+            <div class="fakemon-studio__stats-block-header">
+
+              <div>
+
+                <i class="fa-solid fa-person-running"></i>
+
+                <strong>
+                  Movement
+                </strong>
+
+              </div>
+
+            </div>
+
+
+            ${renderCollectionSection({
+              title: "Velocidades",
+
+              addAction: "add-speed",
+
+              rows: combat.speed ?? [],
+
+              rowRenderer: renderFakemonSpeedRow,
+            })}
+
+          </div>
+
+
+          <div class="fakemon-studio__stats-block">
+
+            <div class="fakemon-studio__stats-block-header">
+
+              <div>
+
+                <i class="fa-solid fa-eye"></i>
+
+                <strong>
+                  Senses
+                </strong>
+
+              </div>
+
+            </div>
+
+
+            ${renderCollectionSection({
+              title: "Sentidos especiales",
+
+              addAction: "add-sense",
+
+              rows: combat.senses ?? [],
+
+              rowRenderer: renderFakemonSenseRow,
+            })}
+
+          </div>
+
+        </div>
+
+      </section>`;
+}
+
+function renderStatsOverview(combat) {
+  return `<div class="fakemon-studio__stats-overview">
 
           <label class="fakemon-studio__metric-card">
 
@@ -352,7 +537,7 @@ export function renderEditor({
               data-role="ac"
               min="1"
               step="1"
-              value="${escapeHtml(draft.combat?.ac ?? 10)}"
+              value="${escapeHtml(combat.ac ?? 10)}"
             >
 
           </label>
@@ -383,7 +568,7 @@ export function renderEditor({
               data-role="hp"
               min="1"
               step="1"
-              value="${escapeHtml(draft.combat?.hp ?? 10)}"
+              value="${escapeHtml(combat.hp ?? 10)}"
             >
 
           </label>
@@ -416,7 +601,7 @@ export function renderEditor({
                   die => `
                       <option
                         value="${die}"
-                        ${die === (draft.combat?.hitDie ?? "d6") ? "selected" : ""}
+                        ${die === (combat.hitDie ?? "d6") ? "selected" : ""}
                       >
                         ${die}
                       </option>
@@ -428,146 +613,13 @@ export function renderEditor({
 
           </label>
 
-        </div>
+        </div>`;
+}
 
+function renderHabitatPanel({ draft, options, selectedTab }) {
+  const habitat = draft.habitat ?? {};
 
-        <div class="fakemon-studio__stats-block">
-
-          <div class="fakemon-studio__stats-block-header">
-
-            <div>
-
-              <i class="fa-solid fa-chart-column"></i>
-
-              <strong>
-                Base Attributes
-              </strong>
-
-            </div>
-
-
-            <small>
-              Estadísticas base Poke5e
-            </small>
-
-          </div>
-
-
-          <div class="fakemon-studio__stat-grid">
-
-            ${ABILITY_IDS.map(abilityId =>
-              renderAbilityStatCard(abilityId, draft.combat?.attributes?.[abilityId] ?? 10),
-            ).join("")}
-
-          </div>
-
-        </div>
-
-
-        <div class="fakemon-studio__stats-block">
-
-          <div class="fakemon-studio__stats-block-header">
-
-            <div>
-
-              <i class="fa-solid fa-graduation-cap"></i>
-
-              <strong>
-                Proficiencies
-              </strong>
-
-            </div>
-
-          </div>
-
-          ${renderFakemonProficiencies({
-            skills: draft.combat?.skills ?? [],
-
-            savingThrows: draft.combat?.savingThrows ?? [],
-
-            language,
-          })}
-
-        </div>
-
-
-        <div class="fakemon-studio__stats-detail-grid">
-
-          <div class="fakemon-studio__stats-block">
-
-            <div class="fakemon-studio__stats-block-header">
-
-              <div>
-
-                <i class="fa-solid fa-person-running"></i>
-
-                <strong>
-                  Movement
-                </strong>
-
-              </div>
-
-            </div>
-
-
-            ${renderCollectionSection({
-              title: "Velocidades",
-
-              addAction: "add-speed",
-
-              rows: draft.combat?.speed ?? [],
-
-              rowRenderer: renderFakemonSpeedRow,
-            })}
-
-          </div>
-
-
-          <div class="fakemon-studio__stats-block">
-
-            <div class="fakemon-studio__stats-block-header">
-
-              <div>
-
-                <i class="fa-solid fa-eye"></i>
-
-                <strong>
-                  Senses
-                </strong>
-
-              </div>
-
-            </div>
-
-
-            ${renderCollectionSection({
-              title: "Sentidos especiales",
-
-              addAction: "add-sense",
-
-              rows: draft.combat?.senses ?? [],
-
-              rowRenderer: renderFakemonSenseRow,
-            })}
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      ${renderMovesWorkspace({
-        draft,
-        levelMoves,
-        moves,
-        abilities,
-        language,
-        selectedTab,
-      })}
-
-
-      <section
+  return `<section
         class="fakemon-studio__panel"
         data-studio-tab="general"
         ${selectedTab === "general" ? "" : "hidden"}
@@ -586,7 +638,7 @@ export function renderEditor({
 
             role: "native-region",
 
-            value: draft.habitat?.nativeRegion ?? "",
+            value: habitat.nativeRegion ?? "",
           })}
 
 
@@ -595,7 +647,7 @@ export function renderEditor({
 
             role: "regions",
 
-            value: (draft.habitat?.regions ?? []).join(", "),
+            value: (habitat.regions ?? []).join(", "),
           })}
 
 
@@ -604,7 +656,7 @@ export function renderEditor({
 
             role: "biomes",
 
-            value: (draft.habitat?.biomes ?? []).join(", "),
+            value: (habitat.biomes ?? []).join(", "),
           })}
 
         </div>
@@ -631,23 +683,7 @@ export function renderEditor({
 
         </div>
 
-      </section>
-
-      <div
-        data-studio-tab="evolution"
-        ${selectedTab === "evolution" ? "" : "hidden"}
-      >
-        ${evolutionMarkup}
-      </div>
-
-      ${renderFakemonMediaEditor({
-        media: draft.media,
-
-        visible: selectedTab === "media",
-      })}
-
-    </form>
-  `;
+      </section>`;
 }
 
 function renderMovesWorkspace({ draft, levelMoves, moves, abilities, language, selectedTab }) {

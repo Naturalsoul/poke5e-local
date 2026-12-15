@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.12] — 2026-12-15
+
+- **Editor de Fakemon Studio más ordenado por dentro:** cada sección del formulario se arma en su propia función y
+  tiene pruebas automáticas. La ventana se ve y funciona igual que antes.
+
 ## [1.1.11] — 2026-12-15
 
 - **La prueba de salvaciones ya no se cuelga:** `Poke5eRegression.runSaveFixtures()` quedaba esperando una plantilla
