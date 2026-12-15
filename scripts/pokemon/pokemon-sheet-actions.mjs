@@ -693,6 +693,13 @@ function toggleTechnicalDetails({ root, button, labels }) {
 
   root.dataset.technicalOpen = willOpen ? "true" : "false";
 
+  // The window frame outlives its content, which Foundry rebuilds on every change.
+  const frame = root.closest(".application");
+
+  if (frame) {
+    frame.dataset.technicalOpen = root.dataset.technicalOpen;
+  }
+
   button.setAttribute("aria-expanded", willOpen ? "true" : "false");
 
   button.classList.toggle("is-active", willOpen);
