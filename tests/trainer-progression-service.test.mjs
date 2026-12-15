@@ -7,7 +7,7 @@ const MODULE_ID = "poke5e-local";
 
 let world = installPokemonWorld();
 
-const { configureTrainerProgression } =
+const { configureTrainerProgression, migrateTrainerWalkSpeed } =
   await import("../scripts/trainer/trainer-progression-service.mjs");
 const { levelUpTrainer } = await import("../scripts/trainer/trainer-level-up-service.mjs");
 
@@ -364,4 +364,46 @@ test("a level up whose restore also fails reports both errors", async () => {
     );
     return true;
   });
+});
+
+test("a trainer made from a blank sheet walks 30 feet", async () => {
+  const trainer = await blankTrainer();
+  await trainer.update({ "system.attributes.movement": { walk: null, climb: null, swim: null } });
+  await configureTrainerProgression(
+    trainer,
+    configuration({ originId: "hoennian", originChoices: { hoennEnvironment: "coast" } }),
+  );
+  assert.deepEqual(trainer.system.attributes.movement, { walk: 30, climb: 0, swim: 30 });
+  assert.equal(progressionOf(trainer).baseMovement.walk, 30);
+});
+
+test("the migration repairs a speed of 0 once and keeps one typed by hand", async () => {
+  // dnd5e stores speeds as text.
+  const migrated = async (overrides, movement) => {
+    const trainer = await configured(overrides);
+    await trainer.update({
+      "system.attributes.movement": movement,
+      [`flags.${MODULE_ID}.trainerProgression.baseMovement`]: { walk: 0, climb: 0, swim: 0 },
+    });
+    await migrateTrainerWalkSpeed(trainer);
+    trainer.calls = [];
+    await migrateTrainerWalkSpeed(trainer);
+    assert.deepEqual(trainer.calls, []);
+    assert.equal(progressionOf(trainer).baseMovement.walk, 30);
+    return trainer.system.attributes.movement;
+  };
+  const ranger = { level: 2, pathId: "ranger" };
+  const zero = { walk: "0", climb: "0", swim: "0" };
+
+  assert.deepEqual(await migrated({}, zero), { walk: 30, climb: 0, swim: 0 });
+  assert.deepEqual(await migrated(ranger, { walk: "10", climb: "5", swim: "5" }), {
+    walk: 40,
+    climb: 20,
+    swim: 20,
+  });
+  assert.deepEqual(await migrated({}, { ...zero, walk: "35" }), { walk: "35", climb: 0, swim: 0 });
+
+  const unconfigured = await blankTrainer();
+  await migrateTrainerWalkSpeed(unconfigured);
+  assert.deepEqual(unconfigured.calls, []);
 });

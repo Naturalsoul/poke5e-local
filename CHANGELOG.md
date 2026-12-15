@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.9] — 2026-12-15
+
+- **Los entrenadores vuelven a caminar:** tenían velocidad 0 (10 con Ranger) y ahora parten de 30 pies, con los
+  ajustes de su camino y su origen. Los entrenadores que ya existen se corrigen al abrir el mundo; una velocidad
+  escrita a mano se respeta.
+
 ## [1.1.8] — 2026-12-15
 
 - **Una subida de entrenador que falla ya no se salta un nivel:** si algo fallaba a mitad de la subida, el entrenador
