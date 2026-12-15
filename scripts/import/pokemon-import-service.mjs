@@ -203,6 +203,74 @@ class PokemonFolderService {
  * IMPORT SERVICE
  * ============================================================ */
 
+function assertImportTarget(pokemon, targetActor, { createNewInstance, allowSpeciesChange }) {
+  if (!targetActor) {
+    return;
+  }
+
+  if (createNewInstance) {
+    throw new Error("targetActor y createNewInstance no pueden utilizarse simultáneamente.");
+  }
+
+  const speciesMatches =
+    String(getDocumentFlag(targetActor, "sourceId") ?? "") === String(pokemon.id);
+
+  if (targetActor.documentName !== "Actor" || (!speciesMatches && !allowSpeciesChange)) {
+    throw new Error("targetActor no corresponde al Pokémon solicitado.");
+  }
+}
+
+function findImportTarget(pokemon, level, { targetActor, createNewInstance, updateExisting }) {
+  if (targetActor) {
+    return targetActor;
+  }
+
+  return createNewInstance
+    ? null
+    : resolvePokemonImportTarget(pokemon.id, level, { updateExisting });
+}
+
+/*
+ * Lo que pida quien importa manda; si no pide
+ * nada, se conserva lo guardado en el Actor.
+ */
+function individualBuildState(existing, requested) {
+  const progression = (existing && getDocumentFlag(existing, "pokemonProgression")) ?? {};
+
+  const { retainedProficiencies } = progression;
+
+  const retained =
+    retainedProficiencies && typeof retainedProficiencies === "object" ? retainedProficiencies : {};
+
+  return foundry.utils.deepClone({
+    abilityScoreGains: requested.abilityScoreGains ?? progression.abilityScoreGains ?? {},
+
+    abilityScoreBase: requested.abilityScoreBase ?? progression.abilityScoreBase ?? {},
+
+    additionalSavingThrows: requested.additionalSavingThrows ?? retained.savingThrows ?? [],
+
+    additionalSkillProficiencies: requested.additionalSkillProficiencies ?? retained.skills ?? {},
+  });
+}
+
+/*
+ * Contrato Importer -> Builder.
+ *
+ * Si el Importer pidió un nivel concreto,
+ * el Builder debe producir exactamente
+ * ese mismo nivel.
+ */
+function assertBuiltLevel(source, pokemon, importLevel) {
+  const builtLevel = Number(source?.flags?.[MODULE_ID]?.level);
+
+  if (!Number.isFinite(builtLevel) || builtLevel !== importLevel) {
+    throw new Error(
+      `[${MODULE_ID}] Nivel inconsistente para ${pokemon.id}: ` +
+        `Importer=${importLevel}, Builder=${String(builtLevel)}.`,
+    );
+  }
+}
+
 export class PokemonImportService {
   constructor(pokemonRepository, language) {
     this.repository = pokemonRepository;
@@ -235,41 +303,13 @@ export class PokemonImportService {
 
     const importLevel = clampPokemonLevel(pokemon, level ?? pokemon.minimumLevel);
 
-    const explicitTarget = targetActor ?? null;
+    assertImportTarget(pokemon, targetActor, { createNewInstance, allowSpeciesChange });
 
-    if (explicitTarget && createNewInstance) {
-      throw new Error("targetActor y createNewInstance no pueden utilizarse simultáneamente.");
-    }
-
-    if (explicitTarget) {
-      const targetSourceId = String(getDocumentFlag(explicitTarget, "sourceId") ?? "");
-
-      const speciesMatches = targetSourceId === String(pokemon.id);
-
-      if (explicitTarget.documentName !== "Actor" || (!speciesMatches && !allowSpeciesChange)) {
-        throw new Error("targetActor no corresponde al Pokémon solicitado.");
-      }
-    }
-
-    const existing =
-      explicitTarget ??
-      (createNewInstance
-        ? null
-        : resolvePokemonImportTarget(pokemon.id, importLevel, {
-            updateExisting,
-          }));
-
-    if (existing && !updateExisting && !explicitTarget) {
-      return {
-        status: "skipped",
-
-        actor: existing,
-
-        pokemon,
-
-        level: importLevel,
-      };
-    }
+    const existing = findImportTarget(pokemon, importLevel, {
+      targetActor,
+      createNewInstance,
+      updateExisting,
+    });
 
     if (existing && !updateExisting) {
       return {
@@ -282,43 +322,6 @@ export class PokemonImportService {
 
     const folder = await this.folders.folderFor(pokemon);
 
-    const existingProgression = existing
-      ? (getDocumentFlag(existing, "pokemonProgression") ?? {})
-      : {};
-
-    const retainedProficiencies =
-      existingProgression.retainedProficiencies &&
-      typeof existingProgression.retainedProficiencies === "object"
-        ? existingProgression.retainedProficiencies
-        : {};
-
-    const resolvedAbilityScoreGains =
-      abilityScoreGains == null
-        ? foundry.utils.deepClone(existingProgression.abilityScoreGains ?? {})
-        : foundry.utils.deepClone(abilityScoreGains);
-
-    const resolvedAbilityScoreBase =
-      abilityScoreBase == null
-        ? foundry.utils.deepClone(existingProgression.abilityScoreBase ?? {})
-        : foundry.utils.deepClone(abilityScoreBase);
-
-    const resolvedAdditionalSavingThrows =
-      additionalSavingThrows == null
-        ? foundry.utils.deepClone(retainedProficiencies.savingThrows ?? [])
-        : foundry.utils.deepClone(additionalSavingThrows);
-
-    const resolvedAdditionalSkillProficiencies =
-      additionalSkillProficiencies == null
-        ? foundry.utils.deepClone(retainedProficiencies.skills ?? {})
-        : foundry.utils.deepClone(additionalSkillProficiencies);
-
-    /*
-     * Primero construimos el source.
-     *
-     * Solo después de esto podemos consultar
-     * source.flags para validar el nivel que
-     * produjo el Builder.
-     */
     const source = buildActorSource({
       pokemon,
 
@@ -330,30 +333,15 @@ export class PokemonImportService {
 
       level: importLevel,
 
-      abilityScoreGains: resolvedAbilityScoreGains,
-
-      abilityScoreBase: resolvedAbilityScoreBase,
-
-      additionalSavingThrows: resolvedAdditionalSavingThrows,
-
-      additionalSkillProficiencies: resolvedAdditionalSkillProficiencies,
+      ...individualBuildState(existing, {
+        abilityScoreGains,
+        abilityScoreBase,
+        additionalSavingThrows,
+        additionalSkillProficiencies,
+      }),
     });
 
-    /*
-     * Contrato Importer -> Builder.
-     *
-     * Si el Importer pidió un nivel concreto,
-     * el Builder debe producir exactamente
-     * ese mismo nivel.
-     */
-    const builtLevel = Number(source?.flags?.[MODULE_ID]?.level);
-
-    if (!Number.isFinite(builtLevel) || builtLevel !== importLevel) {
-      throw new Error(
-        `[${MODULE_ID}] Nivel inconsistente para ${pokemon.id}: ` +
-          `Importer=${importLevel}, Builder=${String(builtLevel)}.`,
-      );
-    }
+    assertBuiltLevel(source, pokemon, importLevel);
 
     const placement = resolvePokemonImportPlacement(existing, folder, importLevel);
 
