@@ -334,7 +334,9 @@ function onRenderApplicationV2(application, element) {
 
   const scrollHost = resolveSummaryScrollHost(host);
 
-  host.replaceChildren(buildPokemonSummary(pokemon));
+  host.replaceChildren(
+    buildPokemonSummary(pokemon, { technicalOpen: element.dataset.technicalOpen === "true" }),
+  );
 
   /*
    * El scroll host puede ser un elemento completamente

@@ -311,15 +311,19 @@ test("the technical panel toggles for the GM only", async t => {
   const panel = { hidden: true };
   sheet.root.querySelector = selector =>
     selector === "[data-pokemon-technical-panel]" ? panel : null;
+  const frame = { dataset: {} };
+  sheet.root.closest = selector => (selector === ".application" ? frame : null);
   const toggle = button("technical-toggle");
   await sheet.click(toggle);
   assert.equal(panel.hidden, false);
   assert.equal(sheet.root.dataset.technicalOpen, "true");
+  assert.equal(frame.dataset.technicalOpen, "true", "the window remembers it across redraws");
   assert.equal(toggle.attributes["aria-expanded"], "true");
   assert.equal(toggle.classList.active, true);
   await sheet.click(toggle);
   assert.equal(panel.hidden, true);
   assert.equal(sheet.root.dataset.technicalOpen, "false");
+  assert.equal(frame.dataset.technicalOpen, "false");
   assert.equal(toggle.attributes["aria-expanded"], "false");
 
   await asPlayer(async () => {
