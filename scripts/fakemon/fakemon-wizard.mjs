@@ -19,6 +19,8 @@ import { promptFakemonWizardReview } from "./fakemon-wizard-review-ui.mjs";
 
 import { listFakemonArchetypes } from "./fakemon-design-profile.mjs";
 
+import { renderProgress, wizardTitle } from "./fakemon-wizard-progress.mjs";
+
 import { promptFakemonWizardEvolutionRuleStep } from "./fakemon-wizard-evolution-rule-ui.mjs";
 
 import { POKEMON_TYPES, POKEMON_TYPE_IDS } from "../pokemon/types.mjs";
@@ -80,6 +82,8 @@ export async function runFakemonDesignWizard({ database, customSpecies = [], lan
     ...(mode === "evolution" ? [runEvolutionRuleStep] : []),
     runReviewStep,
   ];
+
+  context.totalSteps = steps.length;
 
   let index = 0;
 
@@ -158,10 +162,12 @@ async function chooseEvolutionSource({ state, evolutionSources, language }) {
 }
 
 async function runConceptStep(context) {
-  const { state, language } = context;
+  const { state, language, totalSteps } = context;
 
   const result = await promptConceptStep(language, state.concept, {
     allowBack: state.mode === "evolution",
+
+    totalSteps,
   });
 
   if (!result) {
@@ -189,8 +195,8 @@ async function runConceptStep(context) {
   return "next";
 }
 
-async function runRoleStep({ state, language }) {
-  const result = await promptRoleStep(language, state.roles);
+async function runRoleStep({ state, language, totalSteps }) {
+  const result = await promptRoleStep(language, state.roles, totalSteps);
 
   if (result?.value) {
     state.roles = result.value;
@@ -199,8 +205,8 @@ async function runRoleStep({ state, language }) {
   return stepMove(result);
 }
 
-async function runPriorityStep({ state, language }) {
-  const result = await promptPriorityStep(language, state.priorities);
+async function runPriorityStep({ state, language, totalSteps }) {
+  const result = await promptPriorityStep(language, state.priorities, totalSteps);
 
   if (result?.value) {
     state.priorities = result.value;
@@ -209,7 +215,7 @@ async function runPriorityStep({ state, language }) {
   return stepMove(result);
 }
 
-async function runRecommendationStep({ state, database, language }) {
+async function runRecommendationStep({ state, database, language, totalSteps }) {
   if (!ensureWizardRecommendations({ state, database, language })) {
     return null;
   }
@@ -221,11 +227,13 @@ async function runRecommendationStep({ state, database, language }) {
       recommendation: state.recommendation,
 
       language,
+
+      totalSteps,
     }),
   );
 }
 
-async function runCatalogStep({ state, database, language }) {
+async function runCatalogStep({ state, database, language, totalSteps }) {
   const result = await promptFakemonCatalogRecommendations({
     database,
 
@@ -234,6 +242,8 @@ async function runCatalogStep({ state, database, language }) {
     initialSelections: state.selections,
 
     language,
+
+    totalSteps,
   });
 
   if (result?.selections) {
@@ -243,7 +253,7 @@ async function runCatalogStep({ state, database, language }) {
   return stepMove(result);
 }
 
-async function runEvolutionRuleStep({ state, database, language }) {
+async function runEvolutionRuleStep({ state, database, language, totalSteps }) {
   state.evolutionRule ??= buildEvolutionRulePreset({ database, state });
 
   const result = await promptFakemonWizardEvolutionRuleStep({
@@ -252,6 +262,8 @@ async function runEvolutionRuleStep({ state, database, language }) {
     initialValue: state.evolutionRule,
 
     language,
+
+    totalSteps,
   });
 
   if (result?.value) {
@@ -261,7 +273,7 @@ async function runEvolutionRuleStep({ state, database, language }) {
   return stepMove(result);
 }
 
-async function runReviewStep({ state, database, language }) {
+async function runReviewStep({ state, database, language, totalSteps }) {
   state.evolutionDesign = buildWizardEvolutionDesign(state);
 
   state.review = buildFakemonWizardReview({
@@ -289,6 +301,8 @@ async function runReviewStep({ state, database, language }) {
       selections: state.selections,
 
       language,
+
+      totalSteps,
     }),
   );
 }
@@ -1068,12 +1082,12 @@ function wizardSpeciesName(species, language) {
   return String(name ?? species?.id ?? "");
 }
 
-async function promptRecommendationStep({ concept, recommendation, language }) {
+async function promptRecommendationStep({ concept, recommendation, language, totalSteps }) {
   return DialogV2.wait({
     classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title: wizardTitle(language, 4, 6),
+      title: wizardTitle(language, 4, totalSteps),
     },
 
     position: {
@@ -1084,6 +1098,8 @@ async function promptRecommendationStep({ concept, recommendation, language }) {
       concept,
       recommendation,
       language,
+
+      totalSteps,
     }),
 
     buttons: [
@@ -1117,7 +1133,7 @@ async function promptRecommendationStep({ concept, recommendation, language }) {
   });
 }
 
-async function promptConceptStep(language, initialValue = null, { allowBack = false } = {}) {
+async function promptConceptStep(language, initialValue, { allowBack, totalSteps }) {
   const buttons = [];
 
   if (allowBack) {
@@ -1152,14 +1168,14 @@ async function promptConceptStep(language, initialValue = null, { allowBack = fa
     classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title: wizardTitle(language, 1, 6),
+      title: wizardTitle(language, 1, totalSteps),
     },
 
     position: {
       width: 680,
     },
 
-    content: renderConceptStep(language, initialValue),
+    content: renderConceptStep(language, initialValue, totalSteps),
 
     buttons,
 
@@ -1187,19 +1203,19 @@ function readConceptForm(form) {
   };
 }
 
-async function promptRoleStep(language, initialValue = null) {
+async function promptRoleStep(language, initialValue, totalSteps) {
   return DialogV2.wait({
     classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title: wizardTitle(language, 2, 6),
+      title: wizardTitle(language, 2, totalSteps),
     },
 
     position: {
       width: 760,
     },
 
-    content: renderRoleStep(language, initialValue),
+    content: renderRoleStep(language, initialValue, totalSteps),
 
     buttons: [
       {
@@ -1235,19 +1251,19 @@ async function promptRoleStep(language, initialValue = null) {
   });
 }
 
-async function promptPriorityStep(language, initialValue = null) {
+async function promptPriorityStep(language, initialValue, totalSteps) {
   return DialogV2.wait({
     classes: ["poke5e-fakemon-wizard-dialog"],
 
     window: {
-      title: wizardTitle(language, 3, 6),
+      title: wizardTitle(language, 3, totalSteps),
     },
 
     position: {
       width: 700,
     },
 
-    content: renderPriorityStep(language, initialValue),
+    content: renderPriorityStep(language, initialValue, totalSteps),
 
     buttons: [
       {
@@ -1307,7 +1323,7 @@ function readPriorityForm(form) {
   };
 }
 
-function renderConceptStep(language, values = null) {
+function renderConceptStep(language, values, totalSteps) {
   const selectedTypes = Array.isArray(values?.types) ? values.types : [];
 
   const primaryType = selectedTypes[0] ?? "normal";
@@ -1321,7 +1337,7 @@ function renderConceptStep(language, values = null) {
   return `
     <div class="fakemon-wizard">
 
-      ${renderProgress(1, 6, language)}
+      ${renderProgress(1, totalSteps, language)}
 
 
       <div class="fakemon-wizard__intro">
@@ -1416,7 +1432,7 @@ function renderConceptStep(language, values = null) {
   `;
 }
 
-function renderRoleStep(language, values = null) {
+function renderRoleStep(language, values, totalSteps) {
   const archetypes = listFakemonArchetypes();
 
   const primaryArchetype = String(values?.primaryArchetype ?? archetypes[0]?.id ?? "");
@@ -1426,7 +1442,7 @@ function renderRoleStep(language, values = null) {
   return `
     <div class="fakemon-wizard">
 
-      ${renderProgress(2, 6, language)}
+      ${renderProgress(2, totalSteps, language)}
 
 
       <div class="fakemon-wizard__intro">
@@ -1532,7 +1548,7 @@ function renderRoleStep(language, values = null) {
   `;
 }
 
-function renderPriorityStep(language, values = null) {
+function renderPriorityStep(language, values, totalSteps) {
   const dimensions = values?.dimensions ?? {};
 
   const offenseMode = String(values?.offenseMode ?? "");
@@ -1540,7 +1556,7 @@ function renderPriorityStep(language, values = null) {
   return `
     <div class="fakemon-wizard">
 
-      ${renderProgress(3, 6, language)}
+      ${renderProgress(3, totalSteps, language)}
 
 
       <div class="fakemon-wizard__intro">
@@ -1653,7 +1669,7 @@ function renderPriorityStep(language, values = null) {
   `;
 }
 
-function renderRecommendationStep({ concept, recommendation, language }) {
+function renderRecommendationStep({ concept, recommendation, language, totalSteps }) {
   const result = recommendation.recommendation;
 
   const attributes = result.combat.attributes;
@@ -1663,7 +1679,7 @@ function renderRecommendationStep({ concept, recommendation, language }) {
   return `
     <div class="fakemon-wizard fakemon-wizard--result">
 
-      ${renderProgress(4, 6, language)}
+      ${renderProgress(4, totalSteps, language)}
 
 
       <div class="fakemon-wizard__result-header">
@@ -2075,32 +2091,6 @@ function evolutionOriginLabel(value, language) {
   return labels[value]?.[language === "en" ? 1 : 0] ?? value ?? "—";
 }
 
-function renderProgress(current, total, language) {
-  return `
-    <div class="fakemon-wizard__progress">
-
-      <span>
-        ${language === "en" ? `Step ${current} of ${total}` : `Paso ${current} de ${total}`}
-      </span>
-
-      <div>
-        ${Array.from(
-          {
-            length: total,
-          },
-          (_, index) => `
-              <i
-                class="${index < current ? "is-active" : ""}"
-                aria-hidden="true"
-              ></i>
-            `,
-        ).join("")}
-      </div>
-
-    </div>
-  `;
-}
-
 function renderPriorityField(name, label, icon, language, selectedValue = "") {
   return `
     <label class="fakemon-wizard__priority-card">
@@ -2273,10 +2263,4 @@ function confidenceLabel(level, language) {
   };
 
   return labels[level]?.[language] ?? labels[level]?.en ?? level;
-}
-
-function wizardTitle(language, step, total) {
-  return language === "en"
-    ? `Fakemon Wizard · Step ${step}/${total}`
-    : `Fakemon Wizard · Paso ${step}/${total}`;
 }
