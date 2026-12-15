@@ -291,4 +291,5 @@ npm run package           # arma module.zip del commit actual para el Release
   `HELD_ITEMS.md`. `tasks/backlog.md` guarda el trabajo aparcado.
 - `tools/build-move-sounds.py "<carpeta de la colección de BellBlitzKing>" "<carpeta del Gen 9 Move Animation Project>"`
   regenera `data/move-sounds.json` y `assets/audio/moves/` (necesita ffmpeg).
-- Para publicar una versión: `npm run package`, etiqueta `vX.Y.Z` y un Release con `module.json` y `module.zip`.
+- GitHub corre formato, lint y pruebas en cada push a `master` y en cada pull request. Al subir una etiqueta
+  `vX.Y.Z`, arma `module.zip` y publica el Release con la entrada del CHANGELOG.

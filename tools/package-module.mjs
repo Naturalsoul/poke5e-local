@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 
 const EXCLUDED = [
+  ".github",
   ".gitignore",
   ".git-blame-ignore-revs",
   ".prettierrc.json",
