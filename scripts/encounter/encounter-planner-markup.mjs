@@ -3862,42 +3862,8 @@ function renderCompositionPanel({ state, context, trainerEncounter, activeStudio
           </section>`;
 }
 
-function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
-  return `<section
-            class="poke5e-encounter-planner__studio-panel"
-            data-studio-tab="options"
-            role="tabpanel"
-            ${activeStudioTab === "options" ? "" : "hidden"}
-          >
-
-            <section class="poke5e-encounter-planner__options">
-
-              <div class="poke5e-encounter-planner__options-intro">
-
-                <span class="poke5e-encounter-planner__options-icon">
-                  <i
-                    class="fa-solid fa-sliders"
-                    aria-hidden="true"
-                  ></i>
-                </span>
-
-                <div>
-                  <strong>
-                    Opciones de generación
-                  </strong>
-
-                  <span class="hint">
-                    Configura qué puede regenerarse y las probabilidades
-                    especiales antes de crear o actualizar el encuentro.
-                  </span>
-                </div>
-
-              </div>
-
-
-              <div class="poke5e-encounter-planner__options-grid">
-
-                <fieldset
+function renderRerollOptions({ state }) {
+  return `<fieldset
                   class="
                     poke5e-encounter-planner__option-group
                     poke5e-encounter-planner__option-group--reroll
@@ -3977,10 +3943,12 @@ function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
 
                   </div>
 
-                </fieldset>
+                </fieldset>`;
+}
 
 
-                <fieldset
+function renderItemOptions({ itemPolicy }) {
+  return `<fieldset
                   class="
                     poke5e-encounter-planner__option-group
                     poke5e-encounter-planner__option-group--items
@@ -4129,10 +4097,12 @@ function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
 
                   </div>
 
-                </fieldset>
+                </fieldset>`;
+}
 
 
-                <fieldset
+function renderAbilityOptions({ state }) {
+  return `<fieldset
                   class="
                     poke5e-encounter-planner__option-group
                     poke5e-encounter-planner__option-group--abilities
@@ -4199,7 +4169,52 @@ function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
 
                   </div>
 
-                </fieldset>
+                </fieldset>`;
+}
+
+
+function renderOptionsPanel({ state, itemPolicy, activeStudioTab }) {
+  return `<section
+            class="poke5e-encounter-planner__studio-panel"
+            data-studio-tab="options"
+            role="tabpanel"
+            ${activeStudioTab === "options" ? "" : "hidden"}
+          >
+
+            <section class="poke5e-encounter-planner__options">
+
+              <div class="poke5e-encounter-planner__options-intro">
+
+                <span class="poke5e-encounter-planner__options-icon">
+                  <i
+                    class="fa-solid fa-sliders"
+                    aria-hidden="true"
+                  ></i>
+                </span>
+
+                <div>
+                  <strong>
+                    Opciones de generación
+                  </strong>
+
+                  <span class="hint">
+                    Configura qué puede regenerarse y las probabilidades
+                    especiales antes de crear o actualizar el encuentro.
+                  </span>
+                </div>
+
+              </div>
+
+
+              <div class="poke5e-encounter-planner__options-grid">
+
+                ${renderRerollOptions({ state })}
+
+
+                ${renderItemOptions({ itemPolicy })}
+
+
+                ${renderAbilityOptions({ state })}
 
               </div>
 
