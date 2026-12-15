@@ -7,25 +7,25 @@ const ABILITY_IDS = [
   "cha"
 ];
 
-export const EVOLUTION_ABILITY_SCORE_MODE_STANDARD =
+const EVOLUTION_ABILITY_SCORE_MODE_STANDARD =
   "standard";
 
-export const EVOLUTION_ABILITY_SCORE_MODE_TRADEOFF =
+const EVOLUTION_ABILITY_SCORE_MODE_TRADEOFF =
   "tradeoff";
 
-export const EVOLUTION_ABILITY_SCORE_CAP =
+const EVOLUTION_ABILITY_SCORE_CAP =
   20;
 
-export const EVOLUTION_TRADEOFF_ABILITY_SCORE_CAP =
+const EVOLUTION_TRADEOFF_ABILITY_SCORE_CAP =
   24;
 
-export const MIN_EVOLUTION_ABILITY_SCORE =
+const MIN_EVOLUTION_ABILITY_SCORE =
   1;
 
-export const MAX_EVOLUTION_POINTS_PER_ABILITY =
+const MAX_EVOLUTION_POINTS_PER_ABILITY =
   4;
 
-export const MIN_EVOLUTION_TRADEOFF_CHANGE_PER_ABILITY =
+const MIN_EVOLUTION_TRADEOFF_CHANGE_PER_ABILITY =
   -4;
 
 
@@ -83,7 +83,7 @@ export function canonicalEvolutionValue(
 }
 
 
-export function evolutionConditionKey(
+function evolutionConditionKey(
   condition,
   index = 0
 ) {

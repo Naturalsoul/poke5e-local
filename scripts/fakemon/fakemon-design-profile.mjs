@@ -4,7 +4,7 @@ import {
 import { normalizeId } from "../core/ids.mjs";
 
 
-export const FAKEMON_ARCHETYPE_IDS =
+const FAKEMON_ARCHETYPE_IDS =
   Object.freeze([
     "tank",
     "offensive-tank",
@@ -17,7 +17,7 @@ export const FAKEMON_ARCHETYPE_IDS =
   ]);
 
 
-export const FAKEMON_EVOLUTION_STAGE_IDS =
+const FAKEMON_EVOLUTION_STAGE_IDS =
   Object.freeze([
     "base",
     "intermediate",
@@ -327,20 +327,6 @@ export function listFakemonArchetypes() {
     );
 }
 
-
-export function getFakemonArchetype(
-  value
-) {
-
-  return (
-    ARCHETYPES[
-      normalizeId(
-        value
-      )
-    ] ??
-    null
-  );
-}
 
 
 export function createFakemonDesignIntent(

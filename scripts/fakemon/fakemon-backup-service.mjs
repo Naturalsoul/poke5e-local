@@ -8,7 +8,7 @@ import {
 } from "./fakemon-catalog-service.mjs";
 
 
-export function createFakemonBackup(
+function createFakemonBackup(
   store
 ) {
 
@@ -141,35 +141,6 @@ export async function saveFakemonBackup(
   }
 }
 
-export function downloadFakemonBackup(
-  store,
-  {
-    now = new Date()
-  } = {}
-) {
-
-  const prepared =
-    prepareBackupExport(
-      store,
-      now
-    );
-
-
-  triggerBackupDownload(
-    prepared.json,
-    prepared.filename
-  );
-
-
-  return {
-    filename:
-      prepared.filename,
-
-    summary:
-      prepared.summary
-  };
-}
-
 
 export async function readFakemonBackupFile(
   file
@@ -281,7 +252,7 @@ export function preflightFakemonBackup({
 }
 
 
-export function summarizeFakemonStore(
+function summarizeFakemonStore(
   store
 ) {
 

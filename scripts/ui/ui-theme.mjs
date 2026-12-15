@@ -11,7 +11,7 @@
 const MODULE_ID = "poke5e-local";
 const SETTING = "sheetDesign";
 
-export const SHEET_DESIGNS = Object.freeze({
+const SHEET_DESIGNS = Object.freeze({
   rocket: { es: "Team Rocket", en: "Team Rocket" },
   dnd5e: { es: "D&D 5e (el de la hoja por defecto)", en: "D&D 5e (the default sheet)" }
 });

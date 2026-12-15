@@ -127,7 +127,7 @@ let studioApp =
  * APPLICATION
  * ============================================================ */
 
-export class FakemonStudio
+class FakemonStudio
   extends ApplicationV2 {
 
   static DEFAULT_OPTIONS = {

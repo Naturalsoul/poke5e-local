@@ -103,13 +103,6 @@ export function getShinyRule(
 }
 
 
-export function listShinyRules() {
-
-  return Object.values(
-    SHINY_RULES
-  );
-}
-
 
 export function isShinyRollSuccess(
   rule,

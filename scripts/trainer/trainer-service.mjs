@@ -78,7 +78,7 @@ function isTrainerFolder(
 }
 
 
-export async function getOrCreateTrainerFolder(
+async function getOrCreateTrainerFolder(
   {
     name = "Entrenadores"
   } = {}

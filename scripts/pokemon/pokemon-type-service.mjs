@@ -8,7 +8,6 @@ import {
 } from "./types.mjs";
 
 import {
-  isPokemonActor,
   assertPokemon
 } from "../trainer/trainer-party-service.mjs";
 
@@ -229,18 +228,6 @@ export function getPokemonTypes(
   );
 }
 
-
-export function canCurrentUserModifyPokemonTypes(
-  pokemon
-) {
-
-  return (
-    game.user.isGM &&
-    isPokemonActor(
-      pokemon
-    )
-  );
-}
 
 
 /* ============================================================

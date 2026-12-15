@@ -70,7 +70,7 @@ export function selectTrainerArchetypePokemon({
 
 
 
-export function getTrainerArchetypePokemonWeight(
+function getTrainerArchetypePokemonWeight(
   pokemon,
   archetype
 ) {

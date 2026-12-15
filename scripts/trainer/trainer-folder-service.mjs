@@ -339,7 +339,7 @@ function trainerFolderByKind(
 }
 
 
-export function getTrainerPartyFolder(
+function getTrainerPartyFolder(
   trainer
 ) {
 
@@ -350,7 +350,7 @@ export function getTrainerPartyFolder(
 }
 
 
-export function getTrainerPcFolder(
+function getTrainerPcFolder(
   trainer
 ) {
 
@@ -437,32 +437,6 @@ export async function movePokemonToPcFolder(
   );
 }
 
-
-export async function movePokemonOutOfTrainerFolders(
-  pokemon
-) {
-
-  if (
-    !isPokemonActor(
-      pokemon
-    )
-  ) {
-
-    throw new Error(
-      `${pokemon?.name ?? "Actor"} no es un Pokémon Poke5e.`
-    );
-  }
-
-
-  await pokemon.update({
-
-    folder:
-      null
-  });
-
-
-  return pokemon;
-}
 
 
 /* ============================================================

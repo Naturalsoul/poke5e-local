@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.160.7] — 2026-12-14
+
+- **Exports sin uso eliminados, sin cambios en la partida:** se borran 6 funciones que nadie llamaba (`listEncounterAbilities`, `downloadFakemonBackup`, `getFakemonArchetype`, `canCurrentUserModifyPokemonTypes`, `listShinyRules`, `movePokemonOutOfTrainerFolders`) y 48 constantes, funciones y clases que solo usa su propio archivo dejan de exportarse.
+
 ## [0.160.6] — 2026-12-14
 
 - **`scripts/` ordenado en carpetas, sin cambios en la partida:** los 240 archivos pasan a `abilities/`, `combat/`, `core/`, `encounter/`, `fakemon/`, `import/`, `items/`, `moves/`, `pokemon/`, `regression/`, `trainer/` y `ui/`. `main.mjs` sigue en `scripts/`. Los imports, las pruebas y las rutas del README, las SPEC y `tasks/` apuntan a la ubicación nueva; las pruebas de cobertura encuentran cada motor por su nombre de archivo.

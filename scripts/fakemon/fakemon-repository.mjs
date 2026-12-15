@@ -48,7 +48,7 @@ export function registerFakemonRepositorySettings() {
   );
 }
 
-export class FakemonRepository {
+class FakemonRepository {
   #store = null;
 
   async load() {

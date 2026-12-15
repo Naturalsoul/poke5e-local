@@ -101,7 +101,7 @@ function removeBall(capture) {
   capture.shadow?.destroy();
 }
 
-export function star(size, color) {
+function star(size, color) {
   const points = [];
   for (let i = 0; i < 10; i += 1) {
     const angle = (Math.PI / 5) * i - Math.PI / 2;

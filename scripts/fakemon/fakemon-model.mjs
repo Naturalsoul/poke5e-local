@@ -13,7 +13,7 @@ export const FAKEMON_EVOLUTION_CONDITION_TYPES = Object.freeze([
   "special"
 ]);
 
-export const FAKEMON_EVOLUTION_EFFECT_TYPES = Object.freeze([
+const FAKEMON_EVOLUTION_EFFECT_TYPES = Object.freeze([
   "asi",
   "special"
 ]);

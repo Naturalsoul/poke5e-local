@@ -105,7 +105,7 @@ const logged = promise => promise.catch(error => {
  * ============================================================ */
 
 // Wild: a Pokémon with no trainer that is not one of an enemy trainer's team.
-export function isWildPokemon(actor) {
+function isWildPokemon(actor) {
   if (actor?.getFlag?.(MODULE_ID, "kind") !== "pokemon" || actor.getFlag(MODULE_ID, "trainerOwnerUuid")) {return false;}
   const encounter = actor.getFlag(MODULE_ID, "encounter");
   return !encounter || encounter.type === "wild";
@@ -164,7 +164,7 @@ function dcFor(card) {
  * ============================================================ */
 
 // shortcut: the 60 ft range is not checked, the GM rules on it; measure from the trainer's token if it starts to matter.
-export async function throwBall(trainer, item, token) {
+async function throwBall(trainer, item, token) {
   const text = labels();
   const actor = token?.actor;
   if (!actor) {

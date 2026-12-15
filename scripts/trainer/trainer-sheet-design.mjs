@@ -9,7 +9,7 @@
 const MODULE_ID = "poke5e-local";
 const SETTING = "trainerSheetDesign";
 
-export const TRAINER_SHEET_DESIGNS = Object.freeze({
+const TRAINER_SHEET_DESIGNS = Object.freeze({
   pc: { es: "Pixel Base", en: "Pixel Base", sheet: "TrainerPixelSheet" },
   rocket: { es: "Pixel Team Rocket", en: "Pixel Team Rocket", sheet: "TrainerPixelSheet" }
 });

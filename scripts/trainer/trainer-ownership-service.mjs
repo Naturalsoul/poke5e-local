@@ -484,7 +484,7 @@ export async function synchronizePokemonOwnershipFromTrainer(
 }
 
 
-export async function synchronizeTrainerPokemonOwnership(
+async function synchronizeTrainerPokemonOwnership(
   trainer
 ) {
 
