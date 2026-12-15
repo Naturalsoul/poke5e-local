@@ -1,7 +1,7 @@
 import {
   resolveStabAbilityBoost
 } from "../abilities/stab-ability-runtime.mjs";
-import { getLanguage as language } from "../core/i18n.mjs";
+import { getLanguage as language, byLanguage } from "../core/i18n.mjs";
 import { isAuthority, actorFromUuid } from "../core/foundry-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -1811,17 +1811,9 @@ function outrageFlavor(
     ) > 0
 
       ? (
-          language() === "en"
-
-            ? (
-                ` STAB +${resolution.stabBonus}${boostText} ` +
-                "applies only once per target."
-              )
-
-            : (
-                ` STAB +${resolution.stabBonus}${boostText} ` +
-                "se aplica solo una vez por objetivo."
-              )
+          byLanguage(language(), ` STAB +${resolution.stabBonus}${boostText} ` +
+                "applies only once per target.", ` STAB +${resolution.stabBonus}${boostText} ` +
+                "se aplica solo una vez por objetivo.")
         )
 
       : "";

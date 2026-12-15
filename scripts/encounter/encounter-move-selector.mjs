@@ -501,17 +501,7 @@ function createMoveIndex(
   }
 
   const collection =
-    Array.isArray(moves)
-      ? moves
-      : Array.isArray(
-          moves?.moves
-        )
-        ? moves.moves
-        : Array.isArray(
-            moves?.items
-          )
-          ? moves.items
-          : [];
+    [moves, moves?.moves, moves?.items].find(Array.isArray) ?? [];
 
   return new Map(
     collection

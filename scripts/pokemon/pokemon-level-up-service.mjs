@@ -1463,15 +1463,11 @@ export async function getPokemonLevelUpPreview(
     );
 
 
+  const peakPowerCap = sourceSr >= 15 ? 30 : 22;
   const abilityScoreCap =
-    isPeakPower
-      ? (
-          sourceSr >= 15
-            ? 30
-            : 22
-        )
-      : 20;
+    isPeakPower ? peakPowerCap : 20;
 
+  const increaseKind = isPeakPower ? "peak-power" : "standard";
 
   return {
     currentLevel,
@@ -1507,11 +1503,7 @@ export async function getPokemonLevelUpPreview(
 
       kind:
         requiresAbilityScoreIncrease
-          ? (
-              isPeakPower
-                ? "peak-power"
-                : "standard"
-            )
+          ? increaseKind
           : null,
 
       points:

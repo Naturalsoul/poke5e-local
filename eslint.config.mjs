@@ -148,8 +148,7 @@ export default [
 
       "no-lonely-if": "error",
 
-      // shortcut: warn while ~45 of 55 hits are inline `language === "en"` picks; raise to error after the i18n layer lands.
-      "no-nested-ternary": "warn",
+      "no-nested-ternary": "error",
 
       "no-unneeded-ternary": "error",
 

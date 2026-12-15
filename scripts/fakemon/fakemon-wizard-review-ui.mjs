@@ -1,3 +1,4 @@
+import { byLanguage } from "../core/i18n.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import {
   POKEMON_TYPES
@@ -32,14 +33,10 @@ export async function promptFakemonWizardReview({
       title:
         evolutionFlow
           ? (
-              language === "en"
-                ? "Fakemon Wizard · Step 7/7"
-                : "Fakemon Wizard · Paso 7/7"
+              byLanguage(language, "Fakemon Wizard · Step 7/7", "Fakemon Wizard · Paso 7/7")
             )
           : (
-              language === "en"
-                ? "Fakemon Wizard · Step 6/6"
-                : "Fakemon Wizard · Paso 6/6"
+              byLanguage(language, "Fakemon Wizard · Step 6/6", "Fakemon Wizard · Paso 6/6")
             )
     },
 
@@ -65,14 +62,10 @@ export async function promptFakemonWizardReview({
         label:
           evolutionFlow
             ? (
-                language === "en"
-                  ? "Back to Evolution requirements"
-                  : "Volver a requisitos de Evolution"
+                byLanguage(language, "Back to Evolution requirements", "Volver a requisitos de Evolution")
               )
             : (
-                language === "en"
-                  ? "Back to Moves & Abilities"
-                  : "Volver a Moves & Abilities"
+                byLanguage(language, "Back to Moves & Abilities", "Volver a Moves & Abilities")
               ),
 
         callback:
@@ -938,14 +931,10 @@ function renderEvolutionRuleReview(
     rule.abilityScoreMode ===
       "tradeoff"
       ? (
-          language === "en"
-            ? "Tradeoff · up to 24 with sacrifices"
-            : "Tradeoff · hasta 24 con sacrificios"
+          byLanguage(language, "Tradeoff · up to 24 with sacrifices", "Tradeoff · hasta 24 con sacrificios")
         )
       : (
-          language === "en"
-            ? "Standard Poke5e · maximum 20"
-            : "Standard Poke5e · máximo 20"
+          byLanguage(language, "Standard Poke5e · maximum 20", "Standard Poke5e · máximo 20")
         );
 
 

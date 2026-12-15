@@ -7,7 +7,7 @@ import {
   analyzeEvolutionAbilityScoreAllocation,
   evolutionAbilityScorePolicy
 } from "./pokemon-evolution-rules.mjs";
-import { getLanguage } from "../core/i18n.mjs";
+import { getLanguage, byLanguage } from "../core/i18n.mjs";
 
 const SKIP_EVOLUTION =
   "__skip__";
@@ -248,11 +248,9 @@ function evolutionChoiceContent(
 
             <p>
               ${
-                language === "en"
-                  ? (onDemand
+                byLanguage(language, onDemand
                       ? `Review the evolution requirements for ${escapeHtml(pokemon.name)} at its current level.`
-                      : `${escapeHtml(pokemon.name)} may evolve during this Level Up.`)
-                  : (onDemand
+                      : `${escapeHtml(pokemon.name)} may evolve during this Level Up.`, onDemand
                       ? `Revisa los requisitos de evolución de ${escapeHtml(pokemon.name)} en su nivel actual.`
                       : `${escapeHtml(pokemon.name)} puede evolucionar durante esta subida de nivel.`)
               }
@@ -282,9 +280,7 @@ function evolutionChoiceContent(
               selected
             >
               ${
-                language === "en"
-                  ? (onDemand ? "Cancel evolution" : "Do not evolve at this level")
-                  : (onDemand ? "Cancelar evolución" : "No evolucionar en este nivel")
+                byLanguage(language, onDemand ? "Cancel evolution" : "Do not evolve at this level", onDemand ? "Cancelar evolución" : "No evolucionar en este nivel")
               }
             </option>
 
@@ -297,11 +293,9 @@ function evolutionChoiceContent(
 
         <p class="hint">
           ${
-            language === "en"
-              ? (onDemand
+            byLanguage(language, onDemand
                   ? "Unavailable evolutions remain visible for inspection. Their requirements cannot be bypassed."
-                  : "Only evolutions whose automatically verifiable requirements are currently met are shown.")
-              : (onDemand
+                  : "Only evolutions whose automatically verifiable requirements are currently met are shown.", onDemand
                   ? "Se muestran también las evoluciones pendientes para consultar sus requisitos, pero no se pueden forzar."
                   : "Solo se muestran evoluciones cuyos requisitos verificables automáticamente se cumplen actualmente.")
           }
@@ -557,14 +551,10 @@ function conditionsMarkup(
                 ${
                   satisfied
                     ? (
-                        language === "en"
-                          ? "Requirement met"
-                          : "Requisito cumplido"
+                        byLanguage(language, "Requirement met", "Requisito cumplido")
                       )
                     : (
-                        language === "en"
-                          ? "Requirement not met"
-                          : "Requisito no cumplido"
+                        byLanguage(language, "Requirement not met", "Requisito no cumplido")
                       )
                 }
 
@@ -664,9 +654,7 @@ function evolutionPointFields(
         policy.allowsSacrifice
           ? `${minimumChange} / +${maximumChange}`
           : (
-              language === "en"
-                ? `Maximum +${maximumChange}`
-                : `Máximo +${maximumChange}`
+              byLanguage(language, `Maximum +${maximumChange}`, `Máximo +${maximumChange}`)
             );
 
 
@@ -796,14 +784,10 @@ function abilityCardMarkup(
     mode ===
       "retained"
       ? (
-          language === "en"
-            ? "Ability retained"
-            : "Ability conservada"
+          byLanguage(language, "Ability retained", "Ability conservada")
         )
       : (
-          language === "en"
-            ? "New Ability"
-            : "Nueva Ability"
+          byLanguage(language, "New Ability", "Nueva Ability")
         );
 
 
@@ -971,9 +955,7 @@ function abilitySelectionMarkup(
             ${
               choice.hidden
                 ? (
-                    language === "en"
-                      ? " (Hidden)"
-                      : " (Oculta)"
+                    byLanguage(language, " (Hidden)", " (Oculta)")
                   )
                 : ""
             }
@@ -1215,14 +1197,10 @@ function evolutionConfigurationContent(
                 candidate.abilityScoreMode ===
                   "tradeoff"
                   ? (
-                      language === "en"
-                        ? `Reach a net balance of ${candidate.evolutionPoints} points. Individual changes may range from -4 to +4 and final scores may reach 24. Every new point above 20 requires one sacrificed point elsewhere.`
-                        : `Alcanza un balance neto de ${candidate.evolutionPoints} puntos. Los cambios individuales pueden ir de -4 a +4 y los scores finales pueden llegar a 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.`
+                      byLanguage(language, `Reach a net balance of ${candidate.evolutionPoints} points. Individual changes may range from -4 to +4 and final scores may reach 24. Every new point above 20 requires one sacrificed point elsewhere.`, `Alcanza un balance neto de ${candidate.evolutionPoints} puntos. Los cambios individuales pueden ir de -4 a +4 y los scores finales pueden llegar a 24. Cada punto nuevo sobre 20 exige un punto sacrificado en otra característica.`)
                     )
                   : (
-                      language === "en"
-                        ? `Allocate exactly ${candidate.evolutionPoints} points. Maximum +4 to one Ability Score and maximum final score 20.`
-                        : `Distribuye exactamente ${candidate.evolutionPoints} puntos. Máximo +4 a una característica y puntuación final máxima 20.`
+                      byLanguage(language, `Allocate exactly ${candidate.evolutionPoints} points. Maximum +4 to one Ability Score and maximum final score 20.`, `Distribuye exactamente ${candidate.evolutionPoints} puntos. Máximo +4 a una característica y puntuación final máxima 20.`)
                     )
               }
             </p>
@@ -1912,14 +1890,10 @@ function syncEvolutionConfigurationUi(
       requiredSacrifice >
         sacrificed
         ? (
-            language === "en"
-              ? `${requiredSacrifice - sacrificed} additional sacrifice point(s) are required to sustain the new scores above 20.`
-              : `Faltan ${requiredSacrifice - sacrificed} punto(s) de sacrificio para sostener los scores nuevos sobre 20.`
+            byLanguage(language, `${requiredSacrifice - sacrificed} additional sacrifice point(s) are required to sustain the new scores above 20.`, `Faltan ${requiredSacrifice - sacrificed} punto(s) de sacrificio para sostener los scores nuevos sobre 20.`)
           )
         : (
-            language === "en"
-              ? "The sacrifice covers the new points above 20."
-              : "El sacrificio cubre los puntos nuevos sobre 20."
+            byLanguage(language, "The sacrifice covers the new points above 20.", "El sacrificio cubre los puntos nuevos sobre 20.")
           );
   }
 

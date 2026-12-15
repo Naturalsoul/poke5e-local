@@ -22,7 +22,7 @@ import { heldItemConfiguration } from "./held-item-config.mjs";
 import {
   isPokemonActor
 } from "../trainer/trainer-party-service.mjs";
-import { getLanguage as currentLanguage } from "../core/i18n.mjs";
+import { getLanguage as currentLanguage, byLanguage } from "../core/i18n.mjs";
 
 const MODULE_ID = "poke5e-local";
 const POKE5E_DATA_PATH =
@@ -902,9 +902,7 @@ function buildItemDescription(
         description
       )
     : (
-        language === "en"
-          ? "<p><em>No Poke5e description available.</em></p>"
-          : "<p><em>Sin descripción Poke5e disponible.</em></p>"
+        byLanguage(language, "<p><em>No Poke5e description available.</em></p>", "<p><em>Sin descripción Poke5e disponible.</em></p>")
       );
 }
 

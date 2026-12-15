@@ -101,13 +101,7 @@ function statusEffect(actor, status, {
     parent: actor,
     disabled,
     statuses: new Set([
-      status === "paralysis"
-        ? "poke5e-paralysis"
-        : status === "burned"
-          ? "poke5e-burned"
-          : status === "flinched"
-            ? "poke5e-flinched"
-            : status
+      ({ paralysis: "poke5e-paralysis", burned: "poke5e-burned", flinched: "poke5e-flinched" })[status] ?? status
     ]),
     getFlag(moduleId, key) {
       if (moduleId !== "poke5e-local") {return undefined;}
