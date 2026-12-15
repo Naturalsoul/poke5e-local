@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.20] — 2026-12-15
+
+- **La ventana de evolución funciona igual que antes:** se ordenó por dentro cómo se actualizan los puntos, el sacrificio
+  y el botón Evolucionar, y cada clic en + o − ya no actualiza la ventana dos veces.
+
 ## [1.1.19] — 2026-12-15
 
 - **Leech Seed funciona igual que antes:** se ordenó por dentro el daño y la curación de cada turno, y hay pruebas nuevas

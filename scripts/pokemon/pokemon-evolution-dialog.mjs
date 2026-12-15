@@ -1016,79 +1016,107 @@ function syncEvolutionAbilityPreview(form, root) {
   }
 }
 
+function setText(root, selector, text) {
+  const element = root.querySelector(selector);
+
+  if (element) {
+    element.textContent = String(text);
+  }
+}
+
+function setButtonDisabled(button, disabled) {
+  if (button instanceof HTMLButtonElement) {
+    button.disabled = disabled;
+  }
+}
+
+function syncEvolutionPointField(form, field) {
+  const input = evolutionPointInput(form, String(field.dataset.abilityId ?? ""));
+
+  if (!input) {
+    return;
+  }
+
+  const current = Number(field.dataset.currentScore ?? 0);
+
+  const minimumChange = Number(field.dataset.minChange ?? 0);
+
+  const maximumChange = Number(field.dataset.maxChange ?? 0);
+
+  const change = Math.max(minimumChange, Math.min(maximumChange, Number(input.value ?? 0)));
+
+  input.value = String(change);
+
+  setText(field, "[data-evolution-point-result]", current + change);
+
+  setText(field, "[data-evolution-point-value]", formatAbilityScoreChange(change));
+
+  setButtonDisabled(
+    field.querySelector('[data-evolution-point-action="decrease"]'),
+    change <= minimumChange,
+  );
+
+  setButtonDisabled(
+    field.querySelector('[data-evolution-point-action="increase"]'),
+    change >= maximumChange,
+  );
+}
+
+/** Null when the rules reject the scores: the dialog then keeps the Evolve button disabled. */
+function evolutionAllocation(form, root, points, mode) {
+  try {
+    return analyzeEvolutionAbilityScoreAllocation({
+      currentScores: evolutionCurrentScores(root),
+
+      requestedChanges: evolutionPointChanges(form),
+
+      points,
+
+      mode,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function syncEvolutionTradeoffStatus(root, requiredSacrifice, sacrificed) {
+  const missing = requiredSacrifice - sacrificed;
+
+  const language = getLanguage();
+
+  setText(
+    root,
+    "[data-evolution-tradeoff-status]",
+    missing > 0
+      ? byLanguage(
+          language,
+          `${missing} additional sacrifice point(s) are required to sustain the new scores above 20.`,
+          `Faltan ${missing} punto(s) de sacrificio para sostener los scores nuevos sobre 20.`,
+        )
+      : byLanguage(
+          language,
+          "The sacrifice covers the new points above 20.",
+          "El sacrificio cubre los puntos nuevos sobre 20.",
+        ),
+  );
+}
+
 function syncEvolutionConfigurationUi(form, root) {
   const points = Number(root.dataset.evolutionPoints ?? 0);
 
   const mode = String(root.dataset.evolutionAbilityScoreMode ?? "standard");
 
   for (const field of root.querySelectorAll("[data-evolution-point-field]")) {
-    const abilityId = String(field.dataset.abilityId ?? "");
-
-    const input = evolutionPointInput(form, abilityId);
-
-    if (!input) {
-      continue;
-    }
-
-    const current = Number(field.dataset.currentScore ?? 0);
-
-    const minimumChange = Number(field.dataset.minChange ?? 0);
-
-    const maximumChange = Number(field.dataset.maxChange ?? 0);
-
-    const change = Math.max(
-      minimumChange,
-
-      Math.min(
-        maximumChange,
-
-        Number(input.value ?? 0),
-      ),
-    );
-
-    input.value = String(change);
-
-    const result = field.querySelector("[data-evolution-point-result]");
-
-    const output = field.querySelector("[data-evolution-point-value]");
-
-    if (result) {
-      result.textContent = String(current + change);
-    }
-
-    if (output) {
-      output.textContent = formatAbilityScoreChange(change);
-    }
-
-    const decreaseButton = field.querySelector('[data-evolution-point-action="decrease"]');
-
-    const increaseButton = field.querySelector('[data-evolution-point-action="increase"]');
-
-    if (decreaseButton instanceof HTMLButtonElement) {
-      decreaseButton.disabled = change <= minimumChange;
-    }
-
-    if (increaseButton instanceof HTMLButtonElement) {
-      increaseButton.disabled = change >= maximumChange;
-    }
+    syncEvolutionPointField(form, field);
   }
 
-  let allocation;
+  const allocation = evolutionAllocation(form, root, points, mode);
 
-  try {
-    allocation = analyzeEvolutionAbilityScoreAllocation({
-      currentScores: evolutionCurrentScores(root),
-
-      requestedChanges: evolutionPointChanges(form),
-
-      points,
-      mode,
-    });
-  } catch {
-    allocation = null;
-  }
-
-  const netPoints = Number(allocation?.netPoints ?? 0);
+  const { netPoints, sacrificedPoints, overcapPoints } = allocation ?? {
+    netPoints: 0,
+    sacrificedPoints: 0,
+    overcapPoints: 0,
+  };
 
   /*
    * En Standard mantenemos la UX anterior:
@@ -1101,59 +1129,20 @@ function syncEvolutionConfigurationUi(form, root) {
    */
   if (mode === "standard" && netPoints >= points) {
     for (const button of root.querySelectorAll('[data-evolution-point-action="increase"]')) {
-      if (button instanceof HTMLButtonElement) {
-        button.disabled = true;
-      }
+      setButtonDisabled(button, true);
     }
   }
 
-  const difference = points - netPoints;
+  setText(root, "[data-evolution-points-spent]", netPoints);
 
-  const spentElement = root.querySelector("[data-evolution-points-spent]");
+  setText(root, "[data-evolution-points-remaining]", formatAbilityScoreChange(points - netPoints));
 
-  const remainingElement = root.querySelector("[data-evolution-points-remaining]");
+  setText(root, "[data-evolution-points-sacrificed]", sacrificedPoints);
 
-  const sacrificedElement = root.querySelector("[data-evolution-points-sacrificed]");
+  setText(root, "[data-evolution-points-overcap]", overcapPoints);
 
-  const overcapElement = root.querySelector("[data-evolution-points-overcap]");
-
-  if (spentElement) {
-    spentElement.textContent = String(netPoints);
-  }
-
-  if (remainingElement) {
-    remainingElement.textContent = formatAbilityScoreChange(difference);
-  }
-
-  if (sacrificedElement) {
-    sacrificedElement.textContent = String(allocation?.sacrificedPoints ?? 0);
-  }
-
-  if (overcapElement) {
-    overcapElement.textContent = String(allocation?.overcapPoints ?? 0);
-  }
-
-  const tradeoffStatus = root.querySelector("[data-evolution-tradeoff-status]");
-
-  if (tradeoffStatus && mode === "tradeoff") {
-    const requiredSacrifice = Number(allocation?.overcapPoints ?? 0);
-
-    const sacrificed = Number(allocation?.sacrificedPoints ?? 0);
-
-    const language = getLanguage();
-
-    tradeoffStatus.textContent =
-      requiredSacrifice > sacrificed
-        ? byLanguage(
-            language,
-            `${requiredSacrifice - sacrificed} additional sacrifice point(s) are required to sustain the new scores above 20.`,
-            `Faltan ${requiredSacrifice - sacrificed} punto(s) de sacrificio para sostener los scores nuevos sobre 20.`,
-          )
-        : byLanguage(
-            language,
-            "The sacrifice covers the new points above 20.",
-            "El sacrificio cubre los puntos nuevos sobre 20.",
-          );
+  if (mode === "tradeoff") {
+    syncEvolutionTradeoffStatus(root, overcapPoints, sacrificedPoints);
   }
 
   syncEvolutionAbilityPreview(form, root);
@@ -1161,11 +1150,7 @@ function syncEvolutionConfigurationUi(form, root) {
   const complete =
     allocation?.valid === true && manualConditionsComplete(form) && abilitySelectionComplete(form);
 
-  const confirmButton = form.querySelector("footer button");
-
-  if (confirmButton instanceof HTMLButtonElement) {
-    confirmButton.disabled = !complete;
-  }
+  setButtonDisabled(form.querySelector("footer button"), !complete);
 }
 
 function formatAbilityScoreChange(value) {
@@ -1251,8 +1236,6 @@ function activateEvolutionConfigurationUi(dialog) {
 
       input.value = String(value - 1);
     }
-
-    syncEvolutionConfigurationUi(form, root);
 
     syncEvolutionConfigurationUi(form, root);
   });
