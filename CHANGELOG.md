@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.5] — 2026-12-14
+
+- **Fuera el registro del importador que nunca se usaba:** `registerPokemonImporter` y sus alias no se llamaban desde ninguna parte desde la primera versión, así que su botón, su API y la migración de Prototype Tokens nunca corrían. Se borran junto con `openPokemonImporter` y `migratePokemonPrototypeTokens`; los 811 Pokémon del mundo ya tienen el token bien configurado. El botón «Importador Pokémon» de los controles de escena lo pone `main.mjs` y sigue igual.
+
 ## [0.161.4] — 2026-12-14
 
 - **Fakemon Studio en cuatro archivos, sin cambios visibles:** `fakemon-studio.mjs` (7194 líneas) queda con la clase de la ventana (4149). Salen `fakemon-studio-drafts.mjs` (borradores y validación de referencias), `fakemon-studio-markup.mjs` (lista, pestañas, plantillas y respaldos) y `fakemon-studio-editor-markup.mjs` (el editor y sus campos). Las 46 declaraciones se movieron tal cual.
