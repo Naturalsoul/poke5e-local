@@ -774,6 +774,9 @@ async function useSaveActivity(activity) {
       consume: false,
 
       subsequentActions: false,
+
+      // An area Move would wait forever for someone to place its template.
+      create: { measuredTemplate: false },
     },
     {
       configure: false,

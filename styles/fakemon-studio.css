@@ -1139,8 +1139,7 @@ input[readonly] {
 }
 
 
-.fakemon-studio__toggle,
-.fakemon-studio__inline-check {
+.fakemon-studio__toggle {
   display: inline-flex;
 
   align-items: center;
@@ -1567,32 +1566,6 @@ strong {
     rgba(0, 0, 0, 0.08);
 }
 
-
-.fakemon-studio__collection-row--ability {
-  grid-template-columns:
-    minmax(180px, 1fr)
-    90px
-    30px;
-}
-
-
-.fakemon-studio__collection-row--move {
-  grid-template-columns:
-    75px
-    minmax(220px, 1fr)
-    30px;
-}
-
-
-.fakemon-studio__collection-row--tm {
-  grid-template-columns:
-    75px
-    minmax(220px, 1fr)
-    95px
-    30px;
-}
-
-
 .fakemon-studio__collection-row--speed {
   grid-template-columns:
     minmax(160px, 1fr)
@@ -1891,42 +1864,6 @@ span {
       rgba(0, 0, 0, 0.08)
     );
 }
-
-
-.fakemon-studio__evolution-card-main {
-  display: flex;
-
-  min-width: 0;
-
-  flex-direction: column;
-
-  gap: 2px;
-}
-
-
-.fakemon-studio__evolution-card-main
-strong {
-  color:
-    var(--fakemon-cream);
-
-  font-size: var(--poke5e-ui-text-md);
-}
-
-
-.fakemon-studio__evolution-card-main
-small,
-.fakemon-studio__evolution-card-main
-span {
-  overflow: hidden;
-
-  color:
-    var(--fakemon-muted);
-
-  font-size: var(--poke5e-ui-text-xs);
-
-  text-overflow: ellipsis;
-}
-
 
 .fakemon-studio__evolution-card-meta {
   flex: 0 0 auto;
@@ -2302,147 +2239,6 @@ button {
   font-size: var(--poke5e-ui-text-xs) !important;
 }
 
-
-/* TABLE */
-
-.fakemon-studio__catalog-table {
-  min-width: 0;
-
-  overflow: hidden;
-
-  border:
-    1px solid
-    color-mix(in srgb, var(--poke5e-ui-border) 55%, transparent);
-
-  border-radius: 6px;
-
-  background:
-    rgba(0, 0, 0, 0.075);
-}
-
-
-.fakemon-studio__catalog-head {
-  display: grid;
-
-  align-items: center;
-
-  min-height: 25px;
-
-  gap: 6px;
-
-  padding:
-    4px
-    6px;
-
-  border-bottom:
-    1px solid
-    var(--fakemon-border);
-
-  background:
-    rgba(0, 0, 0, 0.18);
-
-  color:
-    var(--fakemon-muted);
-
-  font-size: var(--poke5e-ui-text-2xs);
-  font-weight: 900;
-
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-
-.fakemon-studio__catalog-head--ability {
-  grid-template-columns:
-    minmax(180px, 1fr)
-    94px
-    30px;
-}
-
-
-.fakemon-studio__catalog-head--move {
-  grid-template-columns:
-    82px
-    minmax(200px, 1fr)
-    30px;
-}
-
-
-.fakemon-studio__catalog-head--tm {
-  grid-template-columns:
-    76px
-    minmax(200px, 1fr)
-    100px
-    30px;
-}
-
-
-.fakemon-studio__catalog-body {
-  display: flex;
-
-  min-width: 0;
-
-  flex-direction: column;
-}
-
-
-.fakemon-studio__catalog-row {
-  display: grid;
-
-  align-items: center;
-
-  min-width: 0;
-
-  gap: 6px;
-
-  padding:
-    6px;
-
-  border-bottom:
-    1px solid
-    var(--fakemon-border-soft);
-
-  transition:
-    background 100ms ease;
-}
-
-
-.fakemon-studio__catalog-row:last-child {
-  border-bottom: 0;
-}
-
-
-.fakemon-studio__catalog-row:hover {
-  background:
-    rgba(255, 255, 255, 0.025);
-}
-
-
-.fakemon-studio__catalog-row--ability {
-  grid-template-columns:
-    minmax(180px, 1fr)
-    94px
-    30px;
-}
-
-
-.fakemon-studio__catalog-row--move {
-  grid-template-columns:
-    82px
-    minmax(200px, 1fr)
-    30px;
-}
-
-
-.fakemon-studio__catalog-row--tm {
-  grid-template-columns:
-    76px
-    minmax(200px, 1fr)
-    100px
-    30px;
-}
-
-
 /* CANONICAL REFERENCE */
 
 .fakemon-studio__reference-cell {
@@ -2481,46 +2277,6 @@ small {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-
-/* LEVEL */
-
-.fakemon-studio__level-cell {
-  display: grid;
-
-  grid-template-columns:
-    22px
-    minmax(0, 1fr);
-
-  align-items: center;
-
-  gap: 3px;
-}
-
-
-.fakemon-studio__level-cell
-span {
-  color:
-    var(--fakemon-muted);
-
-  font-size: var(--poke5e-ui-text-2xs);
-  font-weight: 900;
-}
-
-
-.fakemon-studio__level-cell
-input {
-  width: 100%;
-
-  padding:
-    2px
-    3px !important;
-
-  text-align: center;
-
-  font-weight: 900;
-}
-
 
 /* HIDDEN ABILITY */
 
@@ -2634,40 +2390,6 @@ small {
   font-weight: 900 !important;
 }
 
-
-/* EMPTY */
-
-.fakemon-studio__catalog-empty {
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  gap: 6px;
-
-  min-height: 48px;
-
-  padding: 10px;
-
-  color:
-    var(--fakemon-muted);
-
-  font-size: var(--poke5e-ui-text-xs);
-  font-weight: 700;
-
-  text-align: center;
-}
-
-
-.fakemon-studio__catalog-empty
-i {
-  color:
-    var(--fakemon-red);
-
-  opacity: 0.72;
-}
-
-
 /* RESPONSIVE */
 
 @media (max-width: 1050px) {
@@ -2678,36 +2400,6 @@ i {
   }
 }
 
-
-@media (max-width: 820px) {
-
-  .fakemon-studio__catalog-head--ability,
-  .fakemon-studio__catalog-row--ability {
-    grid-template-columns:
-      minmax(150px, 1fr)
-      82px
-      30px;
-  }
-
-
-  .fakemon-studio__catalog-head--move,
-  .fakemon-studio__catalog-row--move {
-    grid-template-columns:
-      72px
-      minmax(150px, 1fr)
-      30px;
-  }
-
-
-  .fakemon-studio__catalog-head--tm,
-  .fakemon-studio__catalog-row--tm {
-    grid-template-columns:
-      66px
-      minmax(150px, 1fr)
-      82px
-      30px;
-  }
-}
 
 /* ============================================================
  * FAKEMON STUDIO — MEDIA & ARTWORK v2.2.3
@@ -4192,35 +3884,7 @@ input {
     #e78379;
 }
 
-
 /* EGG MOVES */
-
-.fakemon-studio__egg-reference-feedback {
-  display: flex;
-
-  align-items: flex-start;
-
-  min-height: 14px;
-
-  gap: 4px;
-
-  color:
-    var(--fakemon-muted);
-
-  font-size: var(--poke5e-ui-text-2xs);
-  font-weight: 800;
-
-  line-height: 1.3;
-}
-
-
-.fakemon-studio__egg-reference-feedback
-i {
-  flex: 0 0 auto;
-
-  margin-top: 1px;
-}
-
 
 .fakemon-studio__egg-moves-field[
   data-reference-state="valid"
@@ -4229,16 +3893,6 @@ textarea {
   border-color:
     color-mix(in srgb, var(--poke5e-ui-success) 55%, transparent);
 }
-
-
-.fakemon-studio__egg-moves-field[
-  data-reference-state="valid"
-]
-.fakemon-studio__egg-reference-feedback {
-  color:
-    color-mix(in srgb, var(--poke5e-ui-success) 65%, var(--poke5e-ui-text));
-}
-
 
 .fakemon-studio__egg-moves-field[
   data-reference-state="invalid"
@@ -4250,16 +3904,6 @@ textarea {
   background:
     color-mix(in srgb, var(--poke5e-ui-accent) 4.5%, transparent);
 }
-
-
-.fakemon-studio__egg-moves-field[
-  data-reference-state="invalid"
-]
-.fakemon-studio__egg-reference-feedback {
-  color:
-    #e78379;
-}
-
 
 /* KEEP FOCUS VISIBLE */
 

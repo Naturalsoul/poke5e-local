@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.11] — 2026-12-15
+
+- **La prueba de salvaciones ya no se cuelga:** `Poke5eRegression.runSaveFixtures()` quedaba esperando una plantilla
+  cuando elegía un Move de área, y dejaba actores y un token de prueba en el mundo. Ahora termina sola y los borra;
+  si se corta a medias, `cleanupFixtures()` también quita el token.
+- **Estilos sin uso fuera:** se quitaron 34 clases que ninguna ventana usaba. Todo se ve igual que antes.
+
 ## [1.1.10] — 2026-12-15
 
 - **Subida de nivel del entrenador más ordenada por dentro:** cada elección que pide un nivel se revisa en su propio

@@ -490,12 +490,21 @@ export async function cleanupFoundryRegressionFixtures({ notify = true } = {}) {
 
   const sceneFailures = await deleteFixtureDocuments(scenes);
 
+  // The Save fixture puts its token on the GM's own scene, not on a temporary one.
+  const tokens = game.scenes
+    .filter(scene => !isRegressionFixture(scene))
+    .flatMap(scene => scene.tokens.filter(isRegressionFixture));
+
+  const tokenFailures = await deleteFixtureDocuments(tokens);
+
   const actorFailures = await deleteFixtureDocuments(actors);
 
-  const failures = [...sceneFailures, ...actorFailures];
+  const failures = [...sceneFailures, ...tokenFailures, ...actorFailures];
 
   const resultData = {
     scenes: scenes.length,
+
+    tokens: tokens.length,
 
     actors: actors.length,
 
@@ -509,7 +518,7 @@ export async function cleanupFoundryRegressionFixtures({ notify = true } = {}) {
       );
     } else {
       ui.notifications.info(
-        `Poke5e Regression: cleanup completo (${scenes.length} escena/s, ${actors.length} actor/es).`,
+        `Poke5e Regression: cleanup completo (${scenes.length} escena/s, ${tokens.length} token/s, ${actors.length} actor/es).`,
       );
     }
   }
