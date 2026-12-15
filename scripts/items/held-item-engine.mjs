@@ -571,7 +571,7 @@ export async function repairHeldAirBalloon(actor) {
 }
 
 async function speciesCanEvolve(actor) {
-  const { loadDatabase } = await import("../import/importer.mjs");
+  const { loadDatabase } = await import("../import/pokemon-repository.mjs");
   return evolutionCandidatesFrom((await loadDatabase()).evolutions, actor.getFlag(MODULE_ID, "sourceId")).length > 0;
 }
 

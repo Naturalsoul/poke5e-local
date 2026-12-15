@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.1] — 2026-12-14
+
+- **Importador dividido en seis archivos, sin cambios en la partida:** `importer.mjs` (4519 líneas) queda con la ventana del importador (1504). El resto pasa a `import-common.mjs` (constantes de tipos, idioma y utilidades), `pokemon-repository.mjs` (datos y `loadDatabase`), `pokemon-import-service.mjs` (importar y reconstruir Pokémon, carpetas), `pokemon-actor-sync.mjs` (actualizar un Actor conservando PV, objetos y estado) y `pokemon-data-migrations.mjs` (tokens, levitación, tamaños). Las 83 declaraciones se movieron tal cual, comprobado por script; sin ciclos de imports.
+
 ## [0.161.0] — 2026-12-14
 
 - **Fuera las migraciones antiguas del importador:** se borran la reparación de ítems con fórmulas de daño inválidas, la migración Shiny de Pokémon de Entrenador y la migración de género, junto con el botón «Reparar datos antiguos» y sus llamadas al cargar el mundo. Los 811 Pokémon del mundo ya tenían su proporción de género. También sale el alias `migratePokemonLinkedPrototypeTokens`. La migración de tokens, la de levitación y la de tamaños de especie siguen igual. El importador baja de 5780 a 4519 líneas.

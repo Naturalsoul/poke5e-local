@@ -32,13 +32,9 @@ import { registerPokemonAbilityIcons } from "./abilities/pokemon-ability-icons.m
 import { registerTrainerCombatReactions } from "./trainer/trainer-combat-reactions.mjs";
 import { registerTrainerReactionService } from "./trainer/trainer-reaction-service.mjs";
 import { registerTrainerPathActions } from "./trainer/trainer-path-actions.mjs";
-import {
-  Poke5eImporter,
-  loadDatabase,
-  migratePokemonHoverMovement,
-  migratePokemonSpeciesSizes,
-  SPECIES_SIZES_SETTING
-} from "./import/importer.mjs";
+import { Poke5eImporter } from "./import/importer.mjs";
+import { loadDatabase } from "./import/pokemon-repository.mjs";
+import { migratePokemonHoverMovement, migratePokemonSpeciesSizes, SPECIES_SIZES_SETTING } from "./import/pokemon-data-migrations.mjs";
 
 import {
   PokemonEncounterPlanner

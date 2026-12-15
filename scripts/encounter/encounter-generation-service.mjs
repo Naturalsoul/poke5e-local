@@ -2,9 +2,7 @@ import {
   buildMoveItem
 } from "../import/builder.mjs";
 
-import {
-  importPokemon
-} from "../import/importer.mjs";
+import { importPokemon } from "../import/pokemon-import-service.mjs";
 
 import {
   buildEncounterEntryKey,
