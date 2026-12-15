@@ -1,4 +1,4 @@
-import { missingHoverMovementUpdate } from "./builder.mjs";
+import { missingHoverMovementUpdate } from "./pokemon-stats-builder.mjs";
 import { revisedSpeciesSize, revisedTokenSize } from "../pokemon/species-size-changes.mjs";
 import { MODULE_ID, getDocumentFlag, isPoke5eActor } from "./import-common.mjs";
 import { repository } from "./pokemon-repository.mjs";

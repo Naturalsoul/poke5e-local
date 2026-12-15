@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { installFoundryUtils } from "./helpers/foundry-mocks.mjs";
-import { buildMoveDescription } from "../scripts/import/builder.mjs";
+import { buildMoveDescription } from "../scripts/import/move-item-builder.mjs";
 import { repairPoke5eMoveDescriptions } from "../scripts/moves/move-description-repair-service.mjs";
 import { syncPoke5eMoveCompendium } from "../scripts/items/item-catalog-service.mjs";
 

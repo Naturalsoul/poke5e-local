@@ -1,4 +1,5 @@
-import { buildMoveDescription, resolveOnSaveMode } from "../import/builder.mjs";
+import { buildMoveDescription } from "../import/move-item-builder.mjs";
+import { resolveOnSaveMode } from "../import/move-activity-builder.mjs";
 
 const MODULE_ID = "poke5e-local";
 const MANAGED_KINDS = new Set(["move", "move-template"]);

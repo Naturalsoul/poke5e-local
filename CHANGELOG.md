@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.2] — 2026-12-14
+
+- **Builder dividido en ocho archivos, sin cambios en la partida:** `builder.mjs` (5231 líneas) queda con las funciones públicas y el armado del Actor (1130). Salen `builder-common.mjs`, `pokemon-stats-builder.mjs` (PV, características, habilidades de tirada, movimiento, defensas), `ability-item-builder.mjs`, `move-item-builder.mjs`, `move-activity-builder.mjs`, `move-target-builder.mjs` y `move-damage-builder.mjs`. Las 116 declaraciones se movieron tal cual. En Foundry, los 830 Moves (3 niveles × 2 idiomas), las 330 Habilidades y 116 especies salen idénticos con el builder anterior y el nuevo.
+
 ## [0.161.1] — 2026-12-14
 
 - **Importador dividido en seis archivos, sin cambios en la partida:** `importer.mjs` (4519 líneas) queda con la ventana del importador (1504). El resto pasa a `import-common.mjs` (constantes de tipos, idioma y utilidades), `pokemon-repository.mjs` (datos y `loadDatabase`), `pokemon-import-service.mjs` (importar y reconstruir Pokémon, carpetas), `pokemon-actor-sync.mjs` (actualizar un Actor conservando PV, objetos y estado) y `pokemon-data-migrations.mjs` (tokens, levitación, tamaños). Las 83 declaraciones se movieron tal cual, comprobado por script; sin ciclos de imports.
