@@ -798,7 +798,10 @@ async function restoreOptionalFlag(pokemon, key, value) {
     return;
   }
 
-  await pokemon.setFlag(MODULE_ID, key, foundry.utils.deepClone(value));
+  // setFlag merges objects and would keep what the evolution added; "==" replaces.
+  await pokemon.update({
+    [`flags.${MODULE_ID}.==${key}`]: foundry.utils.deepClone(value),
+  });
 }
 
 async function restoreAbilityItem(pokemon, snapshot) {
