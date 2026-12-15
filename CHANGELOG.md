@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.15] — 2026-12-15
+
+- **Subir de nivel a un entrenador funciona igual que antes:** se ordenó por dentro la lectura de lo que eliges
+  en esa ventana (HP, Specialization, Path, feat) y ahora tiene pruebas propias.
+
 ## [1.1.14] — 2026-12-15
 
 - **El asistente de Fakemon cuenta bien los pasos:** al diseñar una evolución decía "Paso 5/6" y luego "Paso 7/7".

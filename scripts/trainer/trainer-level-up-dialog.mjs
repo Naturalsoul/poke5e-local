@@ -849,125 +849,155 @@ function readAbilityScoreIncreases(form, preview) {
   );
 }
 
-function readTrainerChoices(button, preview, language) {
-  const form = button.form;
+function fieldValue(form, name) {
+  return String(form.elements.namedItem(name)?.value ?? "").trim();
+}
 
+/** Reads a choice this level needs. Leaving it empty stops the level up with the message. */
+function requiredChoice(form, name, message) {
+  const value = fieldValue(form, name);
+
+  if (!value) {
+    throw new Error(message);
+  }
+
+  return value;
+}
+
+function readHobbyistChoices(form, language) {
+  const hobbyistSpecializationId = fieldValue(form, "hobbyistSpecializationId");
+
+  const hobbyistSkillIds = [fieldValue(form, "hobbyistSkill1"), fieldValue(form, "hobbyistSkill2")];
+
+  const [skill1, skill2] = hobbyistSkillIds;
+
+  if (!hobbyistSpecializationId || !skill1 || !skill2 || skill1 === skill2) {
+    throw new Error(
+      byLanguage(
+        language,
+        "Hobbyist requires an additional Specialization and two different new Skills.",
+        "Hobbyist requiere una Specialization adicional y dos Skills nuevas diferentes.",
+      ),
+    );
+  }
+
+  return { hobbyistSpecializationId, hobbyistSkillIds };
+}
+
+function readPathChoices(form, preview, pathId, language) {
+  const choices =
+    preview.requiresPath && pathId === "hobbyist" ? readHobbyistChoices(form, language) : {};
+
+  if (preview.pathFeatureChoice === "ace-trainer-ability") {
+    choices.tacticalMasteryAbilityId = requiredChoice(
+      form,
+      "pathFeatureAbilityId",
+      byLanguage(
+        language,
+        "Tactical Mastery requires an Ability Score.",
+        "Tactical Mastery requiere seleccionar un Ability Score.",
+      ),
+    );
+  }
+
+  if (preview.pathFeatureChoice === "type-master-resistance") {
+    choices.storingPowerResistanceType = requiredChoice(
+      form,
+      "pathFeatureResistanceType",
+      byLanguage(
+        language,
+        "Storing Power requires a resistance type.",
+        "Storing Power requiere seleccionar un tipo de resistencia.",
+      ),
+    );
+  }
+
+  return choices;
+}
+
+function readHpMode(form, language) {
   const hpMode = String(form.elements.hpMode?.value ?? "fixed");
 
   if (hpMode !== "fixed" && hpMode !== "roll") {
     throw new Error(
-      language === "en"
-        ? "You must choose a valid HP gain method."
-        : "Debes elegir un método válido para la ganancia de HP.",
+      byLanguage(
+        language,
+        "You must choose a valid HP gain method.",
+        "Debes elegir un método válido para la ganancia de HP.",
+      ),
     );
   }
 
-  const abilityScoreIncreases = readAbilityScoreIncreases(form, preview);
+  return hpMode;
+}
+
+export function readTrainerChoices(button, preview, language) {
+  const form = button.form;
+
+  const hpMode = readHpMode(form, language);
 
   const specializationId = preview.requiresSpecialization
-    ? String(form.elements.namedItem("levelSpecializationId")?.value ?? "")
+    ? requiredChoice(
+        form,
+        "levelSpecializationId",
+        byLanguage(
+          language,
+          "You must choose a Specialization.",
+          "Debes seleccionar una Specialization.",
+        ),
+      )
     : null;
-
-  if (preview.requiresSpecialization && !specializationId) {
-    throw new Error(
-      language === "en"
-        ? "You must choose a Specialization."
-        : "Debes seleccionar una Specialization.",
-    );
-  }
 
   const trainerResolveSaveId = preview.requiresTrainerResolveSave
-    ? String(form.elements.namedItem("trainerResolveSaveId")?.value ?? "")
+    ? requiredChoice(
+        form,
+        "trainerResolveSaveId",
+        byLanguage(
+          language,
+          "Trainer's Resolve requires a new Saving Throw proficiency.",
+          "Trainer's Resolve requiere elegir una nueva Saving Throw proficiency.",
+        ),
+      )
     : null;
-
-  if (preview.requiresTrainerResolveSave && !trainerResolveSaveId) {
-    throw new Error(
-      language === "en"
-        ? "Trainer's Resolve requires a new Saving Throw proficiency."
-        : "Trainer's Resolve requiere elegir una nueva Saving Throw proficiency.",
-    );
-  }
 
   const epicBoonFeatName = preview.requiresEpicBoon
-    ? String(form.elements.namedItem("epicBoonFeatName")?.value ?? "").trim()
+    ? requiredChoice(
+        form,
+        "epicBoonFeatName",
+        byLanguage(
+          language,
+          "Epic Boon requires choosing a feat.",
+          "Epic Boon requiere seleccionar un feat.",
+        ),
+      )
     : null;
 
-  if (preview.requiresEpicBoon && !epicBoonFeatName) {
-    throw new Error(
-      language === "en"
-        ? "Epic Boon requires choosing a feat."
-        : "Epic Boon requiere seleccionar un feat.",
-    );
-  }
-
-  const pathId = preview.requiresPath ? String(form.elements.pathId.value ?? "") : preview.pathId;
-
-  if (preview.requiresPath && !pathId) {
-    throw new Error(
-      language === "en" ? "You must choose a Trainer Path." : "Debes seleccionar un Trainer Path.",
-    );
-  }
-
-  const pathChoices = {};
-
-  if (preview.requiresPath && pathId === "hobbyist") {
-    const hobbyistChoiceId = String(form.elements.hobbyistSpecializationId?.value ?? "");
-
-    const skill1 = String(form.elements.hobbyistSkill1?.value ?? "");
-
-    const skill2 = String(form.elements.hobbyistSkill2?.value ?? "");
-
-    if (!hobbyistChoiceId || !skill1 || !skill2 || skill1 === skill2) {
-      throw new Error(
-        language === "en"
-          ? "Hobbyist requires an additional Specialization and two different new Skills."
-          : "Hobbyist requiere una Specialization adicional y dos Skills nuevas diferentes.",
-      );
-    }
-
-    pathChoices.hobbyistSpecializationId = hobbyistChoiceId;
-
-    pathChoices.hobbyistSkillIds = [skill1, skill2];
-  }
-
-  if (preview.pathFeatureChoice === "ace-trainer-ability") {
-    const abilityId = String(form.elements.namedItem("pathFeatureAbilityId")?.value ?? "");
-
-    if (!abilityId) {
-      throw new Error(
-        language === "en"
-          ? "Tactical Mastery requires an Ability Score."
-          : "Tactical Mastery requiere seleccionar un Ability Score.",
-      );
-    }
-
-    pathChoices.tacticalMasteryAbilityId = abilityId;
-  }
-
-  if (preview.pathFeatureChoice === "type-master-resistance") {
-    const resistanceType = String(
-      form.elements.namedItem("pathFeatureResistanceType")?.value ?? "",
-    );
-
-    if (!resistanceType) {
-      throw new Error(
-        language === "en"
-          ? "Storing Power requires a resistance type."
-          : "Storing Power requiere seleccionar un tipo de resistencia.",
-      );
-    }
-
-    pathChoices.storingPowerResistanceType = resistanceType;
-  }
+  const pathId = preview.requiresPath
+    ? requiredChoice(
+        form,
+        "pathId",
+        byLanguage(
+          language,
+          "You must choose a Trainer Path.",
+          "Debes seleccionar un Trainer Path.",
+        ),
+      )
+    : preview.pathId;
 
   return {
     pathId,
-    pathChoices,
+
+    pathChoices: readPathChoices(form, preview, pathId, language),
+
     specializationId,
+
     trainerResolveSaveId,
+
     epicBoonFeatName,
+
     hpMode,
-    abilityScoreIncreases,
+
+    abilityScoreIncreases: readAbilityScoreIncreases(form, preview),
   };
 }
 
