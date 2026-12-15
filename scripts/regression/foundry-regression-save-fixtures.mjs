@@ -784,250 +784,178 @@ async function useSaveActivity(activity) {
   );
 }
 
-async function executeSaveScenario({ activity, item, target, ability, dc, expectedSuccess }) {
+/** Collects the checks of one scenario, with the ids and the Item name they all share. */
+function scenarioReport(item, expectedSuccess) {
   const checks = [];
 
-  const usage = await useSaveActivity(activity);
+  const add = (status, step, message, details) =>
+    checks.push(
+      result(
+        status,
+        `save.${expectedSuccess ? "success" : "failure"}.${step}`,
+        `${item.name}: ${message}`,
+        details ?? null,
+      ),
+    );
 
-  const usageMessage = usage?.message ?? null;
+  return { checks, add };
+}
 
-  if (!usageMessage) {
-    return {
-      checks: [
-        fail(
-          `save.${expectedSuccess ? "success" : "failure"}.usage-message`,
-          `${item.name}: SaveActivity.use no creó Usage Message.`,
-        ),
-      ],
-
-      usageMessage: null,
-
-      outcome: null,
-    };
-  }
-
-  checks.push(
-    pass(
-      `save.${expectedSuccess ? "success" : "failure"}.usage-message`,
-      `${item.name}: Usage Message real creado.`,
-      {
-        messageId: usageMessage.id,
-      },
-    ),
-  );
-
+function captureForcedSave({ ability, dc }, usageMessage, add) {
   const button = usageSaveButton(usageMessage, ability);
 
   if (!button) {
-    checks.push(
-      fail(
-        `save.${expectedSuccess ? "success" : "failure"}.button`,
-        `${item.name}: Usage Message no contiene button[data-action=rollSave].`,
-      ),
-    );
+    add("fail", "button", "Usage Message no contiene button[data-action=rollSave].");
 
-    return {
-      checks,
-      usageMessage,
-      outcome: null,
-    };
+    return false;
   }
 
-  const captured = dispatchSaveCapture(usageMessage, button, dc);
+  if (!dispatchSaveCapture(usageMessage, button, dc)) {
+    add("fail", "capture", "no se pudo disparar el contexto de Save.");
 
-  if (!captured) {
-    checks.push(
-      fail(
-        `save.${expectedSuccess ? "success" : "failure"}.capture`,
-        `${item.name}: no se pudo disparar el contexto de Save.`,
-      ),
-    );
-
-    return {
-      checks,
-      usageMessage,
-      outcome: null,
-    };
+    return false;
   }
 
-  const rolls = await target.rollSavingThrow(
-    {
-      ability,
-      target: dc,
-    },
-    {
-      configure: false,
-    },
-  );
+  return true;
+}
+
+async function rollForcedSave({ target, ability, dc, expectedSuccess }, usageMessage, add) {
+  const rolls = await target.rollSavingThrow({ ability, target: dc }, { configure: false });
 
   const roll = Array.from(rolls ?? [])[0] ?? null;
 
   const outcome = getSaveOutcome(usageMessage, target);
 
-  const correctOutcome = Boolean(
+  const correct = Boolean(
     roll && outcome && outcome.success === expectedSuccess && outcome.failure === !expectedSuccess,
   );
 
-  checks.push(
-    correctOutcome
-      ? pass(
-          `save.${expectedSuccess ? "success" : "failure"}.outcome`,
-          `${item.name}: SaveOutcome registró ${expectedSuccess ? "SUCCESS" : "FAILURE"}.`,
-          {
-            total: roll?.total ?? null,
-
-            dc,
-
-            actorUuid: target.uuid,
-          },
-        )
-      : fail(
-          `save.${expectedSuccess ? "success" : "failure"}.outcome`,
-          `${item.name}: SaveOutcome no coincide con el resultado forzado.`,
-          {
-            rollTotal: roll?.total ?? null,
-
-            dc,
-            outcome,
-          },
-        ),
-  );
+  if (correct) {
+    add("pass", "outcome", `SaveOutcome registró ${expectedSuccess ? "SUCCESS" : "FAILURE"}.`, {
+      total: roll.total ?? null,
+      dc,
+      actorUuid: target.uuid,
+    });
+  } else {
+    add("fail", "outcome", "SaveOutcome no coincide con el resultado forzado.", {
+      rollTotal: roll?.total ?? null,
+      dc,
+      outcome,
+    });
+  }
 
   const progress = getSaveProgress(usageMessage);
 
-  checks.push(
-    progress.complete && progress.expected === 1 && progress.resolved === 1
-      ? pass(
-          `save.${expectedSuccess ? "success" : "failure"}.progress`,
-          `${item.name}: Save batch quedó completo 1/1.`,
-          progress,
-        )
-      : fail(
-          `save.${expectedSuccess ? "success" : "failure"}.progress`,
-          `${item.name}: Save batch no quedó completo.`,
-          progress,
-        ),
-  );
-
-  if (!correctOutcome) {
-    return {
-      checks,
-      usageMessage,
-      outcome,
-    };
+  if (progress.complete && progress.expected === 1 && progress.resolved === 1) {
+    add("pass", "progress", "Save batch quedó completo 1/1.", progress);
+  } else {
+    add("fail", "progress", "Save batch no quedó completo.", progress);
   }
 
-  const damageMessageSnapshot = currentMessageIds();
+  return { outcome, correct };
+}
 
-  const damageRolls = await activity.rollDamage(
+async function rollCorrelatedDamage(activity, usageMessage, add) {
+  const snapshot = currentMessageIds();
+
+  const rolls = await activity.rollDamage(
     {},
-    {
-      configure: false,
-    },
-    {
-      data: {
-        "flags.dnd5e.originatingMessage": usageMessage.id,
-      },
-    },
+    { configure: false },
+    { data: { "flags.dnd5e.originatingMessage": usageMessage.id } },
   );
 
-  const damages = damageDescriptions(damageRolls);
+  const damages = damageDescriptions(rolls);
 
-  const damageMessage = findDamageMessage(damageMessageSnapshot, usageMessage);
+  const damageMessage = findDamageMessage(snapshot, usageMessage);
 
   if (!damages.length || !damageMessage) {
-    checks.push(
-      fail(
-        `save.${expectedSuccess ? "success" : "failure"}.damage-roll`,
-        `${item.name}: no se obtuvo DamageRoll Message correlacionable con la Usage Card.`,
-        {
-          damages,
-
-          damageMessageId: damageMessage?.id ?? null,
-        },
-      ),
+    add(
+      "fail",
+      "damage-roll",
+      "no se obtuvo DamageRoll Message correlacionable con la Usage Card.",
+      { damages, damageMessageId: damageMessage?.id ?? null },
     );
 
-    return {
-      checks,
-      usageMessage,
-      outcome,
-    };
+    return null;
   }
 
-  checks.push(
-    pass(
-      `save.${expectedSuccess ? "success" : "failure"}.damage-roll`,
-      `${item.name}: DamageRoll real correlacionado con Usage Message.`,
-      {
-        damageMessageId: damageMessage.id,
+  add("pass", "damage-roll", "DamageRoll real correlacionado con Usage Message.", {
+    damageMessageId: damageMessage.id,
+    damages,
+  });
 
-        damages,
-      },
-    ),
-  );
+  return { damages, damageMessage };
+}
 
+async function applySaveDamage({ activity, target }, outcome, { damages, damageMessage }, add) {
   const before = await prepareTargetHp(target);
 
   if (!before) {
-    checks.push(
-      skip(
-        `save.${expectedSuccess ? "success" : "failure"}.apply-damage`,
-        `${target.name}: HP no resoluble para aplicar daño.`,
-      ),
-    );
+    add("skip", "apply-damage", `HP de ${target.name} no resoluble para aplicar daño.`);
 
-    return {
-      checks,
-      usageMessage,
-      outcome,
-    };
+    return;
   }
 
   const multiplier = saveMultiplier(outcome, activity);
 
   const expected = expectedDamage(target, damages, multiplier);
 
-  await target.applyDamage(damages, {
-    originatingMessage: damageMessage,
-  });
+  await target.applyDamage(damages, { originatingMessage: damageMessage });
 
   const observed = actualDamage(before, hpState(target));
 
-  checks.push(
-    observed === expected
-      ? pass(
-          `save.${expectedSuccess ? "success" : "failure"}.apply-damage`,
-          `${item.name}: SaveOutcome → preCalculateDamage → Actor5e.applyDamage resolvió ${observed}.`,
-          {
-            saveMultiplier: multiplier,
-
-            damageOnSave: activity.damage?.onSave ?? "none",
-
-            expected,
-            observed,
-          },
-        )
-      : fail(
-          `save.${expectedSuccess ? "success" : "failure"}.apply-damage`,
-          `${item.name}: daño efectivo distinto del esperado tras la Save.`,
-          {
-            saveMultiplier: multiplier,
-
-            damageOnSave: activity.damage?.onSave ?? "none",
-
-            expected,
-            observed,
-            damages,
-          },
-        ),
-  );
-
-  return {
-    checks,
-    usageMessage,
-    outcome,
+  const details = {
+    saveMultiplier: multiplier,
+    damageOnSave: activity.damage?.onSave ?? "none",
+    expected,
+    observed,
   };
+
+  if (observed === expected) {
+    add(
+      "pass",
+      "apply-damage",
+      `SaveOutcome → preCalculateDamage → Actor5e.applyDamage resolvió ${observed}.`,
+      details,
+    );
+  } else {
+    add("fail", "apply-damage", "daño efectivo distinto del esperado tras la Save.", {
+      ...details,
+      damages,
+    });
+  }
+}
+
+async function executeSaveScenario(scenario) {
+  const { activity, item, expectedSuccess } = scenario;
+
+  const { checks, add } = scenarioReport(item, expectedSuccess);
+
+  const usage = await useSaveActivity(activity);
+
+  const usageMessage = usage?.message ?? null;
+
+  if (!usageMessage) {
+    add("fail", "usage-message", "SaveActivity.use no creó Usage Message.");
+
+    return { checks, usageMessage, outcome: null };
+  }
+
+  add("pass", "usage-message", "Usage Message real creado.", { messageId: usageMessage.id });
+
+  if (!captureForcedSave(scenario, usageMessage, add)) {
+    return { checks, usageMessage, outcome: null };
+  }
+
+  const { outcome, correct } = await rollForcedSave(scenario, usageMessage, add);
+
+  const damage = correct ? await rollCorrelatedDamage(activity, usageMessage, add) : null;
+
+  if (damage) {
+    await applySaveDamage(scenario, outcome, damage, add);
+  }
+
+  return { checks, usageMessage, outcome };
 }
 
 /* ============================================================
