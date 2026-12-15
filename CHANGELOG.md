@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (0.19.0 → 0.20.0) cuando se añade algo y el de **parche** (0.19.0 → 0.19.1) cuando
 solo se corrige algo.
 
+## [0.161.3] — 2026-12-14
+
+- **Hoja Pokémon dividida en cinco archivos, sin cambios visibles:** `pokemon-sheet-ui.mjs` (6284 líneas) queda con el armado de la hoja, el refresco y el scroll (1438). Salen `pokemon-sheet-data.mjs` (textos y lectura de datos del Actor), `pokemon-sheet-identity-markup.mjs` (objeto, naturaleza, shiny, nombre, género, tipos), `pokemon-sheet-stats-markup.mjs` (estadísticas, habilidades de tirada, concentración, estados, debilidades) y `pokemon-sheet-moves-markup.mjs`. Las 82 declaraciones se movieron tal cual y el HTML de 12 hojas sale idéntico al de antes.
+
 ## [0.161.2] — 2026-12-14
 
 - **Builder dividido en ocho archivos, sin cambios en la partida:** `builder.mjs` (5231 líneas) queda con las funciones públicas y el armado del Actor (1130). Salen `builder-common.mjs`, `pokemon-stats-builder.mjs` (PV, características, habilidades de tirada, movimiento, defensas), `ability-item-builder.mjs`, `move-item-builder.mjs`, `move-activity-builder.mjs`, `move-target-builder.mjs` y `move-damage-builder.mjs`. Las 116 declaraciones se movieron tal cual. En Foundry, los 830 Moves (3 niveles × 2 idiomas), las 330 Habilidades y 116 especies salen idénticos con el builder anterior y el nuevo.
