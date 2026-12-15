@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.4] — 2026-12-15
+
+- **Subida de nivel de Pokémon más ordenada por dentro:** la función principal quedó dividida en pasos. Sube de
+  nivel igual que antes.
+
 ## [1.1.3] — 2026-12-15
 
 - **Una evolución que falla ya no regala atributos:** si una evolución se interrumpía y se deshacía, el Pokémon
