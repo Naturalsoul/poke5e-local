@@ -305,3 +305,31 @@ test("Leech Seed removes itself immediately from a fainted target when configure
   assert.equal(effect.deleted, true);
   assert.deepEqual(target.damageCalls, []);
 });
+
+test("Leech Seed never heals past the source's maximum, nor a fainted source", async () => {
+  for (const [id, hp, healed] of [
+    ["almost-full", 19, [-1]],
+    ["full", 20, []],
+    ["fainted", 0, []],
+  ]) {
+    const source = pokemonActor({ uuid: `Actor.source-${id}`, name: "Seeder", hp, max: 20 });
+    const target = pokemonActor({ uuid: `Actor.target-${id}`, name: "Target", hp: 10 });
+    target.effects = [periodicEffect({ sourceActorUuid: source.uuid, target })];
+
+    PeriodicRoll.nextTotal = 8;
+    await processPokemonPeriodicEndTurn(target);
+
+    assert.equal(target.system.attributes.hp.value, 2, id);
+    assert.deepEqual(source.damageCalls, healed, id);
+  }
+});
+
+test("Leech Seed still damages its target when the source no longer exists", async () => {
+  const target = pokemonActor({ uuid: "Actor.orphan-target", name: "Target", hp: 10 });
+  target.effects = [periodicEffect({ sourceActorUuid: "Actor.gone", target })];
+
+  PeriodicRoll.nextTotal = 8;
+  await processPokemonPeriodicEndTurn(target);
+
+  assert.equal(target.system.attributes.hp.value, 2);
+});
