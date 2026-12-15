@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.3] — 2026-12-15
+
+- **Una evolución que falla ya no regala atributos:** si una evolución se interrumpía y se deshacía, el Pokémon
+  volvía a su especie anterior pero guardaba por dentro los atributos de la forma evolucionada, y los recibía en
+  la siguiente subida de nivel. Ahora vuelve exactamente a como estaba.
+- La subida de nivel y la evolución tienen pruebas automáticas de principio a fin.
+
 ## [1.1.2] — 2026-12-15
 
 - **Publicación automática:** GitHub corre las pruebas en cada subida a `master` y, al subir una etiqueta de
