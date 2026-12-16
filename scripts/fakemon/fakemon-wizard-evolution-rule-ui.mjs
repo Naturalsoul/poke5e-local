@@ -111,14 +111,9 @@ export async function promptFakemonWizardEvolutionRuleStep({
       continue;
     }
 
-    const validation = validateEvolutionRule({
-      rule: current,
+    const problem = evolutionRuleProblem(current, database);
 
-      database,
-      language,
-    });
-
-    if (validation.ok) {
+    if (!problem) {
       return {
         action: "next",
 
@@ -126,7 +121,7 @@ export async function promptFakemonWizardEvolutionRuleStep({
       };
     }
 
-    ui.notifications.warn(validation.message);
+    ui.notifications.warn(byLanguage(language, ...problem));
   }
 }
 
@@ -410,111 +405,103 @@ function readEvolutionRuleForm(form, previous) {
   };
 }
 
-function validateEvolutionRule({ rule, database, language }) {
+// Time and Special accept any text: the GM confirms them by hand.
+const CONDITION_CHECKS = Object.freeze({
+  level: {
+    valid: ({ value }) => Number.isInteger(value) && value >= 1 && value <= 20,
+    message: () => [
+      "Evolution level must be 1–20.",
+      "El nivel de Evolution debe estar entre 1 y 20.",
+    ],
+  },
+
+  loyalty: {
+    valid: ({ value }) => Number.isFinite(Number(value)),
+    message: () => ["Loyalty must be numeric.", "Loyalty debe ser numérico."],
+  },
+
+  gender: {
+    valid: ({ id }) => ["male", "female"].includes(id),
+    message: value => [`Invalid gender: ${value}.`, `Género no válido: ${value}.`],
+  },
+
+  move: {
+    valid: ({ id, moveIds }) => moveIds.has(id),
+    message: value => [`Unknown Move: ${value}.`, `Move inexistente: ${value}.`],
+  },
+
+  "move-type": {
+    valid: ({ id }) => POKEMON_TYPE_IDS.includes(id),
+    message: value => [`Invalid Move type: ${value}.`, `Tipo de Move no válido: ${value}.`],
+  },
+
+  item: {
+    valid: ({ id, itemIds }) => itemIds.has(id),
+    message: value => [
+      `Unknown Evolution Item: ${value}.`,
+      `Item de Evolution inexistente: ${value}.`,
+    ],
+  },
+});
+
+/** The first problem of a condition as [en, es], or null when it is valid. */
+function conditionProblem(condition, catalogs) {
+  const type = String(condition?.type ?? "");
+
+  if (!FAKEMON_EVOLUTION_CONDITION_TYPES.includes(type)) {
+    return [
+      `Unsupported Evolution condition: ${type}.`,
+      `Condición de Evolution no soportada: ${type}.`,
+    ];
+  }
+
+  const value = condition.value;
+
+  if (value == null || value === "") {
+    return [
+      `Complete the value for ${conditionLabel(type, "en")}.`,
+      `Completa el valor de ${conditionLabel(type, "es")}.`,
+    ];
+  }
+
+  const check = CONDITION_CHECKS[type];
+
+  return !check || check.valid({ value, id: canonicalId(value), ...catalogs })
+    ? null
+    : check.message(value);
+}
+
+/** The first problem of the whole rule as [en, es], or null when it is valid. */
+function evolutionRuleProblem(rule, database) {
   if (!Number.isInteger(rule.evolutionPoints) || rule.evolutionPoints < 0) {
-    return invalid(
-      language === "en"
-        ? "Evolution Points must be a non-negative integer."
-        : "Evolution Points debe ser un entero no negativo.",
-    );
+    return [
+      "Evolution Points must be a non-negative integer.",
+      "Evolution Points debe ser un entero no negativo.",
+    ];
   }
 
   if (!FAKEMON_EVOLUTION_ABILITY_SCORE_MODES.includes(rule.abilityScoreMode)) {
-    return invalid(
-      language === "en"
-        ? "Choose a valid Ability Score Mode."
-        : "Selecciona un Ability Score Mode válido.",
-    );
+    return ["Choose a valid Ability Score Mode.", "Selecciona un Ability Score Mode válido."];
   }
 
   if (!rule.conditions.length) {
-    return invalid(
-      language === "en"
-        ? "Add at least one Evolution condition."
-        : "Agrega al menos una condición de Evolution.",
-    );
+    return ["Add at least one Evolution condition.", "Agrega al menos una condición de Evolution."];
   }
 
-  const moveIds = catalogIds(database?.moves);
-
-  const itemIds = itemReferenceIds(database?.items);
+  const catalogs = {
+    moveIds: catalogIds(database?.moves),
+    itemIds: itemReferenceIds(database?.items),
+  };
 
   for (const condition of rule.conditions) {
-    const type = String(condition?.type ?? "");
+    const problem = conditionProblem(condition, catalogs);
 
-    if (!FAKEMON_EVOLUTION_CONDITION_TYPES.includes(type)) {
-      return invalid(
-        `${
-          language === "en"
-            ? "Unsupported Evolution condition"
-            : "Condición de Evolution no soportada"
-        }: ${type}.`,
-      );
-    }
-
-    if (condition?.value == null || condition.value === "") {
-      return invalid(
-        language === "en"
-          ? `Complete the value for ${conditionLabel(type, language)}.`
-          : `Completa el valor de ${conditionLabel(type, language)}.`,
-      );
-    }
-
-    if (
-      type === "level" &&
-      (!Number.isInteger(condition.value) || condition.value < 1 || condition.value > 20)
-    ) {
-      return invalid(
-        language === "en"
-          ? "Evolution level must be 1–20."
-          : "El nivel de Evolution debe estar entre 1 y 20.",
-      );
-    }
-
-    if (type === "loyalty" && !Number.isFinite(Number(condition.value))) {
-      return invalid(language === "en" ? "Loyalty must be numeric." : "Loyalty debe ser numérico.");
-    }
-
-    const canonicalValue = canonicalId(condition.value);
-
-    if (type === "gender" && !["male", "female"].includes(canonicalValue)) {
-      return invalid(
-        language === "en"
-          ? `Invalid gender: ${condition.value}.`
-          : `Género no válido: ${condition.value}.`,
-      );
-    }
-
-    if (type === "move" && !moveIds.has(canonicalValue)) {
-      return invalid(
-        language === "en"
-          ? `Unknown Move: ${condition.value}.`
-          : `Move inexistente: ${condition.value}.`,
-      );
-    }
-
-    if (type === "move-type" && !POKEMON_TYPE_IDS.includes(canonicalValue)) {
-      return invalid(
-        language === "en"
-          ? `Invalid Move type: ${condition.value}.`
-          : `Tipo de Move no válido: ${condition.value}.`,
-      );
-    }
-
-    if (type === "item" && !itemIds.has(canonicalValue)) {
-      return invalid(
-        language === "en"
-          ? `Unknown Evolution Item: ${condition.value}.`
-          : `Item de Evolution inexistente: ${condition.value}.`,
-      );
+    if (problem) {
+      return problem;
     }
   }
 
-  return {
-    ok: true,
-
-    message: "",
-  };
+  return null;
 }
 
 function conditionHint(type, database, language) {
@@ -606,12 +593,4 @@ function canonicalId(value) {
     .replace(/[’']/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-}
-
-function invalid(message) {
-  return {
-    ok: false,
-
-    message,
-  };
 }
