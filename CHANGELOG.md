@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.1.21] — 2026-12-15
+
+- **Las condiciones de evolución de un Fakemon se revisan igual que antes:** la comprobación de cada condición (nivel,
+  género, Move, tipo, Item y Loyalty) se ordenó por dentro, con una prueba nueva para sus avisos.
+
 ## [1.1.20] — 2026-12-15
 
 - **La ventana de evolución funciona igual que antes:** se ordenó por dentro cómo se actualizan los puntos, el sacrificio
