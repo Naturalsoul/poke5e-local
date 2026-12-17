@@ -9,6 +9,13 @@ const OVERLAY_CLASS = "poke5e-battle-transition";
 const VIDEO_CLASS = "poke5e-battle-transition__video";
 
 const TRANSITIONS = Object.freeze({
+  // Two bars cross the screen, as at the start of a gym leader battle in Gen 3. Drawn in CSS, no video.
+  barras: {
+    bars: true,
+
+    fallbackDuration: 2600,
+  },
+
   "consul-selphy-vs-peloton-6": {
     src:
       "modules/poke5e-local/" + "assets/transitions/battles/" + "consul-selphy-vs-peloton-6.webm",
@@ -136,7 +143,47 @@ async function receiveTransition(payload) {
     return false;
   }
 
-  return playVideo(transition);
+  return transition.bars ? playBars(transition) : playVideo(transition);
+}
+
+/* ============================================================
+ * BARS OVERLAY
+ * ============================================================ */
+
+function playBars(transition) {
+  activeCleanup?.();
+
+  const overlay = document.createElement("div");
+
+  overlay.classList.add(OVERLAY_CLASS, "poke5e-battle-bars");
+
+  overlay.style.setProperty("--poke5e-bars-duration", `${transition.fallbackDuration}ms`);
+
+  overlay.innerHTML =
+    '<div class="poke5e-battle-bars__bar poke5e-battle-bars__bar--top"></div>' +
+    '<div class="poke5e-battle-bars__bar poke5e-battle-bars__bar--bottom"></div>';
+
+  document.body.append(overlay);
+
+  return new Promise(resolve => {
+    const finish = result => {
+      window.clearTimeout(timer);
+
+      overlay.remove();
+
+      if (activeCleanup === cleanup) {
+        activeCleanup = null;
+      }
+
+      resolve(result);
+    };
+
+    const cleanup = () => finish(false);
+
+    const timer = window.setTimeout(() => finish(true), transition.fallbackDuration);
+
+    activeCleanup = cleanup;
+  });
 }
 
 /* ============================================================
