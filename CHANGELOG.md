@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.0] — 2026-12-17
+
+- **Transición VS de Diana, al estilo del video de Cónsul Selphy**: `playBattleTransition("diana-vs-peloton-6-panel")` arma en CSS, sin video, los paneles inclinados del video. Arriba va el panel verde de Diana con su sprite y "Laboratorio Oak", que llega partido en dos franjas desde lados opuestos. Abajo, el panel rojo de "Pelotón #6 · Equipo Rocket" con la R y las siluetas de la party. Luego cae el "VS" con un destello y todo se desvanece a los 4,4 segundos.
+
 ## [1.3.0] — 2026-12-17
 
 - **Transición Diana contra el Pelotón #6**: `playBattleTransition("diana-vs-peloton-6")` muestra arriba a la rival Diana con su sprite del hackrom y abajo "Team Rocket: Pelotón #6" con los sprites de Khazul, Flinker, Syla y Seraphina. Las barras cambian a verde y rojo Rocket, y al chocar destellan en la unión, sacuden la pantalla y las cruza un brillo. La transición `"barras"` también toma los colores nuevos.
