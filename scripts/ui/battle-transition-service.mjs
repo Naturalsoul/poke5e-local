@@ -24,7 +24,7 @@ const TRANSITIONS = Object.freeze({
 
     fallbackDuration: 3800,
 
-    top: { tag: "Rival", label: "Diana", sprites: ["diana"] },
+    top: { tag: "Rival", label: "Diana", sprites: ["diana-oak"] },
 
     bottom: {
       label: "Team Rocket: Pelotón #6",
@@ -40,7 +40,7 @@ const TRANSITIONS = Object.freeze({
 
     fallbackDuration: 4400,
 
-    top: { label: "Diana", tag: "Laboratorio Oak", sprites: ["diana"] },
+    top: { label: "Diana", tag: "Laboratorio Oak", sprites: ["diana-oak"] },
 
     bottom: {
       label: "Pelotón #6",
