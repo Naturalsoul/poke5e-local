@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.2.0] — 2026-12-17
+
+- **Transición de batalla con barras**: `game.modules.get("poke5e-local").api.playBattleTransition("barras")` cruza la pantalla de todos con una barra amarilla desde la izquierda y una rosada desde la derecha, como al empezar un combate contra un líder en la 3.ª generación. Sin fundido en blanco: dura unos 2,5 segundos y desaparece.
+
 ## [1.1.21] — 2026-12-15
 
 - **Las condiciones de evolución de un Fakemon se revisan igual que antes:** la comprobación de cada condición (nivel,
