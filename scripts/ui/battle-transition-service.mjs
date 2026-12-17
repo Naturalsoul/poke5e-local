@@ -32,6 +32,23 @@ const TRANSITIONS = Object.freeze({
     },
   },
 
+  // The Cónsul Selphy video's VS panels, redrawn in CSS: the rival's panel arrives split in two, Team Rocket's below, then VS.
+  "diana-vs-peloton-6-panel": {
+    bars: true,
+
+    style: "vs",
+
+    fallbackDuration: 4400,
+
+    top: { label: "Diana", tag: "Laboratorio Oak", sprites: ["diana"] },
+
+    bottom: {
+      label: "Pelotón #6",
+      tag: "Equipo Rocket",
+      sprites: ["khazul", "flinker", "syla", "seraphina"],
+    },
+  },
+
   "consul-selphy-vs-peloton-6": {
     src:
       "modules/poke5e-local/" + "assets/transitions/battles/" + "consul-selphy-vs-peloton-6.webm",
@@ -196,16 +213,47 @@ function barMarkup(side, content) {
   }</div>`;
 }
 
+function vsMarkup({ top, bottom }) {
+  const title = ({ label, tag }) =>
+    `<div class="poke5e-vs__title"><span>${escapeHtml(label)}</span><small>${escapeHtml(tag)}</small></div>`;
+
+  const rival = `<div class="poke5e-vs__panel poke5e-vs__panel--rival">
+      ${title(top)}
+      <div class="poke5e-vs__emblem"></div>
+      <img class="poke5e-vs__portrait" src="${spriteSource(top.sprites[0])}" alt="">
+    </div>`;
+
+  const crew = bottom.sprites.map(sprite => `<img src="${spriteSource(sprite)}" alt="">`).join("");
+
+  // The rival's panel is drawn twice and cut in half: each half slides in from its own side.
+  return `<div class="poke5e-vs__stage">
+      <div class="poke5e-vs__rival">
+        <div class="poke5e-vs__slice poke5e-vs__slice--upper">${rival}</div>
+        <div class="poke5e-vs__slice poke5e-vs__slice--lower" aria-hidden="true">${rival}</div>
+      </div>
+      <div class="poke5e-vs__panel poke5e-vs__panel--rocket">
+        <span class="poke5e-vs__logo">R</span>
+        ${title(bottom)}
+        <div class="poke5e-vs__crew">${crew}</div>
+      </div>
+      <div class="poke5e-vs__badge">VS</div>
+    </div>`;
+}
+
 function playBars(transition) {
   activeCleanup?.();
 
   const overlay = document.createElement("div");
 
-  overlay.classList.add(OVERLAY_CLASS, "poke5e-battle-bars");
+  const vs = transition.style === "vs";
+
+  overlay.classList.add(OVERLAY_CLASS, vs ? "poke5e-vs" : "poke5e-battle-bars");
 
   overlay.style.setProperty("--poke5e-bars-duration", `${transition.fallbackDuration}ms`);
 
-  overlay.innerHTML = `<div class="poke5e-battle-bars__stage">
+  overlay.innerHTML = vs
+    ? vsMarkup(transition)
+    : `<div class="poke5e-battle-bars__stage">
       ${barMarkup("top", transition.top)}
       <div class="poke5e-battle-bars__seam"></div>
       ${barMarkup("bottom", transition.bottom)}
