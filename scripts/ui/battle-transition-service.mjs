@@ -1,3 +1,5 @@
+import { escapeHtml } from "../core/html.mjs";
+
 const MODULE_ID = "poke5e-local";
 
 const SOCKET_CHANNEL = `module.${MODULE_ID}`;
@@ -14,6 +16,20 @@ const TRANSITIONS = Object.freeze({
     bars: true,
 
     fallbackDuration: 2600,
+  },
+
+  // The rival on top, facing left; the party below, facing right. Sprites from the Team Rocket hack ROM.
+  "diana-vs-peloton-6": {
+    bars: true,
+
+    fallbackDuration: 3800,
+
+    top: { tag: "Rival", label: "Diana", sprites: ["diana"] },
+
+    bottom: {
+      label: "Team Rocket: Pelotón #6",
+      sprites: ["khazul", "flinker", "syla", "seraphina"],
+    },
   },
 
   "consul-selphy-vs-peloton-6": {
@@ -48,6 +64,13 @@ export function registerBattleTransitionService() {
   registered = true;
 
   Hooks.once("ready", () => {
+    // Sprites load ahead, so they are there when their bar slides in.
+    for (const transition of Object.values(TRANSITIONS)) {
+      for (const sprite of [transition.top, transition.bottom].flatMap(bar => bar?.sprites ?? [])) {
+        new Image().src = spriteSource(sprite);
+      }
+    }
+
     game.socket.on(SOCKET_CHANNEL, payload => {
       if (payload?.type !== SOCKET_MESSAGE_TYPE) {
         return;
@@ -150,6 +173,29 @@ async function receiveTransition(payload) {
  * BARS OVERLAY
  * ============================================================ */
 
+const SPRITE_ROOT = "modules/poke5e-local/assets/transitions/battles/sprites/";
+
+const spriteSource = sprite => foundry.utils.getRoute(`${SPRITE_ROOT}${sprite}.png`);
+
+function barMarkup(side, content) {
+  if (!content) {
+    return `<div class="poke5e-battle-bars__bar poke5e-battle-bars__bar--${side}"></div>`;
+  }
+
+  const plate = `<div class="poke5e-battle-bars__plate">${
+    content.tag ? `<small>${escapeHtml(content.tag)}</small>` : ""
+  }<span>${escapeHtml(content.label)}</span></div>`;
+
+  const crew = `<div class="poke5e-battle-bars__crew">${content.sprites
+    .map((sprite, index) => `<img src="${spriteSource(sprite)}" alt="" style="--i: ${index}">`)
+    .join("")}</div>`;
+
+  // Top: name on the left, rival on the right. Bottom: party on the left, name on the right.
+  return `<div class="poke5e-battle-bars__bar poke5e-battle-bars__bar--${side}">${
+    side === "top" ? plate + crew : crew + plate
+  }</div>`;
+}
+
 function playBars(transition) {
   activeCleanup?.();
 
@@ -159,9 +205,11 @@ function playBars(transition) {
 
   overlay.style.setProperty("--poke5e-bars-duration", `${transition.fallbackDuration}ms`);
 
-  overlay.innerHTML =
-    '<div class="poke5e-battle-bars__bar poke5e-battle-bars__bar--top"></div>' +
-    '<div class="poke5e-battle-bars__bar poke5e-battle-bars__bar--bottom"></div>';
+  overlay.innerHTML = `<div class="poke5e-battle-bars__stage">
+      ${barMarkup("top", transition.top)}
+      <div class="poke5e-battle-bars__seam"></div>
+      ${barMarkup("bottom", transition.bottom)}
+    </div>`;
 
   document.body.append(overlay);
 
