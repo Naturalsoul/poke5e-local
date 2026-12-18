@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.20.0): 479 automatizados, 106 solo daño, 92 manuales, 153 pendientes.
+Estado al 2026-12-18 (1.21.0): 482 automatizados, 106 solo daño, 92 manuales, 150 pendientes.
 
 ## Receta de una tanda
 
@@ -68,6 +68,9 @@ Datos útiles de dnd5e 5.3.3 para cualquier motor:
 - `dnd5e.preCalculateDamage(actor, damages, options)`: corre antes de resistencias; `options.multiplier = 0`
   anula. Resistencias del actor: `system.traits.dr/dv/di.value` (Set).
 - `dnd5e.applyDamage(actor, amount, options)` y `originatingMoveItem(options)` para saber qué Move pegó.
+- Salvación resuelta de un Move: hook `poke5eSaveResolved({ actor, outcome, roll, move })` en el cliente que la
+  tiró (`save-outcome-engine.mjs`); `outcome.failure`. Espera a Dice So Nice con `messageRollShown(roll.parent)`.
+- Una tarjeta de daño cualquiera (`new CONFIG.Dice.DamageRoll(f).toMessage()`) trae los botones de aplicar del GM.
 - Duración de efectos: `duration: { rounds: N }`; Foundry v14 los borra al vencer.
 - Lo que dependa de una tirada espera a Dice So Nice (`messageRollShown` / `waitFor3DAnimationByMessageID`).
 - Cambios de Pokémon: `runTrainerPokemonCommand`, hook `poke5ePokemonSwitched`.
@@ -82,11 +85,8 @@ como `status: "manual"` con su nota.
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| bide | J, N5 | motor propio (como `revenge-move`) | Guarda el daño recibido y lo devuelve doblado |
-| endeavor | J, N1 | `damage-rule-moves` | Deja los PS del objetivo en los del usuario |
 | double-team | J, N4 | manual? | Imagen que desvía ataques (d20 por ataque) |
 | noble-roar | J | `reaction-move-reminders` | Ya hay aviso de reacción; desventaja la pone el jugador |
-| self-destruct | J, N1 | `damage-rule-moves` | El usuario se debilita; daño según sus PS |
 | beat-up | J | manual (tiradas extra del jugador) | Un ataque extra por Pokémon del entrenador |
 | kinesis | J, N1 | `modifier-effects` | +2 CA solo contra ataques a distancia |
 | attract | J, N3 | `reaction-move-reminders` | Reacción que hace repetir el daño |
@@ -116,7 +116,7 @@ como `status: "manual"` con su nota.
 ### Grupos para el resto (nadie los conoce todavía)
 
 - **KO en 20 natural** (`damage-rule-moves`): explosion, guillotine, horn-drill, sheer-cold, fissure.
-- **El usuario se debilita** (`damage-rule-moves`): final-gambit, memento, self-destruct, explosion, healing-wish,
+- **El usuario se debilita** (`damage-rule-moves`, como `onSelfDestruct`): final-gambit, memento, explosion, healing-wish,
   lunar-dance.
 - **Cambio de tipo** (motor nuevo `type-change-moves`): conversion, conversion-2, reflect-type, soak,
   forests-curse, trick-or-treat, magic-powder, double-shock.
@@ -152,3 +152,4 @@ como `status: "manual"` con su nota.
 | 1.17.0 | revenge, curse, haze | revenge-move, haze-move (nuevos), modifier-effects |
 | 1.19.0 | water-sport, mud-sport, smokescreen | sport-moves (nuevo), condition-riders |
 | 1.20.0 | first-impression, earthquake (spite manual) | move-requirement-engine (`hadTurn` en el Combat), condition-riders, charge-moves |
+| 1.21.0 | bide, endeavor, self-destruct | bide-move (nuevo) + charge-moves, damage-rule-moves, hook `poke5eSaveResolved` |

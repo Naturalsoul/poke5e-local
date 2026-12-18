@@ -17,6 +17,10 @@ import { messageRollShown } from "../ui/chat-roll-display.mjs";
  * - Foresight: the user's next Ghost, Normal or Fighting Move marks its usage card, and that Move's damage ignores
  *   type immunities. Odor Sleuth does the same for all of them while it lasts.
  *   shortcut: like Scrappy, the target's other type doesn't decide resistance or vulnerability; Odor Sleuth's 30 ft is the GM's.
+ * - Self-Destruct: its user faints when it's used; if it had less than half its HP, the damage is halved (and the
+ *   save's half makes it a quarter);
+ * - Endeavor: a failed WIS save brings the target's HP down to its user's, by at most 5 × the target's level
+ *   (move-requirement-engine keeps it out of the first round).
  */
 
 const MODULE_ID = "poke5e-local";
@@ -27,6 +31,7 @@ const IGNORES_SCREENS = new Set(["brick-break", "psychic-fangs"]);
 const HARDEN_FLAG = "hardenReduction";
 const FORESIGHT_FLAG = "foresight";
 const SIXTH_SENSE = ["ghost", "normal", "fighting"];
+const WEAK_BLAST_FLAG = "selfDestructWeak";
 
 const moveId = options => {
   const item = originatingMoveItem(options);
@@ -67,14 +72,61 @@ function halveForScreens(actor, counted, damages, options) {
     const covers = SCREENS[effect.getFlag(MODULE_ID, "sourceMove")];
     return covers === "any" || covers === scope;
   });
-  if (!covered) {
-    return;
+  if (covered) {
+    halve(counted, damages);
   }
+}
+
+function halve(counted, damages) {
   for (const damage of counted) {
     const halved = Math.trunc(damage.value / 2);
     damages.amount -= damage.value - halved;
     damage.value = halved;
   }
+}
+
+const weakBlast = options =>
+  Boolean(
+    options?.originatingMessage?.getOriginatingMessage?.()?.getFlag?.(MODULE_ID, WEAK_BLAST_FLAG),
+  );
+
+// dnd5e.postUseActivity: Self-Destruct's user faints right away; a weak one marks its card for half damage.
+export async function onSelfDestruct(activity, results) {
+  const item = activity?.item;
+  const hp = item?.actor?.system?.attributes?.hp;
+  if (rolledMoveId(item) !== "self-destruct" || !item.isOwner || !hp) {
+    return;
+  }
+  if (Number(hp.value) < Number(hp.max) / 2) {
+    await results?.message?.setFlag(MODULE_ID, WEAK_BLAST_FLAG, true);
+  }
+  await item.actor.update({ "system.attributes.hp.value": 0 });
+}
+
+// poke5eSaveResolved (the client that rolled it): Endeavor's failed save lowers the target's HP to its user's.
+const hpOf = actor => Number(actor?.system?.attributes?.hp?.value);
+const endeavors = ({ actor, outcome, move }) =>
+  rolledMoveId(move) === "endeavor" &&
+  Boolean(outcome?.failure && actor?.isOwner) &&
+  hpOf(actor) > hpOf(move.actor);
+
+export async function onSaveResolved(event = {}) {
+  if (!endeavors(event)) {
+    return;
+  }
+  const { actor, roll, move } = event;
+  const userHp = hpOf(move.actor);
+  const hp = hpOf(actor);
+  const level = Math.max(1, Number(actor.getFlag?.(MODULE_ID, "level")) || 1);
+  const lowered = Math.max(userHp, hp - 5 * level);
+  await messageRollShown(roll?.parent);
+  await actor.update({ "system.attributes.hp.value": lowered });
+  await ChatMessage.implementation.create({
+    speaker: ChatMessage.implementation.getSpeaker({ actor: move.actor }),
+    content: `<div class="poke5e-turn-message"><strong>${escapeHtml(actor.name)}</strong> — ${escapeHtml(
+      move.name,
+    )}: ${hp} → ${lowered}</div>`,
+  });
 }
 
 // dnd5e.calculateDamage: the last word on the amount, after resistances and modifications.
@@ -83,6 +135,9 @@ export function onCalculateDamage(actor, damages, options) {
   const counted = damages.filter(damage => !NOT_DAMAGE.has(damage.type) && damage.value > 0);
   if (!counted.length) {
     return;
+  }
+  if (id === "self-destruct" && weakBlast(options)) {
+    halve(counted, damages);
   }
   if (id !== "sonic-boom") {
     if (!IGNORES_SCREENS.has(id)) {
@@ -207,6 +262,12 @@ export function registerDamageRuleMoves() {
     void onPostUseActivity(activity, config, results).catch(error =>
       console.error(`[${MODULE_ID}] foresight`, error),
     );
+    void onSelfDestruct(activity, results).catch(error =>
+      console.error(`[${MODULE_ID}] self-destruct`, error),
+    );
+  });
+  Hooks.on("poke5eSaveResolved", event => {
+    void onSaveResolved(event).catch(error => console.error(`[${MODULE_ID}] endeavor`, error));
   });
   Hooks.on("dnd5e.rollDamage", (rolls, data) => {
     void onRollDamage(rolls, data).catch(error => console.error(`[${MODULE_ID}] harden`, error));

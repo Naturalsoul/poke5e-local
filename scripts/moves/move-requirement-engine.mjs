@@ -36,6 +36,8 @@ const HAIL_MOVES = new Set(["aurora-veil"]);
 
 // First Impression: only on the first turn since its user entered the combat (a switch-in enters it again).
 const FIRST_TURN_MOVES = new Set(["first-impression"]);
+// Endeavor: not in the first round of a combat.
+const NOT_FIRST_ROUND_MOVES = new Set(["endeavor"]);
 const HAD_TURN = "hadTurn";
 // An unlinked token's actor shares its id with the others of its species, so the token id comes first.
 const turnKey = actor => actor?.token?.id ?? actor?.id;
@@ -94,6 +96,7 @@ const FAILURE_MESSAGES = {
     "no-terrain": "solo se puede usar con un terreno activo",
     "no-hail": "solo se puede usar mientras graniza o nieva",
     "not-first-turn": "solo se puede usar en el primer turno desde que entró al combate",
+    "first-round": "no se puede usar en la primera ronda del combate",
   },
 
   en: {
@@ -108,6 +111,7 @@ const FAILURE_MESSAGES = {
     "no-terrain": "can only be used while a terrain is active",
     "no-hail": "can only be used while it hails or snows",
     "not-first-turn": "can only be used on its first turn since entering the combat",
+    "first-round": "can't be used in the first round of combat",
   },
 };
 
@@ -289,6 +293,15 @@ function onPreUseActivity(activity, ...hookArgs) {
 
   if (FIRST_TURN_MOVES.has(moveSourceId(activity)) && hadTurn(game.combat, activity.item?.actor)) {
     notifyFailure(activity.item, "not-first-turn");
+    return false;
+  }
+
+  if (
+    NOT_FIRST_ROUND_MOVES.has(moveSourceId(activity)) &&
+    game.combat?.started &&
+    game.combat.round <= 1
+  ) {
+    notifyFailure(activity.item, "first-round");
     return false;
   }
 

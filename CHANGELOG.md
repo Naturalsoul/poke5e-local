@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.21.0] — 2026-12-18
+
+- **Bide, Endeavor y Self-Destruct se aplican solos:** Bide se carga un turno, suma el daño que recibe mientras
+  espera y, al soltarlo, deja en el chat una tirada con el doble de ese daño para aplicarla si impacta. Endeavor no
+  se puede usar en la primera ronda, y si el objetivo falla la salvación de SAB, sus PS bajan hasta los de quien lo
+  usa (como máximo 5 × su nivel). Self-Destruct debilita a quien lo usa al instante, y si tenía menos de la mitad de
+  sus PS, el daño de la explosión se reduce a la mitad.
+
 ## [1.20.0] — 2026-12-18
 
 - **First Impression y Earthquake se aplican solos:** First Impression solo se puede usar en el primer turno desde que

@@ -78,6 +78,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "fly",
   "phantom-force",
   "focus-punch",
+  "bide",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -644,6 +645,7 @@ const COMPACT_DEFINITIONS = Object.freeze({
   // Charge markers: charge-moves reads them until the Move is released next turn.
   dig: en => selfBuff(en ? "Dig — Underground" : "Excavar — Bajo tierra", [], charging),
   fly: en => selfBuff(en ? "Fly — In the air" : "Vuelo — En el aire", [], charging),
+  bide: en => selfBuff(en ? "Bide — Biding" : "Venganza — Aguantando", [], charging),
   "phantom-force": en =>
     selfBuff(en ? "Phantom Force — Vanished" : "Golpe Fantasma — Desaparecido", [], charging),
   "focus-punch": en =>

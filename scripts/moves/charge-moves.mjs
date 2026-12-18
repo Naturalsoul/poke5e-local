@@ -19,6 +19,8 @@ export const CHARGE_MOVES = Object.freeze({
   fly: { advantage: true, untouchable: true },
   "phantom-force": { advantage: true, invisible: true },
   "focus-punch": { concentration: true },
+  // Bide: bide-move adds up the damage taken while it waits and posts it doubled on the release.
+  bide: {},
 });
 
 const moveIdOf = item =>

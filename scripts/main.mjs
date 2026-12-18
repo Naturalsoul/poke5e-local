@@ -22,6 +22,7 @@ import { registerMoveRestrictionMoves } from "./moves/move-restriction-moves.mjs
 import { registerChargeMoves } from "./moves/charge-moves.mjs";
 import { registerSwitchOutMoves } from "./moves/switch-out-moves.mjs";
 import { registerRevengeMove } from "./moves/revenge-move.mjs";
+import { registerBideMove } from "./moves/bide-move.mjs";
 import { registerHazeMove } from "./moves/haze-move.mjs";
 import { registerSportMoves } from "./moves/sport-moves.mjs";
 import { registerConditionRiders } from "./combat/condition-riders.mjs";
@@ -289,6 +290,7 @@ Hooks.once("init", () => {
   registerChargeMoves();
   registerSwitchOutMoves();
   registerRevengeMove();
+  registerBideMove();
   registerHazeMove();
   registerSportMoves();
   registerPokemonHpThresholdAbilityEngine();
