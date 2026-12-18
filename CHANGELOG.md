@@ -4,6 +4,29 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.26.0] — 2026-12-18
+
+- **Mist, Slack Off y Spikes se aplican solos:** Mist se pone con el botón de la tarjeta en el objetivo elegido y,
+  mientras dura, bloquea las bajadas de stats nuevas que vengan de otros. Slack Off deja incapacitado a quien lo usa
+  y, al final de su segundo turno después de ese, recupera la mitad de sus PS máximos. Spikes se suma al aviso de
+  cambio de Pokémon, que ahora también dice quién entra; el ataque lo tira el jugador.
+
+## [1.25.0] — 2026-12-18
+
+- **Ingrain, Vital Throw, Sky Attack, Meteor Beam y Razor Wind se aplican solos:** Ingrain deja la velocidad en 0
+  y, al final de cada uno de los tres turnos, cura su dado según el nivel + CON con Dice So Nice. Sky Attack, Meteor
+  Beam y Razor Wind se cargan un turno con concentración y se sueltan al siguiente sin gastar PP; mientras carga,
+  Razor Wind da +2 a la CA. Vital Throw espera un turno y al soltarlo no tira ataque: acierta solo y se tira el daño
+  desde la tarjeta.
+
+## [1.24.0] — 2026-12-18
+
+- **Howl, Substitute y Feint se aplican solos:** hasta el final de su próximo turno, Howl da ventaja en los ataques
+  cuerpo a cuerpo de su bando contra quien esté a 5 pies del que aulló. Substitute pasa un cuarto de los PS actuales
+  a PS temporales como escudo; mientras dure, no se puede curar y no recibe estados nuevos de otros, y cuando el
+  escudo llega a 0 termina la concentración. Contra Feint, el aviso de reacciones ya no ofrece Protect ni Detect.
+  Round, Endure y Wide Guard quedan como manuales.
+
 ## [1.23.0] — 2026-12-18
 
 - **Nasty Plot, Taunt y Rage Powder se aplican solos:** mientras Nasty Plot dura, los Moves de SAB, INT o CAR de

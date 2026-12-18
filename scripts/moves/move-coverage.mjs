@@ -578,7 +578,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "automated",
     engines: ["damage-rule-moves", "move-requirement-engine"],
   },
-  endure: { status: "pending", module: "special-mechanics", note: "Reaction leaves user at 1 HP." },
+  endure: {
+    status: "manual",
+    reason:
+      "A reaction the player chooses when it would faint; later uses need more than 15 on a d20.",
+  },
   "energy-ball": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   entrainment: {
     status: "pending",
@@ -628,9 +632,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "false-swipe": { status: "automated", engines: ["damage-rule-moves"] },
   "feather-dance": { status: "automated", engines: ["modifier-effects"] },
   feint: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Protect/Detect fail against it.",
+    status: "automated",
+    engines: ["reaction-move-reminders"],
+    note: "Its reaction reminder leaves out Protect and Detect.",
   },
   "feint-attack": { status: "automated", engines: ["move-riders"] },
   "fell-stinger": {
@@ -977,11 +981,7 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "One-hit KO on a natural 20.",
   },
   "horn-leech": { status: "automated", engines: ["drain-effects"] },
-  howl: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Allies get advantage on melee attacks vs creatures within 5ft of the user.",
-  },
+  howl: { status: "automated", engines: ["modifier-effects", "howl-move"] },
   hurricane: {
     status: "automated",
     engines: ["status-effects"],
@@ -1042,7 +1042,11 @@ export const MOVE_COVERAGE = Object.freeze({
   "infernal-parade": { status: "automated", engines: ["status-effects", "rider-ability-engine"] },
   inferno: { status: "automated", engines: ["status-effects"] },
   infestation: { status: "automated", engines: ["periodic-effects"] },
-  ingrain: { status: "pending", module: "field-effects", also: ["healing", "forced-movement"] },
+  ingrain: {
+    status: "automated",
+    engines: ["modifier-effects", "turn-engine"],
+    note: "Not being switched out is the GM's.",
+  },
   instruct: {
     status: "pending",
     module: "special-mechanics",
@@ -1249,11 +1253,7 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-requirement-engine"],
     note: "Locked on the user's next turn in combat.",
   },
-  "meteor-beam": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Charge turn with concentration.",
-  },
+  "meteor-beam": { status: "automated", engines: ["charge-moves", "modifier-effects"] },
   "meteor-mash": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   metronome: { status: "manual", reason: "Random move by TM number; GM runs it." },
   "mighty-cleave": {
@@ -1285,9 +1285,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "mirror-shot": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   mist: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Immunity to negative stat changes.",
+    status: "automated",
+    engines: ["modifier-effects", "mist-move"],
+    note: "Applied to its target with the card's button.",
   },
   "mist-ball": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "misty-explosion": {
@@ -1615,11 +1615,7 @@ export const MOVE_COVERAGE = Object.freeze({
   "rapid-spin": { status: "automated", engines: ["self-status-moves"] },
   "razor-leaf": { status: "automated", engines: ["move-riders"] },
   "razor-shell": { status: "automated", engines: ["modifier-effects"] },
-  "razor-wind": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "+2 AC while charging; release next turn with concentration.",
-  },
+  "razor-wind": { status: "automated", engines: ["charge-moves", "modifier-effects"] },
   recover: { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   recycle: { status: "pending", module: "special-mechanics", note: "Reuses a consumed held item." },
   reflect: { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
@@ -1692,9 +1688,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Zone where grass types double STAB on grass moves.",
   },
   round: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Allies join by reaction for extra dice.",
+    status: "manual",
+    reason: "Its save and damage roll as usual; allies joining by reaction add their die by hand.",
   },
   ruination: {
     status: "pending",
@@ -1803,11 +1798,7 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "manual",
     reason: "A charge on its next turn while concentrating; the GM runs it.",
   },
-  "sky-attack": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Charge turn with concentration.",
-  },
+  "sky-attack": { status: "automated", engines: ["charge-moves", "modifier-effects"] },
   "sky-drop": {
     status: "pending",
     module: "special-mechanics",
@@ -1817,7 +1808,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "plain-damage",
     note: "Can target Fly/Bounce/Sky Drop invulnerable stage.",
   },
-  "slack-off": { status: "pending", module: "field-effects", also: ["healing", "forced-movement"] },
+  "slack-off": {
+    status: "automated",
+    engines: ["modifier-effects", "slack-off-move"],
+    note: "Its trainer not switching it out is the GM's.",
+  },
   slam: { status: "plain-damage" },
   slash: { status: "automated", engines: ["move-riders"] },
   "sleep-powder": { status: "automated", engines: ["status-effects"] },
@@ -1921,7 +1916,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
-  spikes: { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  spikes: {
+    status: "automated",
+    engines: ["reaction-move-reminders"],
+    note: "A reminder naming the incoming Pokémon when an opponent switches; the attack is the player's.",
+  },
   "spiky-shield": {
     status: "manual",
     reason:
@@ -2013,9 +2012,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "stun-spore": { status: "automated", engines: ["status-effects"] },
   submission: { status: "automated", engines: ["recoil-effects"] },
   substitute: {
-    status: "pending",
-    module: "field-effects",
-    also: ["status-riders", "stat-modifiers", "healing", "forced-movement"],
+    status: "automated",
+    engines: ["modifier-effects", "substitute-move"],
+    note: "Sound Moves bypassing the shield, and old burn, poison or confusion skipping it, are the GM's.",
   },
   "sucker-punch": { status: "plain-damage" },
   "sunny-day": { status: "automated", engines: ["battlefield-service"] },
@@ -2267,9 +2266,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "victory-dance": { status: "automated", engines: ["modifier-effects"] },
   "vine-whip": { status: "plain-damage" },
   "vital-throw": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Held until next turn, then auto-hits.",
+    status: "automated",
+    engines: ["charge-moves", "modifier-effects"],
+    note: "The target staying in melee range is the GM's.",
   },
   "volt-switch": {
     status: "automated",
@@ -2313,9 +2312,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "wicked-blow": { status: "plain-damage" },
   "wide-guard": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Halves area damage to allies.",
+    status: "manual",
+    reason:
+      "A reaction the player chooses against an area Move; later uses need more than 15 on a d20.",
   },
   "wild-charge": { status: "automated", engines: ["recoil-effects"] },
   "wildbolt-storm": {

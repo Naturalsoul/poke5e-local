@@ -711,6 +711,12 @@ function endTurnHealingEffects(actor) {
 
 // Resolver cantidad de curación
 
+async function rollHealing(actor, formula) {
+  const roll = await new Roll(formula, actor.getRollData?.() ?? {}).evaluate();
+  await game.dice3d?.showForRoll(roll, game.user, true);
+  return Math.max(0, Number(roll.total) || 0);
+}
+
 function resolveHealingAmount(actor, formula) {
   /*
    * Caso principal actual.
@@ -729,6 +735,11 @@ function resolveHealingAmount(actor, formula) {
 
   if (Number.isFinite(numeric)) {
     return Math.max(0, numeric);
+  }
+
+  // Dice (Ingrain): rolled with the actor's data, shown with Dice So Nice before it heals.
+  if (/d\d|@/.test(String(formula ?? ""))) {
+    return rollHealing(actor, formula);
   }
 
   console.warn(`[${MODULE_ID}] Fórmula de curación no soportada:`, formula);
@@ -765,12 +776,6 @@ async function processEndTurnHealing(actor) {
       continue;
     }
 
-    const requested = resolveHealingAmount(actor, healing.formula);
-
-    if (requested <= 0) {
-      continue;
-    }
-
     // HP actual
 
     const hp = actor.system?.attributes?.hp;
@@ -788,6 +793,13 @@ async function processEndTurnHealing(actor) {
      */
 
     if (current >= maximum) {
+      continue;
+    }
+
+    // After the max HP check, so a full Pokémon doesn't roll Ingrain's dice for nothing.
+    const requested = await resolveHealingAmount(actor, healing.formula);
+
+    if (requested <= 0) {
       continue;
     }
 
