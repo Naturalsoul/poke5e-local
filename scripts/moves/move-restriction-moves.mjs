@@ -21,7 +21,7 @@ const moveIdOf = item =>
   item?.getFlag?.(MODULE_ID, "kind") === "move" ? item.getFlag(MODULE_ID, "sourceId") : null;
 
 // The last Move usage card in chat that came from this actor (of that Move, if given).
-function lastUsage(actor, moveId = null, messages = game.messages?.contents ?? []) {
+export function lastUsage(actor, moveId = null, messages = game.messages?.contents ?? []) {
   for (const message of [...messages].reverse()) {
     if (message.type !== "usage") {
       continue;

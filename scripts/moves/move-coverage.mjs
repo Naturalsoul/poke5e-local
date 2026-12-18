@@ -168,9 +168,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Losing half max HP and ending when HP rises above half are not automated.",
   },
   bestow: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Passes the held item to an ally.",
+    status: "automated",
+    engines: ["modifier-effects", "held-item-moves"],
+    note: "Its card's button gives the user's item to a target holding nothing.",
   },
   bide: {
     status: "automated",
@@ -331,11 +331,15 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["periodic-effects"],
     note: "Escaping the grapple (STR save at the start of its turn) is the GM's: remove the effect.",
   },
-  conversion: { status: "pending", module: "special-mechanics", note: "Temporary type change." },
+  conversion: {
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Picks one of its Moves' types in a dialog. STAB stays as it was.",
+  },
   "conversion-2": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Changes the user's type to resist the last attack.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Picks a type that resists the last Move that hit it. STAB stays as it was.",
   },
   copycat: {
     status: "manual",
@@ -638,9 +642,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "feint-attack": { status: "automated", engines: ["move-riders"] },
   "fell-stinger": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "On KO, doubles the ability modifier for attacks and damage next turn.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "A faint from it adds the Move modifier to attacks and damage until the end of the next turn.",
   },
   "fickle-beam": { status: "automated", engines: ["move-riders"] },
   "fiery-dance": {
@@ -678,7 +682,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "Reads the attacks in chat since the user's previous attack.",
   },
-  fissure: { status: "pending", module: "field-effects" },
+  fissure: {
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Like Horn Drill; Flying targets are named. The difficult terrain is the GM's.",
+  },
   flail: { status: "automated", engines: ["move-riders"] },
   "flame-burst": { status: "plain-damage" },
   "flame-charge": {
@@ -713,9 +721,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Advantage for the targets of the user's next save move is not automated.",
   },
   fling: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Damage and effect from the thrown held item.",
+    status: "automated",
+    engines: ["held-item-moves"],
+    note: "Throws the held item for its price / 100 as dark. The extra effect per item is the GM's.",
   },
   "flip-turn": { status: "pending", module: "field-effects", also: ["forced-movement"] },
   "floral-healing": { status: "automated", engines: ["move-riders"] },
@@ -756,9 +764,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The target's other type doesn't decide resistance or vulnerability, as with Scrappy.",
   },
   "forests-curse": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Grass for three turns.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Grass's for three rounds.",
   },
   "foul-play": {
     status: "manual",
@@ -781,7 +789,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Locked on the user's next turn in combat.",
   },
   "frost-breath": { status: "automated", engines: ["move-riders"] },
-  frustration: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  frustration: {
+    status: "manual",
+    reason:
+      "The module keeps no Loyalty Chart: the GM adds the levels below zero to its attack and damage.",
+  },
   "fury-attack": {
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
@@ -885,18 +897,18 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Reaction drains the PP of the move that fainted the user.",
   },
   "guard-split": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Averages user AC with the target's.",
+    status: "automated",
+    engines: ["modifier-effects", "guard-split-move"],
+    note: "The average is taken when the target fails the save.",
   },
   "guard-swap": {
     status: "manual",
     reason: "On a failed CHA save the two swap AC for the duration.",
   },
   guillotine: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "One-hit KO on a natural 20.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Rolls the d20 on use; on a 20 the target's HP is posted to apply.",
   },
   "gunk-shot": { status: "automated", engines: ["status-effects"] },
   gust: { status: "plain-damage" },
@@ -976,9 +988,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "After a 20 ft straight charge, STR save or prone; the GM checks the charge.",
   },
   "horn-drill": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "One-hit KO on a natural 20.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Rolls the d20 on use; on a 20 the target's HP is posted to apply.",
   },
   "horn-leech": { status: "automated", engines: ["drain-effects"] },
   howl: { status: "automated", engines: ["modifier-effects", "howl-move"] },
@@ -1171,9 +1183,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Reflects inflicted status to the attacker.",
   },
   "magic-powder": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Psychic.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Psychic's for one minute.",
   },
   "magic-room": {
     status: "pending",
@@ -1215,9 +1227,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "matcha-gotcha": { status: "automated", engines: ["save-result-effects"] },
   "me-first": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction copies the incoming move against its user.",
+    status: "manual",
+    reason:
+      "A reaction (a whisper lists it) that copies the incoming Move: the player uses that Move against its user.",
   },
   "mean-look": {
     status: "automated",
@@ -1585,9 +1597,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "quick-attack": { status: "plain-damage", note: "Bonus-action move and melee attack." },
   "quick-guard": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Negates damage on the first turn of combat.",
+    status: "manual",
+    reason:
+      "A reaction (a whisper lists it) for the first turn of combat: the GM drops the damage.",
   },
   "quiver-dance": { status: "automated", engines: ["modifier-effects"] },
   rage: {
@@ -1620,9 +1632,9 @@ export const MOVE_COVERAGE = Object.freeze({
   recycle: { status: "pending", module: "special-mechanics", note: "Reuses a consumed held item." },
   reflect: { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
   "reflect-type": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "User copies a target's type.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Copies its target's types. STAB stays as it was.",
   },
   refresh: { status: "automated", engines: ["self-status-moves"] },
   "relic-song": { status: "automated", engines: ["status-effects"] },
@@ -1756,9 +1768,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "A reaction: take 2d6 to negate the attack, then switch out.",
   },
   "sheer-cold": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "One-hit KO on a natural 20.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Rolls the d20 on use; on a 20 the target's HP is posted to apply.",
   },
   "shell-side-arm": { status: "automated", engines: ["status-effects"] },
   "shell-smash": { status: "automated", engines: ["modifier-effects"] },
@@ -1867,9 +1879,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Ice-type creatures' +1 AC is the GM's.",
   },
   soak: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Water for three turns.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Water's for three rounds.",
   },
   "soft-boiled": { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   "solar-beam": {
@@ -2047,9 +2059,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "sweet-scent": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   swift: { status: "plain-damage", note: "Can target invulnerable stages of Dig, Fly, Bounce." },
   switcheroo: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Swap held items on a failed DEX save.",
+    status: "automated",
+    engines: ["modifier-effects", "held-item-moves"],
+    note: "Swaps held items on a failed save, if the target holds one.",
   },
   "swords-dance": {
     status: "automated",
@@ -2211,11 +2223,15 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["status-effects"],
     note: "The d6 for its status is rolled in chat, once per target.",
   },
-  trick: { status: "pending", module: "special-mechanics", note: "Swap held items on a hit." },
+  trick: {
+    status: "automated",
+    engines: ["modifier-effects", "held-item-moves"],
+    note: "Swaps held items on a hit; Sticky Hold keeps the target's.",
+  },
   "trick-or-treat": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Ghost for three turns.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Ghost's for three rounds.",
   },
   "trick-room": { status: "pending", module: "field-effects", note: "Reverses initiative order." },
   "triple-arrows": {
