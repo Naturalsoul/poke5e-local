@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.4] — 2026-12-18
+
+- **El daño extra de los Moves se calcula igual que antes:** se ordenó por dentro cómo se suman Tail Glow, Calm Mind,
+  Charge Beam y los Moves que cambian sus dados o su tipo antes de tirar el daño.
+
 ## [1.4.3] — 2026-12-18
 
 - **Leech Seed y los atrapamientos se aplican igual que antes:** se ordenó por dentro cómo el botón pone el efecto en el
