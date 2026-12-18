@@ -142,11 +142,13 @@ tipos y evoluciones, con su grito. El DM marca qué especies vio o capturó el g
 - **Estados:** Poisoned, Badly Poisoned, Burned, Frozen, Paralysis, Asleep, Confused y Flinched, con sus tiradas,
   inmunidades por tipo, el límite de un estado no volátil, el periodo de gracia y el fin de los volátiles al
   cambiar de Pokémon o terminar el combate.
-- **Moves:** 425 de 830 están automatizados (`scripts/moves/move-coverage.mjs` lleva la cuenta de todos). Entre ellos:
+- **Moves:** 524 de 830 están automatizados (`scripts/moves/move-coverage.mjs` lleva la cuenta de todos). Entre ellos:
   - modificadores de stats, de CA, de salvaciones, de velocidad y de modos de tirada;
   - estados al acertar, con natural N+ o por salvación fallida (o fallida por 5), y tablas d6 de estado;
   - daño que depende de un estado (Facade, Venoshock…) y Moves que cambian el estado de su usuario (Rest, Thrash…);
-  - áreas que duran (Poison Gas, Smog, Sludge Bomb), Uproar, Safeguard, Sing, Yawn y Sleep Talk;
+  - áreas que duran (Poison Gas, Smog, Sludge Bomb, Rototiller), Uproar, Safeguard, Sing, Yawn y Sleep Talk;
+  - cambios de tipo (Soak, Conversion…), objetos llevados (Trick, Fling…), KO con 20 natural (Horn Drill…) y
+    cambios de stats que se copian, intercambian o roban (Psych Up, Heart Swap, Spectral Thief…);
   - la familia Protect como reacción al recibir un golpe.
 - **Abilities:** las 311 del registro `scripts/abilities/ability-coverage.mjs` están automatizadas (256) o marcadas como
   manuales con su motivo (55). Incluye auras, cambios de forma, bayas, clima, terreno y entorno.
@@ -229,14 +231,14 @@ módulo, la de Foundry y lo que hiciste antes de que pasara.
 
 ## Límites conocidos
 
-- 208 Moves siguen pendientes: 140 de mecánicas especiales (Trick, Switcheroo…) y 68 de efectos de campo (Trick
-  Room, Tailwind, Gravity, trampas y pantallas). Otros 91 quedan manuales a propósito y 106 son solo daño.
+- 97 Moves siguen pendientes: 62 de mecánicas especiales (Dive, Sky Drop, Baton Pass…) y 35 de efectos de campo
+  (Trick Room, Tailwind, Gravity…). Otros 103 quedan manuales a propósito y 106 son solo daño.
 - El camino Pokémon Breeder y el suplemento de crianza no están.
 - Varias reacciones se resuelven en el cliente de quien ataca, que necesita permisos sobre el defensor.
 - Las automatizaciones están probadas con mocks; conviene probar en una partida antes de confiar en una nueva.
-- **Foundry 14:** las plantillas pasan a ser Regions. Las animaciones de Moves ya lo tienen en cuenta; las áreas
-  que duran (Poison Gas, Smog, Sludge Bomb) siguen usando las plantillas por la compatibilidad que v14 mantiene
-  hasta la versión 16, y dan avisos de obsoleto en la consola.
+- **Foundry 14:** las plantillas pasan a ser Regions. Las animaciones de Moves y las áreas que duran ya leen las
+  Regions; Sludge Bomb todavía crea su área como plantilla, con la compatibilidad que v14 mantiene hasta la
+  versión 16, y da un aviso de obsoleto en la consola.
 
 Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
 
