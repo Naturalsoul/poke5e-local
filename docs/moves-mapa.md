@@ -99,8 +99,8 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 ### Rivales y NPC
 
-| Move | Uso | Destino | Idea |
-| --- | --- | --- | --- |
+No queda ninguno. Revisado en el mundo el 2026-12-18 (1.33.0): 863 actores con 4196 Moves, y ninguno está pendiente.
+Si se importa un Pokémon con un Move pendiente, se suma aquí.
 
 ### Grupos para el resto (nadie los conoce todavía)
 
