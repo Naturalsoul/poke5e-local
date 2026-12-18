@@ -642,9 +642,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "feint-attack": { status: "automated", engines: ["move-riders"] },
   "fell-stinger": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "On KO, doubles the ability modifier for attacks and damage next turn.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "A faint from it adds the Move modifier to attacks and damage until the end of the next turn.",
   },
   "fickle-beam": { status: "automated", engines: ["move-riders"] },
   "fiery-dance": {
@@ -682,7 +682,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "Reads the attacks in chat since the user's previous attack.",
   },
-  fissure: { status: "pending", module: "field-effects" },
+  fissure: {
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Like Horn Drill; Flying targets are named. The difficult terrain is the GM's.",
+  },
   flail: { status: "automated", engines: ["move-riders"] },
   "flame-burst": { status: "plain-damage" },
   "flame-charge": {
@@ -785,7 +789,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Locked on the user's next turn in combat.",
   },
   "frost-breath": { status: "automated", engines: ["move-riders"] },
-  frustration: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  frustration: {
+    status: "manual",
+    reason:
+      "The module keeps no Loyalty Chart: the GM adds the levels below zero to its attack and damage.",
+  },
   "fury-attack": {
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
@@ -889,18 +897,18 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Reaction drains the PP of the move that fainted the user.",
   },
   "guard-split": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Averages user AC with the target's.",
+    status: "automated",
+    engines: ["modifier-effects", "guard-split-move"],
+    note: "The average is taken when the target fails the save.",
   },
   "guard-swap": {
     status: "manual",
     reason: "On a failed CHA save the two swap AC for the duration.",
   },
   guillotine: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "One-hit KO on a natural 20.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Rolls the d20 on use; on a 20 the target's HP is posted to apply.",
   },
   "gunk-shot": { status: "automated", engines: ["status-effects"] },
   gust: { status: "plain-damage" },
@@ -980,9 +988,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "After a 20 ft straight charge, STR save or prone; the GM checks the charge.",
   },
   "horn-drill": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "One-hit KO on a natural 20.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Rolls the d20 on use; on a 20 the target's HP is posted to apply.",
   },
   "horn-leech": { status: "automated", engines: ["drain-effects"] },
   howl: { status: "automated", engines: ["modifier-effects", "howl-move"] },
@@ -1219,9 +1227,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "matcha-gotcha": { status: "automated", engines: ["save-result-effects"] },
   "me-first": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction copies the incoming move against its user.",
+    status: "manual",
+    reason:
+      "A reaction (a whisper lists it) that copies the incoming Move: the player uses that Move against its user.",
   },
   "mean-look": {
     status: "automated",
@@ -1589,9 +1597,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "quick-attack": { status: "plain-damage", note: "Bonus-action move and melee attack." },
   "quick-guard": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Negates damage on the first turn of combat.",
+    status: "manual",
+    reason:
+      "A reaction (a whisper lists it) for the first turn of combat: the GM drops the damage.",
   },
   "quiver-dance": { status: "automated", engines: ["modifier-effects"] },
   rage: {
@@ -1760,9 +1768,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "A reaction: take 2d6 to negate the attack, then switch out.",
   },
   "sheer-cold": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "One-hit KO on a natural 20.",
+    status: "automated",
+    engines: ["knockout-moves"],
+    note: "Rolls the d20 on use; on a 20 the target's HP is posted to apply.",
   },
   "shell-side-arm": { status: "automated", engines: ["status-effects"] },
   "shell-smash": { status: "automated", engines: ["modifier-effects"] },

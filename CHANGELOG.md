@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.30.0] — 2026-12-18
+
+- **Horn Drill, Guillotine, Sheer Cold, Fissure, Fell Stinger y Guard Split se aplican solos:** los cuatro primeros
+  tiran el d20 al usarse y, con un 20, dejan en el chat el daño que debilita al objetivo para aplicarlo; si el
+  objetivo está 10 niveles o más por encima (o es Volador, con Fissure), lo dice en vez de eso. Si Fell Stinger
+  debilita al objetivo, su usuario suma otra vez su modificador del Move a ataques y daño hasta el final de su
+  próximo turno. Guard Split le da al usuario el promedio de su CA y la del objetivo que falla la salvación mientras
+  dure la concentración. Frustration, Me First y Quick Guard quedan como manuales.
+
 ## [1.29.0] — 2026-12-18
 
 - **Los Moves que cambian el tipo se aplican solos:** Soak, Forest's Curse, Trick-or-Treat y Magic Powder dejan al

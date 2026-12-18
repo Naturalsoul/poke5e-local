@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.29.0): 508 automatizados, 106 solo daño, 100 manuales, 116 pendientes.
+Estado al 2026-12-18 (1.30.0): 514 automatizados, 106 solo daño, 103 manuales, 107 pendientes.
 
 ## Receta de una tanda
 
@@ -98,11 +98,11 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| fell-stinger, bulk-up, frustration, horn-drill, guard-split, trick, switcheroo, fling, bestow, rototiller, me-first, quick-guard | N1 c/u | ver grupos de abajo | |
+| bulk-up, trick, switcheroo, fling, bestow, rototiller | N1 c/u | ver grupos de abajo | bulk-up: elegir ataque o CA y acumular hasta +5 con la misma concentración |
 
 ### Grupos para el resto (nadie los conoce todavía)
 
-- **KO en 20 natural** (`damage-rule-moves`): explosion, guillotine, horn-drill, sheer-cold, fissure.
+- **KO en 20 natural** (`knockout-moves`, hecho en 1.30.0).
 - **El usuario se debilita** (`damage-rule-moves`, como `onSelfDestruct`): final-gambit, memento, explosion, healing-wish,
   lunar-dance.
 - **Cambio de tipo** (`type-change-moves`, hecho en 1.29.0): queda double-shock (pierde su tipo Eléctrico).
@@ -110,14 +110,13 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
   moongeist-beam, photon-geyser, sunsteel-strike.
 - **Objetos** (`move-riders` + `pokemon-held-item-service`): trick, switcheroo, bestow, fling, recycle, teatime,
   embargo, poltergeist, magic-room.
-- **Stats compartidos o cambiados** (`modifier-effects`): guard-split, power-split, power-swap, power-trick,
+- **Stats compartidos o cambiados** (`modifier-effects`): power-split, power-swap, power-trick,
   heart-swap, psych-up, topsy-turvy, spectral-thief, baton-pass.
 - **Cargas** (`charge-moves`): dive, shadow-force, sky-attack, meteor-beam, razor-wind, beak-blast, vital-throw,
   sky-drop.
-- **Protecciones y reacciones** (`reaction-move-reminders` / `damage-rule-moves`): crafty-shield, quick-guard,
-  wide-guard, mat-block, silk-trap, shell-trap, burning-bulwark, magic-coat, powder, electrify, me-first,
-  hold-hands, strength-sap, grudge, metal-burst, mirror-coat, endure; perforan protecciones: feint, hyper-drill,
-  mighty-cleave.
+- **Protecciones y reacciones** (`reaction-move-reminders` / `damage-rule-moves`): crafty-shield, mat-block,
+  silk-trap, shell-trap, burning-bulwark, magic-coat, powder, electrify, hold-hands, strength-sap, grudge; perforan
+  protecciones: hyper-drill, mighty-cleave.
 - **Zonas** (`lingering-area-moves`): corrosive-gas, diamond-storm, drum-beating, halo-song, magma-storm,
   springtide-storm, bleakwind-storm, ceaseless-edge, stone-axe.
 - **Campo global** (`battlefield-service`): trick-room, tailwind, gravity, wonder-room, magic-room, ion-deluge,
@@ -147,3 +146,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.27.0 | destiny-bond (future-sight manual) | destiny-bond-move (nuevo, hook `dnd5e.damageActor`) |
 | 1.28.0 | metal-burst (mirror-coat manual) | revenge-move (`RETALIATION`) |
 | 1.29.0 | soak, forests-curse, trick-or-treat, magic-powder, reflect-type, conversion, conversion-2 | type-change-moves (nuevo) + `typeChanges` en modifier-effects |
+| 1.30.0 | horn-drill, guillotine, sheer-cold, fissure, fell-stinger, guard-split (frustration, me-first, quick-guard manuales) | knockout-moves y guard-split-move (nuevos) |

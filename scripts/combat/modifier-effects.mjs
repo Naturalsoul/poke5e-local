@@ -102,6 +102,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "reflect-type",
   "conversion",
   "conversion-2",
+  "guard-split",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -441,6 +442,16 @@ const typeCurse = (name, type, duration) => ({
   changes: typeChanges([type]),
 });
 const COMPACT_DEFINITIONS = Object.freeze({
+  // A marker on the target; guard-split-move gives its user the averaged AC.
+  "guard-split": en => ({
+    name: en ? "Guard Split — AC averaged" : "Isoguardia — CA promediada",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    removeOnCombatEnd: true,
+    changes: [],
+  }),
   // Type changes: the changes come from typeChanges, or from type-change-moves for the ones that pick a type.
   soak: en => typeCurse(en ? "Soak — Water type" : "Empapar — Tipo Agua", "water", { rounds: 3 }),
   "forests-curse": en =>
