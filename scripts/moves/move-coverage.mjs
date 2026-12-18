@@ -244,9 +244,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "bug-buzz": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "bulk-up": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Player chooses +1 attacks or +1 AC, stacking to +5.",
+    status: "automated",
+    engines: ["modifier-effects", "bulk-up-move"],
+    note: "Asks attacks or AC once; each use adds +1 of that pick, up to +5.",
   },
   bulldoze: { status: "plain-damage", note: "Raised creatures immune; GM picks targets." },
   "bullet-punch": {
@@ -954,9 +954,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "healing-wish": { status: "pending", module: "field-effects", also: ["healing"] },
   "heart-stamp": { status: "plain-damage" },
   "heart-swap": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Swaps stat changes with the target.",
+    status: "automated",
+    engines: ["modifier-effects", "stat-change-moves"],
+    note: "Swaps stat changes on a failed save.",
   },
   "heat-crash": { status: "automated", engines: ["move-riders"] },
   "heat-wave": { status: "automated", engines: ["status-effects"] },
@@ -1551,7 +1551,11 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   psybeam: { status: "automated", engines: ["status-effects"] },
   psyblade: { status: "automated", engines: ["move-riders"] },
-  "psych-up": { status: "pending", module: "field-effects" },
+  "psych-up": {
+    status: "automated",
+    engines: ["modifier-effects", "stat-change-moves"],
+    note: "Copies the stat changes of its card's target.",
+  },
   psychic: { status: "automated", engines: ["status-effects"] },
   "psychic-fangs": { status: "automated", engines: ["damage-rule-moves"] },
   "psychic-noise": {
@@ -1695,9 +1699,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "Losing flying speed and type, then healing next turn if still grounded, is the GM's.",
   },
   rototiller: {
-    status: "pending",
-    module: "field-effects",
-    note: "Zone where grass types double STAB on grass moves.",
+    status: "automated",
+    engines: ["lingering-area-moves"],
+    note: "Grass Pokémon inside add their STAB again to Grass Move damage; lasts 3 of its user's turns.",
   },
   round: {
     status: "manual",
@@ -1907,9 +1911,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Cures the burn of whoever takes its damage.",
   },
   "spectral-thief": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Steals the target's positive stat changes on a hit.",
+    status: "automated",
+    engines: ["modifier-effects", "stat-change-moves"],
+    note: "Takes the target's positive stat changes on a hit.",
   },
   "speed-swap": {
     status: "manual",
@@ -2183,9 +2187,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Next attack with advantage; ends Substitute and blocks hazards by reaction.",
   },
   "topsy-turvy": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Inverts the target's stat changes.",
+    status: "automated",
+    engines: ["modifier-effects", "stat-change-moves"],
+    note: "Turns the target's stat changes around on a failed save.",
   },
   "torch-song": {
     status: "pending",

@@ -34,6 +34,8 @@ import { registerTypeChangeMoves } from "./moves/type-change-moves.mjs";
 import { registerKnockoutMoves } from "./moves/knockout-moves.mjs";
 import { registerGuardSplitMove } from "./moves/guard-split-move.mjs";
 import { registerHeldItemMoves } from "./moves/held-item-moves.mjs";
+import { registerStatChangeMoves } from "./moves/stat-change-moves.mjs";
+import { registerBulkUpMove } from "./moves/bulk-up-move.mjs";
 import { registerHazeMove } from "./moves/haze-move.mjs";
 import { registerSportMoves } from "./moves/sport-moves.mjs";
 import { registerConditionRiders } from "./combat/condition-riders.mjs";
@@ -312,6 +314,8 @@ Hooks.once("init", () => {
   registerKnockoutMoves();
   registerGuardSplitMove();
   registerHeldItemMoves();
+  registerStatChangeMoves();
+  registerBulkUpMove();
   registerHazeMove();
   registerSportMoves();
   registerPokemonHpThresholdAbilityEngine();

@@ -106,6 +106,11 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "trick",
   "switcheroo",
   "bestow",
+  "psych-up",
+  "heart-swap",
+  "topsy-turvy",
+  "spectral-thief",
+  "bulk-up",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -445,6 +450,38 @@ const typeCurse = (name, type, duration) => ({
   changes: typeChanges([type]),
 });
 const COMPACT_DEFINITIONS = Object.freeze({
+  // Markers only: stat-change-moves copies, swaps, turns or steals the stat changes and deletes them.
+  "psych-up": en => ({
+    name: en ? "Psych Up" : "Autosugestión",
+    target: "self",
+    trigger: "self",
+    duration: {},
+    changes: [],
+  }),
+  "heart-swap": en => ({
+    name: en ? "Heart Swap" : "Cambiaalmas",
+    target: "target",
+    trigger: "failed-save",
+    duration: {},
+    changes: [],
+  }),
+  "topsy-turvy": en => ({
+    name: en ? "Topsy-Turvy" : "Reversión",
+    target: "target",
+    trigger: "failed-save",
+    duration: {},
+    changes: [],
+  }),
+  "spectral-thief": en => ({
+    name: en ? "Spectral Thief" : "Robasombra",
+    target: "target",
+    trigger: "hit",
+    duration: {},
+    changes: [],
+  }),
+  // Filled with the pick by bulk-up-move; the stack scales that pick.
+  "bulk-up": en =>
+    selfBuff(en ? "Bulk Up" : "Corpulencia", [], { concentration: true, stack: { max: 5 } }),
   // Markers only: held-item-moves moves the items when they land and deletes them.
   trick: en => ({
     name: en ? "Trick" : "Truco",

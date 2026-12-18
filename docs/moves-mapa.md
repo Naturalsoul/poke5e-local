@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.31.0): 518 automatizados, 106 solo daño, 103 manuales, 103 pendientes.
+Estado al 2026-12-18 (1.33.0): 524 automatizados, 106 solo daño, 103 manuales, 97 pendientes.
 
 ## Receta de una tanda
 
@@ -55,8 +55,10 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Hace difícil alcanzar al usuario (imagen, −X a ataques en su contra, inmune a un tipo de Move) | `moves/evasion-moves.mjs` | Marcador en modifier-effects y su regla (`modifierFrom(actor, id)`) | double-team, kinesis, magnet-rise |
 | Cambia el tipo del usuario o del objetivo | `combat/modifier-effects.mjs` (`typeChanges`); `moves/type-change-moves.mjs` si hay que elegir o copiar el tipo | Override del flag `types` y de `traits.di/dr/dv` (v14 junta una lista entera en un solo valor: el primero va como override y el resto como add; una lista vacía, override `""` y subtract `""`) | soak, reflect-type, conversion |
 | Mueve el objeto llevado (cambiar, dar, lanzar) | `moves/held-item-moves.mjs` con `items/pokemon-held-item-service.mjs` | Marcador en modifier-effects leído en `createActiveEffect` y borrado; copias antes de consumir | trick, bestow, fling |
+| Copia, cambia, invierte o roba modificadores de stats | `moves/stat-change-moves.mjs` (`statChanges`: pokemon-modifier con número o rollModes) | Marcador leído en `createActiveEffect` | psych-up, heart-swap, topsy-turvy |
+| Buff que se elige al usarlo y luego se acumula | `moves/bulk-up-move.mjs` | Marcador vacío más diálogo; la elección pasa al marcador nuevo vía `dnd5e.preUseActivity` | bulk-up |
 | Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
-| Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
+| Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` (en v14 lee `scene.regions` y `region.testPoint`; `scene.templates` arma copias sin forma) | Regla al inicio del turno dentro del área; `userTurns` la hace durar N turnos de su usuario; `stabBoost` suma `@prof` en `preRollDamage` | poison-gas, smog, rototiller |
 | Clima o terreno | `combat/battlefield-service.mjs` | Moves de clima/terreno ya guardan en `flags.poke5e-local.battlefield` del Combat | hail, grassy-terrain |
 | Bloquea estados en un área | `moves/status-field-moves.mjs` | Regla del campo | safeguard, uproar |
 | Cura o cambia el estado propio | `moves/self-status-moves.mjs` | Caso en uso o fin de turno | refresh, rest |
@@ -97,9 +99,8 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 ### Rivales y NPC
 
-| Move | Uso | Destino | Idea |
-| --- | --- | --- | --- |
-| bulk-up, rototiller | N1 c/u | ver grupos de abajo | bulk-up: elegir ataque o CA y acumular hasta +5 con la misma concentración |
+No queda ninguno. Revisado en el mundo el 2026-12-18 (1.33.0): 863 actores con 4196 Moves, y ninguno está pendiente.
+Si se importa un Pokémon con un Move pendiente, se suma aquí.
 
 ### Grupos para el resto (nadie los conoce todavía)
 
@@ -111,8 +112,8 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
   moongeist-beam, photon-geyser, sunsteel-strike.
 - **Objetos** (`held-item-moves` + `pokemon-held-item-service`; trick, switcheroo, bestow y fling hechos en 1.31.0): recycle, teatime,
   embargo, poltergeist, magic-room.
-- **Stats compartidos o cambiados** (`modifier-effects`): power-split, power-swap, power-trick,
-  heart-swap, psych-up, topsy-turvy, spectral-thief, baton-pass.
+- **Stats compartidos o cambiados** (`stat-change-moves` copia, cambia, invierte o roba modificadores desde 1.32.0):
+  quedan power-split, power-swap y power-trick (puntajes de característica) y baton-pass.
 - **Cargas** (`charge-moves`): dive, shadow-force, sky-attack, meteor-beam, razor-wind, beak-blast, vital-throw,
   sky-drop.
 - **Protecciones y reacciones** (`reaction-move-reminders` / `damage-rule-moves`): crafty-shield, mat-block,
@@ -149,3 +150,5 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.29.0 | soak, forests-curse, trick-or-treat, magic-powder, reflect-type, conversion, conversion-2 | type-change-moves (nuevo) + `typeChanges` en modifier-effects |
 | 1.30.0 | horn-drill, guillotine, sheer-cold, fissure, fell-stinger, guard-split (frustration, me-first, quick-guard manuales) | knockout-moves y guard-split-move (nuevos) |
 | 1.31.0 | trick, switcheroo, bestow, fling | held-item-moves (nuevo) + `swapPokemonHeldItems` |
+| 1.32.0 | psych-up, heart-swap, topsy-turvy, spectral-thief, bulk-up | stat-change-moves y bulk-up-move (nuevos); modifier-engine escala los cambios del efecto si la plantilla viene vacía |
+| 1.33.0 | rototiller; arreglo de zonas en v14 | lingering-area-moves lee Regions: Poison Gas, Smog y Sludge Bomb no detectaban fichas dentro |

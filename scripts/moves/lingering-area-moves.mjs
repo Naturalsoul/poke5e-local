@@ -2,6 +2,7 @@ import { applyPokemonStatus } from "../pokemon/pokemon-status-service.mjs";
 import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { moveModifier } from "../abilities/rider-ability-engine.mjs";
 import { subscribeAttackOutcome } from "../combat/attack-outcome-engine.mjs";
+import { pokemonTypes } from "../combat/status-runtime.mjs";
 import { publishRollBeforeDamage, trackRollDisplay } from "../ui/chat-roll-display.mjs";
 
 /*
@@ -14,6 +15,8 @@ import { publishRollBeforeDamage, trackRollDisplay } from "../ui/chat-roll-displ
  *   its user concentrates (dnd5e removes the template with the concentration);
  * - Sludge Bomb: on a hit, a 5 ft area around its target; a CON save or poisoned; it ends at the start
  *   of its user's next turn.
+ * - Rototiller: nothing at the start of a turn; Grass Pokémon inside add their STAB (proficiency) again to the damage
+ *   of their Grass Moves; it ends at the start of its user's third turn after it.
  * Entering the area during a turn is left to the GM.
  */
 
@@ -23,6 +26,7 @@ export const LINGERING_AREAS = Object.freeze({
   "poison-gas": { damage: "half-on-save", status: "poisoned", endsOnUserTurn: true },
   smog: { damage: "half-on-save", statusBy5: "poisoned" },
   "sludge-bomb": { status: "poisoned", endsOnUserTurn: true },
+  rototiller: { stabBoost: true, userTurns: 3 },
 });
 
 const en = () => game.settings.get(MODULE_ID, "language") === "en";
@@ -33,9 +37,13 @@ const templateItem = template => {
   return uuid ? fromUuidSync(uuid, { strict: false }) : null;
 };
 
-// The scene's lingering areas, with their Move and its user.
+// v14 keeps placed templates as Regions (same flags); Scene#templates only rebuilds undrawn copies of them.
+const areaDocuments = scene =>
+  Array.from((game.release?.generation >= 14 ? scene?.regions : scene?.templates) ?? []);
+
+// The scene's lingering areas (Regions in v14, templates before), with their Move and its user.
 export function lingeringAreas(scene) {
-  return Array.from(scene?.templates ?? [])
+  return areaDocuments(scene)
     .map(template => {
       const item = templateItem(template);
       const rule = LINGERING_AREAS[moveId(item)];
@@ -45,8 +53,15 @@ export function lingeringAreas(scene) {
 }
 
 export function tokenInArea(template, token) {
+  if (!token?.center) {
+    return false;
+  }
+  if (typeof template.testPoint === "function") {
+    const { x, y } = token.center;
+    return template.testPoint({ x, y, elevation: Number(token.document?.elevation ?? 0) });
+  }
   const shape = template.object?.shape;
-  if (!shape || !token?.center) {
+  if (!shape) {
     return false;
   }
   return shape.contains(token.center.x - template.x, token.center.y - template.y);
@@ -131,6 +146,37 @@ export async function sufferArea(actor, { item, rule }) {
   }
 }
 
+// At the start of its user's turn an area ends, or counts one more turn toward its userTurns.
+async function countUserTurn({ template, rule }) {
+  const turns = Number(template.getFlag?.(MODULE_ID, "userTurns") ?? 0) + 1;
+  if (!rule.userTurns || turns >= rule.userTurns) {
+    await template.delete();
+  } else {
+    await template.setFlag(MODULE_ID, "userTurns", turns);
+  }
+}
+
+// dnd5e.preRollDamage: Rototiller doubles the STAB of a Grass Pokémon's Grass Move inside it.
+const grassMove = item =>
+  moveId(item) !== null &&
+  (item.getFlag(MODULE_ID, "moveType") ?? item.getFlag(MODULE_ID, "moveDefinition")?.type) ===
+    "grass";
+
+export function onPreRollDamage(config) {
+  const item = config?.subject?.item;
+  const roll = config?.rolls?.[0];
+  if (!roll || !grassMove(item) || !pokemonTypes(item.actor).includes("grass")) {
+    return;
+  }
+  const token = item.actor.getActiveTokens?.()[0];
+  const tilled = lingeringAreas(token?.scene).some(
+    area => area.rule.stabBoost && tokenInArea(area.template, token),
+  );
+  if (tilled) {
+    roll.parts = [...(roll.parts ?? []), "@prof"];
+  }
+}
+
 // Called by the Turn Engine at the start of the Pokémon's turn.
 export async function processLingeringAreasStartTurn(actor) {
   if (!isPokemonActor(actor)) {
@@ -138,9 +184,9 @@ export async function processLingeringAreasStartTurn(actor) {
   }
   const token = actor.getActiveTokens?.()[0];
   for (const area of lingeringAreas(token?.scene ?? canvas?.scene)) {
-    if (area.rule.endsOnUserTurn && area.user === actor) {
-      await area.template.delete();
-    } else if (tokenInArea(area.template, token)) {
+    if (area.user === actor && (area.rule.endsOnUserTurn || area.rule.userTurns)) {
+      await countUserTurn(area);
+    } else if (!area.rule.stabBoost && tokenInArea(area.template, token)) {
       await sufferArea(actor, area);
     }
   }
@@ -178,4 +224,5 @@ export function registerLingeringAreaMoves() {
   }
   registered = true;
   subscribeAttackOutcome(onSludgeBombOutcome);
+  Hooks.on("dnd5e.preRollDamage", onPreRollDamage);
 }

@@ -260,7 +260,11 @@ async function increaseStack(actor, existing, template) {
   await existing.update({
     name: effectDisplayName(template, next, max),
 
-    changes: scaledChanges(template, next),
+    // A marker filled after it lands (Bulk Up) keeps its changes on the effect, not on the Move's template.
+    changes: scaledChanges(
+      (template.getFlag(MODULE_ID, "baseChanges") ?? []).length ? template : existing,
+      next,
+    ),
 
     [`flags.${MODULE_ID}.stackCount`]: next,
 
