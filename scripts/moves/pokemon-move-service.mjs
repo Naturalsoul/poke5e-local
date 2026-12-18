@@ -15,9 +15,7 @@ function uniqueCanonicalIds(values) {
   return [...new Set(values.map(normalizeId).filter(Boolean))];
 }
 
-/* ============================================================
- * MOVE ITEMS
- * ============================================================ */
+// Move items
 
 function getMoveSourceId(item) {
   if (item?.documentName !== "Item" || item.getFlag(MODULE_ID, "kind") !== "move") {
@@ -43,9 +41,7 @@ export function getPokemonStruggleMove(pokemon) {
   );
 }
 
-/* ============================================================
- * MOVE LIMIT
- * ============================================================ */
+// Move limit
 
 export function getPokemonExtraMoveSlots(pokemon) {
   assertPokemon(pokemon);
@@ -89,9 +85,7 @@ export async function setPokemonExtraMoveSlots(pokemon, value) {
   return extraMoveSlots;
 }
 
-/* ============================================================
- * KNOWN MOVES
- * ============================================================ */
+// Known Moves
 
 function availableMoveIds(pokemon) {
   return getPokemonAvailableMoves(pokemon).map(getMoveSourceId);

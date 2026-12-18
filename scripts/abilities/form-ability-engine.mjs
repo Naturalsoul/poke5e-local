@@ -4,8 +4,8 @@ import { getPokemonHeldItem } from "../items/pokemon-held-item-service.mjs";
 import { restedPokemon } from "./active-ability-service.mjs";
 import { abilityWeather, registerTypeShaper, reshape } from "../combat/battlefield-service.mjs";
 
-/* ============================================================
- * FORM CHANGES
+/*
+ * Form changes
  *
  * Each form is one ActiveEffect (flags.poke5e-local.formAbility) the active GM keeps in step with the
  * Pokémon: its HP, its turns, the Moves it uses and its rests. What a form spent until a rest is kept in
@@ -15,7 +15,7 @@ import { abilityWeather, registerTypeShaper, reshape } from "../combat/battlefie
  * - each turn: Hunger Switch; always: Embody Aspect;
  * - types: Zen Mode, Multitype (Plate), RKS System (Memory), Protean and Libero (the Move it uses), Color Change
  *   (the damage that hit it), through battlefield-service's type shapers, during the combat.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const FORM_FLAG = "formAbility";
@@ -81,10 +81,10 @@ async function announce(actor, html) {
 const markSpent = (actor, abilityId, value = true) =>
   actor.setFlag(MODULE_ID, SPENT_FLAG, { [abilityId]: value });
 
-/* ============================================================
- * THE FORMS
+/*
+ * The forms
  * Each returns the changes of the form the Pokémon is in now, or null for its normal form.
- * ============================================================ */
+ */
 
 const FORMS = {
   schooling: actor =>
@@ -160,9 +160,7 @@ export function formTypes(actor) {
     : null;
 }
 
-/* ============================================================
- * SYNC
- * ============================================================ */
+// Sync
 
 async function syncForms(actor) {
   const wanted = new Map(wantedForms(actor));
@@ -208,9 +206,7 @@ function queueSync(actor) {
   logged(task);
 }
 
-/* ============================================================
- * HP: Schooling ends, Shields Down breaks, Power Construct, Disguise breaks
- * ============================================================ */
+// HP: Schooling ends, Shields Down breaks, Power Construct, Disguise breaks
 
 async function onHpChanged(actor, before) {
   const flags = actor.getFlag(MODULE_ID, SPENT_FLAG) ?? {};
@@ -245,9 +241,7 @@ async function onHpChanged(actor, before) {
   }
 }
 
-/* ============================================================
- * DAMAGE: Ice Face; an ally hurt: Zero to Hero
- * ============================================================ */
+// Damage: Ice Face; an ally hurt: Zero to Hero
 
 // Ice Face: the first damage in Ice Form is halved (marked on the options, spent once applied).
 function onCalculateDamage(actor, damages, options = {}) {
@@ -309,9 +303,7 @@ async function heroForAlly(actor) {
   await announce(palafin, "entra en su Forma Heroica");
 }
 
-/* ============================================================
- * TURNS, MOVES, STATUSES, COMBAT AND RESTS
- * ============================================================ */
+// Turns, Moves, statuses, combat and rests
 
 export async function processFormAbilitiesStartTurn(actor) {
   const flags = actor.getFlag(MODULE_ID, SPENT_FLAG) ?? {};

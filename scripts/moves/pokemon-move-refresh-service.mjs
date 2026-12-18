@@ -49,9 +49,7 @@ function pokemonBuildContext(pokemon) {
   };
 }
 
-/* ============================================================
- * MOVE STATE
- * ============================================================ */
+// Move state
 
 function refreshableMoves(pokemon) {
   return pokemon.items.filter(item => {
@@ -111,9 +109,7 @@ function buildRefreshedMoveSource(pokemon, move) {
   return source;
 }
 
-/* ============================================================
- * REFRESH
- * ============================================================ */
+// Refresh
 
 export async function refreshPokemonMoves(pokemon) {
   if (!isPokemonActor(pokemon)) {

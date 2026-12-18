@@ -1,12 +1,12 @@
 import { MOVE_COVERAGE } from "./move-coverage.mjs";
 
-/* ============================================================
- * MANUAL MOVE NOTICE
+/*
+ * Manual Move notice
  *
  * The usage card of a Move the module does not fully resolve says so, so nobody waits for an effect
  * that never comes: pending and manual Moves are "not automated", automated ones with a GM note are
  * "partly automated", with the note (English, from move-coverage.mjs). Only the GM sees it.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const NOTICE_CLASS = "poke5e-coverage-notice";

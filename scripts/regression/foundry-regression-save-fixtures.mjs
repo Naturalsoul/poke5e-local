@@ -26,9 +26,7 @@ const WAIT_STEP_MS = 50;
 
 const WAIT_TIMEOUT_MS = 5000;
 
-/* ============================================================
- * RESULT
- * ============================================================ */
+// Result
 
 function result(status, id, message, details = null) {
   return {
@@ -85,9 +83,7 @@ function notifySummary(summary) {
   ui.notifications.info(text);
 }
 
-/* ============================================================
- * PRECONDITIONS
- * ============================================================ */
+// Preconditions
 
 function selectedTargetCount() {
   return Number(game.user.targets?.size ?? 0);
@@ -130,9 +126,7 @@ function preconditionChecks() {
   return checks;
 }
 
-/* ============================================================
- * ACTOR / MOVE CANDIDATE
- * ============================================================ */
+// Actor / Move candidate
 
 function isRegressionFixture(actor) {
   return actor?.getFlag?.(MODULE_ID, FIXTURE_FLAG)?.kind === FIXTURE_KIND;
@@ -239,9 +233,7 @@ function sourceActor(actorUuid) {
   );
 }
 
-/* ============================================================
- * FIXTURE ACTORS
- * ============================================================ */
+// Fixture actors
 
 function clearRuntimeFlags(source) {
   const flags = foundry.utils.getProperty(source, `flags.${MODULE_ID}`);
@@ -321,9 +313,7 @@ function fixtureCandidate(attacker, sourceCandidate) {
   };
 }
 
-/* ============================================================
- * TEMPORARY TOKEN
- * ============================================================ */
+// Temporary token
 
 async function waitForTokenObject(tokenDocument) {
   const attempts = Math.ceil(WAIT_TIMEOUT_MS / WAIT_STEP_MS);
@@ -451,9 +441,7 @@ async function cleanupTargetToken(tokenFixture) {
   return failures;
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 function hpState(actor) {
   const hp = actor?.system?.attributes?.hp;
@@ -528,9 +516,7 @@ function actualDamage(before, after) {
   return Math.max(0, before.total - after.total);
 }
 
-/* ============================================================
- * MESSAGES
- * ============================================================ */
+// Messages
 
 function currentMessageIds() {
   return new Set(
@@ -584,9 +570,7 @@ function findDamageMessage(snapshot, usageMessage) {
   );
 }
 
-/* ============================================================
- * DOM BRIDGE
- * ============================================================ */
+// DOM bridge
 
 function usageSaveButton(message, ability) {
   const wrapper = document.createElement("div");
@@ -674,9 +658,7 @@ async function waitFor(predicate) {
   return null;
 }
 
-/* ============================================================
- * DAMAGE EXPECTATION
- * ============================================================ */
+// Damage expectation
 
 function actorTypes(actor) {
   const types = actor?.getFlag?.(MODULE_ID, "types");
@@ -764,9 +746,7 @@ function damageDescriptions(rolls) {
     .filter(damage => Number.isFinite(damage.value) && Boolean(damage.type));
 }
 
-/* ============================================================
- * ONE SAVE SCENARIO
- * ============================================================ */
+// One save scenario
 
 async function useSaveActivity(activity) {
   return activity.use(
@@ -958,9 +938,7 @@ async function executeSaveScenario(scenario) {
   return { checks, usageMessage, outcome };
 }
 
-/* ============================================================
- * SAVE RESULT
- * ============================================================ */
+// Save result
 
 async function testSaveResult(attacker, item, failedScenario) {
   const definition = saveResultDefinition(item);
@@ -1035,9 +1013,7 @@ async function testSaveResult(attacker, item, failedScenario) {
       });
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 function finishRun(checks, notify, { sourceActorUuid, candidate = undefined, cleanup }) {
   const summary = summarize(checks);

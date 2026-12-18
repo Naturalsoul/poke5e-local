@@ -123,9 +123,7 @@ function hudTrainer() {
   return game.actors.find(actor => canCurrentUserOperateTrainer(actor)) ?? null;
 }
 
-/* ============================================================
- * MARKUP
- * ============================================================ */
+// Markup
 
 function bar(value, max, tone, className) {
   return `<span class="poke5e-hud__bar ${className}" data-tone="${tone}"><b style="width:${barPercent(value, max)}%"></b></span>`;
@@ -190,9 +188,7 @@ function hudMarkup(trainer, text) {
     </div>`;
 }
 
-/* ============================================================
- * RENDER
- * ============================================================ */
+// Render
 
 function hudRoot() {
   let root = document.getElementById(ROOT_ID);
@@ -210,9 +206,7 @@ function hudRoot() {
   return root;
 }
 
-/* ============================================================
- * POSITION
- * ============================================================ */
+// Position
 
 function savedPosition() {
   try {
@@ -340,9 +334,7 @@ function render() {
 
 const scheduleRender = foundry.utils.debounce(render, 60);
 
-/* ============================================================
- * INTERACTION
- * ============================================================ */
+// Interaction
 
 function shownTrainer() {
   const uuid = document.getElementById(ROOT_ID)?.dataset.trainer;
@@ -581,9 +573,7 @@ async function run(trainer, pokemon, entry) {
   }
 }
 
-/* ============================================================
- * REGISTRATION
- * ============================================================ */
+// Registration
 
 /** Called at init: the client setting now, the HUD once the game is ready and whenever its trainer or party changes. */
 export function registerPartyHud() {

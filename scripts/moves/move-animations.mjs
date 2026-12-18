@@ -2,8 +2,8 @@ import { messageRollShown } from "../ui/chat-roll-display.mjs";
 import { subscribeAttackOutcome } from "../combat/attack-outcome-engine.mjs";
 import { resolvePokemonCryPath } from "../pokemon/pokemon-cry-service.mjs";
 
-/* ============================================================
- * MOVE ANIMATIONS (Sequencer + JB2A)
+/*
+ * Move animations (Sequencer + JB2A)
  *
  * Every Move plays a JB2A animation chosen by its type and its shape:
  * - attack Moves, once the roll is shown (after Dice So Nice): a projectile to the target, or when melee a strike
@@ -18,7 +18,7 @@ import { resolvePokemonCryPath } from "../pokemon/pokemon-cry-service.mjs";
  * its own "Move sounds" setting is off.
  * Only the user who rolls or uses it starts the animation; Sequencer shows it to everyone.
  * Without Sequencer and JB2A, or with the setting off, nothing is played.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SETTING = "moveAnimations";

@@ -5,8 +5,8 @@ import { openTrainerBag } from "./trainer-bag.mjs";
 import { getTrainerLevel } from "./trainer-service.mjs";
 import { currentTrainerSheetDesign } from "./trainer-sheet-design.mjs";
 
-/* ============================================================
- * TRAINER PIXEL SHEET
+/*
+ * Trainer pixel sheet
  *
  * The trainer sheet in the PC's look. dnd5e still provides the
  * rules: rolls, configuration dialogs, the Details and Features
@@ -15,7 +15,7 @@ import { currentTrainerSheetDesign } from "./trainer-sheet-design.mjs";
  * draws them, and items live in the Bag (trainer-bag.mjs).
  *
  * The Pokémon tab's command center is mounted by trainer-sheet-ui.mjs.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const TEMPLATES = `modules/${MODULE_ID}/templates/actors`;

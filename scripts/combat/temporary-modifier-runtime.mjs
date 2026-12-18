@@ -8,9 +8,7 @@ const SPEED_ZERO_STACK_KEY = "temporary-movement-lock:speed-zero";
 
 const MOVEMENT_TYPES = Object.freeze(["walk", "burrow", "climb", "fly", "swim"]);
 
-/* ============================================================
- * ACTIVE EFFECT CHANGE
- * ============================================================ */
+// Active effect change
 
 function override(key, value, priority = 100) {
   return {
@@ -24,14 +22,14 @@ function override(key, value, priority = 100) {
   };
 }
 
-/* ============================================================
- * SPEED = 0
+/*
+ * Speed = 0
  *
  * Poke5e Gooey dice "speed", no únicamente walking speed.
  *
  * También anulamos movement.bonus para que efectos como
  * Agility no vuelvan a elevar una velocidad bloqueada.
- * ============================================================ */
+ */
 
 function zeroSpeedChanges() {
   return [
@@ -41,9 +39,7 @@ function zeroSpeedChanges() {
   ];
 }
 
-/* ============================================================
- * TEMPORARY MODIFIERS
- * ============================================================ */
+// Temporary modifiers
 
 function temporaryTurnModifiers(actor) {
   if (!actor) {
@@ -63,8 +59,8 @@ function existingTemporaryModifier(actor, stackKey) {
   );
 }
 
-/* ============================================================
- * MOVEMENT LOCK
+/*
+ * Movement lock
  *
  * Representa una regla runtime:
  *
@@ -72,7 +68,7 @@ function existingTemporaryModifier(actor, stackKey) {
  * hasta el final del siguiente turno.
  *
  * No conoce Gooey específicamente.
- * ============================================================ */
+ */
 
 function movementLockEffectSource({ name, sourceAbility = null, sourceReason = null }) {
   return {
@@ -108,14 +104,14 @@ function movementLockEffectSource({ name, sourceAbility = null, sourceReason = n
   };
 }
 
-/* ============================================================
- * APPLY / REFRESH MOVEMENT LOCK
+/*
+ * Apply / Refresh movement lock
  *
  * Una reaplicación NO acumula locks.
  *
  * Reinicia la duración:
  * "hasta el final de su siguiente turno".
- * ============================================================ */
+ */
 
 export async function applyMovementLockUntilEndOfNextTurn(
   actor,

@@ -17,9 +17,7 @@ const MODULE_ID = "poke5e-local";
 
 const DEFAULT_IMAGE = "icons/svg/mystery-man.svg";
 
-/* ============================================================
- * LANGUAGE
- * ============================================================ */
+// Language
 
 function normalizeLanguage(value) {
   return value === "en" ? "en" : "es";
@@ -35,9 +33,7 @@ function normalizeStatusId(value) {
     .toLowerCase();
 }
 
-/* ============================================================
- * PERMISSIONS
- * ============================================================ */
+// Permissions
 
 function pokemonTrainer(pokemon) {
   const trainerUuid = getPokemonTrainerUuid(pokemon);
@@ -73,17 +69,13 @@ function assertModificationPermission(pokemon) {
   }
 }
 
-/* ============================================================
- * DEFINITIONS
- * ============================================================ */
+// Definitions
 
 export function getPokemonStatusOptions(language = "es") {
   return listPokemonStatusDefinitions(normalizeLanguage(language));
 }
 
-/* ============================================================
- * CURRENT STATUS
- * ============================================================ */
+// Current status
 
 export function getPokemonAppliedStatuses(pokemon, language = "es") {
   assertPokemon(pokemon);
@@ -123,9 +115,7 @@ export function getPokemonAppliedStatuses(pokemon, language = "es") {
     .filter(Boolean);
 }
 
-/* ============================================================
- * APPLY
- * ============================================================ */
+// Apply
 
 export async function applyPokemonStatus(pokemon, statusId, { language = "es" } = {}) {
   assertPokemon(pokemon);
@@ -187,9 +177,7 @@ export async function applyPokemonStatus(pokemon, statusId, { language = "es" } 
   };
 }
 
-/* ============================================================
- * REMOVE
- * ============================================================ */
+// Remove
 
 export async function removePokemonStatus(pokemon, effectId) {
   assertPokemon(pokemon);

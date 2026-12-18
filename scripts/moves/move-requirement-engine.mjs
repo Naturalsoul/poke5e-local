@@ -6,15 +6,15 @@ import { activeTerrain } from "../combat/battlefield-service.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * MOVE REQUIREMENTS
+/*
+ * Move requirements
  *
  * Requisitos de activación que Poke5e expresa actualmente
  * en la descripción del Move, pero que todavía no existen
  * estructurados en el modelo normalizado.
  *
  * No analizamos texto en runtime.
- * ============================================================ */
+ */
 
 const MOVE_REQUIREMENTS = new Map([
   [
@@ -35,9 +35,7 @@ const moveSourceId = activity =>
     ? activity.item.getFlag(MODULE_ID, "sourceId")
     : null;
 
-/* ============================================================
- * MENSAJES
- * ============================================================ */
+// Mensajes
 
 const FAILURE_MESSAGES = {
   es: {
@@ -63,9 +61,7 @@ const FAILURE_MESSAGES = {
   },
 };
 
-/* ============================================================
- * REQUIREMENT DEL MOVE
- * ============================================================ */
+// Requirement del Move
 
 function moveRequirement(activity) {
   const item = activity?.item;
@@ -81,13 +77,13 @@ function moveRequirement(activity) {
   return MOVE_REQUIREMENTS.get(sourceId) ?? null;
 }
 
-/* ============================================================
- * TARGETS
+/*
+ * Targets
  *
  * D&D5e ya incorpora los targets seleccionados dentro de:
  *
  * messageConfig.data.flags.dnd5e.targets
- * ============================================================ */
+ */
 
 function targetDescriptors(messageConfig) {
   const targets = foundry.utils.getProperty(messageConfig, "data.flags.dnd5e.targets");
@@ -95,9 +91,7 @@ function targetDescriptors(messageConfig) {
   return Array.isArray(targets) ? targets : [];
 }
 
-/* ============================================================
- * ACTOR DEL TARGET
- * ============================================================ */
+// Actor del target
 
 function actorFromTarget(descriptor) {
   const uuid = descriptor?.uuid;
@@ -121,8 +115,8 @@ function actorFromTarget(descriptor) {
   }
 }
 
-/* ============================================================
- * VALIDAR REQUIREMENT
+/*
+ * Validar requirement
  *
  * Retorna:
  *
@@ -131,7 +125,7 @@ function actorFromTarget(descriptor) {
  *
  * string
  * → motivo del bloqueo
- * ============================================================ */
+ */
 
 function validationFailure(requirement, messageConfig) {
   const targets = targetDescriptors(messageConfig);
@@ -157,9 +151,7 @@ function validationFailure(requirement, messageConfig) {
   return null;
 }
 
-/* ============================================================
- * NOTIFICACIÓN
- * ============================================================ */
+// Notificación
 
 function notifyFailure(item, reason) {
   const detail = FAILURE_MESSAGES[language()]?.[reason] ?? reason;
@@ -167,14 +159,14 @@ function notifyFailure(item, reason) {
   ui.notifications.warn(`${item.name}: ${detail}.`);
 }
 
-/* ============================================================
- * MOVE LOCK
+/*
+ * Move lock
  *
  * Cursed Body bloquea el Move solo durante el siguiente turno.
  *
  * No se aplica a preRollDamage porque un botón Damage puede
  * pertenecer a una activación iniciada anteriormente.
- * ============================================================ */
+ */
 
 function validateMoveLock(activity) {
   const item = activity?.item;
@@ -194,9 +186,7 @@ function validateMoveLock(activity) {
   return false;
 }
 
-/* ============================================================
- * VALIDAR ACTIVIDAD
- * ============================================================ */
+// Validar actividad
 
 function validateActivityRequirement(activity, messageConfig) {
   const requirement = moveRequirement(activity);
@@ -220,8 +210,8 @@ function validateActivityRequirement(activity, messageConfig) {
   return false;
 }
 
-/* ============================================================
- * PRE USE ACTIVITY
+/*
+ * Pre use activity
  *
  * hookArgs:
  *
@@ -230,7 +220,7 @@ function validateActivityRequirement(activity, messageConfig) {
  * 2 = messageConfig
  *
  * Este punto ocurre ANTES de consumir PP.
- * ============================================================ */
+ */
 
 function onPreUseActivity(activity, ...hookArgs) {
   if (!validateMoveLock(activity)) {
@@ -247,8 +237,8 @@ function onPreUseActivity(activity, ...hookArgs) {
   return validateActivityRequirement(activity, messageConfig);
 }
 
-/* ============================================================
- * PRE ROLL DAMAGE
+/*
+ * Pre roll damage
  *
  * Segunda barrera.
  *
@@ -259,7 +249,7 @@ function onPreUseActivity(activity, ...hookArgs) {
  *
  * 0 = dialogConfig
  * 1 = messageConfig
- * ============================================================ */
+ */
 
 function onPreRollDamage(config, ...hookArgs) {
   const activity = config?.subject ?? null;
@@ -269,9 +259,7 @@ function onPreRollDamage(config, ...hookArgs) {
   return validateActivityRequirement(activity, messageConfig);
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

@@ -1,5 +1,5 @@
-/* ============================================================
- * DEPLOY, RECALL AND SWITCH ANIMATION
+/*
+ * Deploy, recall and switch animation
  *
  * A trainer's Pokémon comes onto the battlefield in its Poké Ball and goes back into it, as the capture ball
  * does. Released: the ball flies from the trainer, lands, bursts open in a flash and the Pokémon grows out of
@@ -8,7 +8,7 @@
  * Drawn on the canvas, on each client by itself, from the token being created or deleted, so it plays the same
  * whoever deployed, recalled or switched; the token is only hidden on screen, never in the scene. The ball's sounds and
  * the Pokémon's cry play with it, on each client; one that does not see the animation hears them at once.
- * ============================================================ */
+ */
 
 import {
   animate,
@@ -139,7 +139,7 @@ function spark(size, color) {
   return new globalThis.PIXI.Graphics().beginFill(color, 1).drawCircle(0, 0, size).endFill();
 }
 
-/* ---------- Release ---------- */
+// Release
 
 // A trainer's other Pokémon on the very square this one lands on: the one it is switching with.
 function isSwitchIn(token) {
@@ -246,7 +246,7 @@ async function release(token) {
   }
 }
 
-/* ---------- Recall ---------- */
+// Recall
 
 async function recall({ ghost, center, box, actor, from }) {
   const layer = canvas.interface;
@@ -323,7 +323,7 @@ function releaseSounds(actor) {
   setTimeout(() => cry(actor), CRY_DELAY_MS);
 }
 
-/* ---------- Hooks ---------- */
+// Hooks
 
 function onCreateToken(document) {
   if (!isTrainersPokemon(document) || unseen(document)) {

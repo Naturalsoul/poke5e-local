@@ -339,9 +339,7 @@ function buildTrainerResources(path, level, proficiencyBonus, previous) {
   return resources;
 }
 
-/* ============================================================
- * PATH FEATURE RESOURCES (niveles 5+)
- * ============================================================ */
+// Path feature resources (niveles 5+)
 
 // Hobbyist L5 Versatile: 1 + WIS mod skill dice (min 1). Poké Mentor L9 Cheerleader: once per short rest.
 // 1 + the ability modifier, minimum 1.
@@ -466,9 +464,7 @@ function calculateTrainerHp(level, constitution, hpGains = {}) {
   return maximum;
 }
 
-/* ============================================================
- * MOVEMENT
- * ============================================================ */
+// Movement
 
 function normalizeMovementValue(value) {
   const numeric = Number(value);
@@ -623,9 +619,7 @@ export function getTrainerProgressionState(trainer) {
   return trainer.getFlag(MODULE_ID, "trainerProgression") ?? null;
 }
 
-/* ============================================================
- * TRAINER RESOURCES
- * ============================================================ */
+// Trainer resources
 
 function normalizeResourceAmount(value, fallback = 0) {
   const numeric = Number(value);
@@ -763,9 +757,7 @@ export async function resetTrainerLongRestResources(trainer) {
   return nextProgression;
 }
 
-/* ============================================================
- * CONFIGURATION
- * ============================================================ */
+// Configuration
 
 function resolveTrainerBasics(configuration) {
   const level = Math.trunc(Number(configuration?.level ?? 1));

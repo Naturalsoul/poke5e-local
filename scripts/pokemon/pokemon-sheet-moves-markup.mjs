@@ -2,9 +2,7 @@ import { escapeHtml } from "../core/html.mjs";
 import { ABILITY_IDS, DEFAULT_IMAGE, MODULE_ID, normalizeType } from "./pokemon-sheet-data.mjs";
 import { typeBadgeMarkup } from "./pokemon-sheet-identity-markup.mjs";
 
-/* ============================================================
- * MOVES
- * ============================================================ */
+// Moves
 
 function getMoveActivities(move) {
   const activities = move.system?.activities;

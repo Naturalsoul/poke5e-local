@@ -16,9 +16,7 @@ import { assertTrainerCanControlPokemon } from "./trainer-control-service.mjs";
 
 const DEFAULT_MAX_ACTIVE_POKEMON = 2;
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainer(trainer) {
   if (!isTrainerActor(trainer)) {
@@ -50,9 +48,7 @@ function normalizeMaxActive(value) {
   return numeric;
 }
 
-/* ============================================================
- * EVENT
- * ============================================================ */
+// Event
 
 function emitSwitchEvent({ trainer, outgoing, incoming, reason }) {
   Hooks.callAll("poke5ePokemonSwitched", {
@@ -63,9 +59,7 @@ function emitSwitchEvent({ trainer, outgoing, incoming, reason }) {
   });
 }
 
-/* ============================================================
- * DEPLOY
- * ============================================================ */
+// Deploy
 
 export async function deployPokemon(
   trainer,
@@ -106,9 +100,7 @@ export async function deployPokemon(
   return nextState;
 }
 
-/* ============================================================
- * RECALL
- * ============================================================ */
+// Recall
 
 export async function recallPokemon(trainer, pokemon) {
   assertTrainerPokemon(trainer, pokemon);
@@ -141,9 +133,7 @@ export async function recallPokemon(trainer, pokemon) {
   return nextState;
 }
 
-/* ============================================================
- * SWITCH
- * ============================================================ */
+// Switch
 
 export async function switchPokemon(trainer, outgoing, incoming) {
   assertTrainerPokemon(trainer, outgoing);

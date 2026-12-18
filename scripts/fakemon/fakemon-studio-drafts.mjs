@@ -1,6 +1,4 @@
-/* ============================================================
- * DRAFTS
- * ============================================================ */
+// Drafts
 
 export function createDefaultDraft(defaultAbilityId) {
   return {
@@ -164,9 +162,7 @@ export function createEditableDraft(species) {
   return source;
 }
 
-/* ============================================================
- * REFERENCE VALIDATION
- * ============================================================ */
+// Reference validation
 
 export function validateSpeciesReferences(species, database) {
   const abilityIds = new Set(
@@ -198,9 +194,7 @@ export function validateSpeciesReferences(species, database) {
   }
 }
 
-/* ============================================================
- * COLLECTION HELPERS
- * ============================================================ */
+// Collection helpers
 
 export function groupLevelMoves(rows) {
   const groups = new Map();

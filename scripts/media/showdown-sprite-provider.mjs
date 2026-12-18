@@ -83,9 +83,7 @@ const GENERIC_FORM_WORDS = new Set([
 
 const DEFAULT_FORM_WORDS = new Set(["amped", "male", "midday", "normal", "ordinary"]);
 
-/* ============================================================
- * NORMALIZACIÓN DE NOMBRES
- * ============================================================ */
+// Normalización de nombres
 
 function stripDiacritics(value) {
   return String(value ?? "")
@@ -108,9 +106,7 @@ export function compactSpriteName(value) {
   return normalizeSpriteName(value).replace(/-/g, "");
 }
 
-/* ============================================================
- * CANDIDATOS
- * ============================================================ */
+// Candidatos
 
 function replaceWords(words) {
   return words.map(word => {
@@ -278,9 +274,7 @@ export function buildSpriteCandidateNames(pokemon) {
   return [...candidates];
 }
 
-/* ============================================================
- * CATÁLOGO SHOWDOWN
- * ============================================================ */
+// Catálogo showdown
 
 export function buildSpriteCatalogFromNames(names) {
   const byName = new Set();
@@ -329,9 +323,7 @@ export function parseSpriteCatalogHtml(html) {
   return buildSpriteCatalogFromNames(names);
 }
 
-/* ============================================================
- * RESOLUCIÓN
- * ============================================================ */
+// Resolución
 
 export function resolveShowdownSprite(pokemon, catalog) {
   const candidates = buildSpriteCandidateNames(pokemon);
@@ -398,9 +390,7 @@ export function resolveShowdownSprite(pokemon, catalog) {
   };
 }
 
-/* ============================================================
- * HTTP
- * ============================================================ */
+// HTTP
 
 export async function fetchShowdownCatalog(baseUrl) {
   const response = await fetch(baseUrl, {

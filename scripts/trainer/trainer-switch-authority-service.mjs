@@ -26,9 +26,7 @@ const pendingRequests = new Map();
 
 let registered = false;
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertDocumentOwner(document, user, label) {
   if (!document?.testUserPermission?.(user, "OWNER")) {
@@ -77,9 +75,7 @@ function assertSwitchRequestPermission({ trainer, outgoing, incoming, requester 
   }
 }
 
-/* ============================================================
- * REQUEST RESOLUTION
- * ============================================================ */
+// Request resolution
 
 function resolveWorldActor(actorId) {
   return game.actors.get(String(actorId ?? "")) ?? null;
@@ -97,9 +93,7 @@ function createRequestId() {
   return [game.user.id, Date.now(), Math.random().toString(36).slice(2, 10)].join("-");
 }
 
-/* ============================================================
- * RESPONSE
- * ============================================================ */
+// Response
 
 function emitResponse({ requestId, targetUserId, ok, error = null }) {
   game.socket.emit(SOCKET_CHANNEL, {
@@ -136,9 +130,7 @@ function handleResponse(message) {
   pending.reject(new Error(message.error ?? "El GM no pudo completar el Switch."));
 }
 
-/* ============================================================
- * GM AUTHORITY
- * ============================================================ */
+// GM authority
 
 async function executeAuthorizedSwitch(message) {
   const authority = activeGm();
@@ -199,9 +191,7 @@ async function executeAuthorizedSwitch(message) {
   }
 }
 
-/* ============================================================
- * SOCKET
- * ============================================================ */
+// Socket
 
 function onSocketMessage(message) {
   if (!message || typeof message !== "object") {
@@ -225,9 +215,7 @@ function attachSocketListener() {
   game.socket.on(SOCKET_CHANNEL, onSocketMessage);
 }
 
-/* ============================================================
- * PUBLIC API
- * ============================================================ */
+// Public API
 
 export function registerTrainerSwitchAuthorityService() {
   if (registered) {

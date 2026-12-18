@@ -617,12 +617,12 @@ export function getTrainerPath(id) {
   return TRAINER_PATHS[String(id ?? "")] ?? null;
 }
 
-/* ============================================================
- * SUPPLEMENT REQUIREMENTS
+/*
+ * Supplement requirements
  *
  * Commander needs Bonds, which the world turns on in the module settings.
  * Breeding is not implemented yet.
- * ============================================================ */
+ */
 
 const SUPPLEMENT_SETTINGS = Object.freeze({
   bonds: "bondsEnabled",

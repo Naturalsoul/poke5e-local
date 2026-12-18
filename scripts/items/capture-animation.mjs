@@ -1,12 +1,12 @@
-/* ============================================================
- * CAPTURE ANIMATION
+/*
+ * Capture animation
  *
  * The ball on the battlefield, in two stages. The first starts the moment it is thrown: it flies
  * to the Pokémon, swallows it in a flash and sits rocking on the ground while the check is
  * rolled. The second waits for the result in chat: the ball bursts and the Pokémon is back, or
  * stars pop out of it and it fades away. Drawn on the canvas, on each client by itself; the
  * Pokémon is only hidden on screen, never in the scene.
- * ============================================================ */
+ */
 
 import { pokeBallSprite } from "../pokemon/pokemon-ball-service.mjs";
 

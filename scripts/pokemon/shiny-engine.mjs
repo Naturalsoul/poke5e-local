@@ -11,9 +11,7 @@ const MODULE_ID = "poke5e-local";
 
 const SETTING_KEY = "shinyOdds";
 
-/* ============================================================
- * SETTINGS
- * ============================================================ */
+// Settings
 
 function registerShinySetting() {
   game.settings.register(MODULE_ID, SETTING_KEY, {
@@ -47,9 +45,7 @@ function configuredRuleId() {
   return getShinyRule(configured)?.id ?? getDefaultShinyRuleId();
 }
 
-/* ============================================================
- * WILD POKEMON
- * ============================================================ */
+// Wild pokemon
 
 function isWildPokemonActor(actor) {
   return Boolean(
@@ -90,9 +86,7 @@ async function initializeWildPokemonShiny(tokenDocument) {
   return result;
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

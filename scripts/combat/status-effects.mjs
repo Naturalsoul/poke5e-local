@@ -3,12 +3,12 @@ import { endOfNextTurnFlags } from "./turn-duration-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * MOVIMIENTOS CON EFECTOS YA VALIDADOS
+/*
+ * Movimientos CON efectos ya validados
  *
  * No intentamos interpretar automáticamente
  * las descripciones de los 830 moves todavía.
- * ============================================================ */
+ */
 
 const MOVE_STATUS_EFFECTS = {
   "poison-powder": [
@@ -46,9 +46,7 @@ const MOVE_STATUS_EFFECTS = {
     },
   ],
 
-  /* ==========================================================
-   * BURNED
-   * ========================================================== */
+  // Burned
 
   "will-o-wisp": [
     {
@@ -79,9 +77,7 @@ const MOVE_STATUS_EFFECTS = {
     },
   ],
 
-  /* ==========================================================
-   * FROZEN
-   * ========================================================== */
+  // Frozen
 
   "freezing-glare": [
     {
@@ -90,9 +86,7 @@ const MOVE_STATUS_EFFECTS = {
     },
   ],
 
-  /* ==========================================================
-   * STATUS RIDERS (batch)
-   * ========================================================== */
+  // Status riders (batch)
 
   "psycho-shift": [
     {
@@ -883,9 +877,7 @@ const MOVE_STATUS_EFFECTS = {
   ],
 };
 
-/* ============================================================
- * TEXTOS
- * ============================================================ */
+// Textos
 
 const STATUS_LABELS = {
   poisoned: {
@@ -929,15 +921,15 @@ const STATUS_LABELS = {
   },
 };
 
-/* ============================================================
- * ESTADOS POKEMON CUSTOM
+/*
+ * Estados pokemon custom
  *
  * Poisoned reutiliza la condición D&D5e nativa.
  *
  * Paralysis NO reutiliza "paralyzed", porque
  * Paralyzed de D&D5e es mucho más fuerte que
  * la parálisis de Poke5e.
- * ============================================================ */
+ */
 
 const STATUS_ASSET_BASE = "modules/poke5e-local/assets/status";
 
@@ -1020,9 +1012,7 @@ export function listPokemonStatusDefinitions(language = "es") {
   }));
 }
 
-/* ============================================================
- * ID ESTABLE
- * ============================================================ */
+// ID estable
 
 function effectId(moveId, status) {
   const raw = `P5e${moveId}${status}`.replace(/[^A-Za-z0-9]/g, "");
@@ -1030,9 +1020,7 @@ function effectId(moveId, status) {
   return raw.padEnd(16, "0").slice(0, 16);
 }
 
-/* ============================================================
- * CHANGE
- * ============================================================ */
+// Change
 
 function change(key, mode, value, priority = 20) {
   return {
@@ -1044,14 +1032,14 @@ function change(key, mode, value, priority = 20) {
   };
 }
 
-/* ============================================================
- * DESVENTAJA EN SAVE
+/*
+ * Desventaja en save
  *
  * D&D5e roll.mode:
  *
  *  +1 = advantage
  *  -1 = disadvantage
- * ============================================================ */
+ */
 
 function saveDisadvantage(ability) {
   return change(
@@ -1063,9 +1051,7 @@ function saveDisadvantage(ability) {
   );
 }
 
-/* ============================================================
- * MITAD DE VELOCIDAD
- * ============================================================ */
+// Mitad de velocidad
 
 function halfMovementChanges() {
   return ["walk", "fly", "swim", "climb", "burrow"].map(movement =>
@@ -1079,9 +1065,7 @@ function halfMovementChanges() {
   );
 }
 
-/* ============================================================
- * EFFECT: POISONED
- * ============================================================ */
+// Effect: poisoned
 
 /*
  * Badly Poisoned es Poisoned con el doble de daño:
@@ -1132,9 +1116,7 @@ function poisonedEffect(move, language, badly = false) {
   };
 }
 
-/* ============================================================
- * EFFECT: PARALYSIS
- * ============================================================ */
+// Effect: paralysis
 
 function paralysisEffect(move, language) {
   const status = CUSTOM_STATUSES.paralysis;
@@ -1204,9 +1186,7 @@ function paralysisEffect(move, language) {
   };
 }
 
-/* ============================================================
- * EFFECT: ASLEEP
- * ============================================================ */
+// Effect: asleep
 
 function asleepEffect(move, language) {
   const status = CUSTOM_STATUSES.asleep;
@@ -1274,9 +1254,7 @@ function asleepEffect(move, language) {
   };
 }
 
-/* ============================================================
- * EFFECT: BURNED
- * ============================================================ */
+// Effect: burned
 
 function burnedEffect(move, language) {
   const status = CUSTOM_STATUSES.burned;
@@ -1341,13 +1319,13 @@ function burnedEffect(move, language) {
   };
 }
 
-/* ============================================================
- * EFFECT: FROZEN
+/*
+ * Effect: frozen
  *
  * DC =
  *
  * 10 + PB de quien produjo Frozen
- * ============================================================ */
+ */
 
 function frozenEffect(move, language, context = {}) {
   const status = CUSTOM_STATUSES.frozen;
@@ -1410,11 +1388,11 @@ function frozenEffect(move, language, context = {}) {
   };
 }
 
-/* ============================================================
- * EFFECT: FLINCHED
+/*
+ * Effect: flinched
  *
  * Las reglas de tiradas pertenecen a flinch-engine.mjs.
- * ============================================================ */
+ */
 
 function flinchedEffect(move, language, context = {}) {
   const status = CUSTOM_STATUSES.flinched;
@@ -1500,9 +1478,7 @@ export function buildConfusedStatusEffect(language = "es", context = {}) {
   };
 }
 
-/* ============================================================
- * FACTORY
- * ============================================================ */
+// Factory
 
 export function createStatusEffect(status, move, language, context = {}) {
   switch (status) {
@@ -1576,9 +1552,7 @@ export function buildPokemonStatusEffect(status, language = "es", context = {}) 
   return effect;
 }
 
-/* ============================================================
- * EFECTOS DE UN MOVIMIENTO
- * ============================================================ */
+// Efectos de un movimiento
 
 export function buildMoveStatusEffects(move, language = "es", context = {}) {
   const definitions = MOVE_STATUS_EFFECTS[move.id] ?? [];
@@ -1636,9 +1610,7 @@ export function buildMoveStatusEffects(move, language = "es", context = {}) {
   };
 }
 
-/* ============================================================
- * REGISTRO DE STATUS EN FOUNDRY
- * ============================================================ */
+// Registro de status en foundry
 
 export function registerPokemonStatuses(language = "es") {
   const lang = language === "en" ? "en" : "es";
@@ -1741,9 +1713,7 @@ export function registerPokemonStatuses(language = "es") {
   console.log(`[${MODULE_ID}] Estados Pokemon registrados.`);
 }
 
-/* ============================================================
- * ACTUALIZAR IDIOMA
- * ============================================================ */
+// Actualizar idioma
 
 export function setPokemonStatusLanguage(language = "es") {
   registerPokemonStatuses(language);

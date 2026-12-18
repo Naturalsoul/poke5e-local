@@ -4,15 +4,15 @@ import { grantNextAttackAdvantage } from "./attack-ability-engine.mjs";
 import { abilityWeather, activeTerrain } from "../combat/battlefield-service.mjs";
 import { auraAdvantage, auraAttackBonus, syrupBonus } from "./aura-ability-engine.mjs";
 
-/* ============================================================
- * PASSIVE ABILITIES
+/*
+ * Passive abilities
  *
  * Abilities that only change numbers, read from tables:
  * - defenses against damage of a type or from some Moves (preCalculateDamage);
  * - critical hits on the holder deal no extra damage (damage roll configuration);
  * - attack roll bonuses, advantage and disadvantage (preRollAttack);
  * - flat damage bonuses (damage roll configuration).
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 
@@ -135,9 +135,7 @@ function abilityName(actor, abilityId) {
   );
 }
 
-/* ============================================================
- * DEFENSES
- * ============================================================ */
+// Defenses
 
 const defenseMatches = (rule, damage, moveId) =>
   rule.types?.includes(damage.type) || Boolean(moveId && rule.moves?.(moveId));
@@ -237,9 +235,7 @@ async function announceDefense(actor, _amount, options) {
   });
 }
 
-/* ============================================================
- * ROLL CONFIGURATION
- * ============================================================ */
+// Roll configuration
 
 const targetActors = () =>
   [...(game.user?.targets ?? [])].map(token => token.actor).filter(Boolean);

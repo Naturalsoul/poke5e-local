@@ -162,17 +162,13 @@ const EXPECTED_SYSTEM = "dnd5e";
 
 const EXPECTED_VERSION = "5.3.3";
 
-/* ============================================================
- * DATABASE ACCESS
- * ============================================================ */
+// Database access
 
 function getDatabase() {
   return loadDatabase();
 }
 
-/* ============================================================
- * INIT
- * ============================================================ */
+// Init
 
 Hooks.once("init", () => {
   console.log(`[${MODULE_ID}] Inicializando Poke5e Local 0.18.8`);
@@ -349,11 +345,11 @@ Hooks.once("init", () => {
   registerTrainerBattleFeedback();
 });
 
-/* ============================================================
- * SCENE CONTROL BUTTON
+/*
+ * Scene control button
  *
  * Botón visible únicamente para GM.
- * ============================================================ */
+ */
 
 Hooks.on("getSceneControlButtons", controls => {
   if (!controls.tokens) {
@@ -490,9 +486,7 @@ Hooks.on("getSceneControlButtons", controls => {
   };
 });
 
-/* ============================================================
- * READY
- * ============================================================ */
+// Ready
 
 Hooks.once("ready", async () => {
   if (!game.user.isGM) {

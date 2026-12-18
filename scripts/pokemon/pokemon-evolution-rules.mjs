@@ -18,9 +18,7 @@ const AUTOMATIC_CONDITION_TYPES = new Set(["level", "gender", "move", "move-type
 
 const MANUAL_CONDITION_TYPES = new Set(["loyalty", "time", "special"]);
 
-/* ============================================================
- * CANONICAL IDS
- * ============================================================ */
+// Canonical IDs
 
 export function canonicalEvolutionValue(value) {
   return String(value ?? "")
@@ -55,9 +53,7 @@ export function evolutionKey(evolution) {
   return `${from}>${to}|${conditionKey}`;
 }
 
-/* ============================================================
- * EFFECTS
- * ============================================================ */
+// Effects
 
 export function evolutionPoints(evolution) {
   const effects = Array.isArray(evolution?.effects) ? evolution.effects : [];
@@ -87,9 +83,7 @@ export function isStandardEvolution(evolution) {
   return effects.every(effect => canonicalEvolutionValue(effect?.type) === "asi");
 }
 
-/* ============================================================
- * CANDIDATES
- * ============================================================ */
+// Candidates
 
 export function evolutionCandidatesFrom(evolutions, sourceId) {
   const normalizedSourceId = canonicalEvolutionValue(sourceId);
@@ -103,9 +97,7 @@ export function evolutionCandidatesFrom(evolutions, sourceId) {
   );
 }
 
-/* ============================================================
- * CONDITIONS
- * ============================================================ */
+// Conditions
 
 function normalizedValueSet(values) {
   return new Set(
@@ -215,9 +207,7 @@ export function evaluateEvolutionConditions(evolution, context = {}) {
   };
 }
 
-/* ============================================================
- * EVOLUTION POINTS
- * ============================================================ */
+// Evolution points
 
 function emptyAbilityRecord() {
   return Object.fromEntries(ABILITY_IDS.map(abilityId => [abilityId, 0]));

@@ -333,9 +333,7 @@ export function technicalDetailsMarkup({
   `;
 }
 
-/* ============================================================
- * STATS
- * ============================================================ */
+// Stats
 
 export function statsMarkup(pokemon, labels) {
   const permanentScores = getPokemonPermanentAbilityScores(pokemon);
@@ -640,9 +638,7 @@ export function skillsPanelMarkup(skills, labels) {
   `;
 }
 
-/* ============================================================
- * CONCENTRATION
- * ============================================================ */
+// Concentration
 
 export function pokemonConcentrationMarkup(concentrations, labels) {
   if (!concentrations.length) {
@@ -741,9 +737,7 @@ export function pokemonConcentrationMarkup(concentrations, labels) {
   `;
 }
 
-/* ============================================================
- * STATUSES
- * ============================================================ */
+// Statuses
 
 function pokemonStatusKindLabel(status, labels) {
   if (status.nonVolatile) {
@@ -941,9 +935,7 @@ export function pokemonStatusesMarkup({ statuses, options, labels, canModify }) 
   `;
 }
 
-/* ============================================================
- * MATCHUPS
- * ============================================================ */
+// Matchups
 
 export function pokemonMatchups(pokemon) {
   const defenses = pokemon.getFlag(MODULE_ID, "defenses");

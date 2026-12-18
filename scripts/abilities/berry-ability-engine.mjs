@@ -7,15 +7,15 @@ import { publishRollBeforeDamage } from "../ui/chat-roll-display.mjs";
 import { usePokemonHeldItem } from "../items/pokemon-held-item-actions.mjs";
 import { EATEN_FLAG, rememberEatenBerry, unnervedBy } from "../items/berry-eating.mjs";
 
-/* ============================================================
- * BERRY ABILITIES
+/*
+ * Berry abilities
  *
  * Ripen and Cheek Pouch change the berry's healing (berry-healing.mjs). Here:
  * - Unnerve / As One (berry-eating.mjs): opponents in the same combat cannot eat berries;
  * - Gluttony: the held berry is eaten as soon as the Pokémon falls to half its HP or less;
  * - Harvest: at the end of its turn, after eating a berry, a d4 of 3-4 gives the berry back;
  * - Cud Chew: at the end of its next turn, the berry's healing happens again.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 
@@ -23,9 +23,7 @@ const en = () => game.settings.get(MODULE_ID, "language") === "en";
 
 export { rememberEatenBerry, unnervedBy };
 
-/* ============================================================
- * GLUTTONY
- * ============================================================ */
+// Gluttony
 
 export function fellBelowHalf(before, after, max) {
   return after > 0 && after <= max / 2 && before > max / 2;
@@ -66,9 +64,7 @@ function onUpdateActor(actor, changes, options, userId) {
   void eatForGluttony(actor).catch(error => ui.notifications.warn(`Gluttony: ${error.message}`));
 }
 
-/* ============================================================
- * END OF TURN: HARVEST AND CUD CHEW
- * ============================================================ */
+// End of turn: harvest and cud chew
 
 async function chat(pokemon, html) {
   return ChatMessage.implementation.create({

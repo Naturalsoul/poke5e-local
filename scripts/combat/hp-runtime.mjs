@@ -1,9 +1,9 @@
-/* ============================================================
- * HP RUNTIME
+/*
+ * HP runtime
  *
  * Helpers puros de lectura/proyección de HP para engines que
  * dependen de umbrales, sin acoplarlos a una Ability concreta.
- * ============================================================ */
+ */
 
 function finiteNumber(value) {
   if (value === null || value === undefined || value === "") {

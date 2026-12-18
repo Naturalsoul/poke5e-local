@@ -20,9 +20,7 @@ const MODULE_ID = "poke5e-local";
  */
 const usages = new Map();
 
-/* ============================================================
- * PUBLIC API
- * ============================================================ */
+// Public API
 
 export function registerMultiTargetEngine() {
   Hooks.on("dnd5e.preApplyDamage", onPreApplyDamage);
@@ -36,9 +34,7 @@ export function registerMultiTargetEngine() {
   console.log(`[${MODULE_ID}] Multi-target engine registrado.`);
 }
 
-/* ============================================================
- * DAMAGE COLLECTION
- * ============================================================ */
+// Damage collection
 
 function onPreApplyDamage(actor, amount, updates, options) {
   if (Number(amount) <= 0) {
@@ -103,9 +99,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
   });
 }
 
-/* ============================================================
- * USAGE STATE
- * ============================================================ */
+// Usage state
 
 function getOrCreateUsage(message, item, sourceActor, definition) {
   let usage = usages.get(message.id);
@@ -148,9 +142,7 @@ function totalUsageDamage(usage) {
   );
 }
 
-/* ============================================================
- * CHAT BUTTON
- * ============================================================ */
+// Chat button
 
 function onRenderChatMessage(message, html) {
   const item = message.getAssociatedItem?.();
@@ -206,9 +198,7 @@ function onRenderChatMessage(message, html) {
   updateResolverButton(button, message.id);
 }
 
-/* ============================================================
- * CLICK HANDLER
- * ============================================================ */
+// Click handler
 
 function onDocumentClick(event) {
   const button = event.target.closest('[data-poke5e-action="resolve-multi-target"]');
@@ -233,9 +223,7 @@ function onDocumentClick(event) {
   });
 }
 
-/* ============================================================
- * RESOLUTION
- * ============================================================ */
+// Resolution
 
 async function resolveUsage(messageId, button) {
   const usage = usages.get(messageId);
@@ -349,9 +337,7 @@ async function resolveUsage(messageId, button) {
   });
 }
 
-/* ============================================================
- * CAPS
- * ============================================================ */
+// Caps
 
 function applyHealingCap(healing, usage) {
   const cap = usage.definition?.cap;
@@ -379,9 +365,7 @@ function healingCapLabel(usage) {
   return String(usage.level * Number(cap.multiplier ?? 0));
 }
 
-/* ============================================================
- * BUTTON STATE
- * ============================================================ */
+// Button state
 
 function updateResolverButton(button, messageId) {
   if (!button) {
@@ -420,17 +404,13 @@ function updateResolverButton(button, messageId) {
   `;
 }
 
-/* ============================================================
- * CLEANUP
- * ============================================================ */
+// Cleanup
 
 function onDeleteChatMessage(message) {
   usages.delete(message.id);
 }
 
-/* ============================================================
- * DOCUMENT HELPERS
- * ============================================================ */
+// Document helpers
 
 function originatingMoveItem(message) {
   if (!message) {
@@ -460,9 +440,7 @@ function originatingMoveItem(message) {
   }
 }
 
-/* ============================================================
- * DAMAGE HELPERS
- * ============================================================ */
+// Damage helpers
 
 function actualDamageFromUpdates(actor, updates) {
   const hp = actor.system?.attributes?.hp;

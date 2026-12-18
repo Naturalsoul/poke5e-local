@@ -2,9 +2,7 @@ import { bindingDefinition } from "../moves/binding-rules.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -16,22 +14,20 @@ const LABELS = {
   },
 };
 
-/* ============================================================
- * EFFECT ID
- * ============================================================ */
+// Effect ID
 
 function effectId(moveId) {
   return ("P5p" + String(moveId).replace(/[^A-Za-z0-9]/g, "")).padEnd(16, "0").slice(0, 16);
 }
 
-/* ============================================================
- * ESCALADO LEECH SEED
+/*
+ * Escalado Leech Seed
  *
  * Lv 1  → 1d4
  * Lv 5  → 2d4
  * Lv 10 → 2d6
  * Lv 17 → 2d8
- * ============================================================ */
+ */
 
 function leechSeedDamage(level) {
   const value = Number(level) || 1;
@@ -51,9 +47,7 @@ function leechSeedDamage(level) {
   return "1d4";
 }
 
-/* ============================================================
- * DEFINICIÓN
- * ============================================================ */
+// Definición
 
 function definitionFor(move, language, context) {
   const binding = bindingDefinition(move, context.level);
@@ -78,9 +72,7 @@ function definitionFor(move, language, context) {
   }
 
   switch (move.id) {
-    /* ========================================================
-     * LEECH SEED
-     * ======================================================== */
+    // Leech Seed
 
     case "leech-seed":
       return {
@@ -158,9 +150,7 @@ function definitionFor(move, language, context) {
   }
 }
 
-/* ============================================================
- * BUILD EFFECT
- * ============================================================ */
+// Build effect
 
 function buildEffect(move, definition) {
   return {
@@ -198,9 +188,7 @@ function buildEffect(move, definition) {
   };
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export function buildMovePeriodicEffects(move, language = "es", context = {}) {
   const definition = definitionFor(move, language, context);

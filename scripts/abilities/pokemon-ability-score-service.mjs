@@ -45,9 +45,7 @@ function normalizeAbilityScore(value) {
   return score;
 }
 
-/* ============================================================
- * SCORES
- * ============================================================ */
+// Scores
 
 function rawPokemonSource(pokemon) {
   return pokemon.toObject();
@@ -77,9 +75,7 @@ function emptyAbilityScoreGains() {
   return Object.fromEntries(ABILITY_IDS.map(abilityId => [abilityId, 0]));
 }
 
-/* ============================================================
- * LEVEL / MODIFIER
- * ============================================================ */
+// Level / modifier
 
 function pokemonLevel(pokemon) {
   const level = Number(pokemon.getFlag(MODULE_ID, "level"));
@@ -95,9 +91,7 @@ function abilityModifier(score) {
   return Math.floor((Number(score ?? 10) - 10) / 2);
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 function hpSnapshot(pokemon) {
   const hp = pokemon.system?.attributes?.hp ?? {};
@@ -166,9 +160,7 @@ async function applyConHpAdjustment(
   return adjustment;
 }
 
-/* ============================================================
- * PROGRESSION
- * ============================================================ */
+// Progression
 
 function progressionSnapshot(pokemon) {
   const stored = pokemon.getFlag(MODULE_ID, "pokemonProgression");
@@ -207,9 +199,7 @@ function rebasedProgression({ pokemon, previousProgression, permanentScores, hp 
   };
 }
 
-/* ============================================================
- * UPDATE / ROLLBACK
- * ============================================================ */
+// Update / rollback
 
 function abilityScoreUpdateData(scores) {
   return Object.fromEntries(
@@ -241,9 +231,7 @@ async function restorePreviousState(pokemon, { permanentScores, hp, progression 
   await refreshPokemonMoves(pokemon);
 }
 
-/* ============================================================
- * PUBLIC UPDATE
- * ============================================================ */
+// Public update
 
 export async function setPokemonAbilityScore(pokemon, abilityId, value) {
   assertPokemon(pokemon);

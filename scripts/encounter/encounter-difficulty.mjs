@@ -7,8 +7,8 @@ import { isTrainerActor } from "../trainer/trainer-service.mjs";
 import { calculatePokemonDefenses } from "../pokemon/types.mjs";
 import { getTrainerOwnedPokemon, getTrainerPartyState } from "../trainer/trainer-party-service.mjs";
 
-/* ============================================================
- * ENCOUNTER DIFFICULTY
+/*
+ * Encounter difficulty
  *
  * poke5e has no difficulty table, and its SR is not a CR: "Pokémon of the same level will be similarly strong".
  * So each Pokémon weighs by its level, on D&D 5e's curve (the DMG's Medium XP threshold per character level), and:
@@ -26,7 +26,7 @@ import { getTrainerOwnedPokemon, getTrainerPartyState } from "../trainer/trainer
  * they win under half.
  * Trainer battles aren't chosen by difficulty but by the rival's rank, as in the games (TRAINER_RANKS); the
  * difficulty is what the planner shows of them.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 

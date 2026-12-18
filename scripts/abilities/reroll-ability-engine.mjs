@@ -1,8 +1,8 @@
 import { hasPokemonAbility, pokemonTypes } from "../combat/status-runtime.mjs";
 import { messageRollShown } from "../ui/chat-roll-display.mjs";
 
-/* ============================================================
- * ABILITIES THAT ROLL AGAIN
+/*
+ * Abilities that roll again
  *
  * Once a Move's damage roll is shown in chat:
  * - the user's Ability may roll it again and keep the higher total (Adaptability, Iron Fist...);
@@ -10,7 +10,7 @@ import { messageRollShown } from "../ui/chat-roll-display.mjs";
  * - each targeted Sturdy or Filter Pokémon rolls its d4; a success is stored on the message
  *   and applied whenever that damage is (dnd5e.calculateDamage), the preview included.
  * The rolls wait for Dice So Nice, and the damage message is rewritten before anyone applies it.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const D4_FLAG = "abilityD4";
@@ -115,9 +115,7 @@ const damageRolls = rolls =>
   rolls.filter(roll => !["healing", "temphp"].includes(roll.options?.type));
 const totalOf = rolls => damageRolls(rolls).reduce((sum, roll) => sum + Number(roll.total), 0);
 
-/* ============================================================
- * ROLL AGAIN
- * ============================================================ */
+// Roll again
 
 // "higher", "lower" or null, and the Ability that decides it. A user's and a target's Ability cancel out.
 export function rerollMode(actor, move, targets) {
@@ -160,9 +158,7 @@ async function rollAgain(rolls, message, { mode, abilityId, actor }) {
   return again;
 }
 
-/* ============================================================
- * STURDY AND FILTER
- * ============================================================ */
+// Sturdy and filter
 
 function expectedDamage(target, rolls, message) {
   if (typeof target.calculateDamage !== "function") {
@@ -238,9 +234,7 @@ export function applyD4Abilities(actor, damages, options) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 async function onRollDamage(rolls, data) {
   const activity = data?.subject;

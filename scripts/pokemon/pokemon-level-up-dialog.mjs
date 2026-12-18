@@ -1061,10 +1061,7 @@ export async function openPokemonLevelUpDialog(pokemon) {
     return null;
   }
 
-  /*
-   * ==========================================================
-   * EVOLUTION PHASE
-   * ========================================================== */
+  // Evolution phase
 
   let evolution;
 

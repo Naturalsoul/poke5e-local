@@ -17,9 +17,7 @@ import { repository, resolvePokemonDefinition } from "./pokemon-repository.mjs";
 
 const ROOT_FOLDER_COLOR = "#D32F2F";
 
-/* ============================================================
- * FOLDERS
- * ============================================================ */
+// Folders
 
 class PokemonFolderService {
   constructor(language) {
@@ -199,9 +197,7 @@ class PokemonFolderService {
   }
 }
 
-/* ============================================================
- * IMPORT SERVICE
- * ============================================================ */
+// Import service
 
 function assertImportTarget(pokemon, targetActor, { createNewInstance, allowSpeciesChange }) {
   if (!targetActor) {
@@ -470,13 +466,9 @@ export async function rebuildPokemonAsSpecies(targetActor, idOrPokemon, options 
   return result;
 }
 
-/* ============================================================
- * INVALID FORMULA DETECTION
- * ============================================================ */
+// Invalid formula detection
 
-/* ============================================================
- * ACTOR LOOKUP
- * ============================================================ */
+// Actor lookup
 
 function pokemonImportKey(sourceId, level) {
   return `${sourceId}@${level}`;
@@ -623,9 +615,7 @@ export function getPokemonImportLevel(state, pokemon) {
   return getPokemonMinimumLevel(pokemon);
 }
 
-/* ============================================================
- * FOLDER HELPERS
- * ============================================================ */
+// Folder helpers
 
 function resolvePokemonImportPlacement(existingActor, defaultFolder, importLevel) {
   const trainerOwnerUuid = existingActor
@@ -693,9 +683,7 @@ async function updateFolderIfNeeded(folder, { name, color }) {
   }
 }
 
-/* ============================================================
- * NOTIFICATIONS
- * ============================================================ */
+// Notifications
 
 export function notifyImportResults(results) {
   const message = [

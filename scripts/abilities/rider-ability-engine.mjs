@@ -14,8 +14,8 @@ import { auraDamage, auraDamageMultiplier, telepathyBlocks } from "./aura-abilit
 import { inflictsStatus } from "../trainer/trainer-path-actions.mjs";
 import { isAttackHit, subscribeAttackOutcome } from "../combat/attack-outcome-engine.mjs";
 
-/* ============================================================
- * ABILITIES THAT CHANGE A MOVE
+/*
+ * Abilities that change a Move
  *
  * - the Move's damage roll (dnd5e.postRollConfiguration): its type (Galvanize, Normalize...), its dice
  *   (Merciless, Wind Power), its critical multiplier (Sniper) and flat bonuses (Sharpness, Tough Claws,
@@ -32,7 +32,7 @@ import { isAttackHit, subscribeAttackOutcome } from "../combat/attack-outcome-en
  * - Moves stronger against a status: Facade (its own), Smelling Salts, Venoshock, Wake-Up Slap, Barb Barrage,
  *   Infernal Parade (the target's);
  * - Gorilla Tactics: the first Move it rolls damage with after entering gets MOVE twice, the others none.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const CHARGE_FLAG = "abilityCharge";
@@ -87,9 +87,7 @@ function stabBonus(actor, move) {
   return stab?.eligible ? Number(stab.bonus ?? actor.system?.attributes?.prof ?? 0) : 0;
 }
 
-/* ============================================================
- * DAMAGE ROLL
- * ============================================================ */
+// Damage roll
 
 // Weather Ball: its type, and doubled dice, while there is weather.
 const WEATHER_BALL = { sun: "fire", rain: "water", sandstorm: "rock", hail: "ice", snow: "ice" };
@@ -308,9 +306,7 @@ export async function chargeNextElectricMove(actor, abilityId) {
   });
 }
 
-/* ============================================================
- * DAMAGE TAKEN
- * ============================================================ */
+// Damage taken
 
 function ignore(options, category, value) {
   if (options.ignore === true) {
@@ -392,9 +388,7 @@ function onPreRollSavingThrow(config) {
   }
 }
 
-/* ============================================================
- * INITIATIVE, MOVES AND CRITICAL HITS
- * ============================================================ */
+// Initiative, Moves and critical hits
 
 function onPreConfigureInitiative(actor, rollConfig) {
   if (!hasPokemonAbility(actor, "quick-draw")) {

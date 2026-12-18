@@ -3,8 +3,8 @@ import { distanceBetween } from "../combat/battlefield-service.mjs";
 import { registerSaveReaction } from "../combat/save-outcome-engine.mjs";
 import { rewriteRoll } from "../trainer/trainer-combat-reactions.mjs";
 
-/* ============================================================
- * AURAS
+/*
+ * Auras
  *
  * Abilities that reach other Pokémon in the combat. Short ranges (5-30 ft) measure the distance between
  * tokens; "in battle" and long ranges (60-100 ft) count the whole combat, like the weather.
@@ -14,7 +14,7 @@ import { rewriteRoll } from "../trainer/trainer-combat-reactions.mjs";
  * - statuses and saves: Flower Veil, Sweet Veil, Aroma Veil;
  * - stat changes: the four Ruin Abilities; bonus actions: Armor Tail, Dazzling, Queenly Majesty;
  * - Screen Cleaner; Neutralizing Gas lives in hasPokemonAbility (status-runtime).
- * ============================================================ */
+ */
 
 const RUIN = {
   "beads-of-ruin": "cha",
@@ -55,9 +55,7 @@ const anyoneHas = abilityId => combatPokemon().some(actor => hasPokemonAbility(a
 const allyHas = (actor, abilityId, feet) =>
   alliesOf(actor, feet).some(ally => hasPokemonAbility(ally, abilityId));
 
-/* ============================================================
- * ATTACKS
- * ============================================================ */
+// Attacks
 
 const plusMinus = actor =>
   ["plus", "minus"].some(id => hasPokemonAbility(actor, id)) &&
@@ -83,9 +81,7 @@ export function syrupBonus(targets) {
     : null;
 }
 
-/* ============================================================
- * DAMAGE
- * ============================================================ */
+// Damage
 
 const powerSpotDie = holder => (Number(holder.system?.details?.level ?? 0) >= 10 ? "1d8" : "1d6");
 
@@ -122,9 +118,7 @@ export const telepathyBlocks = (target, attacker) =>
   hasPokemonAbility(target, "telepathy") &&
   side(attacker) === side(target);
 
-/* ============================================================
- * STATUSES, SAVES, STAT CHANGES, BONUS ACTIONS
- * ============================================================ */
+// Statuses, saves, stat changes, bonus actions
 
 // Flower Veil (Grass allies, any new status) and Sweet Veil (sleep), within 15 ft.
 export function auraBlocksStatus(actor, status, types) {
@@ -174,9 +168,7 @@ export function bonusActionAura(actor) {
 export const screenCleaned = sourceMove =>
   SCREENS.includes(sourceMove) && anyoneHas("screen-cleaner");
 
-/* ============================================================
- * HOOKS
- * ============================================================ */
+// Hooks
 
 const MODULE_ID = "poke5e-local";
 const RUIN_FLAG = "ruinAura";

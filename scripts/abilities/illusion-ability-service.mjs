@@ -3,15 +3,15 @@ import { getPokemonTrainerUuid, isPokemonActor } from "../trainer/trainer-party-
 import { abilityName } from "./active-ability-service.mjs";
 import { showPrompt } from "../trainer/trainer-reaction-service.mjs";
 
-/* ============================================================
- * ILLUSION
+/*
+ * Illusion
  *
  * Offered at will to whoever deploys the Pokémon, before its token exists, so nobody sees its real form.
  * It can copy a visible Pokémon on the scene or one in its trainer's party, which need not be out.
  * Only the token changes: the sheet, Moves and HP stay its own. While it lasts, chat messages, the
  * deploy banner and the cry show the copied Pokémon. It ends when a damaging Move hits it, after an
  * hour of world time, or when the token is removed.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const FLAG = "illusion";
@@ -84,9 +84,7 @@ export function illusionModel(actor) {
   return uuid ? fromUuidSync(uuid, { strict: false }) : null;
 }
 
-/* ============================================================
- * ON DEPLOY
- * ============================================================ */
+// On deploy
 
 // Asks on the client of whoever deploys. Resolves to the chosen form's id (token id or party actor uuid), or null.
 export async function offerIllusion(pokemon, scene) {
@@ -138,9 +136,7 @@ export async function disguiseTokenSource(pokemon, tokenSource, modelId, scene) 
   Object.assign(tokenSource, tokenLook(await model.toObject()));
 }
 
-/* ============================================================
- * ENDING
- * ============================================================ */
+// Ending
 
 async function endIllusion(actor, token) {
   await token.update(token.getFlag(MODULE_ID, FLAG).original);
@@ -182,9 +178,7 @@ function refreshCombatant(token, changes) {
   ui.combat?.render();
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 // shortcut: only looks at the scene the message's author is viewing; check every scene if a GM rolls from another one.
 export function disguiseChatMessage(message) {

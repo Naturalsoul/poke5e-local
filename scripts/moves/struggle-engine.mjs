@@ -85,9 +85,7 @@ function struggleActivity(item, mode) {
   return item?.system?.activities?.get?.(activityId) ?? null;
 }
 
-/* ============================================================
- * NO DAMAGE AMPLIFICATION
- * ============================================================ */
+// No damage amplification
 
 function struggleItemFromConfig(config) {
   const item = config?.subject?.item ?? null;
@@ -135,9 +133,7 @@ function onPostDamageRollConfiguration(rolls, config) {
   rolls.splice(0, rolls.length, replacement);
 }
 
-/* ============================================================
- * TOKEN / TARGET
- * ============================================================ */
+// Token / target
 
 function sameActor(left, right) {
   if (!left || !right) {
@@ -247,9 +243,7 @@ function targetAc(actor) {
   return Number.isFinite(ac) ? ac : 10;
 }
 
-/* ============================================================
- * NATIVE ACTION
- * ============================================================ */
+// Native action
 
 async function activateStruggle(activity) {
   const result = await activity.use(
@@ -321,9 +315,7 @@ async function applyStruggleDamage(activity, targetActor) {
   return damage;
 }
 
-/* ============================================================
- * SELF
- * ============================================================ */
+// Self
 
 async function resolveSelfStruggle(actor, item, fallback = false) {
   const activity = struggleActivity(item, "melee");
@@ -358,9 +350,7 @@ async function resolveSelfStruggle(actor, item, fallback = false) {
   );
 }
 
-/* ============================================================
- * TARGET
- * ============================================================ */
+// Target
 
 async function resolveTargetStruggle(actor, item, target) {
   const mode = targetMode(target.distance);
@@ -406,9 +396,7 @@ async function resolveTargetStruggle(actor, item, target) {
   );
 }
 
-/* ============================================================
- * CONFUSION API
- * ============================================================ */
+// Confusion API
 
 export async function resolveConfusionStruggle(actor, mode) {
   if (!isPokemonActor(actor) || !STRUGGLE_MODES.has(mode)) {
@@ -448,9 +436,7 @@ export async function resolveConfusionStruggle(actor, mode) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

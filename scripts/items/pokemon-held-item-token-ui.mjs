@@ -16,9 +16,7 @@ const TOKEN_INDICATORS = new WeakMap();
 
 let registered = false;
 
-/* ============================================================
- * VISIBILITY
- * ============================================================ */
+// Visibility
 
 function pokemonActorFromToken(token) {
   const actor = token?.actor;
@@ -30,9 +28,7 @@ function canCurrentUserSeeHeldItem(actor) {
   return game.user.isGM || actor.isOwner;
 }
 
-/* ============================================================
- * SIZE / POSITION
- * ============================================================ */
+// Size / position
 
 function heldItemIndicatorSize(token) {
   const width = Number(token?.w ?? 0);
@@ -169,9 +165,7 @@ function placeHeldItemIndicatorBehindToken(token, sprite) {
   return true;
 }
 
-/* ============================================================
- * INDICATOR
- * ============================================================ */
+// Indicator
 
 function removeHeldItemIndicator(token) {
   const state = TOKEN_INDICATORS.get(token);
@@ -288,9 +282,7 @@ function syncHeldItemIndicator(token) {
   positionHeldItemIndicator(token, sprite);
 }
 
-/* ============================================================
- * ACTOR → TOKENS
- * ============================================================ */
+// Actor → tokens
 
 function tokenMatchesActor(token, actor) {
   if (!token || !actor) {
@@ -320,9 +312,7 @@ function syncActorHeldItemIndicators(actor) {
   }
 }
 
-/* ============================================================
- * DOCUMENT HOOKS
- * ============================================================ */
+// Document hooks
 
 function onHeldItemDocumentChange(item) {
   const actor = item?.parent;
@@ -334,9 +324,7 @@ function onHeldItemDocumentChange(item) {
   syncActorHeldItemIndicators(actor);
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerPokemonHeldItemTokenUi() {
   if (registered) {

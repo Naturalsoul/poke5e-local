@@ -7,9 +7,7 @@ const DEFAULT_ABILITY_ICON = "icons/svg/aura.svg";
 
 const { TextEditor } = foundry.applications.ux;
 
-/* ============================================================
- * ABILITIES
- * ============================================================ */
+// Abilities
 
 export function renderFakemonAbilityEditor({ abilityRefs, catalog, language }) {
   const entries = Array.isArray(abilityRefs) ? abilityRefs : [];
@@ -63,9 +61,7 @@ export function renderFakemonAbilityEditor({ abilityRefs, catalog, language }) {
   `;
 }
 
-/* ============================================================
- * DRAG & DROP
- * ============================================================ */
+// Drag & drop
 
 export function bindFakemonAbilityDrop(root, { onAbilityDrop } = {}) {
   const zone = root.querySelector('[data-fakemon-drop-zone="ability"]');
@@ -148,9 +144,7 @@ async function handleAbilityDrop(event, onAbilityDrop) {
   });
 }
 
-/* ============================================================
- * ABILITY CARD
- * ============================================================ */
+// Ability card
 
 function renderAbilityReference({ reference, index, byId, language }) {
   const abilityId = String(reference?.id ?? "");
@@ -258,9 +252,7 @@ function renderAbilityReference({ reference, index, byId, language }) {
   `;
 }
 
-/* ============================================================
- * MANUAL / INVALID REFERENCE
- * ============================================================ */
+// Manual / invalid reference
 
 function renderUnresolvedAbility({ reference, index }) {
   return `
@@ -351,9 +343,7 @@ function renderAbilityEmpty() {
   `;
 }
 
-/* ============================================================
- * CATALOG
- * ============================================================ */
+// Catalog
 
 function catalogById(catalog) {
   return new Map(

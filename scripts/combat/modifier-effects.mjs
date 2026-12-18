@@ -135,9 +135,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "laser-focus",
 ]);
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -193,17 +191,13 @@ const LABELS = {
   },
 };
 
-/* ============================================================
- * EFFECT ID
- * ============================================================ */
+// Effect ID
 
 function effectId(moveId) {
   return ("P5m" + String(moveId).replace(/[^A-Za-z0-9]/g, "")).padEnd(16, "0").slice(0, 16);
 }
 
-/* ============================================================
- * ACTIVE EFFECT CHANGE
- * ============================================================ */
+// Active effect change
 
 function add(key, value, priority = 20) {
   return {
@@ -217,9 +211,7 @@ function add(key, value, priority = 20) {
   };
 }
 
-/* ============================================================
- * TODOS LOS ATTACK TYPES D&D5e
- * ============================================================ */
+// Todos los attack types D&D5e
 
 function movementChanges(factor) {
   return ["walk", "fly", "swim", "climb", "burrow"].map(movement => ({
@@ -242,8 +234,8 @@ function attackChanges(value) {
   ];
 }
 
-/* ============================================================
- * DEFEND ORDER SCALING
+/*
+ * Defend Order scaling
  *
  * Poke5e:
  *
@@ -251,7 +243,7 @@ function attackChanges(value) {
  * Lv 5  → +2
  * Lv 10 → +3
  * Lv 17 → +4
- * ============================================================ */
+ */
 
 function defendOrderBonus(level) {
   const value = Number(level) || 1;
@@ -271,9 +263,7 @@ function defendOrderBonus(level) {
   return 1;
 }
 
-/* ============================================================
- * DEFINICIONES COMPACTAS (stat-modifiers por lotes)
- * ============================================================ */
+// Definiciones compactas (stat-modifiers por lotes)
 
 const ac = value => add("system.attributes.ac.bonus", value);
 const damageChanges = value =>
@@ -996,8 +986,8 @@ const COMPACT_DEFINITIONS = Object.freeze({
   }),
 });
 
-/* ============================================================
- * DEFINICIONES
+/*
+ * Definiciones
  *
  * target:
  *
@@ -1005,7 +995,7 @@ const COMPACT_DEFINITIONS = Object.freeze({
  * target → objetivo del move
  *
  * trigger es metadata.
- * ============================================================ */
+ */
 
 function definitionFor(move, language, context) {
   switch (move.id) {
@@ -1020,14 +1010,14 @@ function definitionFor(move, language, context) {
         removeOnCombatEnd: true,
       };
 
-    /* ========================================================
-     * GROWL
+    /*
+     * Growl
      *
      * Failed WIS save
      * -1 attacks
      * 1 minute
      * stack max -5
-     * ======================================================== */
+     */
 
     case "growl":
       return {
@@ -1050,14 +1040,14 @@ function definitionFor(move, language, context) {
         changes: attackChanges(-1),
       };
 
-    /* ========================================================
-     * ACID SPRAY
+    /*
+     * Acid Spray
      *
      * Hit + failed CON save
      * AC -1
      * 1 minute
      * stack max -3
-     * ======================================================== */
+     */
 
     case "acid-spray":
       return {
@@ -1080,14 +1070,14 @@ function definitionFor(move, language, context) {
         changes: [add("system.attributes.ac.bonus", -1)],
       };
 
-    /* ========================================================
-     * ACID ARMOR
+    /*
+     * Acid Armor
      *
      * AC +2
      * 1 minute concentration
      *
      * El daño reactivo se automatizará después.
-     * ======================================================== */
+     */
 
     case "acid-armor":
       return {
@@ -1116,11 +1106,11 @@ function definitionFor(move, language, context) {
         },
       };
 
-    /* ========================================================
-     * AGILITY
+    /*
+     * Agility
      *
      * +20 ft a cualquier movement type existente.
-     * ======================================================== */
+     */
 
     case "agility":
       return {
@@ -1145,14 +1135,14 @@ function definitionFor(move, language, context) {
         changes: [add("system.attributes.movement.bonus", 20)],
       };
 
-    /* ========================================================
-     * AMNESIA
+    /*
+     * Amnesia
      *
      * +2 ALL SAVES
      *
      * El usuario además olvida un move,
      * que todavía queda manual.
-     * ======================================================== */
+     */
 
     case "amnesia":
       return {
@@ -1179,14 +1169,14 @@ function definitionFor(move, language, context) {
         },
       };
 
-    /* ============================================================
-     * TAIL WHIP
+    /*
+     * Tail Whip
      *
      * Failed WIS save:
      * allies gain +1 attacks against this target.
      *
      * Stack max +5.
-     * ============================================================ */
+     */
 
     case "tail-whip":
       return {
@@ -1223,9 +1213,7 @@ function definitionFor(move, language, context) {
         },
       };
 
-    /* ============================================================
-     * LEER
-     * ============================================================ */
+    // Leer
 
     case "leer":
       return {
@@ -1255,8 +1243,8 @@ function definitionFor(move, language, context) {
         },
       };
 
-    /* ============================================================
-     * SCREECH
+    /*
+     * Screech
      *
      * Area move.
      *
@@ -1264,7 +1252,7 @@ function definitionFor(move, language, context) {
      * allies gain +1 attacks against affected target.
      *
      * Stack max +3.
-     * ============================================================ */
+     */
 
     case "screech":
       return {
@@ -1294,14 +1282,14 @@ function definitionFor(move, language, context) {
         },
       };
 
-    /* ============================================================
-     * GROWTH
+    /*
+     * Growth
      *
      * +1d4 attacks & saves
      * Lv10+ -> +1d6
      *
      * 1 minute, concentration
-     * ============================================================ */
+     */
 
     case "growth": {
       const level = Number(context.level ?? 1);
@@ -1350,14 +1338,14 @@ function definitionFor(move, language, context) {
       };
     }
 
-    /* ============================================================
-     * DEFENSE CURL
+    /*
+     * Defense Curl
      *
      * Hasta el próximo turno:
      *
      * AC +4
      * Resistance to Normal
-     * ============================================================ */
+     */
 
     case "defense-curl":
       return {
@@ -1406,14 +1394,14 @@ function definitionFor(move, language, context) {
         expireAtStartTurn: true,
       };
 
-    /* ============================================================
-     * AQUA RING
+    /*
+     * Aqua Ring
      *
      * End of each turn:
      * heal PB HP.
      *
      * 1 minute, concentration.
-     * ============================================================ */
+     */
 
     case "aqua-ring":
       return {
@@ -1442,9 +1430,7 @@ function definitionFor(move, language, context) {
 
         changes: [],
 
-        /* ========================================================
-         * NUEVO TIPO DE EFECTO PERIÓDICO
-         * ======================================================== */
+        // Nuevo tipo de efecto periódico
 
         endTurnHealing: {
           formula: "@prof",
@@ -1453,9 +1439,7 @@ function definitionFor(move, language, context) {
         },
       };
 
-    /* ========================================================
-     * DEFEND ORDER
-     * ======================================================== */
+    // Defend Order
 
     case "defend-order": {
       const bonus = defendOrderBonus(context.level);
@@ -1488,9 +1472,7 @@ function definitionFor(move, language, context) {
   }
 }
 
-/* ============================================================
- * BUILD EFFECT
- * ============================================================ */
+// Build effect
 
 function buildEffect(move, definition) {
   return {
@@ -1568,9 +1550,7 @@ function buildEffect(move, definition) {
   };
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export function buildMoveModifierEffects(move, language = "es", context = {}) {
   const definition = definitionFor(move, language, context);

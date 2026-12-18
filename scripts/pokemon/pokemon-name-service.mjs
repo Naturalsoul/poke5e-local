@@ -6,9 +6,7 @@ const MODULE_ID = "poke5e-local";
 
 const NICKNAME_FLAG = "nickname";
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertPokemonActor(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -26,9 +24,7 @@ function normalizeNickname(value) {
   return nickname;
 }
 
-/* ============================================================
- * READ
- * ============================================================ */
+// Read
 
 export function getPokemonNickname(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -78,9 +74,7 @@ export function canCurrentUserRenamePokemon(pokemon) {
   return canCurrentUserOperateTrainerPokemon(trainer, pokemon);
 }
 
-/* ============================================================
- * TOKEN SYNC
- * ============================================================ */
+// Token sync
 
 async function synchronizeSyntheticTokenName(pokemon, nickname) {
   const tokenDocument = pokemon.token;
@@ -118,9 +112,7 @@ async function synchronizeActiveLinkedTokenNames(pokemon, nickname) {
   return updated;
 }
 
-/* ============================================================
- * WRITE
- * ============================================================ */
+// Write
 
 export async function renamePokemon(pokemon, value) {
   assertPokemonActor(pokemon);

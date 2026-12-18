@@ -10,15 +10,11 @@ import { synchronizePokemonOwnershipFromTrainer } from "./trainer-ownership-serv
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * ACTOR IDENTIFICATION
- * ============================================================ */
+// Actor identification
 
 export { isPokemonActor };
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainer(trainer) {
   if (!isTrainerActor(trainer)) {
@@ -32,9 +28,7 @@ export function assertPokemon(pokemon) {
   }
 }
 
-/* ============================================================
- * PARTY STATE
- * ============================================================ */
+// Party state
 
 export function getTrainerPartyState(trainer) {
   assertTrainer(trainer);
@@ -50,9 +44,7 @@ async function writeTrainerPartyState(trainer, state) {
   return normalized;
 }
 
-/* ============================================================
- * ACTIVE POKÉMON
- * ============================================================ */
+// Active Pokémon
 
 export function isPokemonActive(trainer, pokemon) {
   if (!isTrainerActor(trainer) || !isPokemonActor(pokemon)) {
@@ -93,9 +85,7 @@ export async function setTrainerActivePokemonUuids(trainer, pokemonUuids) {
   });
 }
 
-/* ============================================================
- * POKÉSLOTS
- * ============================================================ */
+// Pokéslots
 
 // Same members, new order; anything else in the list is ignored and nobody is dropped.
 export async function setTrainerPartyOrder(trainer, pokemonUuids) {
@@ -127,9 +117,7 @@ export function getTrainerPokeslotLimit(trainer) {
   return 3;
 }
 
-/* ============================================================
- * OWNERSHIP
- * ============================================================ */
+// Ownership
 
 export function getPokemonTrainerUuid(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -173,9 +161,7 @@ export async function assignPokemonToTrainer(trainer, pokemon) {
   return pokemon;
 }
 
-/* ============================================================
- * PARTY MEMBERSHIP
- * ============================================================ */
+// Party membership
 
 export function isPokemonInParty(trainer, pokemon) {
   if (!isTrainerActor(trainer) || !isPokemonActor(pokemon)) {
@@ -267,9 +253,7 @@ export async function removePokemonFromParty(trainer, pokemon) {
   return nextState;
 }
 
-/* ============================================================
- * RELEASE OWNERSHIP
- * ============================================================ */
+// Release ownership
 
 export async function releasePokemonFromTrainer(trainer, pokemon) {
   assertTrainer(trainer);
@@ -285,9 +269,7 @@ export async function releasePokemonFromTrainer(trainer, pokemon) {
   return state;
 }
 
-/* ============================================================
- * QUERIES
- * ============================================================ */
+// Queries
 
 export function getTrainerOwnedPokemon(trainer) {
   assertTrainer(trainer);

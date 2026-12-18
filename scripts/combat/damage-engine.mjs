@@ -13,9 +13,7 @@ import { getLanguage as language } from "../core/i18n.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -51,13 +49,9 @@ function label(key) {
   return LABELS[language()]?.[key] ?? key;
 }
 
-/* ============================================================
- * POKEMON ACTOR
- * ============================================================ */
+// Pokemon Actor
 
-/* ============================================================
- * IDENTIFICAR STATUS
- * ============================================================ */
+// Identificar status
 
 function pokemonStatus(effect) {
   if (!effect) {
@@ -88,19 +82,17 @@ function pokemonStatus(effect) {
   return null;
 }
 
-/* ============================================================
- * BUSCAR STATUS
- * ============================================================ */
+// Buscar status
 
 function findStatusEffect(actor, status) {
   return actor?.effects.find(effect => !effect.disabled && pokemonStatus(effect) === status);
 }
 
-/* ============================================================
- * ¿ES HEALING?
+/*
+ * ¿Es healing?
  *
  * Quemado solo altera DAMAGE rolls.
- * ============================================================ */
+ */
 
 function isHealingRoll(roll) {
   const type = roll?.options?.type;
@@ -122,8 +114,8 @@ function abilityDisplayName(actor, abilityId) {
   return ability?.name ?? abilityId;
 }
 
-/* ============================================================
- * STAB BOOST POR ABILITY
+/*
+ * STAB boost por ability
  *
  * Blaze / Torrent / Overgrow / Swarm:
  *
@@ -132,7 +124,7 @@ function abilityDisplayName(actor, abilityId) {
  *
  * El builder coloca el STAB base al final de la fórmula.
  * Añadimos solo el bonus adicional; no duplicamos MOVE ni dados.
- * ============================================================ */
+ */
 
 function formulaHasTrailingStabBonus(formula, stabBonus) {
   const match = String(formula ?? "")
@@ -335,8 +327,8 @@ function applyActiveDamageDiceModifier(rolls, activity, actor) {
   });
 }
 
-/* ============================================================
- * BURNED DAMAGE
+/*
+ * Burned damage
  *
  * Poke5e:
  *
@@ -345,7 +337,7 @@ function applyActiveDamageDiceModifier(rolls, activity, actor) {
  *
  * Este hook ocurre después de construir/configurar
  * el Roll pero antes de evaluarlo.
- * ============================================================ */
+ */
 
 function onPostRollConfiguration(rolls, config) {
   if (!Array.isArray(rolls)) {
@@ -370,19 +362,19 @@ function onPostRollConfiguration(rolls, config) {
     return;
   }
 
-  /* ==========================================================
-   * HP THRESHOLD STAB
+  /*
+   * HP threshold STAB
    *
    * Blaze / Torrent / Overgrow / Swarm
-   * ========================================================== */
+   */
 
   applyThresholdStabBoost(rolls, activity, actor);
 
-  /* ==========================================================
-   * MODIFICADORES DE DADOS
+  /*
+   * Modificadores de dados
    *
    * Anger Point
-   * ========================================================== */
+   */
 
   applyActiveDamageDiceModifier(rolls, activity, actor);
 
@@ -526,14 +518,14 @@ function onPostRollConfiguration(rolls, config) {
   }
 }
 
-/* ============================================================
- * MOVE QUE ORIGINÓ EL DAMAGE
+/*
+ * Move que originó el damage
  *
  * DamageApplicationOptions conserva el
  * originatingMessage.
  *
  * ChatMessage5e sabe resolver el Item original.
- * ============================================================ */
+ */
 
 export function originatingMoveItem(options) {
   const message = options?.originatingMessage;
@@ -542,9 +534,7 @@ export function originatingMoveItem(options) {
     return null;
   }
 
-  /* ==========================================================
-   * MÉTODO NATIVO D&D5e 5.3.x
-   * ========================================================== */
+  // Método nativo D&D5e 5.3.x
 
   const associated = message.getAssociatedItem?.();
 
@@ -552,9 +542,7 @@ export function originatingMoveItem(options) {
     return associated;
   }
 
-  /* ==========================================================
-   * FALLBACK
-   * ========================================================== */
+  // Fallback
 
   const uuid = foundry.utils.getProperty(
     message,
@@ -579,15 +567,15 @@ export function originatingMoveItem(options) {
   }
 }
 
-/* ============================================================
- * ACTIVITY QUE ORIGINÓ EL DAMAGE
+/*
+ * Activity que originó el damage
  *
  * Los Damage Messages pueden apuntar a su Usage Message.
  * Allí recuperamos la Activity original para distinguir:
  *
  * - Attack damage
  * - Save damage
- * ============================================================ */
+ */
 
 function originatingMoveActivity(options) {
   const damageMessage = options?.originatingMessage;
@@ -601,8 +589,8 @@ function originatingMoveActivity(options) {
   return usageMessage?.getAssociatedActivity?.() ?? damageMessage.getAssociatedActivity?.() ?? null;
 }
 
-/* ============================================================
- * BERSERK DAMAGE
+/*
+ * Berserk damage
  *
  * Poke5e:
  *
@@ -616,7 +604,7 @@ function originatingMoveActivity(options) {
  * - antes de resistencias/vulnerabilidades nativas.
  *
  * Struggle conserva su contrato noAmplification.
- * ============================================================ */
+ */
 
 function onPreCalculateBerserkDamage(actor, damages, options) {
   const item = originatingMoveItem(options);
@@ -675,14 +663,14 @@ function onPreCalculateBerserkDamage(actor, damages, options) {
   };
 }
 
-/* ============================================================
- * ¿EL MOVE PUEDE QUEMAR?
+/*
+ * ¿El Move puede quemar?
  *
  * No necesitamos conocer el trigger concreto.
  *
  * Solo necesitamos saber si el Move tiene
  * un ActiveEffect Poke5e de Burned.
- * ============================================================ */
+ */
 
 function moveCanBurn(options) {
   const item = originatingMoveItem(options);
@@ -718,8 +706,8 @@ function moveCanBurn(options) {
   };
 }
 
-/* ============================================================
- * PRE APPLY DAMAGE
+/*
+ * Pre apply damage
  *
  * Aquí capturamos:
  *
@@ -728,7 +716,7 @@ function moveCanBurn(options) {
  * - cuánto daño entrará REALMENTE
  *
  * Todavía NO curamos.
- * ============================================================ */
+ */
 
 function onPreApplyDamage(actor, amount, updates, options) {
   if (Number(amount) <= 0) {
@@ -741,9 +729,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
     return;
   }
 
-  /* ==========================================================
-   * MECÁNICAS DEL MOVE
-   * ========================================================== */
+  // Mecánicas del Move
 
   const drain = item.getFlag(MODULE_ID, "instantDrain");
 
@@ -763,11 +749,11 @@ function onPreApplyDamage(actor, amount, updates, options) {
     return;
   }
 
-  /* ==========================================================
-   * DAÑO REAL
+  /*
+   * Daño real
    *
    * Ya existe esta función desde v0.16.
-   * ========================================================== */
+   */
 
   const actualDamage = actualDamageFromUpdates(actor, updates);
 
@@ -777,9 +763,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
 
   options[MODULE_ID] ??= {};
 
-  /* ==========================================================
-   * DRAIN
-   * ========================================================== */
+  // Drain
 
   if (drain?.kind === "instant-drain") {
     options[MODULE_ID].instantDrain = {
@@ -801,9 +785,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
     };
   }
 
-  /* ==========================================================
-   * RECOIL
-   * ========================================================== */
+  // Recoil
 
   if (recoil?.kind === "instant-recoil") {
     options[MODULE_ID].instantRecoil = {
@@ -844,8 +826,8 @@ function onPreApplyDamage(actor, amount, updates, options) {
   }
 }
 
-/* ============================================================
- * DAÑO REAL QUE VA A PERDER EL ACTOR
+/*
+ * Daño real que va a perder el Actor
  *
  * Incluye HP temporal.
  *
@@ -862,7 +844,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
  *
  * No queremos curar como si hubieran
  * entrado realmente los 10.
- * ============================================================ */
+ */
 
 function actualDamageFromUpdates(actor, updates) {
   const hp = actor.system?.attributes?.hp;
@@ -886,9 +868,7 @@ function actualDamageFromUpdates(actor, updates) {
   );
 }
 
-/* ============================================================
- * INSTANT DRAIN
- * ============================================================ */
+// Instant drain
 
 async function processInstantDrain(marker) {
   if (!marker) {
@@ -909,9 +889,7 @@ async function processInstantDrain(marker) {
     return;
   }
 
-  /* ==========================================================
-   * NO REVIVIR AUTOMÁTICAMENTE
-   * ========================================================== */
+  // No revivir automáticamente
 
   const hp = source.system?.attributes?.hp;
 
@@ -938,9 +916,7 @@ async function processInstantDrain(marker) {
     return;
   }
 
-  /* ==========================================================
-   * CURACIÓN SOLICITADA
-   * ========================================================== */
+  // Curación solicitada
 
   const requested = fractionalAmount(actualDamage, marker.fraction, marker.round);
 
@@ -948,9 +924,7 @@ async function processInstantDrain(marker) {
     return;
   }
 
-  /* ==========================================================
-   * NO SUPERAR HP MAX
-   * ========================================================== */
+  // No superar HP max
 
   const healing = Math.min(
     requested,
@@ -962,17 +936,15 @@ async function processInstantDrain(marker) {
     return;
   }
 
-  /* ==========================================================
-   * HEAL
+  /*
+   * Heal
    *
    * Daño numérico negativo = curación directa.
-   * ========================================================== */
+   */
 
   await source.applyDamage(-healing);
 
-  /* ==========================================================
-   * CHAT
-   * ========================================================== */
+  // Chat
 
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({
@@ -1004,14 +976,14 @@ async function processInstantDrain(marker) {
   );
 }
 
-/* ============================================================
- * INSTANT RECOIL
+/*
+ * Instant recoil
  *
  * El recoil de estos Moves es typeless.
  *
  * Utilizamos daño numérico directo para que
  * NO pase por resistencias Pokémon.
- * ============================================================ */
+ */
 
 async function processInstantRecoil(marker) {
   if (!marker) {
@@ -1037,9 +1009,7 @@ async function processInstantRecoil(marker) {
     return;
   }
 
-  /* ==========================================================
-   * CALCULAR RECOIL
-   * ========================================================== */
+  // Calcular recoil
 
   const recoil = fractionalAmount(
     actualDamage,
@@ -1059,21 +1029,19 @@ async function processInstantRecoil(marker) {
     return;
   }
 
-  /* ==========================================================
-   * TYPELESS DAMAGE
+  /*
+   * Typeless damage
    *
    * applyDamage(number)
    *
    * D&D5e pone options.ignore = true,
    * por lo que no entra en resistencias,
    * vulnerabilidades o inmunidades.
-   * ========================================================== */
+   */
 
   await source.applyDamage(recoil);
 
-  /* ==========================================================
-   * CHAT
-   * ========================================================== */
+  // Chat
 
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({
@@ -1103,8 +1071,8 @@ async function processInstantRecoil(marker) {
   );
 }
 
-/* ============================================================
- * CALCULATE DAMAGE
+/*
+ * Calculate damage
  *
  * Este hook ocurre DESPUÉS de:
  *
@@ -1116,7 +1084,7 @@ async function processInstantRecoil(marker) {
  *
  * Por lo tanto podemos saber si realmente
  * entró daño Fire.
- * ============================================================ */
+ */
 
 function onCalculateDamage(actor, damages, options) {
   if (!actor || !isPokemonActor(actor)) {
@@ -1131,17 +1099,13 @@ function onCalculateDamage(actor, damages, options) {
     return;
   }
 
-  /* ==========================================================
-   * FIRE DAMAGE REAL
-   * ========================================================== */
+  // Fire damage real
 
   const fireDamage = Array.from(damages ?? []).some(
     damage => String(damage.type ?? "").toLowerCase() === "fire" && Number(damage.value ?? 0) > 0,
   );
 
-  /* ==========================================================
-   * MOVE QUE PUEDE QUEMAR
-   * ========================================================== */
+  // Move que puede quemar
 
   const burnSource = moveCanBurn(options);
 
@@ -1160,14 +1124,14 @@ function onCalculateDamage(actor, damages, options) {
     return;
   }
 
-  /* ==========================================================
-   * MARCAR PARA DESCONGELAR DESPUÉS DE APLICAR DAMAGE
+  /*
+   * Marcar para descongelar después de aplicar damage
    *
    * No eliminamos Frozen todavía:
    *
    * calculateDamage ocurre antes de que HP
    * sea realmente actualizado.
-   * ========================================================== */
+   */
 
   options[MODULE_ID] ??= {};
 
@@ -1180,9 +1144,7 @@ function onCalculateDamage(actor, damages, options) {
   };
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 async function chat(actor, content) {
   await ChatMessage.create({
@@ -1194,9 +1156,7 @@ async function chat(actor, content) {
   });
 }
 
-/* ============================================================
- * DESCONGELAR
- * ============================================================ */
+// Descongelar
 
 async function thawFrozen(actor, marker) {
   const effect = findStatusEffect(actor, "frozen");
@@ -1242,9 +1202,7 @@ async function thawFrozen(actor, marker) {
   );
 }
 
-/* ============================================================
- * POST DAMAGE PIPELINE
- * ============================================================ */
+// Post damage pipeline
 
 async function processAppliedPokemonDamage(actor, amount, options) {
   if (Number(amount) <= 0) {
@@ -1253,9 +1211,7 @@ async function processAppliedPokemonDamage(actor, amount, options) {
 
   const moduleData = options?.[MODULE_ID] ?? {};
 
-  /* ==========================================================
-   * FROZEN THAW
-   * ========================================================== */
+  // Frozen thaw
 
   if (moduleData.frozenThaw) {
     await thawFrozen(
@@ -1265,26 +1221,20 @@ async function processAppliedPokemonDamage(actor, amount, options) {
     );
   }
 
-  /* ==========================================================
-   * RECOIL
-   * ========================================================== */
+  // Recoil
 
   if (moduleData.instantRecoil) {
     await processInstantRecoil(moduleData.instantRecoil);
   }
 
-  /* ==========================================================
-   * DRAIN
-   * ========================================================== */
+  // Drain
 
   if (moduleData.instantDrain) {
     await processInstantDrain(moduleData.instantDrain);
   }
 }
 
-/* ============================================================
- * APPLY DAMAGE
- * ============================================================ */
+// Apply damage
 
 function onApplyDamage(actor, amount, options) {
   const moduleData = options?.[MODULE_ID];
@@ -1309,9 +1259,7 @@ function onApplyDamage(actor, amount, options) {
   });
 }
 
-/* ============================================================
- * REGISTRO
- * ============================================================ */
+// Registro
 
 let registered = false;
 
@@ -1322,21 +1270,15 @@ export function registerPokemonDamageEngine() {
 
   registered = true;
 
-  /* ==========================================================
-   * BURNED
-   * ========================================================== */
+  // Burned
 
   Hooks.on("dnd5e.postRollConfiguration", onPostRollConfiguration);
 
-  /* ==========================================================
-   * BERSERK
-   * ========================================================== */
+  // Berserk
 
   Hooks.on("dnd5e.preCalculateDamage", onPreCalculateBerserkDamage);
 
-  /* ==========================================================
-   * FROZEN
-   * ========================================================== */
+  // Frozen
 
   Hooks.on("dnd5e.calculateDamage", onCalculateDamage);
 

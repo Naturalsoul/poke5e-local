@@ -2,15 +2,15 @@ import { hasPokemonAbility, pokemonTypes } from "./status-runtime.mjs";
 import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { getPokemonTypes, setPokemonTypes } from "../pokemon/pokemon-type-service.mjs";
 
-/* ============================================================
- * BATTLEFIELD: WEATHER, TERRAIN AND ENVIRONMENT
+/*
+ * Battlefield: weather, terrain and environment
  *
  * One weather and one terrain for the whole combat (agreed with the user), kept on the Combat:
  * flags.poke5e-local.battlefield = { weather: { id, endsRound, damage, source }, terrain: { id, endsRound },
  * environment }. Weather and terrain Moves and the weather Abilities set it on their own; the GM changes
  * it from the combat tracker. Only the active GM writes it: other clients ask through the socket.
  * Desolate Land and Primordial Sea impose their weather while they are in the combat.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const FLAG = "battlefield";
@@ -137,9 +137,7 @@ async function chat(content, actor = null) {
   });
 }
 
-/* ============================================================
- * READ
- * ============================================================ */
+// Read
 
 export function battlefield(combat = game.combat) {
   return combat?.getFlag?.(MODULE_ID, FLAG) ?? {};
@@ -192,9 +190,7 @@ export function distanceBetween(a, b) {
   return globalThis.canvas?.grid?.measurePath?.([from.center, to.center])?.distance ?? Infinity;
 }
 
-/* ============================================================
- * WRITE
- * ============================================================ */
+// Write
 
 const primalLock = combat => present(combat, "desolate-land") || present(combat, "primordial-sea");
 const stored = (change, combat) =>
@@ -255,9 +251,7 @@ async function expire(combat) {
   await chat(ended.map(key => `${label(state[key].id)} ${label("ended")}`).join(" · "));
 }
 
-/* ============================================================
- * MOVES AND ABILITIES THAT SET IT
- * ============================================================ */
+// Moves and abilities that set it
 
 function onPostUseActivity(activity) {
   const item = activity?.item;
@@ -317,9 +311,7 @@ function onEntry(pokemon, decides) {
   }
 }
 
-/* ============================================================
- * FORECAST AND MIMICRY (run by the GM, who can change types)
- * ============================================================ */
+// Forecast and Mimicry (run by the GM, who can change types)
 
 const FORECAST = { sun: "fire", rain: "water", hail: "ice", snow: "ice" };
 const MIMICRY = { electric: "electric", grassy: "grass", misty: "fairy", psychic: "psychic" };
@@ -368,9 +360,7 @@ async function restoreShapes(combat) {
   }
 }
 
-/* ============================================================
- * TURNS: WEATHER DAMAGE AND HEALING
- * ============================================================ */
+// Turns: weather damage and healing
 
 export function weatherDamageFor(actor, combat = game.combat) {
   const weather = Object.keys(WEATHER_DAMAGE).find(id => activeWeathers(combat).includes(id));
@@ -437,9 +427,7 @@ export async function processBattlefieldEndTurn(actor) {
   }
 }
 
-/* ============================================================
- * COMBAT TRACKER CONTROL
- * ============================================================ */
+// Combat tracker control
 
 function select(name, values, current, disabled) {
   const options = ["", ...values].map(
@@ -496,9 +484,7 @@ function onRenderCombatTracker(_app, html) {
   );
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 function onUpdateCombat(combat, changed) {
   if ("round" in changed && gmAuthority()) {

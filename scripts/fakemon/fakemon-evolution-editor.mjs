@@ -742,9 +742,7 @@ export class FakemonEvolutionEditor {
   }
 }
 
-/* ============================================================
- * RELATIONSHIPS
- * ============================================================ */
+// Relationships
 
 function renderEvolutionRelationGroup({ title, icon, entries, species, language }) {
   const speciesById = new Map(species.map(entry => [String(entry.id), entry]));
@@ -935,9 +933,7 @@ function renderEvolutionCard({ entry, speciesById, language }) {
   `;
 }
 
-/* ============================================================
- * FORM
- * ============================================================ */
+// Form
 
 function renderEvolutionForm({ draft, currentIdentity, validation, dirty, language, busy }) {
   const editing = Boolean(currentIdentity);
@@ -1384,9 +1380,7 @@ function renderConditionValue({ condition, language }) {
   });
 }
 
-/* ============================================================
- * DATALISTS
- * ============================================================ */
+// Datalists
 
 function renderEvolutionDatalists({ species, moves, items, language }) {
   return `
@@ -1454,9 +1448,7 @@ function renderEvolutionDatalists({ species, moves, items, language }) {
   `;
 }
 
-/* ============================================================
- * DISPLAY HELPERS
- * ============================================================ */
+// Display helpers
 
 function renderEvolutionTextField({
   label,

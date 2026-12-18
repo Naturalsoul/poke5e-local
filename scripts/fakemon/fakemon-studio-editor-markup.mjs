@@ -886,9 +886,7 @@ function renderMovesWorkspace({ draft, levelMoves, moves, abilities, language, s
   `;
 }
 
-/* ============================================================
- * COLLECTION MARKUP
- * ============================================================ */
+// Collection markup
 
 function renderCollectionSection({ title, addAction, rows, rowRenderer }) {
   return `
@@ -1006,9 +1004,7 @@ function renderAbilityStatCard(abilityId, value) {
   `;
 }
 
-/* ============================================================
- * GENERIC FIELDS
- * ============================================================ */
+// Generic fields
 
 function renderField({ label, role, value, readonly = false, hint = "" }) {
   return `

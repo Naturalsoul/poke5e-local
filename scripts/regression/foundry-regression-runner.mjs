@@ -71,9 +71,7 @@ const traceState = {
   events: [],
 };
 
-/* ============================================================
- * RESULT
- * ============================================================ */
+// Result
 
 function result(status, id, message, details = null) {
   return {
@@ -96,9 +94,7 @@ function skip(id, message, details = null) {
   return result("skip", id, message, details);
 }
 
-/* ============================================================
- * SAFE VALIDATION
- * ============================================================ */
+// Safe validation
 
 function validateDataModel(document, id, label) {
   if (typeof document?.validate !== "function") {
@@ -128,9 +124,7 @@ function selectedPokemonActors(actorUuid) {
   return game.actors.filter(isPokemonActor);
 }
 
-/* ============================================================
- * SYSTEM CHECKS
- * ============================================================ */
+// System checks
 
 function systemChecks() {
   const checks = [];
@@ -188,9 +182,7 @@ function statusChecks() {
   ];
 }
 
-/* ============================================================
- * DAMAGE PARTS
- * ============================================================ */
+// Damage parts
 
 function damageParts(activity) {
   return Array.from(activity?.damage?.parts ?? []);
@@ -216,9 +208,7 @@ function validateCustomDamageFormula(formula) {
   }
 }
 
-/* ============================================================
- * ACTOR CONTRACTS
- * ============================================================ */
+// Actor contracts
 
 function actorLevelCheck(actor) {
   const level = Number(actor.getFlag(MODULE_ID, "level"));
@@ -273,9 +263,7 @@ function activeAbilityCheck(actor) {
       );
 }
 
-/* ============================================================
- * ITEMS / ACTIVITIES
- * ============================================================ */
+// Items / activities
 
 function moveActivities(item) {
   return Array.from(item?.system?.activities ?? []);
@@ -455,9 +443,7 @@ function actorChecks(actor) {
   return checks;
 }
 
-/* ============================================================
- * SUMMARY
- * ============================================================ */
+// Summary
 
 function summarize(checks) {
   const summary = {
@@ -492,9 +478,7 @@ function notifySummary(summary) {
   ui.notifications.info(text);
 }
 
-/* ============================================================
- * PUBLIC: SMOKE
- * ============================================================ */
+// Public: smoke
 
 export async function runFoundryRegressionSmoke({ actorUuid = null, notify = true } = {}) {
   if (!game.user.isGM) {
@@ -546,9 +530,7 @@ export async function runFoundryRegressionSmoke({ actorUuid = null, notify = tru
   };
 }
 
-/* ============================================================
- * TRACE
- * ============================================================ */
+// Trace
 
 function traceArgument(value) {
   if (Array.isArray(value)) {
@@ -664,9 +646,7 @@ function clearTrace() {
   return [];
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

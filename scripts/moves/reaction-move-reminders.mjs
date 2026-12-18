@@ -3,13 +3,13 @@ import { subscribeAttackOutcome } from "../combat/attack-outcome-engine.mjs";
 import { messageRollShown } from "../ui/chat-roll-display.mjs";
 import { hasPokemonStatus } from "../combat/status-runtime.mjs";
 
-/* ============================================================
- * REACTION MOVE REMINDERS
+/*
+ * Reaction Move reminders
  *
  * Every attack roll against a Pokémon that knows a Move it can answer with as a reaction
  * (Protect, Withdraw, Counter, Noble Roar…) whispers the list to its owners and the GM.
  * The player decides and applies the reaction by hand.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SOCKET_CHANNEL = `module.${MODULE_ID}`;

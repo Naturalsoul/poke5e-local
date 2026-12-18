@@ -7,9 +7,7 @@ const MODULE_ID = "poke5e-local";
 
 const TOOLBAR_CLASS = "poke5e-trainer-directory-actions";
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -37,9 +35,7 @@ const LABELS = {
   },
 };
 
-/* ============================================================
- * BUTTON
- * ============================================================ */
+// Button
 
 function buildActionButton({ className, icon, label, title, onClick }) {
   const button = document.createElement("button");
@@ -76,9 +72,7 @@ function buildActionButton({ className, icon, label, title, onClick }) {
   return button;
 }
 
-/* ============================================================
- * DIRECTORY
- * ============================================================ */
+// Directory
 
 function buildTrainerDirectoryActions() {
   const labels = LABELS[getLanguage()];
@@ -116,9 +110,7 @@ function buildTrainerDirectoryActions() {
   return toolbar;
 }
 
-/* ============================================================
- * ACTOR DIRECTORY
- * ============================================================ */
+// Actor directory
 
 function onRenderActorDirectory(...args) {
   const element = args[1];
@@ -134,9 +126,7 @@ function onRenderActorDirectory(...args) {
   element.prepend(buildTrainerDirectoryActions());
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerTrainerDirectoryUi() {
   Hooks.on("renderActorDirectory", onRenderActorDirectory);

@@ -34,17 +34,13 @@ const DEFAULT_OPTIONS = Object.freeze({
   onlyId: null,
 });
 
-/* ============================================================
- * OUTPUT
- * ============================================================ */
+// Output
 
 function outputLine(message = "") {
   process.stdout.write(`${message}\n`);
 }
 
-/* ============================================================
- * ARGUMENTOS
- * ============================================================ */
+// Argumentos
 
 function parsePositiveInteger(value, optionName) {
   const parsed = Number(value);
@@ -128,9 +124,7 @@ function parseArgs(argv) {
   return options;
 }
 
-/* ============================================================
- * CATÁLOGO CANÓNICO
- * ============================================================ */
+// Catálogo canónico
 
 function readPokemonCatalog(file) {
   if (!fs.existsSync(file)) {
@@ -148,9 +142,7 @@ function readPokemonCatalog(file) {
   return items;
 }
 
-/* ============================================================
- * ASSETS
- * ============================================================ */
+// Assets
 
 function findAssetsDir(explicitPath) {
   if (explicitPath) {
@@ -321,9 +313,7 @@ function buildAnimatedMediaManifest(pokemonCatalog, assetsDir) {
   };
 }
 
-/* ============================================================
- * FFMPEG
- * ============================================================ */
+// Ffmpeg
 
 function ffmpegExecutable(options) {
   return options.ffmpeg || process.env.FFMPEG_PATH || "ffmpeg";
@@ -414,9 +404,7 @@ function convertGifToWebm(inputFile, outputFile, size, executable) {
   fs.renameSync(temporaryOutput, outputFile);
 }
 
-/* ============================================================
- * JOBS
- * ============================================================ */
+// Jobs
 
 function buildJobs(pokemon, catalogs, assetsDir, includeShiny) {
   const variants = ["normal"];
@@ -493,9 +481,7 @@ async function runJob(job, options, tempDir, executable) {
   }
 }
 
-/* ============================================================
- * REPORT
- * ============================================================ */
+// Report
 
 function reportRecord(result, projectRoot) {
   const record = {
@@ -567,9 +553,7 @@ async function writeJsonFile(file, value) {
   await fsPromises.writeFile(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
-/* ============================================================
- * MAIN
- * ============================================================ */
+// Main
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
@@ -721,9 +705,7 @@ async function main() {
   }
 }
 
-/* ============================================================
- * EJECUCIÓN
- * ============================================================ */
+// Ejecución
 
 const currentFile = fileURLToPath(import.meta.url);
 

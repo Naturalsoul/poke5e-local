@@ -1,11 +1,11 @@
-/* ============================================================
- * RIVAL TRAINER PANEL
+/*
+ * Rival trainer panel
  *
  * The GM's small window for a trainer battle: one card per rival trainer of the chosen encounter, its team split
  * into the field and the reserve. A reserve Pokémon is deployed where the GM clicks on the map; one on the field is
  * recalled or switched for a reserve one on its square, keeping its turn. The Poké Ball plays as for the players'.
  * Tokens placed here are linked to their actor, so a recalled Pokémon keeps its HP and conditions.
- * ============================================================ */
+ */
 
 import { assertCanLeaveField } from "../combat/condition-riders.mjs";
 import { escapeHtml } from "../core/html.mjs";

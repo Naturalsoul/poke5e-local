@@ -1,9 +1,9 @@
-/* ============================================================
- * POKÉDEX ENTRIES
+/*
+ * Pokédex entries
  *
  * What each user may see of every species. No Foundry here, so the
  * rules can be tested with node --test.
- * ============================================================ */
+ */
 
 export const DEX_STATES = Object.freeze({ caught: "caught", seen: "seen", unknown: "unknown" });
 

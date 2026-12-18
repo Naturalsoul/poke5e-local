@@ -220,8 +220,8 @@ function setBusy(root, busy) {
   }
 }
 
-/* ============================================================
- * CANVAS VIEW
+/*
+ * Canvas view
  *
  * Deploy / Switch no deben modificar la cámara local
  * del Player.
@@ -229,7 +229,7 @@ function setBusy(root, busy) {
  * Foundry o algún módulo puede reaccionar a la creación
  * de un Token poseído y cambiar la vista. Conservamos
  * explícitamente la posición previa del canvas.
- * ============================================================ */
+ */
 
 function capturePlayerCanvasView() {
   if (game.user.isGM || !canvas.ready || !canvas.stage) {
@@ -285,9 +285,7 @@ function restorePlayerCanvasView(view) {
   });
 }
 
-/* ============================================================
- * TOKEN PLACEMENT
- * ============================================================ */
+// Token placement
 
 export function requestCanvasPlacement(pokemon, labels) {
   if (!canvas.ready || !canvas.scene || !canvas.stage) {

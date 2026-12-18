@@ -12,9 +12,7 @@ const MODULE_ID = "poke5e-local";
 
 const NATURAL_AT_LEAST_TRIGGER = /^natural-attack-(\d+)\+$/;
 
-/* ============================================================
- * STATUS TEMPLATES DEL MOVE
- * ============================================================ */
+// Status templates del Move
 
 function attackStatusTemplates(item) {
   return Array.from(item?.effects ?? []).filter(
@@ -25,8 +23,8 @@ function attackStatusTemplates(item) {
   );
 }
 
-/* ============================================================
- * ATTACK TRIGGER
+/*
+ * Attack trigger
  *
  * Primer contrato soportado:
  *
@@ -38,28 +36,28 @@ function attackStatusTemplates(item) {
  *
  * No agregamos todavía "hit", "miss", "critical", etc.
  * Esos consumidores se habilitan cuando sean auditados.
- * ============================================================ */
+ */
 
 function matchesAttackTrigger(trigger, outcome) {
   const normalized = String(trigger ?? "")
     .trim()
     .toLowerCase();
 
-  /* ==========================================================
-   * HIT
+  /*
+   * Hit
    *
    * Will-O-Wisp:
    *
    * causa Burned únicamente si el
    * ataque impacta realmente.
-   * ========================================================== */
+   */
 
   if (normalized === "hit") {
     return isAttackHit(outcome);
   }
 
-  /* ==========================================================
-   * NATURAL ATTACK N+
+  /*
+   * Natural attack n+
    *
    * Scald:
    *
@@ -67,7 +65,7 @@ function matchesAttackTrigger(trigger, outcome) {
    * → Burned
    *
    * Independiente de hit/miss.
-   * ========================================================== */
+   */
 
   const naturalAtLeast = normalized.match(NATURAL_AT_LEAST_TRIGGER);
 
@@ -78,8 +76,8 @@ function matchesAttackTrigger(trigger, outcome) {
   return isNaturalAttackAtLeast(outcome, Number(naturalAtLeast[1]));
 }
 
-/* ============================================================
- * COPIAR TEMPLATE AL TARGET
+/*
+ * Copiar template al target
  *
  * El Effect guardado dentro del Move es solo una plantilla.
  *
@@ -90,7 +88,7 @@ function matchesAttackTrigger(trigger, outcome) {
  * - inmunidades;
  * - Grace Period;
  * - exclusividad de estados no-volátiles.
- * ============================================================ */
+ */
 
 // A d6 table rolls in chat (after Dice So Nice) and becomes that face's status.
 async function rolledStatusSource(actor, template) {
@@ -147,9 +145,7 @@ export async function applyStatusTemplate(actor, template) {
   await actor.createEmbeddedDocuments("ActiveEffect", [source]);
 }
 
-/* ============================================================
- * ATTACK OUTCOME CONSUMER
- * ============================================================ */
+// Attack outcome consumer
 
 async function onAttackOutcome(outcome, context) {
   const item = context?.activity?.item;
@@ -183,9 +179,7 @@ async function onAttackOutcome(outcome, context) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

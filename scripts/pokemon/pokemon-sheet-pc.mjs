@@ -1,13 +1,13 @@
 import { groundSprite, staticSpriteSource } from "./pokemon-pc-boxes.mjs";
 
-/* ============================================================
- * POKÉMON SHEET DESIGN
+/*
+ * Pokémon sheet design
  *
  * The pixel designs keep the classic sheet's markup and actions and
  * only move its panels into tabs, next to a PC-style card; "rocket"
  * recolours "pc" (Pixel Base). The GM picks the design for the whole
  * table; the classic one stays available.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SETTING = "pokemonSheetDesign";

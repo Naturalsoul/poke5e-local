@@ -1,8 +1,6 @@
 import { disguiseTokenSource } from "../abilities/illusion-ability-service.mjs";
 
-/* ============================================================
- * SCENE
- * ============================================================ */
+// Scene
 
 function resolveScene(scene) {
   const resolved = scene ?? canvas.scene;
@@ -26,9 +24,7 @@ function assertToken(token) {
   }
 }
 
-/* ============================================================
- * TOKEN QUERY
- * ============================================================ */
+// Token query
 
 export function findPokemonTokenDocuments(pokemon, scene = canvas.scene) {
   assertActor(pokemon);
@@ -42,9 +38,7 @@ export function findPokemonTokenDocuments(pokemon, scene = canvas.scene) {
   return [...tokens].filter(token => token.actorId === pokemon.id && token.actorLink === true);
 }
 
-/* ============================================================
- * POSITION
- * ============================================================ */
+// Position
 
 function normalizePosition(position) {
   const x = Number(position?.x);
@@ -61,9 +55,7 @@ function normalizePosition(position) {
   };
 }
 
-/* ============================================================
- * DEPLOY TOKEN
- * ============================================================ */
+// Deploy token
 
 export async function deployPokemonToken(
   pokemon,
@@ -143,9 +135,7 @@ export async function deployPokemonToken(
   };
 }
 
-/* ============================================================
- * COMBATANT QUERY
- * ============================================================ */
+// Combatant query
 
 function combatantsByTokens(tokens) {
   const result = new Map();
@@ -171,9 +161,7 @@ function combatantsByTokens(tokens) {
   return result;
 }
 
-/* ============================================================
- * REMOVE COMBATANTS
- * ============================================================ */
+// Remove combatants
 
 async function removeTokenCombatants(tokens) {
   const grouped = combatantsByTokens(tokens);
@@ -219,8 +207,8 @@ function resolveCombatantImage(token, pokemon) {
   return null;
 }
 
-/* ============================================================
- * TRANSFER COMBATANTS
+/*
+ * Transfer combatants
  *
  * Mantiene:
  * - Combatant ID
@@ -230,7 +218,7 @@ function resolveCombatantImage(token, pokemon) {
  * Cambia:
  * - Actor representado
  * - Token representado
- * ============================================================ */
+ */
 
 export async function transferPokemonTokenCombatants(
   outgoingPokemon,
@@ -289,9 +277,7 @@ export async function transferPokemonTokenCombatants(
   return transferred;
 }
 
-/* ============================================================
- * DELETE SINGLE TOKEN
- * ============================================================ */
+// Delete single token
 
 export async function deletePokemonTokenDocument(
   token,
@@ -312,9 +298,7 @@ export async function deletePokemonTokenDocument(
   return targetScene.deleteEmbeddedDocuments("Token", [token.id]);
 }
 
-/* ============================================================
- * DELETE TOKENS
- * ============================================================ */
+// Delete tokens
 
 export async function deletePokemonTokens(
   pokemon,
@@ -339,9 +323,7 @@ export async function deletePokemonTokens(
   return targetScene.deleteEmbeddedDocuments("Token", tokenIds);
 }
 
-/* ============================================================
- * RECALL TOKEN
- * ============================================================ */
+// Recall token
 
 export async function recallPokemonTokens(pokemon, { scene = canvas.scene } = {}) {
   return deletePokemonTokens(pokemon, {

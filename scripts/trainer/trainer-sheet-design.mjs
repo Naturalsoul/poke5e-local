@@ -1,10 +1,10 @@
-/* ============================================================
- * TRAINER SHEET DESIGN
+/*
+ * Trainer sheet design
  *
  * The GM picks the trainer sheet for the whole table. Both designs
  * are trainer-pixel-sheet.mjs; "rocket" only recolours "pc". Worlds
  * that still store the retired "classic" design fall back to "pc".
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SETTING = "trainerSheetDesign";

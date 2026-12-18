@@ -1,10 +1,10 @@
-/* ============================================================
- * TEAM ROCKET RANK
+/*
+ * Team rocket rank
  *
  * The line under the trainer's name ("TEAM ROCKET // RECLUTA").
  * The GM picks the rank from a select; players only see it, and
  * a change from anyone but a GM is rejected.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const FLAG = "rocketRank";

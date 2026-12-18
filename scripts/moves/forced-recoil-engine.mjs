@@ -46,9 +46,7 @@ function label(key) {
   return LABELS[language()]?.[key] ?? key;
 }
 
-/* ============================================================
- * DEFINITION
- * ============================================================ */
+// Definition
 
 function forcedRecoilDefinition(item) {
   const definition = item?.getFlag?.(MODULE_ID, "forcedRecoil");
@@ -60,9 +58,7 @@ function forcedRecoilDefinition(item) {
   return definition;
 }
 
-/* ============================================================
- * TEMPLATE
- * ============================================================ */
+// Template
 
 function recoilTemplate(results) {
   return (
@@ -72,16 +68,14 @@ function recoilTemplate(results) {
   );
 }
 
-/* ============================================================
- * TOKEN
- * ============================================================ */
+// Token
 
 function usageToken(activity) {
   return activity?.getUsageToken?.() ?? null;
 }
 
-/* ============================================================
- * AIRBORNE
+/*
+ * Airborne
  *
  * Contrato runtime actual:
  *
@@ -89,15 +83,13 @@ function usageToken(activity) {
  * → el Token está actualmente en el aire.
  *
  * Tener velocidad de vuelo NO implica estar volando.
- * ============================================================ */
+ */
 
 function isAirborne(token) {
   return Number(token?.elevation ?? 0) > 0;
 }
 
-/* ============================================================
- * OPPOSITE DIRECTION
- * ============================================================ */
+// Opposite direction
 
 function oppositeDirection(template) {
   const direction = Number(template?.direction);
@@ -109,9 +101,7 @@ function oppositeDirection(template) {
   return (((direction + 180) % 360) + 360) % 360;
 }
 
-/* ============================================================
- * RECOIL DESTINATION
- * ============================================================ */
+// Recoil destination
 
 function recoilDestination(token, template, distance) {
   const direction = oppositeDirection(template);
@@ -139,9 +129,7 @@ function recoilDestination(token, template, distance) {
   };
 }
 
-/* ============================================================
- * HORIZONTAL RECOIL
- * ============================================================ */
+// Horizontal recoil
 
 async function moveByRecoil(token, template, distance) {
   const destination = recoilDestination(token, template, distance);
@@ -153,11 +141,11 @@ async function moveByRecoil(token, template, distance) {
   return token.move(destination, MOVEMENT_OPTIONS);
 }
 
-/* ============================================================
- * DIRECT DAMAGE ROLL
+/*
+ * Direct damage roll
  *
  * Este daño no entra al chart de tipos Pokémon.
- * ============================================================ */
+ */
 
 async function rollDirectDamage(actor, formula, flavor) {
   const roll = new Roll(formula);
@@ -181,9 +169,7 @@ async function rollDirectDamage(actor, formula, flavor) {
   return total;
 }
 
-/* ============================================================
- * GROUNDED DAMAGE
- * ============================================================ */
+// Grounded damage
 
 async function applyGroundedDamage(actor, item, definition) {
   const formula = String(definition?.groundedDamage?.formula ?? "").trim();
@@ -195,13 +181,13 @@ async function applyGroundedDamage(actor, item, definition) {
   await rollDirectDamage(actor, formula, `${item.name}: ${label("grounded")}`);
 }
 
-/* ============================================================
- * FALL DAMAGE
+/*
+ * Fall damage
  *
  * D&D5e:
  * 1d6 por cada 10 ft caídos,
  * máximo 20d6.
- * ============================================================ */
+ */
 
 function fallDamageDice(elevation) {
   return Math.min(
@@ -232,9 +218,7 @@ async function resolveFall(actor, token, item, startingElevation) {
   await rollDirectDamage(actor, `${dice}d6`, `${item.name}: ${label("falling")}`);
 }
 
-/* ============================================================
- * PRONE
- * ============================================================ */
+// Prone
 
 async function applyProne(actor) {
   await actor.toggleStatusEffect("prone", {
@@ -242,9 +226,7 @@ async function applyProne(actor) {
   });
 }
 
-/* ============================================================
- * RESOLVE
- * ============================================================ */
+// Resolve
 
 async function resolveForcedRecoil(activity, results, definition) {
   const actor = activity.actor;
@@ -296,11 +278,11 @@ async function resolveForcedRecoil(activity, results, definition) {
   }
 }
 
-/* ============================================================
- * POST USE ACTIVITY
+/*
+ * Post use activity
  *
  * results.templates ya contiene la plantilla colocada.
- * ============================================================ */
+ */
 
 function onPostUseActivity(activity, ...hookArgs) {
   const definition = forcedRecoilDefinition(activity?.item);
@@ -319,9 +301,7 @@ function onPostUseActivity(activity, ...hookArgs) {
   });
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

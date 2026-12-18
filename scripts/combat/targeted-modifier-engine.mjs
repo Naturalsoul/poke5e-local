@@ -1,8 +1,6 @@
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * TOKEN DE UN ACTOR
- * ============================================================ */
+// Token de un Actor
 
 function tokenForActor(actor) {
   if (!actor) {
@@ -27,12 +25,12 @@ function tokenForActor(actor) {
   return canvas.tokens?.placeables?.find(token => token.actor?.id === actor.id) ?? null;
 }
 
-/* ============================================================
- * TARGET ÚNICO
+/*
+ * Target único
  *
  * Para los modificadores dirigidos necesitamos saber
  * exactamente a quién se está atacando.
- * ============================================================ */
+ */
 
 function currentTarget() {
   if (game.user.targets.size !== 1) {
@@ -42,9 +40,7 @@ function currentTarget() {
   return [...game.user.targets][0] ?? null;
 }
 
-/* ============================================================
- * EFECTOS TARGETED PRESENTES EN EL OBJETIVO
- * ============================================================ */
+// Efectos targeted presentes en el objetivo
 
 function targetedEffects(actor) {
   if (!actor) {
@@ -59,9 +55,7 @@ function targetedEffects(actor) {
   );
 }
 
-/* ============================================================
- * ¿EL ATACANTE PUEDE BENEFICIARSE?
- * ============================================================ */
+// ¿El atacante puede beneficiarse?
 
 function attackerEligible(attacker, effect) {
   const rule = effect.getFlag(MODULE_ID, "targetedAttack");
@@ -72,9 +66,7 @@ function attackerEligible(attacker, effect) {
 
   const sourceActorUuid = effect.getFlag(MODULE_ID, "sourceActorUuid");
 
-  /* ==========================================================
-   * EL USUARIO ORIGINAL NO CUENTA COMO SU PROPIO ALIADO
-   * ========================================================== */
+  // El usuario original no cuenta como su propio aliado
 
   if (rule.excludeSource && attacker.uuid === sourceActorUuid) {
     return false;
@@ -84,9 +76,7 @@ function attackerEligible(attacker, effect) {
     return true;
   }
 
-  /* ==========================================================
-   * COMPROBAR BANDO
-   * ========================================================== */
+  // Comprobar bando
 
   const attackerToken = tokenForActor(attacker);
 
@@ -110,8 +100,8 @@ function attackerEligible(attacker, effect) {
   return attackerDisposition === sourceDisposition;
 }
 
-/* ============================================================
- * CALCULAR BONUS TOTAL
+/*
+ * Calcular bonus total
  *
  * Ej:
  *
@@ -124,7 +114,7 @@ function attackerEligible(attacker, effect) {
  * Screech   +1
  * ─────────────
  * Total     +3
- * ============================================================ */
+ */
 
 function calculateTargetedBonus(attacker, target) {
   let total = 0;
@@ -185,8 +175,8 @@ function calculateTargetedBonus(attacker, target) {
   };
 }
 
-/* ============================================================
- * PRE ROLL ATTACK
+/*
+ * Pre roll attack
  *
  * ESTA ES LA CORRECCIÓN IMPORTANTE.
  *
@@ -198,7 +188,7 @@ function calculateTargetedBonus(attacker, target) {
  * 1d20 + modifiers
  *
  * Así terms[0] sigue siendo siempre el D20Die.
- * ============================================================ */
+ */
 
 function onPreRollAttack(config, dialog, message) {
   const activity = config?.subject;
@@ -209,9 +199,7 @@ function onPreRollAttack(config, dialog, message) {
     return;
   }
 
-  /* ==========================================================
-   * EXACTAMENTE UN TARGET
-   * ========================================================== */
+  // Exactamente un target
 
   const targetToken = currentTarget();
 
@@ -221,9 +209,7 @@ function onPreRollAttack(config, dialog, message) {
 
   const target = targetToken.actor;
 
-  /* ==========================================================
-   * CALCULAR MODIFICADORES DEL OBJETIVO
-   * ========================================================== */
+  // Calcular modificadores del objetivo
 
   const result = calculateTargetedBonus(attacker, target);
 
@@ -231,12 +217,12 @@ function onPreRollAttack(config, dialog, message) {
     return;
   }
 
-  /* ==========================================================
-   * CONFIG.ROLLS
+  /*
+   * Config.rolls
    *
    * AttackActivity ya ha preparado rollConfig.rolls
    * antes de que se ejecute preRollAttack.
-   * ========================================================== */
+   */
 
   if (!Array.isArray(config.rolls) || !config.rolls.length) {
     console.warn(`[${MODULE_ID}] Attack roll sin config.rolls.`);
@@ -244,8 +230,8 @@ function onPreRollAttack(config, dialog, message) {
     return;
   }
 
-  /* ==========================================================
-   * AÑADIR BONUS COMO UNA PARTE MÁS
+  /*
+   * Añadir bonus como una parte más
    *
    * NO:
    *
@@ -256,7 +242,7 @@ function onPreRollAttack(config, dialog, message) {
    * D&D5e construirá:
    *
    * 1d20 + 4 + 1
-   * ========================================================== */
+   */
 
   for (const rollConfig of config.rolls) {
     rollConfig.parts ??= [];
@@ -274,8 +260,8 @@ function onPreRollAttack(config, dialog, message) {
       continue;
     }
 
-    /* ========================================================
-     * USAMOS ROLL DATA
+    /*
+     * Usamos roll data
      *
      * En vez de meter simplemente "2",
      * usamos una variable clara.
@@ -283,7 +269,7 @@ function onPreRollAttack(config, dialog, message) {
      * Fórmula final:
      *
      * 1d20 + ... + @poke5eTargeted
-     * ======================================================== */
+     */
 
     rollConfig.data ??= {};
 
@@ -304,11 +290,11 @@ function onPreRollAttack(config, dialog, message) {
     };
   }
 
-  /* ==========================================================
-   * INFORMACIÓN EN EL MENSAJE
+  /*
+   * Información en el mensaje
    *
    * Nos permitirá inspeccionarlo después.
-   * ========================================================== */
+   */
 
   message.data ??= {};
 
@@ -337,12 +323,12 @@ function onPreRollAttack(config, dialog, message) {
   );
 }
 
-/* ============================================================
- * ROLL MODES (batch 5f)
+/*
+ * Roll modes (batch 5f)
  *
  * rollModes on an effect: own → the bearer's attacks, against → attacks on the bearer,
  * vsSource → only toward / from whoever applied it, nextAttack → attacks it lasts.
- * ============================================================ */
+ */
 
 function rollModeEffects(actor) {
   return (
@@ -428,9 +414,7 @@ export async function consumeAttackRollModes(message) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

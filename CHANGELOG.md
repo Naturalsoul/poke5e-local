@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.8] — 2026-12-18
+
+- **Nada cambia en la mesa:** se quitaron los comentarios decorativos con líneas de `=` del código; sus títulos
+  quedaron como comentarios simples.
+
 ## [1.4.7] — 2026-12-18
 
 - **El rasgo de origen del entrenador dice lo mismo que antes:** los textos de cada región quedaron en una tabla

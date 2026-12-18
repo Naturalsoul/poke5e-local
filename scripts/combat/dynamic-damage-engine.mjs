@@ -6,9 +6,7 @@ const MODULE_ID = "poke5e-local";
 const ROLLOUT_MAX_STAGE = 5;
 const OUTRAGE_MAX_STAGE = 3;
 
-/* ============================================================
- * MAGNITUDE
- * ============================================================ */
+// Magnitude
 
 const MAGNITUDE_TABLE = [
   {
@@ -48,9 +46,7 @@ const MAGNITUDE_TABLE = [
   },
 ];
 
-/* ============================================================
- * HANDLER REGISTRY
- * ============================================================ */
+// Handler registry
 
 const DYNAMIC_DAMAGE_HANDLERS = new Map([
   ["magnitude", resolveMagnitudeDamage],
@@ -58,17 +54,13 @@ const DYNAMIC_DAMAGE_HANDLERS = new Map([
   ["outrage", resolveOutrageDamage],
 ]);
 
-/* ============================================================
- * DAMAGE PROCESS
- * ============================================================ */
+// Damage process
 
 function isDamageProcess(config) {
   return Array.from(config?.hookNames ?? []).includes("damage");
 }
 
-/* ============================================================
- * MOVE
- * ============================================================ */
+// Move
 
 function poke5eMoveFromConfig(config) {
   const item = config?.subject?.item ?? null;
@@ -110,9 +102,7 @@ function originatingMoveItem(options) {
   }
 }
 
-/* ============================================================
- * ABILITY DISPLAY NAME
- * ============================================================ */
+// Ability display name
 
 function abilityDisplayName(actor, abilityId) {
   const ability = actor?.items.find(
@@ -124,9 +114,7 @@ function abilityDisplayName(actor, abilityId) {
   return ability?.name ?? abilityId;
 }
 
-/* ============================================================
- * DYNAMIC DEFINITION
- * ============================================================ */
+// Dynamic definition
 
 function dynamicDamageDefinition(item) {
   const definition = item?.getFlag(MODULE_ID, "dynamicDamage");
@@ -138,17 +126,13 @@ function dynamicDamageDefinition(item) {
   return definition;
 }
 
-/* ============================================================
- * PLACEHOLDER
- * ============================================================ */
+// Placeholder
 
 function placeholderRollIndex(rolls) {
   return rolls.findIndex(roll => String(roll?.formula ?? "").trim() === "0");
 }
 
-/* ============================================================
- * FÓRMULA ORIGINAL RECHAZADA
- * ============================================================ */
+// Fórmula original rechazada
 
 function rejectedFormula(definition) {
   const formulas = Array.isArray(definition?.rejectedFormulas)
@@ -164,9 +148,7 @@ function rejectedFormula(definition) {
   return formulas[0];
 }
 
-/* ============================================================
- * VALIDAR FORMULA
- * ============================================================ */
+// Validar formula
 
 function isExecutableFormula(formula) {
   const text = String(formula ?? "").trim();
@@ -190,9 +172,7 @@ function isExecutableFormula(formula) {
   }
 }
 
-/* ============================================================
- * MAGNITUDE TABLE
- * ============================================================ */
+// Magnitude table
 
 function rollMagnitudeTable() {
   const random = CONFIG.Dice.randomUniform();
@@ -215,9 +195,7 @@ function rollMagnitudeTable() {
   };
 }
 
-/* ============================================================
- * MULTIPLICADOR DE DADOS - MAGNITUDE
- * ============================================================ */
+// Multiplicador de dados - Magnitude
 
 function dynamicDiceMultiplier(formula) {
   const match = String(formula).match(/(?:(\d+)\s*[x×*]\s*)?\bdice\b/i);
@@ -235,9 +213,7 @@ function dynamicDiceMultiplier(formula) {
   return multiplier;
 }
 
-/* ============================================================
- * ESCALAR DADOS
- * ============================================================ */
+// Escalar dados
 
 function scaleDiceFormula(baseDice, multiplier) {
   const match = String(baseDice).match(/^(\d+)d(\d+)$/i);
@@ -253,9 +229,7 @@ function scaleDiceFormula(baseDice, multiplier) {
   return `${count * multiplier}d${sides}`;
 }
 
-/* ============================================================
- * REEMPLAZAR "dice" - MAGNITUDE
- * ============================================================ */
+// Reemplazar "dice" - Magnitude
 
 function replaceDynamicDice(formula, scaledDice) {
   const resolved = String(formula).replace(/(?:(\d+)\s*[x×*]\s*)?\bdice\b/i, scaledDice);
@@ -267,9 +241,7 @@ function replaceDynamicDice(formula, scaledDice) {
   return resolved;
 }
 
-/* ============================================================
- * MAGNITUDE RESOLVER
- * ============================================================ */
+// Magnitude resolver
 
 function resolveMagnitudeDamage(definition) {
   const template = rejectedFormula(definition);
@@ -297,9 +269,7 @@ function resolveMagnitudeDamage(definition) {
   };
 }
 
-/* ============================================================
- * ROLLOUT STATE
- * ============================================================ */
+// Rollout state
 
 function dynamicDamageState(actor) {
   const state = actor?.getFlag(MODULE_ID, "dynamicDamageState");
@@ -345,9 +315,7 @@ async function clearRolloutState(actor) {
   await actor.unsetFlag(MODULE_ID, "dynamicDamageState");
 }
 
-/* ============================================================
- * ROLLOUT COMBAT CONTEXT
- * ============================================================ */
+// Rollout combat context
 
 function rolloutCombatContext(actor) {
   const combat = game.combat;
@@ -365,9 +333,7 @@ function rolloutCombatContext(actor) {
   };
 }
 
-/* ============================================================
- * ROLLOUT RESET CONDITIONS
- * ============================================================ */
+// Rollout reset conditions
 
 function rolloutResetReason(actor) {
   if (actor?.statuses?.has("incapacitated")) {
@@ -389,9 +355,7 @@ function rolloutResetReason(actor) {
   return null;
 }
 
-/* ============================================================
- * ROLLOUT STAGE
- * ============================================================ */
+// Rollout stage
 
 function rolloutStage(actor) {
   const combat = rolloutCombatContext(actor);
@@ -432,9 +396,7 @@ function rolloutStage(actor) {
   };
 }
 
-/* ============================================================
- * ROLLOUT FORMULA
- * ============================================================ */
+// Rollout formula
 
 function rolloutDiceSides(formula) {
   const match = String(formula).match(/\bRd(\d+)\b/i);
@@ -462,9 +424,7 @@ function replaceRolloutDice(formula, scaledDice) {
   return resolved;
 }
 
-/* ============================================================
- * ROLLOUT RESOLVER
- * ============================================================ */
+// Rollout resolver
 
 function resolveRolloutDamage(definition, context) {
   const actor = context?.item?.actor;
@@ -512,9 +472,7 @@ function resolveRolloutDamage(definition, context) {
   };
 }
 
-/* ============================================================
- * OUTRAGE CONCENTRATION STATE
- * ============================================================ */
+// Outrage concentration state
 
 function outrageEffectState(effect) {
   const state = effect?.getFlag?.(MODULE_ID, "outrage");
@@ -534,9 +492,7 @@ function outrageConcentrationEffect(actor) {
   );
 }
 
-/* ============================================================
- * OUTRAGE CONCENTRATION START
- * ============================================================ */
+// Outrage concentration start
 
 function onPreBeginConcentrating(actor, item, effectData) {
   if (
@@ -577,8 +533,8 @@ function onPreBeginConcentrating(actor, item, effectData) {
   foundry.utils.setProperty(effectData, `flags.${MODULE_ID}.outrage`, state);
 }
 
-/* ============================================================
- * OUTRAGE STAB TEMPLATE
+/*
+ * Outrage STAB template
  *
  * Outrage es UNA sola activación.
  *
@@ -589,7 +545,7 @@ function onPreBeginConcentrating(actor, item, effectData) {
  * El builder lo deja al final de la fórmula,
  * así que lo retiramos del Roll y será agregado
  * durante preCalculateDamage cuando corresponda.
- * ============================================================ */
+ */
 
 function outrageTemplateWithoutStab(formula, item) {
   const stab = item?.getFlag?.(MODULE_ID, "stab");
@@ -625,9 +581,7 @@ function outrageTemplateWithoutStab(formula, item) {
   };
 }
 
-/* ============================================================
- * OUTRAGE STAGE
- * ============================================================ */
+// Outrage stage
 
 function outrageStage(actor, effect) {
   const state = outrageEffectState(effect);
@@ -681,9 +635,7 @@ function outrageStage(actor, effect) {
   };
 }
 
-/* ============================================================
- * OUTRAGE FORMULA
- * ============================================================ */
+// Outrage formula
 
 function outrageDiceSides(formula) {
   const match = String(formula).match(/\bRd(\d+)\b/i);
@@ -711,9 +663,7 @@ function replaceOutrageDice(formula, scaledDice) {
   return resolved;
 }
 
-/* ============================================================
- * OUTRAGE RESOLVER
- * ============================================================ */
+// Outrage resolver
 
 function resolveOutrageDamage(definition, context) {
   const item = context?.item;
@@ -789,9 +739,7 @@ function resolveOutrageDamage(definition, context) {
   };
 }
 
-/* ============================================================
- * REEMPLAZAR DAMAGEROLL
- * ============================================================ */
+// Reemplazar damageroll
 
 function replacementRoll(roll, resolution) {
   const options = foundry.utils.deepClone(roll.options ?? {});
@@ -811,9 +759,7 @@ function replacementRoll(roll, resolution) {
   return new RollClass(resolution.formula, roll.data, options);
 }
 
-/* ============================================================
- * CHAT FLAVOR
- * ============================================================ */
+// Chat flavor
 
 function magnitudeFlavor(resolution) {
   const multiplier = resolution.diceMultiplier;
@@ -888,9 +834,7 @@ function resolutionFlavor(resolution) {
   }
 }
 
-/* ============================================================
- * MESSAGE METADATA
- * ============================================================ */
+// Message metadata
 
 function annotateMessage(message, resolution) {
   const data = message?.data;
@@ -910,9 +854,7 @@ function annotateMessage(message, resolution) {
   data.flavor = data.flavor ? `${data.flavor}<br>${flavor}` : flavor;
 }
 
-/* ============================================================
- * DAMAGE REAL
- * ============================================================ */
+// Damage real
 
 function actualDamageFromUpdates(actor, updates) {
   const hp = actor.system?.attributes?.hp;
@@ -932,9 +874,7 @@ function actualDamageFromUpdates(actor, updates) {
   return Math.max(0, beforeValue + beforeTemp - (afterValue + afterTemp));
 }
 
-/* ============================================================
- * RESOLUTION DESDE DAMAGE MESSAGE
- * ============================================================ */
+// Resolution desde damage message
 
 function damageResolution(options) {
   const message = options?.originatingMessage;
@@ -954,9 +894,7 @@ function damageResolution(options) {
   return originating?.getFlag?.(MODULE_ID, "dynamicDamage") ?? null;
 }
 
-/* ============================================================
- * OUTRAGE CURRENT TIMING
- * ============================================================ */
+// Outrage current timing
 
 function currentOutrageTiming(sourceActor, effect, state, resolution) {
   const combat = game.combat;
@@ -984,9 +922,7 @@ function currentOutrageTiming(sourceActor, effect, state, resolution) {
   return !sourceActor.statuses?.has("incapacitated");
 }
 
-/* ============================================================
- * OUTRAGE STAB
- * ============================================================ */
+// Outrage STAB
 
 function onPreCalculateOutrageDamage(actor, damages, options) {
   const resolution = damageResolution(options);
@@ -1050,9 +986,7 @@ function onPreCalculateOutrageDamage(actor, damages, options) {
   return true;
 }
 
-/* ============================================================
- * OUTRAGE END
- * ============================================================ */
+// Outrage end
 
 async function endOutrage(effect, reason) {
   const state = outrageEffectState(effect);
@@ -1072,9 +1006,7 @@ async function endOutrage(effect, reason) {
   await effect.delete();
 }
 
-/* ============================================================
- * OUTRAGE DAMAGE FINALIZATION
- * ============================================================ */
+// Outrage damage finalization
 
 async function finalizeOutrageDamage(targetActor, options) {
   const resolution = damageResolution(options);
@@ -1155,9 +1087,7 @@ function onApplyOutrageDamage(actor, amount, options) {
   });
 }
 
-/* ============================================================
- * ROLLOUT DAMAGE APPLICATION
- * ============================================================ */
+// Rollout damage application
 
 function onPreApplyDamage(actor, amount, updates, options) {
   const resolution = damageResolution(options);
@@ -1205,9 +1135,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
   };
 }
 
-/* ============================================================
- * ROLLOUT FINALIZATION
- * ============================================================ */
+// Rollout finalization
 
 async function finalizeRolloutProgress(marker) {
   const source = actorFromUuid(marker?.sourceActorUuid);
@@ -1284,9 +1212,7 @@ function onApplyDamage(actor, amount, options) {
   });
 }
 
-/* ============================================================
- * FORWARD COMBAT TRANSITION
- * ============================================================ */
+// Forward combat transition
 
 function isForwardTransition(prior, current) {
   if (prior?.combatantId == null && current?.combatantId) {
@@ -1308,9 +1234,7 @@ function isForwardTransition(prior, current) {
   return Number(current?.turn ?? -1) > Number(prior?.turn ?? -1);
 }
 
-/* ============================================================
- * ROLLOUT STATE MAINTENANCE
- * ============================================================ */
+// Rollout state maintenance
 
 async function maintainRolloutStates(combat, current) {
   if (!isAuthority()) {
@@ -1347,9 +1271,7 @@ async function maintainRolloutStates(combat, current) {
   }
 }
 
-/* ============================================================
- * OUTRAGE STATE MAINTENANCE
- * ============================================================ */
+// Outrage state maintenance
 
 async function maintainOutrageStates(combat, current) {
   if (!isAuthority()) {
@@ -1437,9 +1359,7 @@ async function onDeleteCombat(combat) {
   }
 }
 
-/* ============================================================
- * POST ROLL CONFIGURATION
- * ============================================================ */
+// Post roll configuration
 
 function onPostRollConfiguration(rolls, config, ...hookArgs) {
   if (!Array.isArray(rolls) || !rolls.length || !isDamageProcess(config)) {
@@ -1497,9 +1417,7 @@ function onPostRollConfiguration(rolls, config, ...hookArgs) {
   return true;
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

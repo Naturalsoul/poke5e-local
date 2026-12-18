@@ -1,9 +1,9 @@
-/* ============================================================
- * RIVAL TRAINERS
+/*
+ * Rival trainers
  *
  * A rival trainer has no actor: it is one of a trainer encounter's trainers, and its Pokémon carry it in their
  * encounter flag. Its key tells its team apart from every other trainer's, in any encounter.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 

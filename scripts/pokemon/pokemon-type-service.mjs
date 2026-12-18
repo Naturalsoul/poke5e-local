@@ -44,9 +44,7 @@ function normalizeRequestedTypes(values) {
   return normalized;
 }
 
-/* ============================================================
- * STATE
- * ============================================================ */
+// State
 
 function traitValues(trait) {
   const value = trait?.value;
@@ -86,9 +84,7 @@ export function getPokemonTypes(pokemon) {
   ].slice(0, 2);
 }
 
-/* ============================================================
- * SNAPSHOT
- * ============================================================ */
+// Snapshot
 
 function snapshotPokemonTypeState(pokemon) {
   const types = getPokemonTypes(pokemon);
@@ -112,9 +108,7 @@ function snapshotPokemonTypeState(pokemon) {
   };
 }
 
-/* ============================================================
- * UPDATE DATA
- * ============================================================ */
+// Update data
 
 function pokemonTypeUpdateData(state) {
   return {
@@ -150,9 +144,7 @@ function buildNextTypeState(types) {
   };
 }
 
-/* ============================================================
- * WRITE
- * ============================================================ */
+// Write
 
 export async function setPokemonTypes(pokemon, values) {
   assertPokemon(pokemon);

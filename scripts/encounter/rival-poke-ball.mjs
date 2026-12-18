@@ -1,12 +1,12 @@
-/* ============================================================
- * A RIVAL'S POKÉ BALL
+/*
+ * A rival's Poké Ball
  *
  * The ball a rival trainer's Pokémon comes out of, drawn once from the Pokémon's own id: the same on every screen
  * and every time, with nothing written to the world. Its level sets the everyday balls (Poké at low levels, Great in
  * the middle, Ultra high up); a few special balls are rare; a ball made for its type comes up about a third of the
  * time; the trainer's archetype leans towards its own. No rival throws a Master Ball, a Safari Ball (the Safari
  * Zone's own) or a Dream Ball.
- * ============================================================ */
+ */
 
 const EVERYDAY = [
   { upTo: 5, weights: { "poke-ball": 6, "great-ball": 2, "ultra-ball": 0.5 } },

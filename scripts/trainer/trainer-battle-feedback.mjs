@@ -41,9 +41,7 @@ const LABELS = {
   },
 };
 
-/* ============================================================
- * POKÉMON STATE
- * ============================================================ */
+// Pokémon state
 
 function pokemonHpValue(pokemon) {
   const value = Number(pokemon.system?.attributes?.hp?.value);
@@ -73,9 +71,7 @@ function isActivePokemon(trainer, pokemon) {
   return getTrainerPartyState(trainer).activePokemonUuids.includes(pokemon.uuid);
 }
 
-/* ============================================================
- * DOM
- * ============================================================ */
+// DOM
 
 function trainerRoots(trainer) {
   return [...document.querySelectorAll(`.${ROOT_CLASS}`)].filter(
@@ -257,9 +253,7 @@ function renderFaintedFeedback(trainer, pokemon) {
   }
 }
 
-/* ============================================================
- * HP TRANSITION
- * ============================================================ */
+// HP transition
 
 function seedPokemonHpState() {
   pokemonHpById.clear();
@@ -327,9 +321,7 @@ function onUpdatePokemonActor(actor) {
   );
 }
 
-/* ============================================================
- * SWITCH EVENT
- * ============================================================ */
+// Switch event
 
 function isSupportedReason(reason) {
   return ["deploy", "recall", "switch"].includes(reason);
@@ -349,9 +341,7 @@ function onPokemonSwitched(payload) {
   );
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerTrainerBattleFeedback() {
   Hooks.on("poke5ePokemonSwitched", onPokemonSwitched);

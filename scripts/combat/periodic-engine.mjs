@@ -60,9 +60,7 @@ export function validateBindingContinuation(activity) {
   return false;
 }
 
-/* ============================================================
- * POKEMON TYPES
- * ============================================================ */
+// Pokemon types
 
 function pokemonTypes(actor) {
   const types = actor?.getFlag(MODULE_ID, "types");
@@ -70,9 +68,7 @@ function pokemonTypes(actor) {
   return Array.isArray(types) ? types : [];
 }
 
-/* ============================================================
- * PERIODIC TEMPLATE
- * ============================================================ */
+// Periodic template
 
 function periodicTemplate(item) {
   if (!item) {
@@ -84,13 +80,13 @@ function periodicTemplate(item) {
   );
 }
 
-/* ============================================================
- * TODOS LOS ACTORS RELEVANTES
+/*
+ * Todos los actors relevantes
  *
  * Incluye:
  * - world actors
  * - synthetic token actors
- * ============================================================ */
+ */
 
 function allActors() {
   const actors = new Map();
@@ -108,8 +104,8 @@ function allActors() {
   return [...actors.values()];
 }
 
-/* ============================================================
- * TOKEN / ACTOR IDENTITY
+/*
+ * Token / Actor identity
  *
  * Foundry puede representar un mismo Pokémon como:
  *
@@ -119,7 +115,7 @@ function allActors() {
  * Para relaciones persistentes usamos el Actor world.
  * Para modificar HP durante combate preferimos el Actor
  * runtime del Token que está actualmente en escena.
- * ============================================================ */
+ */
 
 function tokenDocumentForActor(actor) {
   if (!actor) {
@@ -231,9 +227,7 @@ function sourceActorForEffect(effect) {
   return runtimeActorForCanonicalUuid(canonicalUuid, effect.getFlag(MODULE_ID, "sourceTokenUuid"));
 }
 
-/* ============================================================
- * ENCONTRAR LEECH SEED DEL MISMO USUARIO
- * ============================================================ */
+// Encontrar Leech Seed del mismo usuario
 
 function sourceSeedEffects(sourceActorUuid) {
   const results = [];
@@ -265,9 +259,7 @@ function sourceSeedEffects(sourceActorUuid) {
   return results;
 }
 
-/* ============================================================
- * CREAR EFECTO
- * ============================================================ */
+// Crear efecto
 
 /*
  * Leech Seed: solo una criatura sembrada por atacante.
@@ -430,9 +422,7 @@ export async function applyPeriodicEffect(target, item) {
   return effect;
 }
 
-/* ============================================================
- * INSERTAR BOTÓN EN USAGE MESSAGE
- * ============================================================ */
+// Insertar botón en usage message
 
 function onPreCreateUsageMessage(activity, messageConfig) {
   if (activity?.flags?.[MODULE_ID]?.bindingContinuation) {
@@ -506,9 +496,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
   messageConfig.data.content = wrapper.innerHTML;
 }
 
-/* ============================================================
- * CLICK
- * ============================================================ */
+// Click
 
 async function onDocumentClick(event) {
   const button = event.target?.closest?.('[data-poke5e-action="apply-periodic"]');
@@ -526,9 +514,7 @@ async function onDocumentClick(event) {
     return;
   }
 
-  /* ==========================================================
-   * EXACTAMENTE UN TARGET
-   * ========================================================== */
+  // Exactamente un target
 
   if (game.user.targets.size !== 1) {
     ui.notifications.warn("Selecciona exactamente un objetivo.");
@@ -567,9 +553,7 @@ async function onDocumentClick(event) {
   }
 }
 
-/* ============================================================
- * EFECTOS PERIÓDICOS DE UN ACTOR
- * ============================================================ */
+// Efectos periódicos de un Actor
 
 function periodicEffects(actor) {
   return actor.effects.filter(
@@ -577,9 +561,7 @@ function periodicEffects(actor) {
   );
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 async function chat(actor, content) {
   await ChatMessage.create({
@@ -591,9 +573,7 @@ async function chat(actor, content) {
   });
 }
 
-/* ============================================================
- * LEECH SEED
- * ============================================================ */
+// Leech Seed
 
 // Temporary HP count: losing them is damage the target really took.
 function totalHp(actor) {
@@ -840,9 +820,7 @@ function actorFromConcentrationUuid(uuid) {
   }
 }
 
-/* ============================================================
- * PUBLIC: END TURN
- * ============================================================ */
+// Public: end turn
 
 export async function processPokemonPeriodicEndTurn(actor) {
   const effects = periodicEffects(actor);
@@ -877,8 +855,8 @@ export async function processPokemonPeriodicEndTurn(actor) {
   }
 }
 
-/* ============================================================
- * PUBLIC: SWITCH CLEANUP
+/*
+ * Public: switch cleanup
  *
  * Un efecto removeOnSwitch puede estar relacionado con el
  * Pokémon que abandona el campo de dos formas:
@@ -887,7 +865,7 @@ export async function processPokemonPeriodicEndTurn(actor) {
  * 2. El Pokémon es la FUENTE de un efecto aplicado a otro Actor.
  *
  * Leech Seed necesita ambos casos.
- * ============================================================ */
+ */
 
 function switchRemovablePeriodicEffects(actor) {
   const outgoingCanonicalUuid = canonicalActorUuid(actor);
@@ -984,9 +962,7 @@ export async function removePokemonPeriodicEffectsForRecovery(actor) {
   return effects.length;
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

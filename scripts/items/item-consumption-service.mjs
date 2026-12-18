@@ -70,9 +70,7 @@ function labels() {
   };
 }
 
-/* ============================================================
- * ITEM STATE
- * ============================================================ */
+// Item state
 
 function itemKey(item) {
   return String(item?.uuid ?? item?.id ?? "");
@@ -178,9 +176,7 @@ function localizedRollLabel(roll) {
   return String(roll?.id ?? "");
 }
 
-/* ============================================================
- * CONFIRMATION
- * ============================================================ */
+// Confirmation
 
 function confirmationContent(item, quantity) {
   const text = labels();
@@ -254,9 +250,7 @@ async function confirmConsumableUse(item, quantity) {
   return confirmed === true;
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 async function displayConsumableCard(item) {
   const key = itemKey(item);
@@ -280,9 +274,7 @@ async function displayConsumableCard(item) {
   }
 }
 
-/* ============================================================
- * CONSUMPTION
- * ============================================================ */
+// Consumption
 
 async function consumeAndDisplay(item) {
   const text = labels();
@@ -421,9 +413,7 @@ function attachItemRollsToMessage(item, message) {
   message.data.flags[MODULE_ID][CHAT_ITEM_NAME_FLAG] = String(item.name ?? "");
 }
 
-/* ============================================================
- * D&D5E ADAPTER
- * ============================================================ */
+// D&D5e adapter
 
 function onPreDisplayCard(item, message) {
   /*
@@ -634,9 +624,7 @@ function onRenderChatMessage(message, html) {
   holder.insertAdjacentHTML("beforeend", rollButtonsMarkup(rolls));
 }
 
-/* ============================================================
- * REGISTRATION
- * ============================================================ */
+// Registration
 
 export function registerPoke5eItemConsumptionService() {
   if (registered) {

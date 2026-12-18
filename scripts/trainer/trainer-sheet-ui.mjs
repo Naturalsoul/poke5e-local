@@ -127,9 +127,7 @@ function actorFromOwnedDocument(documentValue) {
   return current;
 }
 
-/* ============================================================
- * SHEET NAVIGATION
- * ============================================================ */
+// Sheet navigation
 
 function getSheetLabels() {
   const language = game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es";
@@ -442,9 +440,7 @@ function refreshRenderedTrainerHeaderControls(trainer) {
   }
 }
 
-/* ============================================================
- * SHEET COMMAND CENTER
- * ============================================================ */
+// Sheet command center
 
 function onRenderApplicationV2(application, element) {
   const trainer = application?.document;
@@ -473,9 +469,7 @@ function onRenderApplicationV2(application, element) {
   host.replaceChildren(createTrainerCommandCenter(trainer));
 }
 
-/* ============================================================
- * LIVE REFRESH
- * ============================================================ */
+// Live Refresh
 
 function onUpdateActor(actor) {
   if (isTrainerActor(actor)) {
@@ -499,9 +493,7 @@ function onDeleteActor(actor) {
   refreshPokemonOwner(actor);
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerTrainerSheetUi() {
   registerTrainerPokemonCenterService();
