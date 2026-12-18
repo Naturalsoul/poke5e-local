@@ -115,6 +115,15 @@ export const CONDITION_RIDERS = Object.freeze({
   // shortcut: continuing the Move for an automatic 1d10 + MOVE while it's restrained is the GM's.
   "rock-tomb": restrained("failed-save"),
   "anchor-shot": restrained("hit", { blocksLeaving: true }),
+  // shortcut: the smoke wall (obscured areas, disadvantage on ranged attacks across it) is the GM's, and the
+  // blindness doesn't end with the user's concentration; delete the effect then.
+  smokescreen: {
+    condition: "blinded",
+    trigger: "failed-save",
+    repeatSave: "con",
+    saveAtStart: true,
+    rounds: 10,
+  },
   // Escaping takes an action (a STR save), so the GM deletes the effect instead of a start-of-turn save.
   "spider-web": {
     condition: "restrained",

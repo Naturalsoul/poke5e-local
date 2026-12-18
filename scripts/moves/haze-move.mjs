@@ -16,8 +16,8 @@ const CLEARED = new Set(["pokemon-modifier", "pokemon-periodic"]);
 const moveIdOf = item =>
   item?.getFlag?.(MODULE_ID, "kind") === "move" ? item.getFlag(MODULE_ID, "sourceId") : null;
 
-// The tokens within 30 ft of the user's token.
-export function hazeTokens(user, tokens = canvas?.tokens?.placeables ?? []) {
+// The tokens within `radius` ft of the user's token, the user's own included.
+export function tokensWithin(user, radius, tokens = canvas?.tokens?.placeables ?? []) {
   const origin = user?.getActiveTokens?.()[0];
   if (!origin) {
     return [];
@@ -26,9 +26,11 @@ export function hazeTokens(user, tokens = canvas?.tokens?.placeables ?? []) {
     token =>
       token.actor &&
       (token === origin ||
-        canvas.grid.measurePath([origin.center, token.center]).distance <= RADIUS),
+        canvas.grid.measurePath([origin.center, token.center]).distance <= radius),
   );
 }
+
+export const hazeTokens = (user, tokens) => tokensWithin(user, RADIUS, tokens);
 
 // A Pokémon charging Dig or Fly is out of reach, so its charge stays.
 export const clearableEffects = actor =>

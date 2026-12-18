@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.19.0] — 2026-12-18
+
+- **Water Sport, Mud Sport y Smokescreen se aplican solos:** Water Sport (Fuego) y Mud Sport (Eléctrico) cubren a
+  quien lo usa y a sus aliados a 5 pies durante 1 minuto: el daño de ese tipo baja un escalón (normal pasa a
+  resistencia, resistencia a inmunidad y vulnerabilidad a normal), y en el chat queda a quién cubre. Smokescreen
+  ciega a quien falle la salvación de CON, que la repite al empezar cada uno de sus turnos.
+
 ## [1.18.0] — 2026-12-18
 
 - **La captura suena:** la Poké Ball suena al lanzarla, cuando el Pokémon entra, en cada vaivén (las tres

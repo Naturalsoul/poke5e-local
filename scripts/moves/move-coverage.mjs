@@ -1313,9 +1313,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "mud-shot": { status: "automated", engines: ["modifier-effects"] },
   "mud-slap": { status: "automated", engines: ["modifier-effects"] },
   "mud-sport": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Shifts electric resistance one step.",
+    status: "automated",
+    engines: ["sport-moves"],
+    note: "Allies within 5 ft are the user's side by token disposition.",
   },
   "muddy-water": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "multi-attack": { status: "automated", engines: ["move-riders"] },
@@ -1837,9 +1837,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "At the start of a turn inside its placed area; entering it mid-turn is manual.",
   },
   smokescreen: {
-    status: "pending",
-    module: "field-effects",
-    note: "Smoke wall that obscures and may blind.",
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Blindness with a CON save at the start of each turn; the smoke wall and its ranged disadvantage are the GM's.",
   },
   "snap-trap": {
     status: "automated",
@@ -2282,9 +2282,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
   "water-sport": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Shifts fire resistance one step.",
+    status: "automated",
+    engines: ["sport-moves"],
+    note: "Allies within 5 ft are the user's side by token disposition.",
   },
   "water-spout": {
     status: "manual",
