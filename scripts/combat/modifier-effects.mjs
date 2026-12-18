@@ -62,6 +62,10 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "cosmic-power",
   "hammer-arm",
   "spin-out",
+  // Screens: damage-rule-moves halves the damage while they last.
+  "light-screen",
+  "reflect",
+  "aurora-veil",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -591,6 +595,23 @@ const COMPACT_DEFINITIONS = Object.freeze({
       [...saveModes(["dex"], -1), ...movementChanges(0.5)],
       untilTurnStart,
     ),
+  "light-screen": en =>
+    selfBuff(
+      en ? "Light Screen — Ranged damage halved" : "Pantalla de Luz — Daño a distancia a la mitad",
+      [],
+      untilTurnStart,
+    ),
+  reflect: en =>
+    selfBuff(
+      en ? "Reflect — Melee damage halved" : "Reflejo — Daño cuerpo a cuerpo a la mitad",
+      [],
+      untilTurnStart,
+    ),
+  "aurora-veil": en =>
+    selfBuff(en ? "Aurora Veil — Damage halved" : "Velo Aurora — Daño a la mitad", [], {
+      concentration: true,
+      duration: { rounds: 3 },
+    }),
   "spin-out": en =>
     selfBuff(
       en

@@ -101,7 +101,10 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Extra movement on the next use after a hit; damage type depends on Morpeko's mode.",
   },
   "aurora-beam": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
-  "aurora-veil": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "aurora-veil": {
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves", "move-requirement-engine"],
+  },
   autotomize: { status: "automated", engines: ["modifier-effects"] },
   avalanche: { status: "pending", module: "field-effects" },
   "axe-kick": {
@@ -177,7 +180,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "automated",
     engines: ["modifier-effects", "targeted-modifier-engine"],
   },
-  "blast-burn": { status: "pending", module: "field-effects" },
+  "blast-burn": {
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
+  },
   "blaze-kick": { status: "automated", engines: ["status-effects", "move-riders"] },
   "bleakwind-storm": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
   blizzard: { status: "automated", engines: ["status-effects"] },
@@ -186,9 +193,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "A reaction that stops a creature from fleeing or switching out.",
   },
   "blood-moon": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used on consecutive turns.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "blue-flare": { status: "automated", engines: ["status-effects"] },
   "body-press": { status: "automated", engines: ["move-riders"] },
@@ -218,9 +225,9 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["modifier-effects", "targeted-modifier-engine"],
   },
   "brick-break": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Ignores damage-reducing moves like Harden or Reflect.",
+    status: "automated",
+    engines: ["damage-rule-moves"],
+    note: "Goes through Light Screen, Reflect and Aurora Veil; Harden isn't automated yet.",
   },
   brine: { status: "automated", engines: ["move-riders"] },
   "brutal-swing": { status: "plain-damage" },
@@ -603,11 +610,7 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Ends at the end of the target's next turn instead of the user's.",
   },
   "false-surrender": { status: "plain-damage" },
-  "false-swipe": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Leaves the target at 1 HP instead of fainting.",
-  },
+  "false-swipe": { status: "automated", engines: ["damage-rule-moves"] },
   "feather-dance": { status: "automated", engines: ["modifier-effects"] },
   feint: {
     status: "pending",
@@ -750,9 +753,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "freezing-glare": { status: "automated", engines: ["status-effects"] },
   "frenzy-plant": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used again until after next turn.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "frost-breath": { status: "automated", engines: ["move-riders"] },
   frustration: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
@@ -797,14 +800,14 @@ export const MOVE_COVERAGE = Object.freeze({
   geomancy: { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "giga-drain": { status: "automated", engines: ["drain-effects"] },
   "giga-impact": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used on consecutive turns.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "gigaton-hammer": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used on consecutive turns.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "glacial-lance": { status: "manual", reason: "The DEX save splash along its path is the GM's." },
   glaciate: {
@@ -963,15 +966,15 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "hydro-cannon": {
     status: "automated",
-    engines: ["status-effects", "condition-riders"],
-    note: "The 10 ft push and the recharge are the GM's.",
+    engines: ["status-effects", "condition-riders", "move-requirement-engine"],
+    note: "The 10 ft push is the GM's; the recharge locks it on the user's next turn.",
   },
   "hydro-pump": { status: "plain-damage" },
   "hydro-steam": { status: "automated", engines: ["move-riders"] },
   "hyper-beam": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used on consecutive turns.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "hyper-drill": {
     status: "pending",
@@ -1104,11 +1107,7 @@ export const MOVE_COVERAGE = Object.freeze({
   lick: { status: "automated", engines: ["status-effects"] },
   "life-dew": { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   "light-of-ruin": { status: "automated", engines: ["self-damage-effects"] },
-  "light-screen": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Halves ranged damage until next turn.",
-  },
+  "light-screen": { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
   liquidation: { status: "automated", engines: ["modifier-effects"] },
   "lock-on": {
     status: "manual",
@@ -1227,9 +1226,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Ends at the end of the target's next turn instead of the user's.",
   },
   "meteor-assault": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used on consecutive turns.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "meteor-beam": {
     status: "pending",
@@ -1507,9 +1506,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "On a natural 1-2 it heals the target for 1d6 + MOVE instead: apply it as healing.",
   },
   "prismatic-laser": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used on consecutive turns.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   protect: {
     status: "manual",
@@ -1520,11 +1519,7 @@ export const MOVE_COVERAGE = Object.freeze({
   psyblade: { status: "automated", engines: ["move-riders"] },
   "psych-up": { status: "pending", module: "field-effects" },
   psychic: { status: "automated", engines: ["status-effects"] },
-  "psychic-fangs": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Ends Aurora Veil; ignores screens.",
-  },
+  "psychic-fangs": { status: "automated", engines: ["damage-rule-moves"] },
   "psychic-noise": {
     status: "automated",
     engines: ["status-effects", "condition-riders", "move-riders"],
@@ -1601,11 +1596,7 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   recover: { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   recycle: { status: "pending", module: "special-mechanics", note: "Reuses a consumed held item." },
-  reflect: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Halves melee damage until next turn.",
-  },
+  reflect: { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
   "reflect-type": {
     status: "pending",
     module: "special-mechanics",
@@ -1658,9 +1649,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Continuing the Move for an automatic 1d10 + MOVE while the target is restrained is the GM's.",
   },
   "rock-wrecker": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Cannot be used again until after next turn.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Locked on the user's next turn in combat.",
   },
   "role-play": { status: "pending", module: "special-mechanics", note: "Copies a target ability." },
   "rolling-kick": { status: "automated", engines: ["status-effects"] },
@@ -1871,11 +1862,7 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "In sun it can be used the turn it is activated, without concentration: the player skips the charge.",
   },
-  "sonic-boom": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Fixed 16 damage that ignores resistances and bonuses.",
-  },
+  "sonic-boom": { status: "automated", engines: ["damage-rule-moves"] },
   "spacial-rend": {
     status: "pending",
     module: "special-mechanics",

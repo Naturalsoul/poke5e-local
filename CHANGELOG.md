@@ -4,6 +4,27 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.10.0] — 2026-12-18
+
+- **Light Screen, Reflect y Aurora Veil reducen el daño solos:** Light Screen reduce a la mitad el daño de los
+  ataques a distancia y Reflect el de los cuerpo a cuerpo, hasta el próximo turno del usuario; si se usan como
+  reacción antes de aplicar el daño, también cubren el golpe que las provocó. Aurora Veil reduce a la mitad todo el
+  daño durante 3 rondas con concentración, y solo se puede usar con granizo o nieve. Brick Break y Psychic Fangs las
+  atraviesan, y Psychic Fangs además rompe Aurora Veil.
+
+## [1.9.0] — 2026-12-18
+
+- **False Swipe y Sonic Boom aplican su daño como dice el texto:** False Swipe deja en 1 PG a un objetivo que iba a
+  debilitar. Sonic Boom hace siempre 16 de daño (8 si pasa la salvación), sin resistencias, debilidades, bonos ni
+  reducciones; la inmunidad sí lo detiene.
+
+## [1.8.0] — 2026-12-18
+
+- **Los Moves que agotan al usuario no se pueden repetir en su turno siguiente:** Hyper Beam, Giga Impact, Blood
+  Moon, Gigaton Hammer, Meteor Assault, Prismatic Laser, Frenzy Plant, Rock Wrecker, Blast Burn e Hydro Cannon quedan
+  bloqueados durante el próximo turno del Pokémon que los usó, y se pueden volver a usar después. Solo en combate.
+- **Los bloqueos de Moves terminan con el combate:** el de Cursed Body ya no pasa al combate siguiente.
+
 ## [1.7.0] — 2026-12-18
 
 - **Rapid Spin, Mortal Spin, Spin Out y Telekinesis se aplican solos:** Rapid Spin y Mortal Spin liberan al usuario
