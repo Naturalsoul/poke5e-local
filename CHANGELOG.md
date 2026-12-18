@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.16.0] — 2026-12-18
+
+- **U-turn y Volt Switch ofrecen el cambio:** cuando el ataque aparece en el chat, al entrenador (y al GM) le llega
+  una tarjeta privada con un botón por cada Pokémon del equipo que puede entrar. Al pulsarlo se hace el cambio como
+  acción gratuita, igual que desde el HUD del equipo.
+
 ## [1.15.0] — 2026-12-18
 
 - **Dig, Fly, Phantom Force y Focus Punch se cargan un turno y se sueltan al siguiente:** al usarlos en combate

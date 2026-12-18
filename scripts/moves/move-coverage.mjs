@@ -2220,7 +2220,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Each of the two attacks is rolled on its own.",
   },
   twister: { status: "automated", engines: ["status-effects"] },
-  "u-turn": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "u-turn": {
+    status: "automated",
+    engines: ["switch-out-moves"],
+    note: "After the attack the trainer picks who comes in from a chat card; a rival without a trainer sheet is switched by the GM.",
+  },
   "upper-hand": { status: "plain-damage" },
   uproar: {
     status: "automated",
@@ -2251,7 +2255,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Held until next turn, then auto-hits.",
   },
-  "volt-switch": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "volt-switch": {
+    status: "automated",
+    engines: ["switch-out-moves"],
+    note: "After the attack the trainer picks who comes in from a chat card; a rival without a trainer sheet is switched by the GM.",
+  },
   "volt-tackle": { status: "automated", engines: ["recoil-effects"] },
   "wake-up-slap": {
     status: "automated",
