@@ -563,63 +563,91 @@ function stabAgain(user, item) {
     : 0;
 }
 
-export function onPreRollDamageRiders(config) {
-  const activity = config?.subject;
-  const item = activity?.item;
-  const roll = config?.rolls?.[0];
-  if (!moveId(item) || !roll) {
-    return;
-  }
-  if (HEALING_RIDERS[moveId(item)]) {
-    const dice = String(roll.parts?.[0] ?? "").match(/(\d+)d(\d+)/);
-    const extra = HEALING_RIDERS[moveId(item)]({
-      user: activity.actor,
-      item,
-      dice: dice && { number: Number(dice[1]), faces: Number(dice[2]) },
-    });
-    roll.parts = [...(roll.parts ?? []), ...extra.map(String)];
-    return;
-  }
-  if (config.isHealing) {
-    return;
-  }
+// The first NdM of the roll, which the riders double, add to or replace.
+function firstDice(roll) {
+  const match = String(roll.parts?.[0] ?? "").match(/(\d+)d(\d+)/);
+
+  return { match, dice: match ? { number: Number(match[1]), faces: Number(match[2]) } : null };
+}
+
+function addFocusBonuses(roll, activity, item) {
   const stab = stabAgain(activity.actor, item);
+
   if (stab) {
     (roll.parts ??= []).push(String(stab));
   }
+
   // Charge Beam's charge: MOVE once more on its damaging Moves.
   if (focusing(activity.actor, "charge-beam") && activity.attack?.ability) {
     (roll.parts ??= []).push(String(moveModifier(activity.actor, activity)));
   }
-  const rider = DAMAGE_RIDERS[moveId(item)];
-  if (!rider) {
-    return;
-  }
-  const match = String(roll.parts?.[0] ?? "").match(/(\d+)d(\d+)/);
-  const dice = match ? { number: Number(match[1]), faces: Number(match[2]) } : null;
-  const {
-    times = 1,
-    extra = [],
-    type = null,
-    replaceDice = null,
-    half = false,
-  } = rider({ user: activity.actor, target: singleTarget(), activity, item, dice });
+}
+
+function applyDamageRider(roll, match, result) {
+  const { times = 1, extra = [], type = null, replaceDice = null, half = false } = result;
+
   if (replaceDice && match) {
     roll.parts[0] = roll.parts[0].replace(match[0], replaceDice);
   }
+
   if (type) {
     roll.options ??= {};
+
     roll.options.type = type;
+
     roll.options.types = [...new Set([type, ...(roll.options.types ?? [])])];
   }
+
   const base = [...(roll.parts ?? [])];
+
   roll.parts = [
     ...Array.from({ length: times }, () => base).flat(),
     ...extra.filter(Boolean).map(String),
   ];
+
   if (half && roll.parts.length) {
     roll.parts = [`floor((${roll.parts.join(" + ")}) / 2)`];
   }
+}
+
+export function onPreRollDamageRiders(config) {
+  const activity = config?.subject;
+
+  const item = activity?.item;
+
+  const roll = config?.rolls?.[0];
+
+  const id = moveId(item);
+
+  if (!id || !roll) {
+    return;
+  }
+
+  if (HEALING_RIDERS[id]) {
+    const extra = HEALING_RIDERS[id]({ user: activity.actor, item, dice: firstDice(roll).dice });
+
+    roll.parts = [...(roll.parts ?? []), ...extra.map(String)];
+
+    return;
+  }
+
+  if (config.isHealing) {
+    return;
+  }
+
+  addFocusBonuses(roll, activity, item);
+
+  const rider = DAMAGE_RIDERS[id];
+
+  if (!rider) {
+    return;
+  }
+
+  const { match, dice } = firstDice(roll);
+
+  const result = rider({ user: activity.actor, target: singleTarget(), activity, item, dice });
+
+  applyDamageRider(roll, match, result);
 }
 
 async function onAttackMessage(message) {
