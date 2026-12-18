@@ -66,6 +66,12 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "light-screen",
   "reflect",
   "aurora-veil",
+  "harden",
+  "withdraw",
+  "disable",
+  "encore",
+  "imprison",
+  "thief",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -297,6 +303,13 @@ const speedOnHit = name => ({
   stack: { max: 6 },
   changes: [speedBonus(5)],
 });
+export const hardenDie = level =>
+  levelTier(Math.max(1, Number(level) || 1), [
+    [1, "1d4"],
+    [5, "1d8"],
+    [10, "1d10"],
+    [17, "1d12"],
+  ]);
 const levelTier = (level, tiers) => tiers.filter(([minimum]) => level >= minimum).at(-1)[1];
 
 const selfBuff = (name, changes, extra = {}) => ({
@@ -612,6 +625,55 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // A marker only: move-riders steals the item when it lands and deletes it.
+  thief: () => ({
+    name: "Thief",
+    target: "target",
+    trigger: "hit-and-failed-save",
+    duration: {},
+    changes: [],
+  }),
+  // Which Moves these block is decided in move-restriction-moves.
+  disable: en => ({
+    name: en ? "Disable — Last Move blocked" : "Anulación — Último Move bloqueado",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    changes: [],
+  }),
+  // shortcut: lasts until the end of its next turn at every level (2 turns at 10, 3 at 17 are the GM's).
+  encore: en => ({
+    name: en ? "Encore — Only its last Move" : "Otra Vez — Solo su último Move",
+    target: "target",
+    trigger: "failed-save",
+    ...untilNextTurn,
+    changes: [],
+  }),
+  imprison: en => ({
+    name: en ? "Imprison — The user's Moves blocked" : "Sellar — Moves del usuario bloqueados",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    changes: [],
+  }),
+  // Its reduction is rolled for each damage roll against it (damage-rule-moves).
+  harden: (en, level) =>
+    selfBuff(
+      en
+        ? `Harden — Damage reduced by ${hardenDie(level)} + CON`
+        : `Fortaleza — Daño reducido en ${hardenDie(level)} + CON`,
+      [],
+      untilTurnStart,
+    ),
+  // shortcut: lasts until its next turn instead of only against the attack it was used on.
+  withdraw: (en, level) =>
+    selfBuff(
+      en ? `Withdraw — AC +${level >= 10 ? 3 : 2}` : `Refugio — CA +${level >= 10 ? 3 : 2}`,
+      [ac(level >= 10 ? 3 : 2)],
+      untilTurnStart,
+    ),
   "spin-out": en =>
     selfBuff(
       en

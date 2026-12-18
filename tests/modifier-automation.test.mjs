@@ -824,6 +824,10 @@ test("batch 5c self save buffs apply on use with advantage modes, dice and expir
   assert.equal(changeValue(built("aromatic-mist", 10), "system.bonuses.abilities.save"), "1d6");
   assert.equal(built("cosmic-power").changes.length, 6);
   assert.equal(built("hammer-arm").flags[MODULE_ID].expireAtStartTurn, true);
+  assert.equal(changeValue(built("withdraw", 9), "system.attributes.ac.bonus"), "2");
+  assert.equal(changeValue(built("withdraw", 10), "system.attributes.ac.bonus"), "3");
+  assert.match(built("harden", 17).name, /1d12 \+ CON/);
+  assert.equal(built("harden", 0).flags[MODULE_ID].expireAtStartTurn, true);
   assert.equal(changeValue(built("hammer-arm"), "system.attributes.movement.walk"), "0.5");
 });
 

@@ -4,6 +4,29 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.13.0] — 2026-12-18
+
+- **Bug Bite, Pluck, Covet, Thief y Knock Off actúan sobre el objeto equipado:** al acertar, Bug Bite y Pluck se
+  comen la baya del objetivo (su efecto lo aplica el GM); Covet le quita el objeto si el usuario no lleva ninguno, y
+  Thief hace lo mismo si además el objetivo falla la salvación de DES; Knock Off deja al objetivo sin su objeto hasta
+  que termina el combate. Si el objeto era un préstamo del entrenador, sale también de su mochila. Sticky Hold
+  impide que lo roben o lo boten.
+- **Incinerate ya no deja de vuelta una baya prestada,** y los Moves con modificadores que dependen del nivel
+  (Withdraw, Meditate…) toman el nivel del Pokémon al prepararse en fichas antiguas.
+
+## [1.12.0] — 2026-12-18
+
+- **Disable, Encore e Imprison bloquean Moves solos:** si el objetivo falla la salvación, Disable le bloquea el
+  último Move que usó mientras dure tu concentración; Encore lo deja usar solo ese Move hasta el final de su próximo
+  turno; e Imprison le bloquea, con concentración, los Moves que también conoces tú. Al intentar usar un Move
+  bloqueado sale un aviso y no se usa.
+
+## [1.11.0] — 2026-12-18
+
+- **Harden y Withdraw se aplican solos:** con Harden, cada vez que se tira daño contra el Pokémon hasta su próximo
+  turno, se tira su reducción (1d4 + CON, que sube con el nivel) después de Dice So Nice, y se resta de ese daño.
+  Brick Break la atraviesa. Withdraw sube la CA en +2 (+3 desde el nivel 10) hasta el próximo turno del usuario.
+
 ## [1.10.0] — 2026-12-18
 
 - **Light Screen, Reflect y Aurora Veil reducen el daño solos:** Light Screen reduce a la mitad el daño de los

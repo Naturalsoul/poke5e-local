@@ -5,7 +5,8 @@ import { createHooks, installFoundryUtils } from "./helpers/foundry-mocks.mjs";
 installFoundryUtils();
 createHooks();
 globalThis.game = { settings: { get: () => "es" } };
-const { onCalculateDamage, onPreApplyDamage } =
+globalThis.requestAnimationFrame = callback => setTimeout(callback, 0);
+const { onCalculateDamage, onPreApplyDamage, onRollDamage } =
   await import("../scripts/moves/damage-rule-moves.mjs");
 
 const from = id => ({
@@ -104,4 +105,80 @@ test("Light Screen, Reflect and Aurora Veil halve the damage they cover; Brick B
     attack("psychic-fangs", "ranged"),
   );
   assert.equal(veiled.effects[0].deleted, true);
+});
+
+test("Harden rolls its reduction for each damage roll against it and takes it off, unless Brick Break", async () => {
+  const shown = [];
+  const chat = [];
+  globalThis.game.dice3d = { showForRoll: async roll => shown.push(roll.formula) };
+  globalThis.ChatMessage = {
+    implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) },
+  };
+  globalThis.Roll = class {
+    constructor(formula) {
+      this.formula = formula;
+    }
+    async evaluate() {
+      this.total = 6;
+      return this;
+    }
+  };
+  const flags = {};
+  const message = {
+    documentName: "ChatMessage",
+    getFlag: (_module, key) => flags[key],
+    async setFlag(_module, key, value) {
+      flags[key] = value;
+    },
+  };
+  const shell = {
+    uuid: "Actor.shellder",
+    name: "Shellder",
+    system: { abilities: { con: { mod: 2 } } },
+    getFlag: (_module, key) => (key === "level" ? 6 : undefined),
+    effects: [
+      {
+        disabled: false,
+        getFlag: (_module, key) => ({ kind: "pokemon-modifier", sourceMove: "harden" })[key],
+      },
+    ],
+  };
+  const plain = { uuid: "Actor.rattata", effects: [] };
+  globalThis.game.user = { targets: new Set([{ actor: shell }, { actor: plain }]) };
+  const roller = id => ({
+    subject: { item: { getFlag: (_module, key) => ({ kind: "move", sourceId: id })[key] } },
+  });
+  await onRollDamage([{ parent: message }], roller("water-gun"));
+  assert.deepEqual(shown, ["1d8 + 2"]);
+  assert.deepEqual(flags.hardenReduction, { "Actor.shellder": 6 });
+  assert.match(chat.at(-1), /Harden: −6/);
+
+  const options = {
+    originatingMessage: {
+      ...message,
+      getAssociatedItem: from("water-gun").originatingMessage.getAssociatedItem,
+    },
+  };
+  const damages = summary(
+    [
+      { type: "water", value: 4, active: {} },
+      { type: "normal", value: 5, active: {} },
+    ],
+    9,
+  );
+  onCalculateDamage(shell, damages, options);
+  assert.equal(damages.amount, 3);
+  assert.deepEqual(
+    damages.map(damage => damage.value),
+    [0, 3],
+  );
+
+  const other = summary([{ type: "water", value: 9, active: {} }], 9);
+  onCalculateDamage(plain, other, options);
+  assert.equal(other.amount, 9, "only the hardened target");
+
+  shown.length = 0;
+  await onRollDamage([{ parent: message }], roller("brick-break"));
+  assert.deepEqual(shown, []);
+  delete globalThis.game.user;
 });

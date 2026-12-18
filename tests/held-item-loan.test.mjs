@@ -4,7 +4,10 @@ import { createFlagDocument, createHooks, installFoundryUtils } from "./helpers/
 import {
   consumePokemonHeldItem,
   getPokemonHeldItem,
+  knockOffPokemonHeldItem,
   reconcilePokemonHeldItemLoan,
+  restoreKnockedOffItem,
+  stealPokemonHeldItem,
   transferTrainerHeldItemToPokemon,
   transferPokemonHeldItemToTrainer,
   registerPokemonHeldItemService,
@@ -347,4 +350,39 @@ test("consuming a loaned one-use item removes it and its record, keeping other u
     [stack.original.id],
   );
   assert.equal(stack.original.system.quantity, 2);
+});
+
+test("stealing a loaned item moves it to the thief and takes it out of the trainer's bag", async () => {
+  const value = fixture();
+  await value.give();
+  const thief = actor("pokemon");
+  const stolen = await stealPokemonHeldItem(thief, value.pokemon);
+  await flush();
+  assert.equal(getPokemonHeldItem(thief), stolen);
+  assert.equal(stolen.name, "Leftovers");
+  assert.equal(stolen.getFlag(MODULE_ID, HELD_ITEM_LOAN), undefined);
+  assert.equal(getPokemonHeldItem(value.pokemon), null);
+  assert.equal(value.pokemon.items.length, 0);
+  assert.equal(value.trainer.items.length, 0, "no copy left to come back");
+});
+
+test("a thief already holding something steals nothing", async () => {
+  const value = fixture();
+  await value.give();
+  const other = fixture();
+  const thief = other.pokemon;
+  await other.give();
+  assert.equal(await stealPokemonHeldItem(thief, value.pokemon), null);
+  assert.equal(getPokemonHeldItem(value.pokemon).name, "Leftovers");
+  assert.equal(thief.items.length, 1);
+});
+
+test("Knock Off hides the held item until it is restored, without deleting it", async () => {
+  const value = fixture();
+  const held = await value.give();
+  assert.equal(await knockOffPokemonHeldItem(value.pokemon), held);
+  assert.equal(getPokemonHeldItem(value.pokemon), null);
+  assert.equal(value.pokemon.items.includes(held), true);
+  await restoreKnockedOffItem(value.pokemon);
+  assert.equal(getPokemonHeldItem(value.pokemon), held);
 });

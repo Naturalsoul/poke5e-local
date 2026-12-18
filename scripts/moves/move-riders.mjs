@@ -9,7 +9,13 @@ import { moveModifier as powerModifier } from "../abilities/rider-ability-engine
 import { hasPokemonAbility, pokemonTypes } from "../combat/status-runtime.mjs";
 import { battleArmor } from "../abilities/passive-ability-engine.mjs";
 import { buildAttackOutcome, subscribeAttackOutcome } from "../combat/attack-outcome-engine.mjs";
-import { getPokemonHeldItem } from "../items/pokemon-held-item-service.mjs";
+import {
+  consumePokemonHeldItem,
+  getPokemonHeldItem,
+  knockOffPokemonHeldItem,
+  stealPokemonHeldItem,
+} from "../items/pokemon-held-item-service.mjs";
+import { unnervedBy } from "../items/berry-eating.mjs";
 import { CONDITION_KIND } from "../combat/condition-riders.mjs";
 import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
 
@@ -19,6 +25,10 @@ import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
  * One-off effects of a few Moves, run by the active GM from the chat messages (after Dice So Nice):
  * - Clear Smog: on a hit, the target's stat changes are reset.
  * - Incinerate: on a hit, the target's held berry burns to ash.
+ * - Bug Bite and Pluck: on a hit, the user eats the target's held berry (its effect is the GM's). Covet: on a hit, a
+ *   user holding nothing steals the target's held item; Thief does the same on a hit and a failed save (from its
+ *   modifier marker). Knock Off: on a hit, the target's held item counts as gone until the battle ends. Sticky
+ *   Hold keeps the item.
  * - Jump Kick, High Jump Kick and Supercell Slam: on a miss, the user takes 1 (or its proficiency) damage.
  * - Eternabeam: its user is incapacitated until the end of its next turn.
  * - Moves with a wider critical range (19-20, Fickle Beam 17-20, Frost Breath 16-20), set on the roll itself.
@@ -64,6 +74,11 @@ const LABELS = {
     purified: "recupera PG con Purify",
     charged: "Charge Beam — MOVE doble",
     crash: "se estrella y recibe",
+    ate: (user, berry) => `${user} se come su ${berry}; el GM aplica su efecto`,
+    unnerved: name => `no puede comerse la baya: ${name} lo pone nervioso`,
+    stole: (user, item) => `pierde su ${item}: se lo quita ${user}`,
+    knocked: item => `pierde su ${item} hasta que termine el combate`,
+    sticky: item => `no suelta su ${item} (Sticky Hold)`,
   },
   en: {
     cleared: "loses its stat changes",
@@ -73,6 +88,11 @@ const LABELS = {
     purified: "regains HP from Purify",
     charged: "Charge Beam — MOVE doubled",
     crash: "crashes and takes",
+    ate: (user, berry) => `${user} eats its ${berry}; the GM applies its effect`,
+    unnerved: name => `can't eat the berry: ${name} unnerves it`,
+    stole: (user, item) => `loses its ${item}: ${user} takes it`,
+    knocked: item => `loses its ${item} until the battle ends`,
+    sticky: item => `keeps its ${item} (Sticky Hold)`,
   },
 };
 const text = () => LABELS[game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es"];
@@ -91,6 +111,47 @@ async function chat(actor, html) {
     speaker: ChatMessage.implementation.getSpeaker({ actor }),
     content: `<div class="poke5e-turn-message">${html}</div>`,
   });
+}
+
+const stuck = (target, held) => {
+  if (!hasPokemonAbility(target, "sticky-hold")) {
+    return false;
+  }
+  void chat(target, `<strong>${escape(target.name)}</strong> ${text().sticky(escape(held.name))}.`);
+  return true;
+};
+
+async function eatBerry(target, user) {
+  const held = getPokemonHeldItem(target);
+  if (!user || held?.getFlag?.(MODULE_ID, "itemType") !== "berry") {
+    return;
+  }
+  const unnerved = unnervedBy(user);
+  if (unnerved) {
+    await chat(
+      user,
+      `<strong>${escape(user.name)}</strong> ${text().unnerved(escape(unnerved.name))}.`,
+    );
+    return;
+  }
+  await consumePokemonHeldItem(target);
+  await chat(
+    target,
+    `<strong>${escape(target.name)}</strong>: ${text().ate(escape(user.name), escape(held.name))}.`,
+  );
+}
+
+export async function stealItem(target, user) {
+  const held = getPokemonHeldItem(target);
+  if (!user || !held || getPokemonHeldItem(user) || stuck(target, held)) {
+    return;
+  }
+  if (await stealPokemonHeldItem(user, target)) {
+    await chat(
+      target,
+      `<strong>${escape(target.name)}</strong> ${text().stole(escape(user.name), escape(held.name))}.`,
+    );
+  }
 }
 
 export const MISS_RIDERS = Object.freeze({
@@ -139,12 +200,27 @@ export const HIT_RIDERS = Object.freeze({
       },
     ]);
   },
+  "bug-bite": (target, { user }) => eatBerry(target, user),
+  pluck: (target, { user }) => eatBerry(target, user),
+  covet: (target, { user }) => stealItem(target, user),
+  "knock-off": async target => {
+    const held = getPokemonHeldItem(target);
+    if (!held || stuck(target, held)) {
+      return;
+    }
+    await knockOffPokemonHeldItem(target);
+    await chat(
+      target,
+      `<strong>${escape(target.name)}</strong> ${text().knocked(escape(held.name))}.`,
+    );
+  },
   incinerate: async target => {
     const held = getPokemonHeldItem(target);
     if (held?.getFlag?.(MODULE_ID, "itemType") !== "berry") {
       return;
     }
-    await held.delete();
+    // A loaned berry also leaves its trainer's bag.
+    await consumePokemonHeldItem(target);
     await chat(
       target,
       `<strong>${escape(target.name)}</strong> ${text().burned(escape(held.name))}.`,
@@ -810,4 +886,23 @@ export function registerMoveRiders() {
   Hooks.on("dnd5e.preRollDamage", onPreRollDamageRiders);
   subscribeAttackOutcome(recordAttack);
   Hooks.on("dnd5e.preApplyDamage", onPreApplyDamage);
+  Hooks.on("createActiveEffect", (effect, _options, userId) => {
+    if (userId === game.user.id) {
+      void onThiefMarker(effect).catch(error => console.error(`[${MODULE_ID}] thief`, error));
+    }
+  });
+}
+
+// Thief's marker lands on a hit and a failed save (modifier-automation pairs them): steal, then drop it.
+export async function onThiefMarker(effect) {
+  const target = effect.parent;
+  if (
+    target?.documentName !== "Actor" ||
+    effect.getFlag?.(MODULE_ID, "kind") !== "pokemon-modifier" ||
+    effect.getFlag(MODULE_ID, "sourceMove") !== "thief"
+  ) {
+    return;
+  }
+  await stealItem(target, actorFromUuid(effect.getFlag(MODULE_ID, "sourceActorUuid")));
+  await effect.delete();
 }

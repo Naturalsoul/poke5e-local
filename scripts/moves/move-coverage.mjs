@@ -227,16 +227,16 @@ export const MOVE_COVERAGE = Object.freeze({
   "brick-break": {
     status: "automated",
     engines: ["damage-rule-moves"],
-    note: "Goes through Light Screen, Reflect and Aurora Veil; Harden isn't automated yet.",
+    note: "Goes through Harden, Light Screen, Reflect and Aurora Veil.",
   },
   brine: { status: "automated", engines: ["move-riders"] },
   "brutal-swing": { status: "plain-damage" },
   bubble: { status: "plain-damage" },
   "bubble-beam": { status: "automated", engines: ["modifier-effects"] },
   "bug-bite": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Eats the target's held berry.",
+    status: "automated",
+    engines: ["move-riders"],
+    note: "Eats the target's berry; its effect on the user is the GM's.",
   },
   "bug-buzz": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "bulk-up": {
@@ -356,7 +356,7 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   counter: { status: "plain-damage" },
   "court-change": { status: "manual", reason: "Retargets another creature's move; GM resolves." },
-  covet: { status: "pending", module: "special-mechanics", note: "Steals held item." },
+  covet: { status: "automated", engines: ["move-riders"] },
   crabhammer: { status: "automated", engines: ["move-riders"] },
   "crafty-shield": {
     status: "pending",
@@ -420,9 +420,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The d6 for its status is rolled in chat.",
   },
   disable: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Locks the target's last move while concentrating.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
+    note: "Blocks the last Move in chat from the target; the charge-phase case is the GM's.",
   },
   "disarming-voice": {
     status: "plain-damage",
@@ -554,9 +554,9 @@ export const MOVE_COVERAGE = Object.freeze({
   embargo: { status: "pending", module: "field-effects" },
   ember: { status: "automated", engines: ["status-effects"] },
   encore: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target cannot activate other moves.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
+    note: "Until the end of its next turn at every level; the extra turns at 10 and 17 are the GM's.",
   },
   endeavor: {
     status: "pending",
@@ -892,9 +892,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "happy-hour": { status: "manual", reason: "Doubles prize money; out-of-combat bookkeeping." },
   "hard-press": { status: "automated", engines: ["move-riders"] },
   harden: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reduces damage taken by 1d4 + MOVE until next turn.",
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves"],
+    note: "The reduction is rolled for each damage roll against it, after Dice So Nice.",
   },
   haze: { status: "pending", module: "field-effects" },
   "head-charge": { status: "automated", engines: ["recoil-effects"] },
@@ -1014,11 +1014,7 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
   "icy-wind": { status: "automated", engines: ["status-effects", "condition-riders"] },
-  imprison: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target cannot use moves the user knows.",
-  },
+  imprison: { status: "automated", engines: ["modifier-effects", "move-restriction-moves"] },
   incinerate: { status: "automated", engines: ["move-riders"] },
   "infernal-parade": { status: "automated", engines: ["status-effects", "rider-ability-engine"] },
   inferno: { status: "automated", engines: ["status-effects"] },
@@ -1071,9 +1067,9 @@ export const MOVE_COVERAGE = Object.freeze({
       "A reaction the player chooses; a chat whisper lists it when attacked. The first use in a combat works, later ones need more than 15 on a d20. Blocks every attack until the start of its next turn.",
   },
   "knock-off": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Removes held item until battle ends.",
+    status: "automated",
+    engines: ["move-riders", "pokemon-held-item-service"],
+    note: "The sheet shows the slot empty until the battle ends.",
   },
   "kowtow-cleave": { status: "plain-damage" },
   "lands-wrath": { status: "plain-damage" },
@@ -1432,7 +1428,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The user's advantage on saves against its next move is not automated.",
   },
   "play-rough": { status: "automated", engines: ["modifier-effects"] },
-  pluck: { status: "pending", module: "special-mechanics", note: "Eats the target's held berry." },
+  pluck: {
+    status: "automated",
+    engines: ["move-riders"],
+    note: "Eats the target's berry; its effect on the user is the GM's.",
+  },
   "poison-fang": { status: "automated", engines: ["status-effects"] },
   "poison-gas": {
     status: "automated",
@@ -2099,11 +2099,7 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "Its targets (everyone on the terrain, or a 30 ft radius without one) are picked by the player.",
   },
-  thief: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Steals held item on failed save.",
-  },
+  thief: { status: "automated", engines: ["modifier-effects", "move-riders"] },
   "thousand-arrows": {
     status: "automated",
     engines: ["status-effects", "condition-riders"],
@@ -2298,9 +2294,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "Delayed: at the end of the user's next turn, roll its healing on the chosen target.",
   },
   withdraw: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction +2 AC (+3 at level 10) if it makes the attack miss.",
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "The AC lasts until its next turn; whether the attack now misses is read by the GM.",
   },
   "wonder-room": {
     status: "pending",
