@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.27.0): 500 automatizados, 106 solo daño, 99 manuales, 125 pendientes.
+Estado al 2026-12-18 (1.28.0): 501 automatizados, 106 solo daño, 100 manuales, 123 pendientes.
 
 ## Receta de una tanda
 
@@ -98,7 +98,6 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
-| mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
 | fell-stinger, bulk-up, frustration, horn-drill, guard-split, trick, switcheroo, fling, bestow, soak, rototiller, me-first, quick-guard | N1 c/u | ver grupos de abajo | |
 
 ### Grupos para el resto (nadie los conoce todavía)
@@ -147,3 +146,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.25.0 | ingrain, vital-throw, sky-attack, meteor-beam, razor-wind | charge-moves (`autoHit`), turn-engine (curación con dados en `endTurnHealing`) |
 | 1.26.0 | mist, slack-off, spikes | mist-move y slack-off-move (nuevos), reaction-move-reminders (`"switch"` nombra al que entra) |
 | 1.27.0 | destiny-bond (future-sight manual) | destiny-bond-move (nuevo, hook `dnd5e.damageActor`) |
+| 1.28.0 | metal-burst (mirror-coat manual) | revenge-move (`RETALIATION`) |

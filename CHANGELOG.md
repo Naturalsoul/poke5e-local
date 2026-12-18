@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.28.0] — 2026-12-18
+
+- **Metal Burst se aplica solo:** igual que Revenge, recuerda el daño del último golpe cuerpo a cuerpo de un Move,
+  ataca con desventaja y, cuando se ve el ataque, deja en el chat una tirada con ese daño como acero (como máximo
+  5 × su nivel) para aplicarla si impacta. Mirror Coat queda como manual: ya aparece en el aviso de reacciones contra
+  ataques a distancia.
+
 ## [1.27.0] — 2026-12-18
 
 - **Destiny Bond se aplica solo:** si el objetivo falla la salvación de SAB, mientras quien lo usa se concentre, la

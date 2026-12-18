@@ -1238,9 +1238,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "User faints; target incapacitated and auto-fails STR/DEX saves for 2 rounds.",
   },
   "metal-burst": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction returns the melee damage taken.",
+    status: "automated",
+    engines: ["reaction-move-reminders", "revenge-move"],
+    note: "That its target is the attacker is the GM's.",
   },
   "metal-claw": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "metal-sound": {
@@ -1275,9 +1275,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Resets target AC modifiers and Dark/Ghost immunities.",
   },
   "mirror-coat": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction reduces ranged damage and may deflect it.",
+    status: "manual",
+    reason:
+      "A reaction the player chooses (a whisper lists it on ranged attacks): its roll lowers the damage by hand, and a deflected attack is rolled back by the player.",
   },
   "mirror-move": {
     status: "manual",
