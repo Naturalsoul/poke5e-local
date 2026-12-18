@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.23.0] — 2026-12-18
+
+- **Nasty Plot, Taunt y Rage Powder se aplican solos:** mientras Nasty Plot dura, los Moves de SAB, INT o CAR de
+  quien lo usa atacan con ventaja, y las salvaciones de SAB, INT o CAR contra ellos van con desventaja. Quien falla
+  la salvación de Taunt o Rage Powder solo puede usar Moves con daño, y si apunta a alguien, tiene que ser a quien se
+  lo hizo; el Move bloqueado avisa y no gasta PP. Noble Roar, Attract y Beat Up quedan como manuales.
+
 ## [1.22.0] — 2026-12-18
 
 - **Double Team, Kinesis y Magnet Rise se aplican solos:** con Double Team, cada vez que un Move con tirada de daño

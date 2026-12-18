@@ -82,6 +82,9 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "kinesis",
   "magnet-rise",
   "double-team",
+  "nasty-plot",
+  "taunt",
+  "rage-powder",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -654,6 +657,24 @@ const COMPACT_DEFINITIONS = Object.freeze({
   "magnet-rise": en =>
     concentrationBuff(en ? "Magnet Rise — Levitating" : "Levitón — Levitando", []),
   "double-team": en => concentrationBuff(en ? "Double Team — Image" : "Doble Equipo — Imagen", []),
+  // nasty-plot-move reads this marker.
+  "nasty-plot": en => concentrationBuff(en ? "Nasty Plot" : "Maquinación", []),
+  // move-restriction-moves blocks what these allow. shortcut: Rage Powder's save at the end of each turn is the GM's.
+  taunt: en => ({
+    name: en ? "Taunt — Only attacks the user" : "Mofa — Solo ataca al usuario",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    changes: [],
+  }),
+  "rage-powder": en => ({
+    name: en ? "Rage Powder — Only attacks the user" : "Polvo Ira — Solo ataca al usuario",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    changes: [],
+  }),
   "phantom-force": en =>
     selfBuff(en ? "Phantom Force — Vanished" : "Golpe Fantasma — Desaparecido", [], charging),
   "focus-punch": en =>

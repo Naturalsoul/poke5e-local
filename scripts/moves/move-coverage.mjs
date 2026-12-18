@@ -90,9 +90,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "astral-barrage": { status: "plain-damage" },
   "attack-order": { status: "automated", engines: ["move-riders"] },
   attract: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction forces damage reroll, lower result.",
+    status: "manual",
+    reason:
+      "Reaction: the attacker rerolls its own damage and keeps the lower one; the table handles it.",
   },
   "aura-sphere": { status: "plain-damage", note: "Damage only, no attack roll: it never misses." },
   "aura-wheel": {
@@ -145,7 +145,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Charged over two turns; burns whoever hits it in melee meanwhile.",
   },
-  "beat-up": { status: "pending", module: "field-effects" },
+  "beat-up": {
+    status: "manual",
+    reason:
+      "One extra attack per conscious Pokémon the trainer carries: extra player rolls stay manual.",
+  },
   "behemoth-bash": {
     status: "manual",
     reason: "Dynamax is not tracked: double the damage against a dynamaxed target.",
@@ -1335,7 +1339,7 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Hit gives +1 mental attacks, miss gives +1 AC, capped at +5.",
   },
-  "nasty-plot": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "nasty-plot": { status: "automated", engines: ["modifier-effects", "nasty-plot-move"] },
   "natural-gift": {
     status: "manual",
     reason: "Pick the type of the held berry (from the Move's table) in the damage dialog.",
@@ -1364,9 +1368,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Not being able to switch out or flee is not automated.",
   },
   "noble-roar": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction imposes disadvantage on an incoming attack.",
+    status: "manual",
+    reason: "Reaction reminder exists; the attacker rolls with disadvantage by hand.",
   },
   nuzzle: { status: "automated", engines: ["status-effects"] },
   "oblivion-wing": { status: "automated", engines: ["drain-effects"] },
@@ -1594,9 +1597,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "rage-fist": { status: "automated", engines: ["move-riders"] },
   "rage-powder": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Targets may only attack the user.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
+    note: "The save at the end of each of its turns is the GM's.",
   },
   "raging-bull": {
     status: "pending",
@@ -2088,9 +2091,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Removing the tar with an action is done by deleting the effect.",
   },
   taunt: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target may only attack the user.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
   },
   "tearful-look": { status: "automated", engines: ["modifier-effects"] },
   teatime: { status: "pending", module: "special-mechanics", note: "Forces berry consumption." },

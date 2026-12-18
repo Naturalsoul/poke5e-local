@@ -8,12 +8,14 @@ import { byLanguage, getLanguage } from "../core/i18n.mjs";
  * - Disable: the last Move the target activated, fixed when the effect is made;
  * - Encore: every Move except that last one;
  * - Imprison: every Move the user also knows;
- * - Odor Sleuth (on its user): its target can't use Moves that raise its AC, and loses the ones it had.
+ * - Odor Sleuth (on its user): its target can't use Moves that raise its AC, and loses the ones it had;
+ * - Taunt, Rage Powder: only damaging Moves, and with targets, only at the user.
  */
 
 const MODULE_ID = "poke5e-local";
 const RESTRICTIONS = new Set(["disable", "encore", "imprison"]);
 const LAST_MOVE = new Set(["disable", "encore"]);
+const TAUNTS = new Set(["taunt", "rage-powder"]);
 
 const moveIdOf = item =>
   item?.getFlag?.(MODULE_ID, "kind") === "move" ? item.getFlag(MODULE_ID, "sourceId") : null;
@@ -130,10 +132,30 @@ export function onPreCreateEffect(effect) {
   }
 }
 
-// dnd5e.preUseActivity: refuse a Move that Disable, Encore, Imprison or Odor Sleuth blocks.
+const damages = item => Boolean(item?.getFlag?.(MODULE_ID, "moveDefinition")?.damage);
+const targetUuids = () =>
+  [...(game.user?.targets ?? [])].map(token => token.actor?.uuid).filter(Boolean);
+
+// The Taunt or Rage Powder that forbids this use: a Move without damage, or one aimed at someone else.
+export const tauntingEffect = (actor, item, targets = targetUuids()) => {
+  if (!moveIdOf(item)) {
+    return null;
+  }
+  const aimedAway = taunter => targets.length > 0 && !targets.includes(taunter);
+  return (
+    modifierEffects(actor).find(
+      effect =>
+        TAUNTS.has(effect.getFlag(MODULE_ID, "sourceMove")) &&
+        (!damages(item) || aimedAway(effect.getFlag(MODULE_ID, "sourceActorUuid"))),
+    ) ?? null
+  );
+};
+
+// dnd5e.preUseActivity: refuse a Move that Disable, Encore, Imprison, Odor Sleuth or a Taunt blocks.
 export function onPreUseActivity(activity) {
   const item = activity?.item;
-  const effect = restrictingEffect(item?.actor, moveIdOf(item), item);
+  const effect =
+    restrictingEffect(item?.actor, moveIdOf(item), item) ?? tauntingEffect(item?.actor, item);
   if (!effect) {
     return true;
   }

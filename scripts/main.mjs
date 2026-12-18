@@ -24,6 +24,7 @@ import { registerSwitchOutMoves } from "./moves/switch-out-moves.mjs";
 import { registerRevengeMove } from "./moves/revenge-move.mjs";
 import { registerBideMove } from "./moves/bide-move.mjs";
 import { registerEvasionMoves } from "./moves/evasion-moves.mjs";
+import { registerNastyPlotMove } from "./moves/nasty-plot-move.mjs";
 import { registerHazeMove } from "./moves/haze-move.mjs";
 import { registerSportMoves } from "./moves/sport-moves.mjs";
 import { registerConditionRiders } from "./combat/condition-riders.mjs";
@@ -315,6 +316,8 @@ Hooks.once("init", () => {
   registerCombatEndRecovery();
   registerMultiTargetEngine();
   registerSaveOutcomeEngine();
+  // After the save engine: Nasty Plot reads the Move it tags on each save.
+  registerNastyPlotMove();
   registerSaveResultEngine();
   registerFoundryRegressionRunner();
   registerPokemonCrySettings();

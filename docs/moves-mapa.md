@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.22.0): 485 automatizados, 106 solo daño, 92 manuales, 147 pendientes.
+Estado al 2026-12-18 (1.23.0): 488 automatizados, 106 solo daño, 95 manuales, 141 pendientes.
 
 ## Receta de una tanda
 
@@ -84,24 +84,17 @@ como `status: "manual"` con su nota.
 
 ### Jugadores primero
 
-| Move | Uso | Destino | Idea |
-| --- | --- | --- | --- |
-| noble-roar | J | `reaction-move-reminders` | Ya hay aviso de reacción; desventaja la pone el jugador |
-| beat-up | J | manual (tiradas extra del jugador) | Un ataque extra por Pokémon del entrenador |
-| attract | J, N3 | `reaction-move-reminders` | Reacción que hace repetir el daño |
+No queda ninguno: los de los Pokémon de jugadores están automatizados o son manuales.
 
 ### Rivales y NPC
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
 | round | N15 | manual (tiradas extra) | Aliados se suman por reacción |
-| nasty-plot | N10 | `modifier-effects` | Ventaja en ataques de SAB/INT/CAR con concentración |
-| taunt | N6 | `move-restriction-moves` | Solo puede atacar al usuario |
 | substitute, endure, feint, wide-guard, howl | N4 c/u | `damage-rule-moves` (substitute, endure, wide-guard, feint), `modifier-effects` (howl) | |
 | future-sight | N3 | motor propio (daño diferido) | Ataque que cae tres rondas después |
 | ingrain | N3 | `periodic-effects` / `turn-engine` | Cura 1d6 + MOVE al final de 3 turnos |
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
-| rage-powder | N3 | `move-restriction-moves` | Como taunt |
 | destiny-bond | N3 | motor propio | Comparte la mitad del daño |
 | vital-throw | N2 | `charge-moves` | Se suelta al turno siguiente y acierta solo |
 | mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
@@ -152,3 +145,4 @@ como `status: "manual"` con su nota.
 | 1.20.0 | first-impression, earthquake (spite manual) | move-requirement-engine (`hadTurn` en el Combat), condition-riders, charge-moves |
 | 1.21.0 | bide, endeavor, self-destruct | bide-move (nuevo) + charge-moves, damage-rule-moves, hook `poke5eSaveResolved` |
 | 1.22.0 | double-team, kinesis, magnet-rise | evasion-moves (nuevo) + marcadores en modifier-effects |
+| 1.23.0 | nasty-plot, taunt, rage-powder (noble-roar, attract, beat-up manuales) | nasty-plot-move (nuevo), move-restriction-moves (`tauntingEffect`) |
