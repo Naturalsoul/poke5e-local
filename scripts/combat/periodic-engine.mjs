@@ -269,6 +269,94 @@ function sourceSeedEffects(sourceActorUuid) {
  * CREAR EFECTO
  * ============================================================ */
 
+/*
+ * Leech Seed: solo una criatura sembrada por atacante.
+ *
+ * Devuelve la semilla si ya está sobre este objetivo;
+ * si no, borra las que el atacante tenga en otros.
+ */
+async function replaceSourceSeed(sourceActorUuid, target, template) {
+  for (const old of sourceSeedEffects(sourceActorUuid)) {
+    if (canonicalActorUuid(old.parent) === canonicalActorUuid(target)) {
+      ui.notifications.info(`${target.name} ya está afectado por ${template.name}.`);
+
+      return old;
+    }
+
+    await old.delete();
+  }
+
+  return null;
+}
+
+function sourceIdentityFlags(sourceActor, item) {
+  return {
+    /*
+     * Identidad persistente.
+     *
+     * Siempre intentamos guardar el Actor world,
+     * no el Actor sintético del Token.
+     */
+    sourceActorUuid: canonicalActorUuid(sourceActor) ?? sourceActor.uuid,
+
+    /*
+     * Contexto runtime.
+     *
+     * Permite recuperar el Actor sintético exacto para
+     * modificar su HP mientras el Token siga en escena.
+     */
+    sourceTokenUuid: tokenDocumentForActor(sourceActor)?.uuid ?? null,
+
+    sourceActorName: canonicalActor(sourceActor)?.name ?? sourceActor.name,
+
+    sourceItemUuid: item.uuid,
+  };
+}
+
+// Binding Band adds the user's PB, taken when the binding starts.
+function bindingBandBonus(sourceActor) {
+  const held = isPokemonActor(sourceActor) ? getPokemonHeldItem(sourceActor) : null;
+
+  const active = Number(held?.system?.quantity ?? 1) > 0;
+
+  if ((active ? held?.getFlag(MODULE_ID, "sourceId") : null) !== "binding-band") {
+    return 0;
+  }
+
+  return Math.max(
+    0,
+    Number(
+      sourceActor.system?.attributes?.prof ?? sourceActor.getFlag(MODULE_ID, "proficiencyBonus"),
+    ) || 0,
+  );
+}
+
+function bindingPeriodic(sourceActor, periodic) {
+  const binding = foundry.utils.deepClone(periodic);
+
+  if (binding.maxDurationSeconds) {
+    binding.expiresAt = Number(game.time?.worldTime ?? 0) + binding.maxDurationSeconds;
+  }
+
+  binding.bindingBonus = bindingBandBonus(sourceActor);
+
+  return binding;
+}
+
+function bindingConcentrationUuid(sourceActor, item) {
+  const concentration = Array.from(sourceActor.concentration?.effects ?? []).find(
+    effect => !effect.disabled && effect.origin === item.uuid,
+  );
+
+  if (!concentration) {
+    throw new Error(
+      `${item.name}: debes mantener la concentración antes de aplicar el atrapamiento.`,
+    );
+  }
+
+  return concentration.uuid;
+}
+
 export async function applyPeriodicEffect(target, item) {
   const template = periodicTemplate(item);
 
@@ -290,44 +378,25 @@ export async function applyPeriodicEffect(target, item) {
 
   const periodic = template.getFlag(MODULE_ID, "periodic");
 
-  if (periodic?.kind === "binding") {
+  const binding = periodic?.kind === "binding";
+
+  if (binding) {
     const existing = periodicEffects(target).find(
       effect => effect.getFlag(MODULE_ID, "sourceItemUuid") === item.uuid,
     );
+
     if (existing) {
       return existing;
     }
   }
 
-  /* ==========================================================
-   * SOURCE UNIQUE
-   *
-   * Leech Seed:
-   * solo una criatura sembrada por atacante.
-   * ========================================================== */
-
   if (periodic?.sourceUnique) {
-    const oldEffects = sourceSeedEffects(sourceActorUuid);
+    const existing = await replaceSourceSeed(sourceActorUuid, target, template);
 
-    for (const old of oldEffects) {
-      /*
-       * Si ya está exactamente sobre este
-       * objetivo, no creamos otra copia.
-       */
-
-      if (canonicalActorUuid(old.parent) === canonicalActorUuid(target)) {
-        ui.notifications.info(`${target.name} ya está afectado por ${template.name}.`);
-
-        return old;
-      }
-
-      await old.delete();
+    if (existing) {
+      return existing;
     }
   }
-
-  /* ==========================================================
-   * COPIAR PLANTILLA
-   * ========================================================== */
 
   const source = template.toObject();
 
@@ -338,58 +407,17 @@ export async function applyPeriodicEffect(target, item) {
   source.flags[MODULE_ID] = {
     ...(source.flags[MODULE_ID] ?? {}),
 
-    /*
-     * Identidad persistente.
-     *
-     * Siempre intentamos guardar el Actor world,
-     * no el Actor sintético del Token.
-     */
-
-    sourceActorUuid: canonicalActorUuid(sourceActor) ?? sourceActor.uuid,
-
-    /*
-     * Contexto runtime.
-     *
-     * Permite recuperar el Actor sintético exacto para
-     * modificar su HP mientras el Token siga en escena.
-     */
-
-    sourceTokenUuid: tokenDocumentForActor(sourceActor)?.uuid ?? null,
-
-    sourceActorName: canonicalActor(sourceActor)?.name ?? sourceActor.name,
-
-    sourceItemUuid: item.uuid,
+    ...sourceIdentityFlags(sourceActor, item),
   };
 
-  if (periodic?.kind === "binding") {
-    const held = isPokemonActor(sourceActor) ? getPokemonHeldItem(sourceActor) : null;
-    const active = Number(held?.system?.quantity ?? 1) > 0;
-    const heldId = active ? held?.getFlag(MODULE_ID, "sourceId") : null;
-    const binding = foundry.utils.deepClone(periodic);
-    if (binding.maxDurationSeconds) {
-      binding.expiresAt = Number(game.time?.worldTime ?? 0) + binding.maxDurationSeconds;
-    }
-    binding.bindingBonus =
-      heldId === "binding-band"
-        ? Math.max(
-            0,
-            Number(
-              sourceActor.system?.attributes?.prof ??
-                sourceActor.getFlag(MODULE_ID, "proficiencyBonus"),
-            ) || 0,
-          )
-        : 0;
-    source.flags[MODULE_ID].periodic = binding;
-    if (binding.concentration) {
-      const concentration = Array.from(sourceActor.concentration?.effects ?? []).find(
-        effect => !effect.disabled && effect.origin === item.uuid,
-      );
-      if (!concentration) {
-        throw new Error(
-          `${item.name}: debes mantener la concentración antes de aplicar el atrapamiento.`,
-        );
-      }
-      source.flags.dnd5e = { ...source.flags.dnd5e, dependentOn: concentration.uuid };
+  if (binding) {
+    source.flags[MODULE_ID].periodic = bindingPeriodic(sourceActor, periodic);
+
+    if (periodic.concentration) {
+      source.flags.dnd5e = {
+        ...source.flags.dnd5e,
+        dependentOn: bindingConcentrationUuid(sourceActor, item),
+      };
     }
   }
 
