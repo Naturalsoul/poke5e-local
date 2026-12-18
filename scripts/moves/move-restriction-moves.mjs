@@ -7,7 +7,8 @@ import { byLanguage, getLanguage } from "../core/i18n.mjs";
  * end of its next turn); this engine decides which Moves it blocks:
  * - Disable: the last Move the target activated, fixed when the effect is made;
  * - Encore: every Move except that last one;
- * - Imprison: every Move the user also knows.
+ * - Imprison: every Move the user also knows;
+ * - Odor Sleuth (on its user): its target can't use Moves that raise its AC, and loses the ones it had.
  */
 
 const MODULE_ID = "poke5e-local";
@@ -17,19 +18,51 @@ const LAST_MOVE = new Set(["disable", "encore"]);
 const moveIdOf = item =>
   item?.getFlag?.(MODULE_ID, "kind") === "move" ? item.getFlag(MODULE_ID, "sourceId") : null;
 
-// The last Move usage card in chat that came from this actor.
-export function lastMoveUsed(actor, messages = game.messages?.contents ?? []) {
+// The last Move usage card in chat that came from this actor (of that Move, if given).
+function lastUsage(actor, moveId = null, messages = game.messages?.contents ?? []) {
   for (const message of [...messages].reverse()) {
     if (message.type !== "usage") {
       continue;
     }
     const item = message.getAssociatedItem?.();
-    if (item?.actor?.uuid === actor?.uuid && moveIdOf(item)) {
-      return moveIdOf(item);
+    if (
+      item?.actor?.uuid === actor?.uuid &&
+      moveIdOf(item) &&
+      (!moveId || moveIdOf(item) === moveId)
+    ) {
+      return { message, moveId: moveIdOf(item) };
     }
   }
   return null;
 }
+
+export const lastMoveUsed = (actor, messages) => lastUsage(actor, null, messages)?.moveId ?? null;
+
+const modifierEffects = actor =>
+  Array.from(actor?.effects ?? []).filter(
+    effect => !effect.disabled && effect.getFlag?.(MODULE_ID, "kind") === "pokemon-modifier",
+  );
+const raisesAc = changes =>
+  Array.from(changes ?? []).some(
+    change => change.key === "system.attributes.ac.bonus" && Number(change.value) > 0,
+  );
+// A self buff that raises AC (Harden-like Moves with no AC change don't count).
+const acMove = item =>
+  Array.from(item?.effects ?? []).some(
+    effect =>
+      effect.getFlag?.(MODULE_ID, "kind") === "pokemon-modifier" &&
+      effect.getFlag(MODULE_ID, "target") === "self" &&
+      raisesAc(effect.changes),
+  );
+const sleuthedBy = actor =>
+  [...(game.combat?.combatants ?? [])]
+    .map(combatant => combatant.actor)
+    .flatMap(modifierEffects)
+    .find(
+      effect =>
+        effect.getFlag(MODULE_ID, "sourceMove") === "odor-sleuth" &&
+        effect.getFlag(MODULE_ID, "odorTarget") === actor?.uuid,
+    ) ?? null;
 
 const restrictions = actor =>
   Array.from(actor?.effects ?? []).filter(
@@ -56,17 +89,32 @@ function blocks(effect, moveId) {
 }
 
 // The effect that keeps this actor from using this Move, if any.
-export const restrictingEffect = (actor, moveId) =>
-  moveId ? (restrictions(actor).find(effect => blocks(effect, moveId)) ?? null) : null;
+export const restrictingEffect = (actor, moveId, item = null) => {
+  if (!moveId) {
+    return null;
+  }
+  return (
+    restrictions(actor).find(effect => blocks(effect, moveId)) ??
+    (acMove(item) ? sleuthedBy(actor) : null)
+  );
+};
 
-// preCreateActiveEffect: Disable and Encore fix the target's last Move as it is made.
+// preCreateActiveEffect: Disable and Encore fix the target's last Move as it is made; Odor Sleuth its target.
 export function onPreCreateEffect(effect) {
   const actor = effect.parent;
   if (
     actor?.documentName !== "Actor" ||
-    effect.getFlag?.(MODULE_ID, "kind") !== "pokemon-modifier" ||
-    !LAST_MOVE.has(effect.getFlag(MODULE_ID, "sourceMove"))
+    effect.getFlag?.(MODULE_ID, "kind") !== "pokemon-modifier"
   ) {
+    return;
+  }
+  if (effect.getFlag(MODULE_ID, "sourceMove") === "odor-sleuth") {
+    const usage = lastUsage(actor, "odor-sleuth")?.message;
+    const target = usage?.getFlag?.("dnd5e", "targets")?.[0]?.uuid ?? null;
+    effect.updateSource({ [`flags.${MODULE_ID}.odorTarget`]: target });
+    return;
+  }
+  if (!LAST_MOVE.has(effect.getFlag(MODULE_ID, "sourceMove"))) {
     return;
   }
   const lockedMove = lastMoveUsed(actor);
@@ -82,10 +130,10 @@ export function onPreCreateEffect(effect) {
   }
 }
 
-// dnd5e.preUseActivity: refuse a Move that Disable, Encore or Imprison blocks.
+// dnd5e.preUseActivity: refuse a Move that Disable, Encore, Imprison or Odor Sleuth blocks.
 export function onPreUseActivity(activity) {
   const item = activity?.item;
-  const effect = restrictingEffect(item?.actor, moveIdOf(item));
+  const effect = restrictingEffect(item?.actor, moveIdOf(item), item);
   if (!effect) {
     return true;
   }
@@ -99,6 +147,21 @@ export function onPreUseActivity(activity) {
   return false;
 }
 
+// createActiveEffect: Odor Sleuth's target loses the AC its Moves gave it.
+export async function onCreateEffect(effect) {
+  const target = effect.getFlag?.(MODULE_ID, "odorTarget");
+  if (effect.getFlag?.(MODULE_ID, "sourceMove") !== "odor-sleuth" || !target) {
+    return;
+  }
+  const actor = fromUuidSync(target, { strict: false });
+  const ids = modifierEffects(actor?.actor ?? actor)
+    .filter(each => raisesAc(each.changes))
+    .map(each => each.id);
+  if (ids.length) {
+    await (actor?.actor ?? actor).deleteEmbeddedDocuments("ActiveEffect", ids);
+  }
+}
+
 let registered = false;
 
 export function registerMoveRestrictionMoves() {
@@ -107,5 +170,12 @@ export function registerMoveRestrictionMoves() {
   }
   registered = true;
   Hooks.on("preCreateActiveEffect", onPreCreateEffect);
+  Hooks.on("createActiveEffect", (effect, _options, userId) => {
+    if (userId === game.user.id) {
+      void onCreateEffect(effect).catch(error =>
+        console.error(`[${MODULE_ID}] odor sleuth`, error),
+      );
+    }
+  });
   Hooks.on("dnd5e.preUseActivity", onPreUseActivity);
 }

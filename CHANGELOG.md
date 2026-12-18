@@ -4,6 +4,27 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.16.0] — 2026-12-18
+
+- **U-turn y Volt Switch ofrecen el cambio:** cuando el ataque aparece en el chat, al entrenador (y al GM) le llega
+  una tarjeta privada con un botón por cada Pokémon del equipo que puede entrar. Al pulsarlo se hace el cambio como
+  acción gratuita, igual que desde el HUD del equipo.
+
+## [1.15.0] — 2026-12-18
+
+- **Dig, Fly, Phantom Force y Focus Punch se cargan un turno y se sueltan al siguiente:** al usarlos en combate
+  no se tira nada ese turno. En tu próximo turno los vuelves a usar sin gastar PP (o usas el botón de la tarjeta),
+  y el ataque sale con ventaja. Bajo tierra o en el aire no recibes daño de Moves; Dig pierde la ventaja contra un
+  objetivo con Tremorsense; con Phantom Force quedas invisible y su golpe no se puede bloquear con Protect ni
+  Detect. Focus Punch solo se suelta si mantuviste la concentración, y la termina al tirar el daño.
+
+## [1.14.0] — 2026-12-18
+
+- **Foresight, Odor Sleuth y Pursuit se aplican solos:** con Foresight, el siguiente Move de tipo Fantasma, Normal o
+  Lucha que uses ignora las inmunidades de tipo del objetivo. Odor Sleuth hace lo mismo con todos esos Moves mientras
+  dure tu concentración, y además su objetivo pierde la CA que le dieron sus Moves y no puede usar Moves que la suban.
+  Cuando un Pokémon se retira del combate, los rivales que conocen Pursuit reciben un aviso para reaccionar.
+
 ## [1.13.0] — 2026-12-18
 
 - **Bug Bite, Pluck, Covet, Thief y Knock Off actúan sobre el objeto equipado:** al acertar, Bug Bite y Pluck se

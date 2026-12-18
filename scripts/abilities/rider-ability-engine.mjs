@@ -308,7 +308,7 @@ export async function chargeNextElectricMove(actor, abilityId) {
 
 // Damage taken
 
-function ignore(options, category, value) {
+export function ignore(options, category, value) {
   if (options.ignore === true) {
     return;
   }

@@ -234,6 +234,7 @@ async function onCreateUsageMessage(message) {
   }
   const item = message.getAssociatedItem?.();
   if (
+    message.getFlag(MODULE_ID, "chargeRelease") ||
     item?.getFlag(MODULE_ID, "kind") !== "move" ||
     !AUTOMATED_MODIFIER_MOVES.has(item.getFlag(MODULE_ID, "sourceId")) ||
     !item.effects.some(effect => effect.getFlag(MODULE_ID, "trigger") === "self")

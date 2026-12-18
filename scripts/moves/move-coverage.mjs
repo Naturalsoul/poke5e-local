@@ -413,7 +413,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "field-effects",
     note: "Damage zone; d4 roll of 3-4 gives user +2 AC while active.",
   },
-  dig: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  dig: {
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves"],
+    note: "The 10 ft of movement, failing while grappled and immunity to Move effects are the GM's.",
+  },
   "dire-claw": {
     status: "automated",
     engines: ["status-effects"],
@@ -709,14 +713,18 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "plain-damage",
     note: "Counts as a critical hit for other effects and triggers.",
   },
-  fly: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  fly: {
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves"],
+    note: "The 10 ft of movement, failing while grappled and immunity to Move effects are the GM's.",
+  },
   "flying-press": { status: "plain-damage", note: "Pick flying or fighting in the damage dialog." },
   "focus-blast": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "focus-energy": { status: "automated", engines: ["modifier-effects", "move-riders"] },
   "focus-punch": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Charge turn with concentration.",
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves"],
+    note: "Its data has no attack roll: the player rolls it before the damage.",
   },
   "follow-me": {
     status: "manual",
@@ -728,9 +736,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "As a ranged attack it must not paralyze; remove it by hand.",
   },
   foresight: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Next move ignores type immunities.",
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves"],
+    note: "The target's other type doesn't decide resistance or vulnerability, as with Scrappy.",
   },
   "forests-curse": {
     status: "pending",
@@ -1362,9 +1370,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "Contested grapple check, then an optional -1 AC each turn the player chooses.",
   },
   "odor-sleuth": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target cannot raise AC; ignores Ghost/Normal/Fighting immunities.",
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves", "move-restriction-moves"],
+    note: "Its 30 ft range is the GM's; the other type doesn't decide resistance or vulnerability.",
   },
   "ominous-wind": { status: "automated", engines: ["modifier-effects"] },
   "order-up": { status: "pending", module: "special-mechanics", note: "Tatsugiri form effect." },
@@ -1404,9 +1412,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Confused when used two rounds in a row; the automatic hit is manual.",
   },
   "phantom-force": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Invisible turn, attacks with advantage next turn.",
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves", "reaction-move-reminders"],
+    note: "Not being targeted while invisible and the reappearing point are the GM's.",
   },
   "photon-geyser": {
     status: "pending",
@@ -1551,7 +1559,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Counts the target's active boosts (stat changes with a positive value).",
   },
   purify: { status: "automated", engines: ["move-riders"] },
-  pursuit: { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  pursuit: {
+    status: "automated",
+    engines: ["reaction-move-reminders"],
+    note: "A reminder when a Pokémon is switched out; fleeing on foot and its range are the GM's.",
+  },
   "pyro-ball": { status: "automated", engines: ["status-effects"] },
   quash: {
     status: "manual",
@@ -2208,7 +2220,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Each of the two attacks is rolled on its own.",
   },
   twister: { status: "automated", engines: ["status-effects"] },
-  "u-turn": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "u-turn": {
+    status: "automated",
+    engines: ["switch-out-moves"],
+    note: "After the attack the trainer picks who comes in from a chat card; a rival without a trainer sheet is switched by the GM.",
+  },
   "upper-hand": { status: "plain-damage" },
   uproar: {
     status: "automated",
@@ -2239,7 +2255,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Held until next turn, then auto-hits.",
   },
-  "volt-switch": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "volt-switch": {
+    status: "automated",
+    engines: ["switch-out-moves"],
+    note: "After the attack the trainer picks who comes in from a chat card; a rival without a trainer sheet is switched by the GM.",
+  },
   "volt-tackle": { status: "automated", engines: ["recoil-effects"] },
   "wake-up-slap": {
     status: "automated",

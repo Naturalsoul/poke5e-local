@@ -182,3 +182,59 @@ test("Harden rolls its reduction for each damage roll against it and takes it of
   assert.deepEqual(shown, []);
   delete globalThis.game.user;
 });
+
+test("Foresight marks its next Ghost, Normal or Fighting Move, whose damage ignores immunities; so does Odor Sleuth", async () => {
+  const { onPreCalculateDamage, onPostUseActivity } =
+    await import("../scripts/moves/damage-rule-moves.mjs");
+  const modifier = sourceMove => ({
+    disabled: false,
+    deleted: false,
+    getFlag: (_m, key) => ({ kind: "pokemon-modifier", sourceMove })[key],
+    async delete() {
+      this.deleted = true;
+    },
+  });
+  const user = { effects: [modifier("foresight")] };
+  const item = (id, moveType) => ({
+    documentName: "Item",
+    actor: user,
+    getFlag: (_m, key) => ({ kind: "move", sourceId: id, moveType })[key],
+  });
+  const card = () => {
+    const flags = {};
+    return {
+      getFlag: (_m, key) => flags[key],
+      setFlag: async (_m, key, value) => {
+        flags[key] = value;
+      },
+    };
+  };
+
+  const ember = card();
+  await onPostUseActivity({ item: item("ember", "fire") }, {}, { message: ember });
+  assert.equal(user.effects[0].deleted, false, "a Fire Move doesn't spend it");
+  const own = card();
+  await onPostUseActivity({ item: item("foresight", "normal") }, {}, { message: own });
+  assert.equal(user.effects[0].deleted, false, "nor Foresight itself");
+  const tackle = card();
+  await onPostUseActivity({ item: item("tackle", "normal") }, {}, { message: tackle });
+  assert.equal(user.effects[0].deleted, true);
+
+  const options = (move, usage) => ({
+    originatingMessage: { getAssociatedItem: () => move, getOriginatingMessage: () => usage },
+  });
+  const marked = options(item("tackle", "normal"), tackle);
+  onPreCalculateDamage({}, [], marked);
+  assert.deepEqual([...marked.ignore.immunity], ["ghost", "normal", "fighting"]);
+  const plain = options(item("tackle", "normal"), card());
+  onPreCalculateDamage({}, [], plain);
+  assert.equal(plain.ignore, undefined);
+
+  user.effects = [modifier("odor-sleuth")];
+  const sleuth = options(item("karate-chop", "fighting"), card());
+  onPreCalculateDamage({}, [], sleuth);
+  assert.equal(sleuth.ignore.immunity.has("ghost"), true);
+  const fire = options(item("ember", "fire"), card());
+  onPreCalculateDamage({}, [], fire);
+  assert.equal(fire.ignore, undefined);
+});

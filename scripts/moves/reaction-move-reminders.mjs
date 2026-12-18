@@ -9,6 +9,8 @@ import { hasPokemonStatus } from "../combat/status-runtime.mjs";
  * Every attack roll against a Pokémon that knows a Move it can answer with as a reaction
  * (Protect, Withdraw, Counter, Noble Roar…) whispers the list to its owners and the GM.
  * The player decides and applies the reaction by hand.
+ * Pursuit: when a Pokémon in combat is switched out, its opponents that know it get the same reminder.
+ * shortcut: Pursuit's 40 ft range and a Pokémon fleeing on foot are the GM's.
  */
 
 const MODULE_ID = "poke5e-local";
@@ -48,6 +50,7 @@ export const REACTION_MOVES = Object.freeze({
   "upper-hand": "melee",
   "light-screen": "ranged",
   "mirror-coat": "ranged",
+  pursuit: "switch",
   thunderclap: "ranged",
 });
 
@@ -69,13 +72,18 @@ const cannotReact = pokemon =>
   pokemon?.statuses?.has?.("incapacitated") || hasPokemonStatus(pokemon, "confused");
 
 // The Moves with PP left this Pokémon could react with against an attack of this kind ("melee", "ranged" or other).
-export function reactionMovesFor(pokemon, attackKind) {
+// Phantom Force can't be answered with Protect or Detect.
+const PIERCING = new Set(["phantom-force"]);
+const PROTECTIONS = new Set(["protect", "detect"]);
+
+export function reactionMovesFor(pokemon, attackKind, attackMove = null) {
   if (cannotReact(pokemon)) {
     return [];
   }
   return Array.from(pokemon?.items ?? []).filter(item => {
     const answers = REACTION_MOVES[moveId(item)];
-    return answers && ppLeft(item) && (answers === "any" || answers === attackKind);
+    const pierced = PIERCING.has(attackMove) && PROTECTIONS.has(moveId(item));
+    return answers && !pierced && ppLeft(item) && (answers === "any" || answers === attackKind);
   });
 }
 
@@ -87,17 +95,20 @@ export function reminderContent(pokemon, attackName, moves) {
     : `<p><strong>${who}</strong> es objetivo de <strong>${what}</strong>.</p><p>Puede reaccionar con: ${names}.</p>`;
 }
 
-async function whisperReminder(pokemon, attackName, attackKind) {
-  const moves = reactionMovesFor(pokemon, attackKind);
-  if (!moves.length) {
-    return;
+async function whisperReminder(pokemon, attackName, attackKind, attackMove = null) {
+  const moves = reactionMovesFor(pokemon, attackKind, attackMove);
+  if (moves.length) {
+    await whisperMoves(pokemon, reminderContent(pokemon, attackName, moves));
   }
+}
+
+async function whisperMoves(pokemon, content) {
   await ChatMessage.implementation.create({
     speaker: ChatMessage.implementation.getSpeaker({ actor: pokemon }),
     whisper: game.users
       .filter(user => user.isGM || pokemon.testUserPermission(user, "OWNER"))
       .map(user => user.id),
-    content: `<div class="poke5e-turn-message poke5e-reaction-reminder">${reminderContent(pokemon, attackName, moves)}</div>`,
+    content: `<div class="poke5e-turn-message poke5e-reaction-reminder">${content}</div>`,
   });
 }
 
@@ -106,14 +117,15 @@ const attackKindOf = activity => activity?.attack?.type?.value ?? activity?.atta
 export async function onAttackOutcome(outcome, context) {
   const pokemon = actorFrom(outcome?.targetActorUuid);
   const attackKind = attackKindOf(context?.activity);
-  if (!isPokemonActor(pokemon) || !reactionMovesFor(pokemon, attackKind).length) {
+  const attackMove = moveId(context?.activity?.item);
+  if (!isPokemonActor(pokemon) || !reactionMovesFor(pokemon, attackKind, attackMove).length) {
     return;
   }
   await messageRollShown(context.roll?.parent);
   const attackName = context.activity?.item?.name ?? "";
   // A whisper is also shown to its author, so a player attacking someone else's Pokémon hands it to the GM.
   if (game.user.isGM || pokemon.isOwner) {
-    await whisperReminder(pokemon, attackName, attackKind);
+    await whisperReminder(pokemon, attackName, attackKind, attackMove);
     return;
   }
   const gm = game.users.activeGM;
@@ -124,6 +136,7 @@ export async function onAttackOutcome(outcome, context) {
       pokemonUuid: pokemon.uuid,
       attackName,
       attackKind,
+      attackMove,
     });
   }
 }
@@ -135,9 +148,50 @@ export async function onReminderRequest(payload) {
   }
   const pokemon = actorFrom(payload.pokemonUuid);
   if (isPokemonActor(pokemon)) {
-    await whisperReminder(pokemon, String(payload.attackName ?? ""), payload.attackKind ?? null);
+    await whisperReminder(
+      pokemon,
+      String(payload.attackName ?? ""),
+      payload.attackKind ?? null,
+      payload.attackMove ?? null,
+    );
   }
 }
+
+const sideOf = actor => actor?.getActiveTokens?.()[0]?.document?.disposition ?? null;
+
+// poke5ePokemonSwitched (on the client that switched): whisper Pursuit to the other side.
+export async function onPokemonSwitched({ outgoing, incoming } = {}) {
+  const side = sideOf(incoming) ?? sideOf(outgoing);
+  if (!game.combat?.started || !isPokemonActor(outgoing) || side === null) {
+    return;
+  }
+  const chasers = [...(game.combat.combatants ?? [])]
+    .map(combatant => combatant.actor)
+    .filter(
+      actor =>
+        isPokemonActor(actor) &&
+        actor !== outgoing &&
+        Number(actor.system?.attributes?.hp?.value) > 0 &&
+        sideOf(actor) !== null &&
+        sideOf(actor) !== side,
+    );
+  for (const chaser of new Set(chasers)) {
+    const moves = reactionMovesFor(chaser, "switch").filter(
+      item => REACTION_MOVES[moveId(item)] === "switch",
+    );
+    if (moves.length) {
+      await whisperMoves(chaser, switchedContent(chaser, outgoing, moves));
+    }
+  }
+}
+
+const switchedContent = (pokemon, outgoing, moves) => {
+  const [who, gone] = [pokemon.name, outgoing.name].map(escape);
+  const names = moves.map(move => `<strong>${escape(move.name)}</strong>`).join(", ");
+  return en()
+    ? `<p><strong>${gone}</strong> is switched out.</p><p><strong>${who}</strong> can react with: ${names}.</p>`
+    : `<p><strong>${gone}</strong> se retira.</p><p><strong>${who}</strong> puede reaccionar con: ${names}.</p>`;
+};
 
 let registered = false;
 
@@ -147,6 +201,13 @@ export function registerReactionMoveReminders() {
   }
   registered = true;
   subscribeAttackOutcome(onAttackOutcome);
+  Hooks.on(
+    "poke5ePokemonSwitched",
+    event =>
+      void onPokemonSwitched(event).catch(error =>
+        console.error(`[${MODULE_ID}] pursuit reminder`, error),
+      ),
+  );
   Hooks.once("ready", () =>
     game.socket.on(SOCKET_CHANNEL, payload => void onReminderRequest(payload)),
   );

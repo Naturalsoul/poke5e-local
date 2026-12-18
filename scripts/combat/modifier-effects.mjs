@@ -72,6 +72,12 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "encore",
   "imprison",
   "thief",
+  "foresight",
+  "dig",
+  "fly",
+  "phantom-force",
+  "focus-punch",
+  "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -323,6 +329,8 @@ const selfBuff = (name, changes, extra = {}) => ({
 const concentrationBuff = (name, changes) => selfBuff(name, changes, { concentration: true });
 const untilNextTurn = { duration: {}, expireAtEndOfNextTurn: true };
 const untilTurnStart = { duration: {}, expireAtStartTurn: true };
+// A charge left when combat ends would otherwise start the next one half-charged.
+const charging = { ...untilNextTurn, removeOnCombatEnd: true };
 // Debuffs that last "for the rest of combat" / "while it remains in battle".
 const combatDebuff = (name, trigger, max = 1, changes = [ac(-1)]) => ({
   name,
@@ -625,6 +633,34 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // Charge markers: charge-moves reads them until the Move is released next turn.
+  dig: en => selfBuff(en ? "Dig — Underground" : "Excavar — Bajo tierra", [], charging),
+  fly: en => selfBuff(en ? "Fly — In the air" : "Vuelo — En el aire", [], charging),
+  "phantom-force": en =>
+    selfBuff(en ? "Phantom Force — Vanished" : "Golpe Fantasma — Desaparecido", [], charging),
+  "focus-punch": en =>
+    selfBuff(en ? "Focus Punch — Focusing" : "Puño Certero — Concentrando", [], {
+      ...charging,
+      concentration: true,
+    }),
+  // Its next Ghost, Normal or Fighting Move ignores type immunities (damage-rule-moves).
+  foresight: en =>
+    selfBuff(
+      en
+        ? "Foresight — Next Move ignores immunities"
+        : "Profecía — Próximo Move ignora inmunidades",
+      [],
+      {
+        duration: {},
+        removeOnCombatEnd: true,
+      },
+    ),
+  // Its Ghost, Normal and Fighting Moves ignore immunities; its target can't raise its AC (move-restriction-moves).
+  "odor-sleuth": en =>
+    concentrationBuff(
+      en ? "Odor Sleuth — Immunities ignored" : "Rastreo — Inmunidades ignoradas",
+      [],
+    ),
   // A marker only: move-riders steals the item when it lands and deletes it.
   thief: () => ({
     name: "Thief",
