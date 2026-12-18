@@ -110,6 +110,7 @@ test("a player attacking someone else's Pokémon asks the active GM, who whisper
     pokemonUuid: "Actor.rival",
     attackName: "Tackle",
     attackKind: "melee",
+    attackMove: null,
   });
   game.user = { id: "gm", isGM: true };
   try {
@@ -154,4 +155,14 @@ test("Pursuit is whispered to the other side when a Pokémon is switched out", a
   );
   assert.deepEqual(ids(reactionMovesFor(rival, "ranged")), ["protect"]);
   delete globalThis.game.combat;
+});
+
+test("Phantom Force can't be answered with Protect or Detect", () => {
+  const holder = pokemon([move("protect"), move("detect"), move("counter")]);
+  assert.deepEqual(ids(reactionMovesFor(holder, "melee", "phantom-force")), ["counter"]);
+  assert.deepEqual(ids(reactionMovesFor(holder, "melee", "tackle")), [
+    "protect",
+    "detect",
+    "counter",
+  ]);
 });

@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.15.0] — 2026-12-18
+
+- **Dig, Fly, Phantom Force y Focus Punch se cargan un turno y se sueltan al siguiente:** al usarlos en combate
+  no se tira nada ese turno. En tu próximo turno los vuelves a usar sin gastar PP (o usas el botón de la tarjeta),
+  y el ataque sale con ventaja. Bajo tierra o en el aire no recibes daño de Moves; Dig pierde la ventaja contra un
+  objetivo con Tremorsense; con Phantom Force quedas invisible y su golpe no se puede bloquear con Protect ni
+  Detect. Focus Punch solo se suelta si mantuviste la concentración, y la termina al tirar el daño.
+
 ## [1.14.0] — 2026-12-18
 
 - **Foresight, Odor Sleuth y Pursuit se aplican solos:** con Foresight, el siguiente Move de tipo Fantasma, Normal o

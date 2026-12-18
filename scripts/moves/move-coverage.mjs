@@ -413,7 +413,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "field-effects",
     note: "Damage zone; d4 roll of 3-4 gives user +2 AC while active.",
   },
-  dig: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  dig: {
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves"],
+    note: "The 10 ft of movement, failing while grappled and immunity to Move effects are the GM's.",
+  },
   "dire-claw": {
     status: "automated",
     engines: ["status-effects"],
@@ -709,14 +713,18 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "plain-damage",
     note: "Counts as a critical hit for other effects and triggers.",
   },
-  fly: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  fly: {
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves"],
+    note: "The 10 ft of movement, failing while grappled and immunity to Move effects are the GM's.",
+  },
   "flying-press": { status: "plain-damage", note: "Pick flying or fighting in the damage dialog." },
   "focus-blast": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "focus-energy": { status: "automated", engines: ["modifier-effects", "move-riders"] },
   "focus-punch": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Charge turn with concentration.",
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves"],
+    note: "Its data has no attack roll: the player rolls it before the damage.",
   },
   "follow-me": {
     status: "manual",
@@ -1404,9 +1412,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Confused when used two rounds in a row; the automatic hit is manual.",
   },
   "phantom-force": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Invisible turn, attacks with advantage next turn.",
+    status: "automated",
+    engines: ["modifier-effects", "charge-moves", "reaction-move-reminders"],
+    note: "Not being targeted while invisible and the reappearing point are the GM's.",
   },
   "photon-geyser": {
     status: "pending",

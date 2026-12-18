@@ -72,13 +72,18 @@ const cannotReact = pokemon =>
   pokemon?.statuses?.has?.("incapacitated") || hasPokemonStatus(pokemon, "confused");
 
 // The Moves with PP left this Pokémon could react with against an attack of this kind ("melee", "ranged" or other).
-export function reactionMovesFor(pokemon, attackKind) {
+// Phantom Force can't be answered with Protect or Detect.
+const PIERCING = new Set(["phantom-force"]);
+const PROTECTIONS = new Set(["protect", "detect"]);
+
+export function reactionMovesFor(pokemon, attackKind, attackMove = null) {
   if (cannotReact(pokemon)) {
     return [];
   }
   return Array.from(pokemon?.items ?? []).filter(item => {
     const answers = REACTION_MOVES[moveId(item)];
-    return answers && ppLeft(item) && (answers === "any" || answers === attackKind);
+    const pierced = PIERCING.has(attackMove) && PROTECTIONS.has(moveId(item));
+    return answers && !pierced && ppLeft(item) && (answers === "any" || answers === attackKind);
   });
 }
 
@@ -90,8 +95,8 @@ export function reminderContent(pokemon, attackName, moves) {
     : `<p><strong>${who}</strong> es objetivo de <strong>${what}</strong>.</p><p>Puede reaccionar con: ${names}.</p>`;
 }
 
-async function whisperReminder(pokemon, attackName, attackKind) {
-  const moves = reactionMovesFor(pokemon, attackKind);
+async function whisperReminder(pokemon, attackName, attackKind, attackMove = null) {
+  const moves = reactionMovesFor(pokemon, attackKind, attackMove);
   if (moves.length) {
     await whisperMoves(pokemon, reminderContent(pokemon, attackName, moves));
   }
@@ -112,14 +117,15 @@ const attackKindOf = activity => activity?.attack?.type?.value ?? activity?.atta
 export async function onAttackOutcome(outcome, context) {
   const pokemon = actorFrom(outcome?.targetActorUuid);
   const attackKind = attackKindOf(context?.activity);
-  if (!isPokemonActor(pokemon) || !reactionMovesFor(pokemon, attackKind).length) {
+  const attackMove = moveId(context?.activity?.item);
+  if (!isPokemonActor(pokemon) || !reactionMovesFor(pokemon, attackKind, attackMove).length) {
     return;
   }
   await messageRollShown(context.roll?.parent);
   const attackName = context.activity?.item?.name ?? "";
   // A whisper is also shown to its author, so a player attacking someone else's Pokémon hands it to the GM.
   if (game.user.isGM || pokemon.isOwner) {
-    await whisperReminder(pokemon, attackName, attackKind);
+    await whisperReminder(pokemon, attackName, attackKind, attackMove);
     return;
   }
   const gm = game.users.activeGM;
@@ -130,6 +136,7 @@ export async function onAttackOutcome(outcome, context) {
       pokemonUuid: pokemon.uuid,
       attackName,
       attackKind,
+      attackMove,
     });
   }
 }
@@ -141,7 +148,12 @@ export async function onReminderRequest(payload) {
   }
   const pokemon = actorFrom(payload.pokemonUuid);
   if (isPokemonActor(pokemon)) {
-    await whisperReminder(pokemon, String(payload.attackName ?? ""), payload.attackKind ?? null);
+    await whisperReminder(
+      pokemon,
+      String(payload.attackName ?? ""),
+      payload.attackKind ?? null,
+      payload.attackMove ?? null,
+    );
   }
 }
 

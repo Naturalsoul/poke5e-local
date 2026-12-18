@@ -73,6 +73,10 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "imprison",
   "thief",
   "foresight",
+  "dig",
+  "fly",
+  "phantom-force",
+  "focus-punch",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -325,6 +329,8 @@ const selfBuff = (name, changes, extra = {}) => ({
 const concentrationBuff = (name, changes) => selfBuff(name, changes, { concentration: true });
 const untilNextTurn = { duration: {}, expireAtEndOfNextTurn: true };
 const untilTurnStart = { duration: {}, expireAtStartTurn: true };
+// A charge left when combat ends would otherwise start the next one half-charged.
+const charging = { ...untilNextTurn, removeOnCombatEnd: true };
 // Debuffs that last "for the rest of combat" / "while it remains in battle".
 const combatDebuff = (name, trigger, max = 1, changes = [ac(-1)]) => ({
   name,
@@ -626,6 +632,16 @@ const COMPACT_DEFINITIONS = Object.freeze({
     selfBuff(en ? "Aurora Veil — Damage halved" : "Velo Aurora — Daño a la mitad", [], {
       concentration: true,
       duration: { rounds: 3 },
+    }),
+  // Charge markers: charge-moves reads them until the Move is released next turn.
+  dig: en => selfBuff(en ? "Dig — Underground" : "Excavar — Bajo tierra", [], charging),
+  fly: en => selfBuff(en ? "Fly — In the air" : "Vuelo — En el aire", [], charging),
+  "phantom-force": en =>
+    selfBuff(en ? "Phantom Force — Vanished" : "Golpe Fantasma — Desaparecido", [], charging),
+  "focus-punch": en =>
+    selfBuff(en ? "Focus Punch — Focusing" : "Puño Certero — Concentrando", [], {
+      ...charging,
+      concentration: true,
     }),
   // Its next Ghost, Normal or Fighting Move ignores type immunities (damage-rule-moves).
   foresight: en =>
