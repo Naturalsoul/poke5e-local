@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.9.0] — 2026-12-18
+
+- **False Swipe y Sonic Boom aplican su daño como dice el texto:** False Swipe deja en 1 PG a un objetivo que iba a
+  debilitar. Sonic Boom hace siempre 16 de daño (8 si pasa la salvación), sin resistencias, debilidades, bonos ni
+  reducciones; la inmunidad sí lo detiene.
+
 ## [1.8.0] — 2026-12-18
 
 - **Los Moves que agotan al usuario no se pueden repetir en su turno siguiente:** Hyper Beam, Giga Impact, Blood

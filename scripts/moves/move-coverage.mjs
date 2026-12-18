@@ -607,11 +607,7 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Ends at the end of the target's next turn instead of the user's.",
   },
   "false-surrender": { status: "plain-damage" },
-  "false-swipe": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Leaves the target at 1 HP instead of fainting.",
-  },
+  "false-swipe": { status: "automated", engines: ["damage-rule-moves"] },
   "feather-dance": { status: "automated", engines: ["modifier-effects"] },
   feint: {
     status: "pending",
@@ -1875,11 +1871,7 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "In sun it can be used the turn it is activated, without concentration: the player skips the charge.",
   },
-  "sonic-boom": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Fixed 16 damage that ignores resistances and bonuses.",
-  },
+  "sonic-boom": { status: "automated", engines: ["damage-rule-moves"] },
   "spacial-rend": {
     status: "pending",
     module: "special-mechanics",
