@@ -7,14 +7,14 @@ import {
 import { getPokemonHeldItem } from "../items/pokemon-held-item-service.mjs";
 import { showExperienceGain, withoutLevel } from "./xp-gain-animation.mjs";
 
-/* ============================================================
- * ENCOUNTER REWARD
+/*
+ * Encounter reward
  *
  * After the fight the GM ticks the players' Pokémon that took part and publishes a card in the chat with each one's
  * share. Each player gives it to their own Pokémon with "Recibir" (the level-ups feel theirs), which plays the
  * animated EXP bar. Only XP: money and loot are the GM's. Who already received it is kept on the Pokémon, so it
  * can't be given twice.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const CLAIMED = "claimedRewards";

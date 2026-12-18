@@ -7,9 +7,7 @@ const MODULE_ID = "poke5e-local";
 
 const TRAINER_KIND = "trainer";
 
-/* ============================================================
- * SHEET ASSIGNMENT
- * ============================================================ */
+// Sheet assignment
 
 function isTrainerSource(source) {
   return source?.type === "character" && source?.flags?.[MODULE_ID]?.kind === TRAINER_KIND;
@@ -52,9 +50,7 @@ async function assignTrainerSheetToExistingActors() {
   await Actor.updateDocuments(updates);
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerTrainerActorSheet() {
   const DocumentSheetConfig = foundry.applications.apps.DocumentSheetConfig;

@@ -29,9 +29,7 @@ const RECOVERABLE_EFFECT_KINDS = new Set([
 
 const RECOVERABLE_NATIVE_STATUS_IDS = new Set(["unconscious"]);
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertPokemonActor(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -39,9 +37,7 @@ function assertPokemonActor(pokemon) {
   }
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 async function restorePokemonHp(pokemon) {
   const hp = pokemon.system?.attributes?.hp;
@@ -69,9 +65,7 @@ async function restorePokemonHp(pokemon) {
   return true;
 }
 
-/* ============================================================
- * PP
- * ============================================================ */
+// PP
 
 function movePpUpdate(item) {
   if (item?.documentName !== "Item" || item.getFlag?.(MODULE_ID, "kind") !== "move") {
@@ -105,9 +99,7 @@ async function restorePokemonPp(pokemon) {
   return updates.length;
 }
 
-/* ============================================================
- * EFFECTS
- * ============================================================ */
+// Effects
 
 function hasRecoverableNativeStatus(effect) {
   const statuses = effect?.statuses ?? new Set();
@@ -156,9 +148,7 @@ async function clearRecoverableActiveEffects(pokemon) {
   return ids.length;
 }
 
-/* ============================================================
- * FLAGS
- * ============================================================ */
+// Flags
 
 async function clearStatusGrace(pokemon) {
   const grace = pokemon.getFlag?.(MODULE_ID, "statusGrace");
@@ -172,9 +162,7 @@ async function clearStatusGrace(pokemon) {
   return true;
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export async function recoverPokemonAtCenter(pokemon) {
   assertPokemonActor(pokemon);
@@ -213,15 +201,15 @@ export async function recoverPokemonAtCenter(pokemon) {
   });
 }
 
-/* ============================================================
- * COMBAT END
+/*
+ * Combat end
  *
  * When a combat is deleted every Pokémon, wild ones on unlinked tokens included, loses what only lasts in
  * battle: concentrations, volatile statuses (Confused, Flinched), Move modifiers, Move conditions (prone,
  * frightened, Mean Look...), turn locks and anything timed by turns. Non-volatile statuses, fainting and
  * exhaustion stay until the Pokémon Center. Held items, forms, natures and passive Abilities are not touched.
  * shortcut: a second combat running at the same time is swept too, like the cleanups this replaced.
- * ============================================================ */
+ */
 
 const COMBAT_EFFECT_KINDS = new Set([
   "pokemon-modifier",
@@ -341,14 +329,14 @@ export async function clearPokemonOnSwitch(pokemon) {
   });
 }
 
-/* ============================================================
- * FAINTING
+/*
+ * Fainting
  *
  * At 0 HP a Pokémon loses everything temporary: what the combat end clears, plus non-volatile statuses, every
  * periodic effect, Ability buffs (Anger Shell), move locks, temporary modifiers and trainer team bonuses.
  * Its concentrations end too. Nature, proficiencies, held items, Abilities, unconscious, dead and exhaustion stay,
  * and so does any effect flagged persistsOnFaint. Kindless effects follow the combat-end rule (D&D conditions only).
- * ============================================================ */
+ */
 
 const FAINT_EFFECT_KINDS = new Set([
   "pokemon-status",

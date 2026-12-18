@@ -12,9 +12,7 @@ const ABILITY_SCORE_IDS = new Set(["str", "dex", "con", "int", "wis", "cha"]);
 
 const { TextEditor } = foundry.applications.ux;
 
-/* ============================================================
- * RENDER
- * ============================================================ */
+// Render
 
 export function renderFakemonLevelMoveEditor({ rows, catalog, language }) {
   return renderMoveDropZone({
@@ -439,9 +437,7 @@ function renderRemoveButton(action, index, title) {
   `;
 }
 
-/* ============================================================
- * DRAG & DROP
- * ============================================================ */
+// Drag & drop
 
 export function bindFakemonMoveDrops(root, { onLevelMoveDrop, onEggMoveDrop, onTmDrop } = {}) {
   const bindings = [
@@ -538,9 +534,7 @@ async function handleMoveDrop(event, callback) {
   });
 }
 
-/* ============================================================
- * DISPLAY
- * ============================================================ */
+// Display
 
 function moveRowRole(kind) {
   if (kind === "level") {

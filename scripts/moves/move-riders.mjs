@@ -13,8 +13,8 @@ import { getPokemonHeldItem } from "../items/pokemon-held-item-service.mjs";
 import { CONDITION_KIND } from "../combat/condition-riders.mjs";
 import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
 
-/* ============================================================
- * MOVE RIDERS
+/*
+ * Move riders
  *
  * One-off effects of a few Moves, run by the active GM from the chat messages (after Dice So Nice):
  * - Clear Smog: on a hit, the target's stat changes are reset.
@@ -51,7 +51,7 @@ import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
  *   Terrain; Terrain Pulse takes the terrain's type; Misty Explosion deals half unless the user has half its HP or
  *   stands on Misty Terrain. Steel Roller and Ice Spinner end the terrain. Healing: Synthesis doubles its dice in sun,
  *   Shore Up adds MOVE again in a sandstorm and Floral Healing on Grassy Terrain.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 

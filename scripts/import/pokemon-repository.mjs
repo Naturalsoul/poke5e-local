@@ -16,9 +16,7 @@ const DATA_PATHS = {
   items: `${DATA_ROOT}/items.json`,
 };
 
-/* ============================================================
- * REPOSITORY
- * ============================================================ */
+// Repository
 
 class PokemonRepository {
   #loadPromise = null;
@@ -118,15 +116,11 @@ class PokemonRepository {
   }
 }
 
-/* ============================================================
- * SINGLETONS
- * ============================================================ */
+// Singletons
 
 export const repository = new PokemonRepository();
 
-/* ============================================================
- * PUBLIC API
- * ============================================================ */
+// Public API
 
 export async function loadDatabase() {
   await Promise.all([repository.load(), fakemonRepository.load()]);
@@ -164,9 +158,7 @@ export async function resolvePokemonDefinition(idOrPokemon) {
   return database.pokemon.find(pokemon => String(pokemon?.id ?? "") === id) ?? null;
 }
 
-/* ============================================================
- * DATA LOADING
- * ============================================================ */
+// Data loading
 
 async function loadJson(path) {
   const version = game.modules.get(MODULE_ID)?.version ?? Date.now();

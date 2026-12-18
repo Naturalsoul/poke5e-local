@@ -56,9 +56,7 @@ const ANGER_POINT_MESSAGES = Object.freeze({
   },
 });
 
-/* ============================================================
- * POKE5E ATTACK ACTIVITY
- * ============================================================ */
+// Poke5e attack activity
 
 function isPoke5eAttackActivity(activity) {
   const item = activity?.item;
@@ -66,9 +64,7 @@ function isPoke5eAttackActivity(activity) {
   return Boolean(item && item.getFlag?.(MODULE_ID, "kind") === "move");
 }
 
-/* ============================================================
- * PENDING ATTACK MODIFIER
- * ============================================================ */
+// Pending attack modifier
 
 function pendingAttackModifier(actor) {
   if (!actor) {
@@ -199,8 +195,8 @@ async function postAngerPointActivationMessage(actor) {
   });
 }
 
-/* ============================================================
- * CONTINUOUS ATTACK DISADVANTAGE
+/*
+ * Continuous attack disadvantage
  *
  * Defeatist:
  * HP < 25 % -> ataques con Disadvantage.
@@ -210,7 +206,7 @@ async function postAngerPointActivationMessage(actor) {
  *
  * Un Pokémon tiene una única Ability activa,
  * por lo que estas reglas no se acumulan.
- * ============================================================ */
+ */
 
 function hasActiveDefeatist(actor) {
   return (
@@ -250,14 +246,14 @@ function hasContinuousDisadvantageMarker(roll) {
   return roll?.options?.[MODULE_ID]?.continuousAttackModifier?.disadvantage === true;
 }
 
-/* ============================================================
- * APPLY TO NEXT ATTACK
+/*
+ * Apply to next attack
  *
  * No consumimos aquí el estado pendiente.
  *
  * preRollAttack ocurre antes del diálogo y el usuario
  * todavía podría cancelar la tirada.
- * ============================================================ */
+ */
 
 function onPreRollAttack(config) {
   const activity = config?.subject;
@@ -268,11 +264,11 @@ function onPreRollAttack(config) {
 
   const actor = activity.actor;
 
-  /* ==========================================================
-   * CONTINUOUS DISADVANTAGE
+  /*
+   * Continuous disadvantage
    *
    * Defeatist / Berserk.
-   * ========================================================== */
+   */
 
   const continuousDisadvantageAbility = activeContinuousDisadvantageAbility(actor);
 
@@ -348,16 +344,14 @@ function onPreRollAttack(config) {
   };
 }
 
-/* ============================================================
- * ¿EL ROLL CONSUMIÓ EL MODIFICADOR?
- * ============================================================ */
+// ¿El roll consumió el modificador?
 
 function usedPendingAttackModifier(roll) {
   return roll?.options?.[MODULE_ID]?.pendingAttackModifier?.applied === true;
 }
 
-/* ============================================================
- * RESOLVER ADVANTAGE FINAL
+/*
+ * Resolver advantage final
  *
  * El diálogo D&D5e puede sobrescribir advantageMode
  * según el botón pulsado.
@@ -369,7 +363,7 @@ function usedPendingAttackModifier(roll) {
  *
  * Advantage + Disadvantage
  * → Normal
- * ============================================================ */
+ */
 
 function resolvePendingAdvantageMode(roll) {
   const modes = CONFIG.Dice.D20Roll.ADV_MODE;
@@ -399,8 +393,8 @@ function resolveContinuousDisadvantageMode(roll) {
   return hasAdvantage ? modes.NORMAL : modes.DISADVANTAGE;
 }
 
-/* ============================================================
- * POST ATTACK ROLL CONFIGURATION
+/*
+ * Post attack roll configuration
  *
  * Este punto ocurre:
  *
@@ -413,7 +407,7 @@ function resolveContinuousDisadvantageMode(roll) {
  * evaluación del dado
  *
  * Así Analytic queda realmente aplicado al ataque.
- * ============================================================ */
+ */
 
 function onPostAttackRollConfiguration(rolls, config) {
   if (!isPoke5eAttackActivity(config?.subject)) {
@@ -423,9 +417,7 @@ function onPostAttackRollConfiguration(rolls, config) {
   for (const roll of Array.from(rolls ?? [])) {
     let changed = false;
 
-    /* ========================================================
-     * DEFEATIST
-     * ======================================================== */
+    // Defeatist
 
     if (hasContinuousDisadvantageMarker(roll)) {
       roll.options.advantageMode = resolveContinuousDisadvantageMode(roll);
@@ -433,9 +425,7 @@ function onPostAttackRollConfiguration(rolls, config) {
       changed = true;
     }
 
-    /* ========================================================
-     * ANALYTIC
-     * ======================================================== */
+    // Analytic
 
     if (usedPendingAttackModifier(roll)) {
       roll.options.advantageMode = resolvePendingAdvantageMode(roll);
@@ -474,14 +464,14 @@ async function processAngerPoint(outcome) {
   await postAngerPointActivationMessage(target);
 }
 
-/* ============================================================
- * ANALYTIC
+/*
+ * Analytic
  *
  * Poke5e:
  *
  * después de fallar un ataque,
  * el siguiente ataque tiene ventaja.
- * ============================================================ */
+ */
 
 async function onAttackOutcome(outcome, context) {
   await processAngerPoint(outcome);
@@ -528,9 +518,7 @@ async function onAttackOutcome(outcome, context) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

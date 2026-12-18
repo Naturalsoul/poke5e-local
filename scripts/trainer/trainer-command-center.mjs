@@ -257,9 +257,7 @@ function getTrainerView(trainer) {
   };
 }
 
-/* ============================================================
- * TRAINER RESOURCES
- * ============================================================ */
+// Trainer resources
 
 function normalizeResourceAmount(value) {
   const numeric = Number(value);
@@ -546,9 +544,7 @@ function statusMarkup(pokemon, labels) {
     .join("");
 }
 
-/* ============================================================
- * QUICK MOVES
- * ============================================================ */
+// Quick Moves
 
 function actionButton({
   action,

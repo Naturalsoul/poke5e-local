@@ -2,15 +2,15 @@ import { getPokemonTrainerUuid, isPokemonActor } from "../trainer/trainer-party-
 import { getTrainerProgressionState } from "../trainer/trainer-progression-service.mjs";
 import { getTrainerLevel, isTrainerActor } from "../trainer/trainer-service.mjs";
 
-/* ============================================================
- * BONDS SUPPLEMENT (BASIC) AND COMMANDER
+/*
+ * Bonds supplement (basic) and Commander
  *
  * Each Pokémon has a Bond Level from −3 to +3, set by the GM on its sheet (the rules
  * leave it to the DM). A positive level gives that many Bond Points per long rest,
  * one more with a Commander trainer. A point gives advantage on the Pokémon's next
  * check, attack or save, or disadvantage on the next attack against it. At −2 and −3
  * the Pokémon may hesitate or disobey when told to use a Move.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 export const BONDS_SETTING = "bondsEnabled";
@@ -66,9 +66,7 @@ async function setBond(pokemon, changes) {
   await pokemon.setFlag(MODULE_ID, BOND_FLAG, { ...bondState(pokemon), ...changes });
 }
 
-/* ============================================================
- * SHEET
- * ============================================================ */
+// Sheet
 
 export function bondMarkup(pokemon) {
   if (!bondsEnabled() || !isPokemonActor(pokemon)) {
@@ -102,9 +100,7 @@ export function bondMarkup(pokemon) {
     </div>`;
 }
 
-/* ============================================================
- * SPENDING A BOND POINT
- * ============================================================ */
+// Spending a bond point
 
 function spendChoices(pokemon) {
   const trainer = trainerOf(pokemon);
@@ -217,9 +213,7 @@ async function announceSpend(pokemon, recipient, answer) {
   });
 }
 
-/* ============================================================
- * ROLLS
- * ============================================================ */
+// Rolls
 
 const rollSubject = data =>
   data?.subject?.documentName === "Actor" ? data.subject : (data?.subject?.actor ?? null);
@@ -278,12 +272,12 @@ export function consumeBondRollModifiers(rolls) {
   }
 }
 
-/* ============================================================
- * OBEDIENCE
+/*
+ * Obedience
  *
  * When told to use a Move: at −2, a d20 of 10 or lower means it hesitates (the attack
  * has disadvantage); at −3 it disobeys and the Move is not used.
- * ============================================================ */
+ */
 
 export function obedienceCheck(pokemon, roll) {
   const level = bondLevel(pokemon);
@@ -326,9 +320,7 @@ export function onPreUseMove(activity) {
   return result !== "disobeys";
 }
 
-/* ============================================================
- * COMMANDER L5 — FOLLOW ME
- * ============================================================ */
+// Commander L5 — Follow Me
 
 // A Pokémon a Commander 5 catches starts with one more Bond Level (max +2).
 export async function applyFollowMe(trainer, pokemon) {
@@ -341,9 +333,7 @@ export async function applyFollowMe(trainer, pokemon) {
   }
 }
 
-/* ============================================================
- * LONG REST
- * ============================================================ */
+// Long rest
 
 async function restoreBondPoints(pokemon) {
   const state = bondState(pokemon);
@@ -366,9 +356,7 @@ function onRestCompleted(actor, result, config) {
   );
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 function onDocumentChange(event) {
   const select = event.target?.closest?.("select[data-poke5e-bond-level]");

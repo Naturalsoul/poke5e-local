@@ -20,9 +20,7 @@ const pendingRequests = new Map();
 
 let registered = false;
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainer(trainer) {
   if (!isTrainerActor(trainer)) {
@@ -30,9 +28,7 @@ function assertTrainer(trainer) {
   }
 }
 
-/* ============================================================
- * AUTHORITY
- * ============================================================ */
+// Authority
 
 function activeGm() {
   return game.users.activeGM ?? null;
@@ -56,9 +52,7 @@ function userCanOperateTrainer(user, trainer) {
   return Boolean(trainer.testUserPermission?.(user, "OWNER"));
 }
 
-/* ============================================================
- * RECOVERY
- * ============================================================ */
+// Recovery
 
 async function recoverTrainerPokemonAsAuthority(trainer) {
   assertTrainer(trainer);
@@ -99,9 +93,7 @@ async function recoverTrainerPokemonAsAuthority(trainer) {
   };
 }
 
-/* ============================================================
- * SOCKET
- * ============================================================ */
+// Socket
 
 function createRequestId() {
   return [game.user.id, Date.now(), Math.random().toString(36).slice(2)].join(":");
@@ -227,9 +219,7 @@ function requestRecoveryFromGm(trainer, gm) {
   });
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export function registerTrainerPokemonCenterService() {
   if (registered) {

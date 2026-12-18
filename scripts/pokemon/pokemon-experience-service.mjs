@@ -29,13 +29,13 @@ const EXPERIENCE_BY_LEVEL = Object.freeze({
   20: 450000,
 });
 
-/* ============================================================
- * LEVEL CAP
+/*
+ * Level cap
  *
  * Table rule against power creep: a Pokémon can't level above its
  * trainer's level, and the XP it gains past that is lost. Wild and
  * rival Pokémon (no trainer) have no cap.
- * ============================================================ */
+ */
 
 export function getPokemonLevelCap(pokemon) {
   const uuid = pokemon?.getFlag?.(MODULE_ID, "trainerOwnerUuid");
@@ -73,9 +73,7 @@ function normalizeExperience(value) {
   return Math.max(0, Math.trunc(numeric));
 }
 
-/* ============================================================
- * EXPERIENCE TABLE
- * ============================================================ */
+// Experience table
 
 export function getPokemonExperienceThreshold(level) {
   const normalizedLevel = Math.min(MAX_POKEMON_LEVEL, Math.max(1, Math.trunc(Number(level))));
@@ -83,9 +81,7 @@ export function getPokemonExperienceThreshold(level) {
   return EXPERIENCE_BY_LEVEL[normalizedLevel];
 }
 
-/* ============================================================
- * STATE
- * ============================================================ */
+// State
 
 export function getPokemonExperienceState(pokemon) {
   assertPokemon(pokemon);
@@ -158,9 +154,7 @@ export function getPokemonExperienceState(pokemon) {
   };
 }
 
-/* ============================================================
- * WRITE
- * ============================================================ */
+// Write
 
 export async function setPokemonExperience(pokemon, value) {
   assertPokemon(pokemon);

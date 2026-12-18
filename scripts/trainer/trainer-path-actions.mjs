@@ -121,12 +121,12 @@ export function trainerPathActionLabel(trainer, action) {
   return `${ACTION_NAMES[action]} ${resource?.value ?? 0}/${resource?.max ?? 1}`;
 }
 
-/* ============================================================
- * HOBBYIST L5 — VERSATILE
+/*
+ * Hobbyist L5 — Versatile
  *
  * The Skill Dice button adds a d6 to the latest skill check or save of one of the
  * trainer's Pokémon, after its result is known, by rewriting that chat message.
- * ============================================================ */
+ */
 
 const VERSATILE_ROLL_TYPES = ["skill", "save"];
 
@@ -266,12 +266,12 @@ function useBattleDie(trainer) {
   });
 }
 
-/* ============================================================
- * TACTICIAN L5 — DIRECTED STRIKE
+/*
+ * Tactician L5 — Directed Strike
  *
  * 2 Tactical Points: the latest damage roll of one of the trainer's Pokémon is rolled
  * again and the higher result is kept.
- * ============================================================ */
+ */
 
 const DIRECTED_STRIKE_COST = 2;
 
@@ -332,13 +332,13 @@ async function useDirectedStrike(trainer) {
   });
 }
 
-/* ============================================================
- * GRUNT L5 — DARK ADVANTAGE
+/*
+ * Grunt L5 — Dark Advantage
  *
  * 3 Shadow Points: advantage on the next skill check, ability check, attack or save
  * of the trainer or one of its party Pokémon. It is used up when that roll is made,
  * so cancelling the roll dialog keeps it.
- * ============================================================ */
+ */
 
 const DARK_ADVANTAGE_FLAG = "darkAdvantage";
 const DARK_ADVANTAGE_COST = 3;
@@ -412,9 +412,7 @@ function consumeDarkAdvantage(rolls, data) {
     .catch(error => console.error(`[${MODULE_ID}] Error consumiendo Dark Advantage`, error));
 }
 
-/* ============================================================
- * HOBBYIST L15 — MULTITALENTED
- * ============================================================ */
+// Hobbyist L15 — Multitalented
 
 async function chooseMultitalentedSkills(trainer) {
   const pokemon = getTrainerOwnedPokemon(trainer);
@@ -454,9 +452,7 @@ async function chooseMultitalentedSkills(trainer) {
   }
 }
 
-/* ============================================================
- * RANGER L9 — PARTNERS
- * ============================================================ */
+// Ranger L9 — Partners
 
 async function choosePartner(trainer) {
   const current = trainer.getFlag(MODULE_ID, RANGER_PARTNER_FLAG);
@@ -486,9 +482,7 @@ async function choosePartner(trainer) {
   }
 }
 
-/* ============================================================
- * POKÉ MENTOR L9 — CHEERLEADER
- * ============================================================ */
+// Poké Mentor L9 — Cheerleader
 
 export function cheerleaderChanges(choice, bonus) {
   if (choice === "ac") {
@@ -685,12 +679,12 @@ async function clearTeamBonus(actor, kind) {
   }
 }
 
-/* ============================================================
- * GURU L9 — BODY
+/*
+ * Guru L9 — body
  *
  * Each Pokémon with more than one Ability may keep a second one active, chosen here;
  * the path effect exposes it to hasPokemonAbility.
- * ============================================================ */
+ */
 
 function abilityItems(pokemon) {
   return pokemon.items.filter(item => item.getFlag?.(MODULE_ID, "kind") === "ability");
@@ -736,9 +730,7 @@ async function chooseBodyAbilities(trainer) {
   }
 }
 
-/* ============================================================
- * NURSE — POKÉCHEF (L5) AND FIELD MEDIC (L9)
- * ============================================================ */
+// Nurse — Pokéchef (L5) and Field Medic (L9)
 
 const POKECHEF_FORMULAS = [
   [15, "4d12 + 10"],
@@ -895,11 +887,11 @@ function fieldMedicText(target, status, healed) {
     : `<strong>${escape(target.name)}</strong> se cura de ${escape(status.name)}.`;
 }
 
-/* ============================================================
- * POKÉMON TRACKER (TRAINER L13)
+/*
+ * Pokémon Tracker (trainer L13)
  *
  * Only spends the use; the GM shares the list of wild Pokémon nearby.
- * ============================================================ */
+ */
 
 async function useTracker(trainer) {
   const resource = getTrainerProgressionResource(trainer, "trackerUses");
@@ -999,13 +991,13 @@ async function displayedSkillTotal(trainer, config, flavor) {
   return Number(rolls[0].total);
 }
 
-/* ============================================================
- * RESEARCHER L5 — ANALYST (L15 PROFESSOR)
+/*
+ * Researcher L5 — Analyst (L15 Professor)
  *
  * The trainer's Investigation against the targeted Pokémon's Deception; the Pokémon
  * wins ties. On a success the trainer's owners and the GM learn its Ability and one
  * random Move; Professor adds one more Ability or Move.
- * ============================================================ */
+ */
 
 const randomOf = entries => entries[Math.floor(Math.random() * entries.length)];
 const itemsOfKind = (actor, kind) =>
@@ -1065,12 +1057,12 @@ async function useAnalyst(trainer) {
   });
 }
 
-/* ============================================================
- * NURSE L15 — TIP-TOP SHAPE
+/*
+ * Nurse L15 — Tip-top Shape
  *
  * The trainer's Pokémon save with advantage against Moves that inflict a status.
  * The save engine has already tied the save to its Move (modifierUsage).
- * ============================================================ */
+ */
 
 // shortcut: a Move "inflicts a status" when it carries a status effect; saves from other sources are not covered.
 export const inflictsStatus = item =>
@@ -1130,13 +1122,13 @@ export async function runTrainerPathAction(action, trainer) {
   return useTeamBonus(trainer, TEAM_BONUSES[action]);
 }
 
-/* ============================================================
- * EXPIRY
+/*
+ * Expiry
  *
  * Trainers are not in the initiative tracker, so "until your next turn" means until the
  * next turn of the trainer's Pokémon: the one whose turn it was when Cheerleader was used,
  * or, used outside its Pokémon's turn, whichever of its Pokémon acts next. Combat end clears it.
- * ============================================================ */
+ */
 
 function authority() {
   return game.user.isGM && (!game.users?.activeGM || game.users.activeGM.id === game.user.id);

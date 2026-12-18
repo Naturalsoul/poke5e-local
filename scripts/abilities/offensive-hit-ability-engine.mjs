@@ -12,12 +12,12 @@ import { getLanguage as language } from "../core/i18n.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * DEFINITIONS
+/*
+ * Definitions
  *
  * Abilities que reaccionan a un ataque realizado
  * por el propio Pokémon después de impactar.
- * ============================================================ */
+ */
 
 const OFFENSIVE_HIT_ABILITY_DEFINITIONS = new Map([
   [
@@ -38,12 +38,12 @@ const OFFENSIVE_HIT_ABILITY_DEFINITIONS = new Map([
   ],
 ]);
 
-/* ============================================================
- * ACTIVE OFFENSIVE ABILITY
+/*
+ * Active offensive ability
  *
  * hasPokemonAbility() consulta exclusivamente
  * la Ability activa del Pokémon.
- * ============================================================ */
+ */
 
 function activeOffensiveDefinition(actor) {
   for (const [abilityId, definition] of OFFENSIVE_HIT_ABILITY_DEFINITIONS) {
@@ -68,9 +68,7 @@ function abilityDisplayName(actor, abilityId) {
   return ability?.name ?? abilityId;
 }
 
-/* ============================================================
- * TRIGGER ROLL
- * ============================================================ */
+// Trigger roll
 
 async function rollOffensiveTrigger(formula) {
   const roll = Roll.create(formula);
@@ -80,8 +78,8 @@ async function rollOffensiveTrigger(formula) {
   return roll;
 }
 
-/* ============================================================
- * STATUS EFFECT
+/*
+ * Status effect
  *
  * La estructura del estado pertenece a status-effects.
  *
@@ -90,7 +88,7 @@ async function rollOffensiveTrigger(formula) {
  * - inmunidad Poison/Steel;
  * - Grace Period;
  * - otro estado no-volátil.
- * ============================================================ */
+ */
 
 async function applyOffensiveStatus({ targetActor, abilityId, definition }) {
   const status = definition.effect.status;
@@ -122,8 +120,8 @@ async function applyOffensiveStatus({ targetActor, abilityId, definition }) {
   };
 }
 
-/* ============================================================
- * EFFECT HANDLERS
+/*
+ * Effect handlers
  *
  * Preparado para futuras familias:
  *
@@ -132,13 +130,11 @@ async function applyOffensiveStatus({ targetActor, abilityId, definition }) {
  * modifier
  * movement
  * etc.
- * ============================================================ */
+ */
 
 const OFFENSIVE_EFFECT_HANDLERS = new Map([["status", applyOffensiveStatus]]);
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 function statusResultText(result, targetActor) {
   if (!result) {
@@ -225,9 +221,7 @@ async function postOffensiveResult({
   });
 }
 
-/* ============================================================
- * ATTACK OUTCOME
- * ============================================================ */
+// Attack outcome
 
 async function onAttackOutcome(outcome) {
   /*
@@ -318,9 +312,7 @@ async function onAttackOutcome(outcome) {
   });
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

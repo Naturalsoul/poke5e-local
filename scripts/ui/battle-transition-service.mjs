@@ -69,9 +69,7 @@ let registered = false;
 
 let activeCleanup = null;
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerBattleTransitionService() {
   if (registered) {
@@ -110,9 +108,7 @@ export function registerBattleTransitionService() {
   });
 }
 
-/* ============================================================
- * PUBLIC API
- * ============================================================ */
+// Public API
 
 export async function playBattleTransition(transitionId) {
   if (!game.user.isGM) {
@@ -164,9 +160,7 @@ export async function playBattleTransition(transitionId) {
   return true;
 }
 
-/* ============================================================
- * RECEIVE
- * ============================================================ */
+// Receive
 
 async function receiveTransition(payload) {
   const { transitionId, sceneId } = payload;
@@ -186,9 +180,7 @@ async function receiveTransition(payload) {
   return transition.bars ? playBars(transition) : playVideo(transition);
 }
 
-/* ============================================================
- * BARS OVERLAY
- * ============================================================ */
+// Bars overlay
 
 const SPRITE_ROOT = "modules/poke5e-local/assets/transitions/battles/sprites/";
 
@@ -282,9 +274,7 @@ function playBars(transition) {
   });
 }
 
-/* ============================================================
- * VIDEO OVERLAY
- * ============================================================ */
+// Video overlay
 
 function playVideo(transition) {
   activeCleanup?.();

@@ -23,13 +23,13 @@ import {
   useActiveAbility,
 } from "../abilities/active-ability-service.mjs";
 
-/* ============================================================
- * BATTLE HOTBAR
+/*
+ * Battle hotbar
  *
  * Page 1 of the hotbar follows the deployed (or selected) Pokémon: its Moves (and an Ability switched on beforehand) from slot 1,
  * the trainer's path actions ending at slot 10. A Pokémon without a trainer (wild) shows only its Moves, to its owner (the GM). Each slot shows the PP or uses left.
  * The macros are the user's own, reused between Pokémon; only slots holding them are rewritten.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const FLAG = "battleHotbar";

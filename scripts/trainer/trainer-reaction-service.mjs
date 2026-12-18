@@ -1,10 +1,10 @@
-/* ============================================================
- * TRAINER REACTIONS
+/*
+ * Trainer reactions
  *
  * Features that change a result after it is rolled (Sabotage, Raise Your Defenses,
  * Battle Die, Not This Time…) ask the player who owns the trainer, even when the GM
  * rolled. The asking client waits for the answer; no answer in time means "not used".
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SOCKET_CHANNEL = `module.${MODULE_ID}`;

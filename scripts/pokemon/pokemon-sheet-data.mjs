@@ -662,9 +662,7 @@ export function normalizeType(value) {
     .toLowerCase();
 }
 
-/* ============================================================
- * POKÉMON DATA
- * ============================================================ */
+// Pokémon data
 
 export function pokemonTypes(pokemon) {
   const stored = pokemon.getFlag(MODULE_ID, "types");
@@ -787,9 +785,7 @@ export function pokemonActiveAbility(pokemon) {
   );
 }
 
-/* ============================================================
- * TEXT
- * ============================================================ */
+// Text
 
 export function htmlToText(value) {
   const element = document.createElement("div");
@@ -801,9 +797,7 @@ export function htmlToText(value) {
     .trim();
 }
 
-/* ============================================================
- * DISPLAY
- * ============================================================ */
+// Display
 
 export function formatDexNumber(value) {
   const numeric = Number(value);

@@ -5,15 +5,15 @@ import { distanceBetween } from "../combat/battlefield-service.mjs";
 import { areaDamage } from "./lingering-area-moves.mjs";
 import { publishRollBeforeDamage } from "../ui/chat-roll-display.mjs";
 
-/* ============================================================
- * MOVES ABOUT SLEEP
+/*
+ * Moves about sleep
  *
  * - Snore and Sleep Talk can only be used while asleep; Sleep Talk then uses one of its 1-action Moves,
  *   picked by a die rolled in chat;
  * - Sing (applied by the GM from the usage card): 5d8 hit points of creatures within 30 ft fall asleep,
  *   lowest current hit points first;
  * - Nightmare (same): its damage to every sleeping creature within 60 ft, without waking them.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const ASLEEP_ONLY = new Set(["snore", "sleep-talk"]);

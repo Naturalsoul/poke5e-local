@@ -6,14 +6,14 @@ const STAB_THRESHOLD_RATIO = 0.25;
 
 const STAB_THRESHOLD_ABILITY_IDS = Object.freeze(["blaze", "torrent", "overgrow", "swarm"]);
 
-/* ============================================================
- * ACTIVE STAB THRESHOLD ABILITY
+/*
+ * Active STAB threshold ability
  *
  * Las cuatro Abilities comparten exactamente
  * el mismo contrato Poke5e.
  *
  * No se acumulan entre sí.
- * ============================================================ */
+ */
 
 function activeStabThresholdAbility(actor) {
   if (!isAtOrBelowHpRatio(actor, STAB_THRESHOLD_RATIO)) {
@@ -23,8 +23,8 @@ function activeStabThresholdAbility(actor) {
   return STAB_THRESHOLD_ABILITY_IDS.find(abilityId => hasPokemonAbility(actor, abilityId)) ?? null;
 }
 
-/* ============================================================
- * RESOLVE STAB BOOST
+/*
+ * Resolve STAB boost
  *
  * PB/STAB base 2:
  *
@@ -33,7 +33,7 @@ function activeStabThresholdAbility(actor) {
  *
  * extraBonus es únicamente lo que debemos añadir,
  * porque el STAB base ya existe en el Move.
- * ============================================================ */
+ */
 
 export function resolveStabAbilityBoost(actor, baseBonus) {
   const normalizedBase = Number(baseBonus);

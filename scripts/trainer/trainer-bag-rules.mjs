@@ -1,9 +1,9 @@
-/* ============================================================
- * TRAINER BAG RULES
+/*
+ * Trainer bag rules
  *
  * What goes in which pocket of the bag (trainer-bag.mjs). No
  * Foundry calls, so it can be tested on its own.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 

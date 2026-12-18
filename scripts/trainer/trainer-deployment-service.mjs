@@ -10,9 +10,7 @@ import {
   transferPokemonTokenCombatants,
 } from "./trainer-token-service.mjs";
 
-/* ============================================================
- * DEPLOY
- * ============================================================ */
+// Deploy
 
 export async function deployTrainerPokemon(
   trainer,
@@ -55,9 +53,7 @@ export async function deployTrainerPokemon(
   }
 }
 
-/* ============================================================
- * RECALL
- * ============================================================ */
+// Recall
 
 export async function recallTrainerPokemon(trainer, pokemon, { scene = canvas.scene } = {}) {
   /*
@@ -82,9 +78,7 @@ export async function recallTrainerPokemon(trainer, pokemon, { scene = canvas.sc
   return state;
 }
 
-/* ============================================================
- * SWITCH TOKEN PLACEMENT
- * ============================================================ */
+// Switch token placement
 
 function resolveSwitchPosition(outgoing, scene) {
   const outgoingToken = findPokemonTokenDocuments(outgoing, scene)[0] ?? null;
@@ -148,9 +142,7 @@ async function rollbackIncomingSwitchToken(incoming, tokenResult, scene) {
   }
 }
 
-/* ============================================================
- * SWITCH
- * ============================================================ */
+// Switch
 
 export async function switchTrainerPokemon(
   trainer,

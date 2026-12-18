@@ -12,12 +12,12 @@ const ANGER_SHELL_ABILITY_ID = "anger-shell";
 
 const pendingLongRests = new Set();
 
-/* ============================================================
- * DEFINITIONS
+/*
+ * Definitions
  *
  * Nuevas Abilities por umbral de HP pueden agregarse aquí
  * sin modificar el pipeline.
- * ============================================================ */
+ */
 
 const HP_THRESHOLD_DEFINITIONS = new Map([
   [
@@ -31,9 +31,7 @@ const HP_THRESHOLD_DEFINITIONS = new Map([
 
 const HP_THRESHOLD_HANDLERS = new Map([[ANGER_SHELL_ABILITY_ID, activateAngerShell]]);
 
-/* ============================================================
- * ABILITY ITEM
- * ============================================================ */
+// Ability item
 
 function abilityItem(actor, abilityId) {
   return (
@@ -45,9 +43,7 @@ function abilityItem(actor, abilityId) {
   );
 }
 
-/* ============================================================
- * ABILITY STATE EFFECT
- * ============================================================ */
+// Ability state effect
 
 function abilityStateEffect(actor, abilityId) {
   return (
@@ -60,9 +56,7 @@ function abilityStateEffect(actor, abilityId) {
   );
 }
 
-/* ============================================================
- * TRIGGERED ABILITIES
- * ============================================================ */
+// Triggered abilities
 
 function triggeredThresholdAbilities(actor, state) {
   const triggered = [];
@@ -82,8 +76,8 @@ function triggeredThresholdAbilities(actor, state) {
   return triggered;
 }
 
-/* ============================================================
- * PRE APPLY DAMAGE
+/*
+ * Pre apply damage
  *
  * Aquí todavía conocemos:
  *
@@ -91,7 +85,7 @@ function triggeredThresholdAbilities(actor, state) {
  * HP posterior previsto
  *
  * pero todavía NO activamos la Ability.
- * ============================================================ */
+ */
 
 function onPreApplyDamage(actor, amount, updates, options) {
   if (Number(amount) <= 0) {
@@ -115,15 +109,15 @@ function onPreApplyDamage(actor, amount, updates, options) {
   options[MODULE_ID][HP_THRESHOLD_MARKER] = abilityIds;
 }
 
-/* ============================================================
- * CAPPED ABILITY INCREASE
+/*
+ * Capped ability increase
  *
  * Ejemplos:
  *
  * 18 → +2 → 20
  * 21 → +1 → 22
  * 22 → +0
- * ============================================================ */
+ */
 
 function cappedAbilityIncrease(actor, abilityId, amount, maximum) {
   const current = Number(actor?.system?.abilities?.[abilityId]?.value ?? 0);
@@ -137,9 +131,7 @@ function cappedAbilityIncrease(actor, abilityId, amount, maximum) {
   return Math.max(0, target - current);
 }
 
-/* ============================================================
- * ANGER SHELL
- * ============================================================ */
+// Anger shell
 
 async function activateAngerShell(actor) {
   if (abilityStateEffect(actor, ANGER_SHELL_ABILITY_ID)) {
@@ -240,9 +232,7 @@ async function activateAngerShell(actor) {
   });
 }
 
-/* ============================================================
- * APPLY DAMAGE
- * ============================================================ */
+// Apply damage
 
 function onApplyDamage(actor, amount, options) {
   if (Number(amount) <= 0) {
@@ -272,14 +262,14 @@ async function processThresholdAbilities(actor, abilityIds) {
   }
 }
 
-/* ============================================================
- * LONG REST LIFECYCLE
+/*
+ * Long rest lifecycle
  *
  * restCompleted sirve para Short y Long Rest.
  *
  * Por eso registramos qué Actor inició específicamente
  * un Long Rest y solo entonces limpiamos los efectos.
- * ============================================================ */
+ */
 
 function onPreLongRest(actor) {
   if (actor?.uuid) {
@@ -341,9 +331,7 @@ function onRestCompleted(actor) {
   });
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

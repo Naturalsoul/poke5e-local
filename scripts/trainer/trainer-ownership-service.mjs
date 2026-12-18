@@ -6,9 +6,7 @@ const MODULE_ID = "poke5e-local";
 
 const TRAINER_OWNERSHIP_SYNCHRONIZATIONS = new Set();
 
-/* ============================================================
- * ACTOR IDENTIFICATION
- * ============================================================ */
+// Actor identification
 
 function pokemonTrainerUuid(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -28,9 +26,7 @@ function pokemonBelongsToTrainer(trainer, pokemon) {
   );
 }
 
-/* ============================================================
- * CURRENT USER PERMISSIONS
- * ============================================================ */
+// Current user permissions
 
 function hasOwnerPermission(document, user = game.user) {
   if (user?.isGM) {
@@ -52,9 +48,7 @@ export function canCurrentUserOperateTrainerPokemon(trainer, pokemon) {
   return hasOwnerPermission(trainer) && hasOwnerPermission(pokemon);
 }
 
-/* ============================================================
- * OWNERSHIP SYNCHRONIZATION
- * ============================================================ */
+// Ownership synchronization
 
 function ownershipSnapshot(document) {
   return foundry.utils.deepClone(document?.ownership ?? {});
@@ -236,9 +230,7 @@ async function synchronizeTrainerSharedOwnership(trainer) {
   }
 }
 
-/* ============================================================
- * OWNERSHIP CHANGE DETECTION
- * ============================================================ */
+// Ownership change detection
 
 function ownershipChanged(changes) {
   if (!changes || typeof changes !== "object") {
@@ -280,9 +272,7 @@ async function synchronizeExistingOwnership() {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerTrainerOwnershipService() {
   Hooks.on("createActor", onCreateActor);

@@ -97,9 +97,7 @@ export function getDocumentFlag(document, key) {
   return document?.flags?.[MODULE_ID]?.[key];
 }
 
-/* ============================================================
- * SETTINGS
- * ============================================================ */
+// Settings
 
 export function getWorldLanguage() {
   try {
@@ -117,9 +115,7 @@ export async function setWorldLanguage(language) {
   }
 }
 
-/* ============================================================
- * STRING / VALUE HELPERS
- * ============================================================ */
+// String / value helpers
 
 export function localized(value, language, fallback = "") {
   if (typeof value === "string") {

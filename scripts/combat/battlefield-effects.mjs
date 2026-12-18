@@ -1,7 +1,7 @@
 import { activeTerrain, activeWeathers, battlefield } from "./battlefield-service.mjs";
 
-/* ============================================================
- * BATTLEFIELD EFFECTS
+/*
+ * Battlefield effects
  *
  * Shows the combat's weather and terrain on its scene:
  * - the weather as an FXMaster preset (rain, sandstorm, hail...);
@@ -10,7 +10,7 @@ import { activeTerrain, activeWeathers, battlefield } from "./battlefield-servic
  * The active GM keeps the scene in step with the battlefield; what it started is remembered on the scene
  * (flags.poke5e-local.battlefieldFx), so the GM's own FXMaster effects are never touched.
  * Without FXMaster (or Sequencer and JB2A for the animation) the weather still works, just without effects.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SETTING = "battlefieldEffects";
@@ -110,9 +110,7 @@ export function wantedEffects(combat, on = true) {
   };
 }
 
-/* ============================================================
- * ANIMATION
- * ============================================================ */
+// Animation
 
 const canAnimate = () =>
   active("sequencer") && active("JB2A_DnD5e") && typeof globalThis.Sequence === "function";
@@ -145,9 +143,7 @@ function playTerrainAnimation(combat, terrain) {
   logged(sequence.play());
 }
 
-/* ============================================================
- * SYNC
- * ============================================================ */
+// Sync
 
 // Stops the weather this module started and plays the new one. Returns what to remember for stopping it.
 async function syncWeather(scene, current, wanted) {

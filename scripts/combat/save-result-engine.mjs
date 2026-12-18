@@ -4,9 +4,7 @@ const MODULE_ID = "poke5e-local";
 
 const RESOLUTION_FLAG = "saveResultResolution";
 
-/* ============================================================
- * REGISTRATION
- * ============================================================ */
+// Registration
 
 export function registerSaveResultEngine() {
   Hooks.on("dnd5e.renderChatMessage", onRenderChatMessage);
@@ -16,9 +14,7 @@ export function registerSaveResultEngine() {
   console.log(`[${MODULE_ID}] Save Result Engine registrado.`);
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 function onRenderChatMessage(message, html) {
   const item = message.getAssociatedItem?.();
@@ -75,9 +71,7 @@ function onRenderChatMessage(message, html) {
   updateButton(button, message);
 }
 
-/* ============================================================
- * CLICK
- * ============================================================ */
+// Click
 
 function onDocumentClick(event) {
   const button = event.target.closest('[data-poke5e-action="resolve-save-result"]');
@@ -102,9 +96,7 @@ function onDocumentClick(event) {
   });
 }
 
-/* ============================================================
- * RESOLUTION
- * ============================================================ */
+// Resolution
 
 async function resolveSaveResult(messageId, button) {
   const message = game.messages.get(messageId);
@@ -314,9 +306,7 @@ async function resolveSaveResult(messageId, button) {
   updateButton(button, message);
 }
 
-/* ============================================================
- * FORMULA
- * ============================================================ */
+// Formula
 
 function buildRepeatedFormula(formulaPerFailure, failures) {
   const base = String(formulaPerFailure ?? "").trim();
@@ -345,17 +335,13 @@ function buildRepeatedFormula(formulaPerFailure, failures) {
   ).join(" + ");
 }
 
-/* ============================================================
- * MESSAGE STATE
- * ============================================================ */
+// Message state
 
 async function saveResolution(message, data) {
   await message.setFlag(MODULE_ID, RESOLUTION_FLAG, data);
 }
 
-/* ============================================================
- * BUTTON
- * ============================================================ */
+// Button
 
 function updateButton(button, message) {
   if (!button || !message) {

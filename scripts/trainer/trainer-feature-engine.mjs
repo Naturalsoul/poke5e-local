@@ -26,9 +26,7 @@ const TACTICAL_RESOURCE_ID = "tacticalPoints";
 
 const TACTICIAN_RESOLVED_KEY = "poke5eTacticianResolved";
 
-/* ============================================================
- * TRAINER RESOLUTION
- * ============================================================ */
+// Trainer resolution
 
 function trainerFromPokemon(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -76,9 +74,7 @@ function pokemonFromActivityConfig(config) {
   return isPokemonActor(pokemon) ? pokemon : null;
 }
 
-/* ============================================================
- * POKÉMON TYPES
- * ============================================================ */
+// Pokémon types
 
 function pokemonTypes(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -108,9 +104,7 @@ function pokemonTypes(pokemon) {
   return [...new Set(types)];
 }
 
-/* ============================================================
- * SPECIALIZATION
- * ============================================================ */
+// Specialization
 
 /**
  * Calcula el bonus que las Specializations
@@ -157,9 +151,7 @@ export function getPokemonSpecializationSkillBonus(pokemon) {
   }, 0);
 }
 
-/* ============================================================
- * ACE TRAINER
- * ============================================================ */
+// Ace Trainer
 
 export function getPokemonAceTrainerBonus(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -169,9 +161,7 @@ export function getPokemonAceTrainerBonus(pokemon) {
   return trainerPathIdForPokemon(pokemon) === "ace-trainer" ? 1 : 0;
 }
 
-/* ============================================================
- * TYPE MASTER
- * ============================================================ */
+// Type Master
 
 function getTrainerSpecializationTypes(trainer) {
   const progression = getTrainerProgressionState(trainer);
@@ -225,13 +215,9 @@ export function getPokemonTypeMasterStabBonus(pokemon, moveItem) {
   return types.reduce((bonus, type) => (specializedTypes.has(type) ? bonus + 1 : bonus), 0);
 }
 
-/* ============================================================
- * RESEARCHER
- * ============================================================ */
+// Researcher
 
-/* ============================================================
- * PATH FEATURES DE NIVEL 5+ (pasivos)
- * ============================================================ */
+// Path features de nivel 5+ (pasivos)
 
 function trainerPathAtLevel(trainer, pathId, level) {
   return (
@@ -512,9 +498,7 @@ function requestResearcherSkillDecision({ pokemon, config, dialog, message, cont
   });
 }
 
-/* ============================================================
- * TACTICIAN
- * ============================================================ */
+// Tactician
 
 function trainerHasPath(trainer, pathId) {
   if (!isTrainerActor(trainer)) {
@@ -835,12 +819,12 @@ async function promptTactician(opportunity) {
   return result && typeof result === "object" ? result : null;
 }
 
-/* ============================================================
- * CATALOG ITEM HEALING
+/*
+ * Catalog item healing
  *
  * Potions, Revives and healing Berries roll their own formula from the chat card,
  * outside dnd5e's healing roll, so Nurse and Tactician are added here as extra parts.
- * ============================================================ */
+ */
 
 function itemUserTrainer(actor) {
   if (isTrainerActor(actor)) {
@@ -1045,9 +1029,7 @@ function requestTacticianHealingDecision({ config, dialog, message, opportunity 
   });
 }
 
-/* ============================================================
- * ROLL BONUS
- * ============================================================ */
+// Roll bonus
 
 function appendRollBonus(config, bonus) {
   const current = String(config.bonus ?? "").trim();
@@ -1055,9 +1037,7 @@ function appendRollBonus(config, bonus) {
   config.bonus = current ? `(${current}) + ${bonus}` : String(bonus);
 }
 
-/* ============================================================
- * SKILL CHECK
- * ============================================================ */
+// Skill check
 
 function onPreRollSkill(config, dialog, message) {
   if (isTrainerActor(config?.subject)) {
@@ -1136,9 +1116,7 @@ function appendGeneralistBonus(config) {
   }
 }
 
-/* ============================================================
- * ACE TRAINER — ATTACK
- * ============================================================ */
+// Ace Trainer — attack
 
 function appendAttackRollBonus(config, bonus, key = "aceTrainerAttack") {
   if (!Array.isArray(config?.rolls)) {
@@ -1274,18 +1252,16 @@ function onPostRollConfiguration(rolls, config) {
     return;
   }
 
-  /* ==========================================================
-   * TACTICIAN
+  /*
+   * Tactician
    *
    * Puede modificar healing de Items o Moves,
    * por eso se procesa ANTES de exigir kind=move.
-   * ========================================================== */
+   */
 
   applyTacticianHealingBonus(rolls, config?.[TACTICIAN_RESOLVED_KEY]);
 
-  /* ==========================================================
-   * FEATURES EXCLUSIVAS DE MOVES
-   * ========================================================== */
+  // Features exclusivas de Moves
 
   const moveItem = moveItemFromActivityConfig(config);
 
@@ -1322,9 +1298,7 @@ function onPostRollConfiguration(rolls, config) {
   }
 }
 
-/* ============================================================
- * TRAINER REST
- * ============================================================ */
+// Trainer rest
 
 function onTrainerRestCompleted(actor, result, config) {
   if (!isTrainerActor(actor)) {
@@ -1364,9 +1338,7 @@ function onTrainerRestCompleted(actor, result, config) {
   });
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerTrainerFeatureEngine() {
   Hooks.on("dnd5e.preRollSkill", onPreRollSkill);

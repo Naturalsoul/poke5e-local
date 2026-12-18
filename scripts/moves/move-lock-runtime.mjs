@@ -7,9 +7,7 @@ const MODULE_ID = "poke5e-local";
 
 const MOVE_LOCK_KIND = "pokemon-move-lock";
 
-/* ============================================================
- * NORMALIZE IDENTITY
- * ============================================================ */
+// Normalize identity
 
 function normalizedId(value) {
   return String(value ?? "")
@@ -37,9 +35,7 @@ function normalizedMoveIdentity({ moveId = null, itemUuid = null } = {}) {
   };
 }
 
-/* ============================================================
- * MOVE LOCK EFFECTS
- * ============================================================ */
+// Move lock effects
 
 function moveLockEffects(actor) {
   if (!actor) {
@@ -51,12 +47,12 @@ function moveLockEffects(actor) {
   );
 }
 
-/* ============================================================
- * MATCH LOCK
+/*
+ * Match lock
  *
  * moveId es la identidad canónica preferida.
  * itemUuid queda como fallback técnico.
- * ============================================================ */
+ */
 
 function matchesMoveLock(effect, identity) {
   const lock = effect.getFlag?.(MODULE_ID, "moveLock") ?? {};
@@ -80,20 +76,18 @@ function findMoveLockByIdentity(actor, identity) {
   return moveLockEffects(actor).find(effect => matchesMoveLock(effect, identity)) ?? null;
 }
 
-/* ============================================================
- * FIND LOCK
- * ============================================================ */
+// Find lock
 
 function findMoveLock(actor, item) {
   return findMoveLockByIdentity(actor, moveIdentityFromItem(item));
 }
 
-/* ============================================================
- * ACTIVE LOCK
+/*
+ * Active lock
  *
  * Cursed Body NO bloquea inmediatamente.
  * Solamente durante el SIGUIENTE turno.
- * ============================================================ */
+ */
 
 export function isMoveLocked(actor, item) {
   const effect = findMoveLock(actor, item);
@@ -101,9 +95,7 @@ export function isMoveLocked(actor, item) {
   return Boolean(effect && effect.getFlag?.(MODULE_ID, "nextTurnStarted") === true);
 }
 
-/* ============================================================
- * EFFECT SOURCE
- * ============================================================ */
+// Effect source
 
 function moveLockEffectSource({
   name,
@@ -148,9 +140,7 @@ function moveLockEffectSource({
   };
 }
 
-/* ============================================================
- * APPLY / REFRESH LOCK
- * ============================================================ */
+// Apply / Refresh lock
 
 export async function applyMoveLockUntilEndOfNextTurn(
   actor,

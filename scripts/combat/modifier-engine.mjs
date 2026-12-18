@@ -4,9 +4,7 @@ import { actorFromUuid } from "../core/foundry-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * TEMPLATE DE MODIFICADOR
- * ============================================================ */
+// Template de modificador
 
 function modifierTemplate(item) {
   if (!item) {
@@ -18,17 +16,13 @@ function modifierTemplate(item) {
   );
 }
 
-/* ============================================================
- * ¿ACUMULABLE?
- * ============================================================ */
+// ¿Acumulable?
 
 function isStackable(effect) {
   return Number(effect?.getFlag(MODULE_ID, "maxStacks") ?? 1) > 1;
 }
 
-/* ============================================================
- * BUSCAR MODIFICADOR YA ACTIVO
- * ============================================================ */
+// Buscar modificador ya activo
 
 function existingModifier(actor, stackKey) {
   return (
@@ -41,9 +35,7 @@ function existingModifier(actor, stackKey) {
   );
 }
 
-/* ============================================================
- * TOKEN DEL ACTOR EN LA ESCENA ACTUAL
- * ============================================================ */
+// Token del Actor en la escena actual
 
 function tokenForActor(actor) {
   if (!actor) {
@@ -68,9 +60,7 @@ function tokenForActor(actor) {
   return canvas.tokens?.placeables?.find(token => token.actor?.id === actor.id) ?? null;
 }
 
-/* ============================================================
- * CONTEXTO DEL ORIGEN
- * ============================================================ */
+// Contexto del origen
 
 // side: the source's disposition for targeted attacks, null otherwise.
 function sourceStackKey(template, baseStackKey, side, actor) {
@@ -128,8 +118,8 @@ function sourceContext(item, template) {
   };
 }
 
-/* ============================================================
- * ESCALAR CHANGES
+/*
+ * Escalar changes
  *
  * Growl:
  *
@@ -142,7 +132,7 @@ function sourceContext(item, template) {
  * stack 1 = AC -1
  * stack 2 = AC -2
  * stack 3 = AC -3
- * ============================================================ */
+ */
 
 function scaledChanges(template, count) {
   const base = template.getFlag(MODULE_ID, "baseChanges") ?? Array.from(template.changes ?? []);
@@ -160,9 +150,7 @@ function scaledChanges(template, count) {
   });
 }
 
-/* ============================================================
- * NOMBRE DINÁMICO
- * ============================================================ */
+// Nombre dinámico
 
 function effectDisplayName(template, count, max) {
   /*
@@ -191,9 +179,7 @@ function effectDisplayName(template, count, max) {
   return max > 1 ? `${base} (${count}/${max})` : base;
 }
 
-/* ============================================================
- * CREAR PRIMER STACK
- * ============================================================ */
+// Crear primer stack
 
 async function createFirstStack(actor, template, context, dependentOn) {
   const source = template.toObject();
@@ -246,18 +232,14 @@ async function createFirstStack(actor, template, context, dependentOn) {
   return created[0];
 }
 
-/* ============================================================
- * AUMENTAR INTENSIDAD
- * ============================================================ */
+// Aumentar intensidad
 
 async function increaseStack(actor, existing, template) {
   const current = Math.max(1, Number(existing.getFlag(MODULE_ID, "stackCount") ?? 1));
 
   const max = Math.max(1, Number(template.getFlag(MODULE_ID, "maxStacks") ?? 1));
 
-  /* ==========================================================
-   * MÁXIMO
-   * ========================================================== */
+  // Máximo
 
   if (current >= max) {
     ui.notifications.info(`${existing.name}: máximo alcanzado.`);
@@ -271,9 +253,7 @@ async function increaseStack(actor, existing, template) {
     };
   }
 
-  /* ==========================================================
-   * SIGUIENTE NIVEL
-   * ========================================================== */
+  // Siguiente nivel
 
   const next = current + 1;
 
@@ -296,9 +276,7 @@ async function increaseStack(actor, existing, template) {
   };
 }
 
-/* ============================================================
- * APLICAR / ACUMULAR
- * ============================================================ */
+// Aplicar / acumular
 
 export async function applyPokemonMoveModifier(actor, item, { dependentOn = null } = {}) {
   const template = modifierTemplate(item);
@@ -317,9 +295,7 @@ export async function applyPokemonMoveModifier(actor, item, { dependentOn = null
 
   const existing = existingModifier(actor, stackKey);
 
-  /* ==========================================================
-   * PRIMERA APLICACIÓN
-   * ========================================================== */
+  // Primera aplicación
 
   if (!existing) {
     const created = await createFirstStack(actor, template, context, dependentOn);
@@ -333,9 +309,7 @@ export async function applyPokemonMoveModifier(actor, item, { dependentOn = null
     };
   }
 
-  /* ==========================================================
-   * ACUMULAR
-   * ========================================================== */
+  // Acumular
 
   // Un nuevo impacto reinicia "hasta el final de su próximo turno".
   if (existing.getFlag(MODULE_ID, "expireAtEndOfNextTurn")) {
@@ -356,16 +330,12 @@ export async function applyPokemonMoveModifier(actor, item, { dependentOn = null
   return result;
 }
 
-/* ============================================================
- * OBJETIVOS GUARDADOS EN EL BOTÓN
- * ============================================================ */
+// Objetivos guardados en el botón
 
 function buttonTargets(button, item) {
   const targetMode = button.dataset.targetMode;
 
-  /* ==========================================================
-   * SELF
-   * ========================================================== */
+  // Self
 
   if (targetMode === "self") {
     const actor = actorFromUuid(button.dataset.sourceActorUuid) ?? item.actor;
@@ -373,9 +343,7 @@ function buttonTargets(button, item) {
     return actor ? [actor] : [];
   }
 
-  /* ==========================================================
-   * TARGETS CAPTURADOS AL USAR EL MOVE
-   * ========================================================== */
+  // Targets capturados al usar el Move
 
   let uuids = [];
 
@@ -406,8 +374,8 @@ function buttonTargets(button, item) {
   return [...new Map(actors.map(actor => [actor.uuid, actor])).values()];
 }
 
-/* ============================================================
- * INSERTAR BOTÓN ANTES DE CREAR EL USAGE MESSAGE
+/*
+ * Insertar botón antes de crear el usage message
  *
  * Este es el punto importante.
  *
@@ -419,7 +387,7 @@ function buttonTargets(button, item) {
  *
  * y nosotros modificamos ese HTML ANTES
  * de guardar el ChatMessage.
- * ============================================================ */
+ */
 
 function onPreCreateUsageMessage(activity, messageConfig) {
   const item = activity?.item;
@@ -432,9 +400,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
     return;
   }
 
-  /* ==========================================================
-   * SOLO MOVES POKE5E
-   * ========================================================== */
+  // Solo Moves Poke5e
 
   if (item.getFlag(MODULE_ID, "kind") !== "move") {
     return;
@@ -454,9 +420,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
     return;
   }
 
-  /* ==========================================================
-   * PARSEAR HTML
-   * ========================================================== */
+  // Parsear HTML
 
   const wrapper = document.createElement("div");
 
@@ -471,9 +435,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
     return;
   }
 
-  /* ==========================================================
-   * BUSCAR / CREAR CARD BUTTONS
-   * ========================================================== */
+  // Buscar / crear card buttons
 
   let buttons = card.querySelector(".card-buttons");
 
@@ -491,9 +453,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
     }
   }
 
-  /* ==========================================================
-   * TARGETS CAPTURADOS POR D&D5e
-   * ========================================================== */
+  // Targets capturados por D&D5e
 
   const targetDescriptors =
     foundry.utils.getProperty(
@@ -508,9 +468,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
 
     .filter(Boolean);
 
-  /* ==========================================================
-   * CREAR BOTÓN
-   * ========================================================== */
+  // Crear botón
 
   const button = document.createElement("button");
 
@@ -548,9 +506,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
 
   buttons.appendChild(button);
 
-  /* ==========================================================
-   * GUARDAR NUEVO HTML
-   * ========================================================== */
+  // Guardar nuevo HTML
 
   messageConfig.data.content = wrapper.innerHTML;
 
@@ -575,15 +531,15 @@ function onPreCreateUsageMessage(activity, messageConfig) {
   console.debug(`[${MODULE_ID}] Botón acumulable insertado en ${item.name}.`);
 }
 
-/* ============================================================
- * CLICK GLOBAL
+/*
+ * Click global
  *
  * El botón ya forma parte permanente del HTML
  * del ChatMessage.
  *
  * No dependemos de renderChatMessageHTML ni
  * dnd5e.renderChatMessage.
- * ============================================================ */
+ */
 
 async function onDocumentClick(event) {
   const button = event.target?.closest?.('[data-poke5e-action="stack-modifier"]');
@@ -657,9 +613,7 @@ async function onDocumentClick(event) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

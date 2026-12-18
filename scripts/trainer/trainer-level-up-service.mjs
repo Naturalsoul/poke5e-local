@@ -16,9 +16,7 @@ const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
 const ABILITY_SCORE_INCREASE_LEVELS = new Set([4, 8, 12, 16]);
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainer(trainer) {
   if (!isTrainerActor(trainer)) {
@@ -114,9 +112,7 @@ function mergeAbilityScoreGains(previous, increases) {
   );
 }
 
-/* ============================================================
- * PREVIEW
- * ============================================================ */
+// Preview
 
 export function getTrainerLevelUpPreview(trainer) {
   assertTrainer(trainer);
@@ -175,9 +171,7 @@ export function getTrainerLevelUpPreview(trainer) {
   };
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 async function resolveTrainerHpBase(mode) {
   if (mode === "fixed") {
@@ -207,9 +201,7 @@ async function resolveTrainerHpBase(mode) {
   };
 }
 
-/* ============================================================
- * CONFIGURATION
- * ============================================================ */
+// Configuration
 
 function resolvePathId(progression, requested) {
   const existingPathId = progression.path?.id ?? null;
@@ -311,9 +303,7 @@ function nextAbilityScoreIncreaseHistory(preview, progression, increases) {
   return history;
 }
 
-/* ============================================================
- * LEVEL UP
- * ============================================================ */
+// Level up
 
 async function configureOrRestore(trainer, configuration) {
   const snapshot = trainer.toObject();

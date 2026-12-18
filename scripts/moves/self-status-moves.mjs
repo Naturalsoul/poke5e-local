@@ -3,8 +3,8 @@ import { applyPokemonStatus } from "../pokemon/pokemon-status-service.mjs";
 import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { isPokemonRecoveryInProgress } from "../pokemon/pokemon-recovery-context.mjs";
 
-/* ============================================================
- * MOVES THAT CHANGE THEIR USER'S STATUS
+/*
+ * Moves that change their user's status
  *
  * - on use: Refresh cures its poison, paralysis or burn; Flame Wheel and Fusion Flare thaw it out;
  * - at the end of its turn: Rest puts it to sleep, Thrash confuses it, and so does Petal Dance used
@@ -14,7 +14,7 @@ import { isPokemonRecoveryInProgress } from "../pokemon/pokemon-recovery-context
  *   the end of the target's next turn unless it leaves the battle, and Venom Drench turns poison into
  *   badly poisoned (a failed save against it poisons, through the status table).
  * The statuses go through the Turn Engine, so immunities and the one non-volatile rule still apply.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const PENDING_FLAG = "selfStatusAtEndOfTurn";

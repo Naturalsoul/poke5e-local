@@ -18,9 +18,7 @@ const PRESERVED_POKEMON_STATE_FLAGS = [
   "gender",
 ];
 
-/* ============================================================
- * ACTOR UPDATE
- * ============================================================ */
+// Actor update
 
 export async function updateActor(actor, source) {
   const hpSnapshot = getHpSnapshot(actor);
@@ -161,9 +159,7 @@ async function replaceManagedActorEffects(actor, effectSources) {
   await actor.createEmbeddedDocuments("ActiveEffect", newManagedEffects);
 }
 
-/* ============================================================
- * ACTOR STATE
- * ============================================================ */
+// Actor state
 
 function getHpSnapshot(actor) {
   const hp = actor.system?.attributes?.hp ?? actor._source?.system?.attributes?.hp ?? {};
@@ -217,9 +213,7 @@ function preserveHp(updateData, snapshot) {
   hp.temp = Math.max(0, snapshot.temp);
 }
 
-/* ============================================================
- * MOVE / ABILITY STATE
- * ============================================================ */
+// Move / ability state
 
 function collectManagedItemState(actor) {
   const state = new Map();
@@ -267,9 +261,7 @@ function restoreManagedItemState(items, state) {
   }
 }
 
-/* ============================================================
- * RAW EMBEDDED ITEM ACCESS
- * ============================================================ */
+// Raw embedded item access
 
 function rawActorItems(actor) {
   return Array.isArray(actor?._source?.items) ? actor._source.items : [];
@@ -316,9 +308,7 @@ function getRawModuleFlags(item) {
   return item?.flags?.[MODULE_ID] ?? {};
 }
 
-/* ============================================================
- * SAFE ITEM DELETION
- * ============================================================ */
+// Safe item deletion
 
 async function deleteManagedItemsSafely(actor, ids) {
   const requestedIds = [...new Set(ids.filter(Boolean))];

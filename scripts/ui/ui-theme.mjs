@@ -1,12 +1,12 @@
-/* ============================================================
- * SHEET DESIGN
+/*
+ * Sheet design
  *
  * Each player picks the design of the module's sheets, so the look
  * can follow the campaign. A design is a class on <body>
  * (poke5e-design-<id>): "rocket" is the module's own look, "dnd5e"
  * gives back dnd5e's sheet and recolours the module's panels with
  * its colours (styles/theme.css, styles/trainer.css).
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SETTING = "sheetDesign";

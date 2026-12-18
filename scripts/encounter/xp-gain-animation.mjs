@@ -1,11 +1,11 @@
 import { playPokemonCry } from "../pokemon/pokemon-cry-service.mjs";
 
-/* ============================================================
- * EXP GAIN ANIMATION
+/*
+ * EXP gain animation
  *
  * The games' EXP bar: it fills while the number counts up and ticks, and if the Pokémon can level up it flashes,
  * plays a short fanfare and its cry, and offers the level-up. The sounds are synthesized (no audio files).
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 

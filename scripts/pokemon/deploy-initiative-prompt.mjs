@@ -1,9 +1,9 @@
-/* ============================================================
- * DEPLOY INITIATIVE PROMPT
+/*
+ * Deploy initiative prompt
  *
  * A Pokémon deployed while a combat waits to start gets a card whispered to its owners and the GM,
  * with a button that rolls its initiative and adds it to that combat.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const FLAG = "deployInitiative";

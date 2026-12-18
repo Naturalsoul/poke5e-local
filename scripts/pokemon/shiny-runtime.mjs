@@ -4,9 +4,7 @@ import { resolvePokemonTokenSource } from "./pokemon-token-media-service.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertPokemonActor(actor) {
   if (actor?.documentName !== "Actor" || actor.getFlag?.(MODULE_ID, "kind") !== "pokemon") {
@@ -14,9 +12,7 @@ function assertPokemonActor(actor) {
   }
 }
 
-/* ============================================================
- * STATE
- * ============================================================ */
+// State
 
 function normalizeRoll(value) {
   if (value === null || value === undefined || value === "") {
@@ -58,9 +54,7 @@ export function getPokemonShinyState(actor) {
   return normalizeState(actor.getFlag?.(MODULE_ID, "shiny"));
 }
 
-/* ============================================================
- * MEDIA
- * ============================================================ */
+// Media
 
 function pokemonMedia(actor) {
   const media = actor?.getFlag?.(MODULE_ID, "media");
@@ -158,9 +152,7 @@ function tokenDocumentsForActor(actor, tokenDocument) {
   return [...documents.values()];
 }
 
-/* ============================================================
- * ARTWORK SYNC
- * ============================================================ */
+// Artwork sync
 
 export async function synchronizePokemonShinyArtwork(actor, { tokenDocument = null } = {}) {
   assertPokemonActor(actor);
@@ -318,9 +310,7 @@ export async function synchronizeAllPokemonShinyArtwork({ notify = false } = {})
   };
 }
 
-/* ============================================================
- * ASSIGN
- * ============================================================ */
+// Assign
 
 export async function assignPokemonShinyState(
   actor,
@@ -360,9 +350,7 @@ export async function assignPokemonShinyState(
   return getPokemonShinyState(actor);
 }
 
-/* ============================================================
- * ROLL
- * ============================================================ */
+// Roll
 
 export async function rollPokemonShiny(actor, { ruleId, tokenDocument = null } = {}) {
   assertPokemonActor(actor);

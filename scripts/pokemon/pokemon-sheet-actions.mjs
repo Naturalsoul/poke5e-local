@@ -227,9 +227,7 @@ const LABELS = {
   },
 };
 
-/* ============================================================
- * LANGUAGE
- * ============================================================ */
+// Language
 
 function getLabels() {
   const language = game.settings.get(MODULE_ID, "language") === "en" ? "en" : "es";
@@ -237,9 +235,7 @@ function getLabels() {
   return LABELS[language];
 }
 
-/* ============================================================
- * PERMISSIONS
- * ============================================================ */
+// Permissions
 
 function assertPokemonOperationPermission({ trainer, pokemon, labels }) {
   if (game.user.isGM) {
@@ -251,9 +247,7 @@ function assertPokemonOperationPermission({ trainer, pokemon, labels }) {
   }
 }
 
-/* ============================================================
- * MOVE RESOLUTION
- * ============================================================ */
+// Move resolution
 
 function resolveMove(pokemon, moveId) {
   const move = pokemon.items.get(String(moveId ?? ""));
@@ -335,9 +329,7 @@ async function updateMovePp({ pokemon, moveId, value, labels }) {
   };
 }
 
-/* ============================================================
- * ITEM DETAILS
- * ============================================================ */
+// Item details
 
 function resolveInspectableItem(pokemon, itemId) {
   const item = pokemon.items.get(String(itemId ?? ""));
@@ -429,9 +421,7 @@ async function deletePokemonItem({ pokemon, itemId, labels }) {
   return true;
 }
 
-/* ============================================================
- * HELD ITEM
- * ============================================================ */
+// Held item
 
 async function removePokemonHeldItem({ pokemon, itemId, labels }) {
   const heldItem = getPokemonHeldItem(pokemon);
@@ -509,9 +499,7 @@ async function transferPokemonHeldItem({ trainer, pokemon, itemId, labels }) {
   return true;
 }
 
-/* ============================================================
- * NATURE
- * ============================================================ */
+// Nature
 
 async function updatePokemonNature({ pokemon, natureId, labels }) {
   if (!game.user.isGM) {
@@ -537,9 +525,7 @@ async function updatePokemonNature({ pokemon, natureId, labels }) {
   return result.nature;
 }
 
-/* ============================================================
- * SHINY
- * ============================================================ */
+// Shiny
 
 async function updatePokemonShinyState({ pokemon, value, labels }) {
   if (!game.user.isGM) {
@@ -573,9 +559,7 @@ async function updatePokemonShinyState({ pokemon, value, labels }) {
   });
 }
 
-/* ============================================================
- * GENDER
- * ============================================================ */
+// Gender
 
 async function updatePokemonGender({ pokemon, genderId, labels }) {
   if (!game.user.isGM) {
@@ -585,9 +569,7 @@ async function updatePokemonGender({ pokemon, genderId, labels }) {
   return replacePokemonGender(pokemon, genderId);
 }
 
-/* ============================================================
- * TYPES
- * ============================================================ */
+// Types
 
 async function updatePokemonTypes({ root, pokemon, labels }) {
   if (!game.user.isGM) {
@@ -652,9 +634,7 @@ async function updatePokemonTypes({ root, pokemon, labels }) {
   }
 }
 
-/* ============================================================
- * TRAINER
- * ============================================================ */
+// Trainer
 
 async function openPokemonTrainer({ trainer, pokemon, labels }) {
   if (!trainer) {
@@ -705,9 +685,7 @@ function toggleTechnicalDetails({ root, button, labels }) {
   button.classList.toggle("is-active", willOpen);
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 // Typed in the sheet like EXP: a value, or +N / -N.
 async function setPokemonHp({ pokemon, value, labels }) {
@@ -754,9 +732,7 @@ async function adjustPokemonHp({ pokemon, delta, labels }) {
   });
 }
 
-/* ============================================================
- * ABILITY ROLLS
- * ============================================================ */
+// Ability rolls
 
 async function executeAbilityRoll({ pokemon, abilityId, rollType, labels }) {
   const normalizedAbilityId = String(abilityId ?? "")
@@ -796,9 +772,7 @@ async function executeAbilityRoll({ pokemon, abilityId, rollType, labels }) {
   throw new Error(labels.invalidAbilityRoll);
 }
 
-/* ============================================================
- * SKILL ROLLS
- * ============================================================ */
+// Skill rolls
 
 async function executeSkillRoll({ pokemon, skillId, labels }) {
   const normalizedSkillId = String(skillId ?? "")
@@ -822,9 +796,7 @@ async function executeSkillRoll({ pokemon, skillId, labels }) {
   });
 }
 
-/* ============================================================
- * INITIATIVE
- * ============================================================ */
+// Initiative
 
 async function executeInitiativeRoll({ pokemon, labels }) {
   if (typeof pokemon.rollInitiativeDialog !== "function") {
@@ -834,9 +806,7 @@ async function executeInitiativeRoll({ pokemon, labels }) {
   await pokemon.rollInitiativeDialog();
 }
 
-/* ============================================================
- * EXPERIENCE
- * ============================================================ */
+// Experience
 
 async function updatePokemonExperience({ pokemon, value, labels }) {
   const normalizedValue = String(value ?? "")
@@ -868,9 +838,7 @@ async function updatePokemonExperience({ pokemon, value, labels }) {
   return setPokemonExperience(pokemon, normalizedValue);
 }
 
-/* ============================================================
- * CONCENTRATION
- * ============================================================ */
+// Concentration
 
 async function endConcentration({ pokemon, effectId, labels }) {
   if (!game.user.isGM) {
@@ -884,9 +852,7 @@ async function endConcentration({ pokemon, effectId, labels }) {
   }
 }
 
-/* ============================================================
- * UI STATE
- * ============================================================ */
+// UI state
 
 const disabledBeforeBusy = new WeakMap();
 
@@ -906,9 +872,7 @@ function setBusy(root, busy) {
   }
 }
 
-/* ============================================================
- * ON-DEMAND EVOLUTION
- * ============================================================ */
+// On-demand evolution
 
 async function evolvePokemonFromSheet({ pokemon, labels }) {
   if (!game.user.isGM) {
@@ -932,13 +896,9 @@ async function evolvePokemonFromSheet({ pokemon, labels }) {
   return result;
 }
 
-/* ============================================================
- * ACTIVATE
- * ============================================================ */
+// Activate
 
-/* ============================================================
- * SHEET EVENT HANDLERS
- * ============================================================ */
+// Sheet event handlers
 
 async function onMoveEffectClick({ root, pokemon, refresh, button, action }) {
   if (root.classList.contains("is-busy")) {

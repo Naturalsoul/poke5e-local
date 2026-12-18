@@ -29,15 +29,15 @@ import {
   moveInSleeves,
 } from "./trainer-bag-rules.mjs";
 
-/* ============================================================
- * TRAINER BAG
+/*
+ * Trainer bag
  *
  * A roll-top pack unrolled on the table: the trainer's label on
  * the rolled top, the five pockets open side by side as sewn
  * sleeves, the chosen item on a luggage tag, and the party
  * clipped to the strap beside the coin purse.
  * Styles: styles/trainer-bag.css.
- * ============================================================ */
+ */
 
 const APP_ID = "poke5e-bag";
 const MODULE_ID = "poke5e-local";

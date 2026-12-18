@@ -31,8 +31,8 @@ const CONTACT_REACTIVE_ABILITIES = new Set([
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * DEFINITIONS
+/*
+ * Definitions
  *
  * Primera familia:
  *
@@ -42,7 +42,7 @@ const MODULE_ID = "poke5e-local";
  *
  * Un Pokémon tiene una única Ability activa, por lo que
  * nunca acumulamos varias definiciones simultáneamente.
- * ============================================================ */
+ */
 
 const REACTIVE_HIT_ABILITY_DEFINITIONS = new Map([
   [
@@ -185,8 +185,8 @@ const REACTIVE_HIT_ABILITY_DEFINITIONS = new Map([
   ],
 ]);
 
-/* ============================================================
- * EFFECT HANDLERS
+/*
+ * Effect handlers
  *
  * Posteriormente podremos agregar:
  *
@@ -196,7 +196,7 @@ const REACTIVE_HIT_ABILITY_DEFINITIONS = new Map([
  * movement
  *
  * sin convertir onAttackOutcome() en un switch gigante.
- * ============================================================ */
+ */
 
 const REACTIVE_EFFECT_HANDLERS = new Map([
   ["damage", applyReactiveDamage],
@@ -236,9 +236,7 @@ function damageTypeLabel(damageType) {
   return labels[language()]?.[damageType] ?? damageType;
 }
 
-/* ============================================================
- * ACTIVE REACTIVE ABILITY
- * ============================================================ */
+// Active reactive ability
 
 function activeReactiveDefinition(actor) {
   for (const [abilityId, definition] of REACTIVE_HIT_ABILITY_DEFINITIONS) {
@@ -263,8 +261,8 @@ function abilityDisplayName(actor, abilityId) {
   return item?.name ?? abilityId;
 }
 
-/* ============================================================
- * OPTIONAL TRIGGER DECISION
+/*
+ * Optional trigger decision
  *
  * Poke5e distingue entre:
  *
@@ -273,7 +271,7 @@ function abilityDisplayName(actor, abilityId) {
  *
  * Las Abilities opcionales deben consultar al propietario
  * del Pokémon antes de tirar.
- * ============================================================ */
+ */
 
 function reactiveDecisionUser(actor) {
   const users = Array.from(game.users ?? []);
@@ -371,12 +369,12 @@ async function confirmOptionalReactiveTrigger({
   }
 }
 
-/* ============================================================
- * SOURCE PROFICIENCY
+/*
+ * Source proficiency
  *
  * El PB pertenece al Pokémon que posee la Ability,
  * no al atacante.
- * ============================================================ */
+ */
 
 function sourceProficiencyBonus(actor) {
   const candidates = [
@@ -398,9 +396,7 @@ function sourceProficiencyBonus(actor) {
   return 0;
 }
 
-/* ============================================================
- * TRIGGER ROLL
- * ============================================================ */
+// Trigger roll
 
 async function rollReactiveTrigger(formula) {
   const roll = Roll.create(formula);
@@ -446,8 +442,8 @@ function matchesReactiveTrigger(definition, roll) {
   return true;
 }
 
-/* ============================================================
- * DAMAGE EFFECT
+/*
+ * Damage effect
  *
  * IMPORTANTE:
  *
@@ -466,7 +462,7 @@ function matchesReactiveTrigger(definition, roll) {
  * - resistencias
  * - vulnerabilidades
  * - inmunidades
- * ============================================================ */
+ */
 
 async function applyReactiveDamage({ sourceActor, attacker, definition }) {
   if (definition.effect.amount !== "source-proficiency") {
@@ -503,8 +499,8 @@ async function applyReactiveDamage({ sourceActor, attacker, definition }) {
   };
 }
 
-/* ============================================================
- * STATUS EFFECT
+/*
+ * Status effect
  *
  * El factory de status es la única autoridad de la estructura
  * del ActiveEffect. Turn Engine conserva las validaciones de:
@@ -512,7 +508,7 @@ async function applyReactiveDamage({ sourceActor, attacker, definition }) {
  * - inmunidad;
  * - Grace Period;
  * - exclusividad no-volátil.
- * ============================================================ */
+ */
 
 async function applyReactiveStatus({ sourceActor, attacker, abilityId, definition }) {
   const status = definition.effect.status;
@@ -546,14 +542,14 @@ async function applyReactiveStatus({ sourceActor, attacker, abilityId, definitio
   };
 }
 
-/* ============================================================
- * MOVEMENT LOCK
+/*
+ * Movement lock
  *
  * Gooey:
  *
  * speed = 0
  * hasta el final del siguiente turno del atacante.
- * ============================================================ */
+ */
 
 async function applyReactiveMovementLock({ sourceActor, attacker, abilityId, definition }) {
   if (definition.effect?.speed !== 0 || definition.effect?.duration !== "end-of-next-turn") {
@@ -586,9 +582,7 @@ async function applyReactiveMovementLock({ sourceActor, attacker, abilityId, def
   };
 }
 
-/* ============================================================
- * FLINCH
- * ============================================================ */
+// Flinch
 
 async function applyReactiveFlinch({ attacker, abilityId }) {
   const application = await applyFlinched(attacker, {
@@ -606,14 +600,14 @@ async function applyReactiveFlinch({ attacker, abilityId }) {
   };
 }
 
-/* ============================================================
- * MOVE LOCK
+/*
+ * Move lock
  *
  * Cursed Body:
  *
  * el Move que produjo el impacto queda bloqueado
  * únicamente durante el siguiente turno del atacante.
- * ============================================================ */
+ */
 
 async function applyReactiveMoveLock({
   sourceActor,
@@ -674,9 +668,7 @@ async function applyReactiveMoveLock({
   };
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 function reactiveResultText(result, attacker) {
   if (!result) {
@@ -815,9 +807,7 @@ async function postReactiveResult({ sourceActor, attacker, abilityId, roll, trig
   });
 }
 
-/* ============================================================
- * ATTACK OUTCOME
- * ============================================================ */
+// Attack outcome
 
 async function onAttackOutcome(outcome, context) {
   if (
@@ -930,9 +920,7 @@ async function onAttackOutcome(outcome, context) {
   });
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

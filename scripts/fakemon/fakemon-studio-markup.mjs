@@ -9,9 +9,7 @@ export const SIZE_OPTIONS = ["tiny", "small", "medium", "large", "huge", "gargan
 
 export const STUDIO_TABS = new Set(["general", "stats", "moves", "evolution", "media"]);
 
-/* ============================================================
- * LIST
- * ============================================================ */
+// List
 
 export function renderSpeciesList(species, selectedId, language) {
   return species
@@ -114,9 +112,7 @@ export function renderEmptyEditor() {
   `;
 }
 
-/* ============================================================
- * EDITOR
- * ============================================================ */
+// Editor
 
 export function renderStudioTabs(selectedTab) {
   const tabs = [
@@ -198,9 +194,7 @@ export function renderStudioTabs(selectedTab) {
   `;
 }
 
-/* ============================================================
- * VALIDATION MARKUP
- * ============================================================ */
+// Validation markup
 
 export function renderValidation(validation) {
   if (!validation) {
@@ -230,9 +224,7 @@ export function renderValidation(validation) {
   `;
 }
 
-/* ============================================================
- * CATALOG DATALISTS
- * ============================================================ */
+// Catalog datalists
 
 export function renderCatalogDatalists(moves, abilities, language) {
   const moveOptions = moves
@@ -268,9 +260,7 @@ export function renderCatalogDatalists(moves, abilities, language) {
   `;
 }
 
-/* ============================================================
- * OFFICIAL TEMPLATE PICKER
- * ============================================================ */
+// Official template picker
 
 export function renderOfficialTemplatePicker(species, language) {
   const options = species
@@ -355,9 +345,7 @@ export function renderOfficialTemplatePicker(species, language) {
   `;
 }
 
-/* ============================================================
- * BACKUP MARKUP
- * ============================================================ */
+// Backup markup
 
 export function renderBackupFilePicker() {
   return `

@@ -8,9 +8,7 @@ const CRY_VOLUME = 0.45;
 
 const cryPathCache = new Map();
 
-/* ============================================================
- * SETTINGS
- * ============================================================ */
+// Settings
 
 export function registerPokemonCrySettings() {
   game.settings.register(MODULE_ID, CRIES_ENABLED_SETTING, {
@@ -28,9 +26,7 @@ export function registerPokemonCrySettings() {
   });
 }
 
-/* ============================================================
- * CRY ID
- * ============================================================ */
+// Cry ID
 
 function normalizeCryId(value) {
   return String(value ?? "")
@@ -98,9 +94,7 @@ function buildCryIdCandidates(sourceId) {
   ];
 }
 
-/* ============================================================
- * LOCAL ASSET RESOLUTION
- * ============================================================ */
+// Local asset resolution
 
 async function preloadCryPath(path) {
   try {
@@ -153,9 +147,7 @@ export async function resolvePokemonCryPath(pokemon) {
   return null;
 }
 
-/* ============================================================
- * PLAYBACK
- * ============================================================ */
+// Playback
 
 export async function playPokemonCry(pokemon, { broadcast = true } = {}) {
   if (!game.settings.get(MODULE_ID, CRIES_ENABLED_SETTING)) {

@@ -1,7 +1,7 @@
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * END OF NEXT TURN — FLAGS
+/*
+ * End of next turn — flags
  *
  * Contrato temporal reutilizable por cualquier ActiveEffect:
  *
@@ -9,7 +9,7 @@ const MODULE_ID = "poke5e-local";
  * -> nextTurnStarted = false
  * -> al inicio del siguiente turno = true
  * -> al final de ese turno se elimina
- * ============================================================ */
+ */
 
 export function endOfNextTurnFlags() {
   return {
@@ -19,9 +19,7 @@ export function endOfNextTurnFlags() {
   };
 }
 
-/* ============================================================
- * EFFECTS
- * ============================================================ */
+// Effects
 
 function endOfNextTurnEffects(actor) {
   if (!actor) {
@@ -33,9 +31,7 @@ function endOfNextTurnEffects(actor) {
   );
 }
 
-/* ============================================================
- * REFRESH
- * ============================================================ */
+// Refresh
 
 export async function refreshEndOfNextTurnDuration(effect) {
   if (!effect) {
@@ -47,9 +43,7 @@ export async function refreshEndOfNextTurnDuration(effect) {
   });
 }
 
-/* ============================================================
- * START OF NEXT TURN
- * ============================================================ */
+// Start of next turn
 
 export async function markEndOfNextTurnEffectsStarted(actor) {
   const updates = endOfNextTurnEffects(actor)
@@ -67,9 +61,7 @@ export async function markEndOfNextTurnEffectsStarted(actor) {
   await actor.updateEmbeddedDocuments("ActiveEffect", updates);
 }
 
-/* ============================================================
- * END OF NEXT TURN
- * ============================================================ */
+// End of next turn
 
 export async function expireEndOfNextTurnEffects(actor) {
   const ids = endOfNextTurnEffects(actor)
@@ -84,9 +76,7 @@ export async function expireEndOfNextTurnEffects(actor) {
   await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
 }
 
-/* ============================================================
- * COMBAT CLEANUP
- * ============================================================ */
+// Combat cleanup
 
 export async function clearEndOfNextTurnEffects(actor) {
   const ids = endOfNextTurnEffects(actor)

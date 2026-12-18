@@ -27,9 +27,7 @@ let trainerManagerDialog = null;
 let trainerManagerState = null;
 let trainerManagerLabels = null;
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -249,9 +247,7 @@ const LABELS = {
   },
 };
 
-/* ============================================================
- * CONSTANTS
- * ============================================================ */
+// Constants
 
 const ACTION_HANDLERS = {
   "party-to-pc": removePokemonFromParty,
@@ -265,17 +261,13 @@ const ACTION_HANDLERS = {
   release: releasePokemonFromTrainer,
 };
 
-/* ============================================================
- * HTML
- * ============================================================ */
+// HTML
 
 function pokemonImage(pokemon) {
   return escapeHtml(pokemon?.img || DEFAULT_POKEMON_ICON);
 }
 
-/* ============================================================
- * COLLECTIONS
- * ============================================================ */
+// Collections
 
 function getTrainers() {
   return game.actors
@@ -307,9 +299,7 @@ function pokemonFromUuid(uuid) {
   return game.actors.find(actor => actor.uuid === uuid) ?? null;
 }
 
-/* ============================================================
- * VIEW MODEL
- * ============================================================ */
+// View model
 
 function getTrainerView(trainer) {
   const partyState = getTrainerPartyState(trainer);
@@ -341,9 +331,7 @@ function getTrainerView(trainer) {
   };
 }
 
-/* ============================================================
- * OPTIONS
- * ============================================================ */
+// Options
 
 function trainerOptions(trainers, selectedId) {
   return trainers
@@ -424,9 +412,7 @@ function pokemonSelectOptions(pokemonActors, placeholder) {
   ].join("");
 }
 
-/* ============================================================
- * CARD
- * ============================================================ */
+// Card
 
 function cardAction({ action, icon, label, pokemonId, danger = false }) {
   const dangerClass = danger ? " poke5e-trainer-pokemon-card__action--danger" : "";
@@ -527,9 +513,7 @@ function emptyPartySlot(labels) {
   `;
 }
 
-/* ============================================================
- * PARTY
- * ============================================================ */
+// Party
 
 function partyMarkup(view, labels) {
   const activeUuids = new Set(view.partyState.activePokemonUuids);
@@ -592,9 +576,7 @@ function partyMarkup(view, labels) {
   return cards.join("");
 }
 
-/* ============================================================
- * PC
- * ============================================================ */
+// PC
 
 function pcMarkup(view, labels) {
   if (!view.pcPokemon.length) {
@@ -643,9 +625,7 @@ function pcMarkup(view, labels) {
     .join("");
 }
 
-/* ============================================================
- * ACTIVE
- * ============================================================ */
+// Active
 
 function activeMarkup(view, labels) {
   if (!view.activePokemon.length) {
@@ -804,9 +784,7 @@ function switchMarkup(view, labels) {
   `;
 }
 
-/* ============================================================
- * MANAGER
- * ============================================================ */
+// Manager
 
 function managerToolbarMarkup(trainer, trainers, labels, state, view) {
   const trainerControl = state.lockTrainer
@@ -1336,9 +1314,7 @@ function managerMarkup(trainer, trainers, labels, state) {
   `;
 }
 
-/* ============================================================
- * NOTIFICATIONS
- * ============================================================ */
+// Notifications
 
 function actionNotification(action, pokemon, labels) {
   if (action === "party-to-pc" || action === "available-to-pc") {
@@ -1360,9 +1336,7 @@ function actionNotification(action, pokemon, labels) {
   return labels.released(pokemon.name);
 }
 
-/* ============================================================
- * ACTION POKÉMON
- * ============================================================ */
+// Action Pokémon
 
 function selectedActionPokemon(root, button, labels) {
   const directId = String(button.dataset.pokemonId ?? "").trim();
@@ -1396,9 +1370,7 @@ function selectedWildPokemonToken(labels) {
   return controlled[0]?.document ?? null;
 }
 
-/* ============================================================
- * RELEASE CONFIRMATION
- * ============================================================ */
+// Release confirmation
 
 async function confirmRelease(pokemon, labels) {
   return foundry.applications.api.DialogV2.confirm({
@@ -1418,9 +1390,7 @@ async function confirmRelease(pokemon, labels) {
   });
 }
 
-/* ============================================================
- * UI STATE
- * ============================================================ */
+// UI state
 
 function setBusy(root, busy) {
   root.classList.toggle("is-busy", busy);
@@ -1528,9 +1498,7 @@ function filterPc(root, value) {
   }
 }
 
-/* ============================================================
- * INTERACTION
- * ============================================================ */
+// Interaction
 
 function resolvePokemonBySelect(root, role) {
   const select = root.querySelector(`[data-role="${role}"]`);
@@ -1782,9 +1750,7 @@ function activateManager(dialog, state, labels) {
   });
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export async function openTrainerPartyDialog({ trainerId = null, lockTrainer = false } = {}) {
   if (!game.user.isGM) {

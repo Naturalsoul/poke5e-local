@@ -2,12 +2,12 @@ import { normalizeId } from "../core/ids.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * STATUS IDS
+/*
+ * Status IDs
  *
  * Fuente única para reconocer los estados Pokémon
  * ya materializados como ActiveEffects.
- * ============================================================ */
+ */
 
 const STATUS_IDS = Object.freeze({
   poisoned: "poisoned",
@@ -27,8 +27,8 @@ const STATUS_IDS = Object.freeze({
   "badly-poisoned": "poke5e-badly-poisoned",
 });
 
-/* ============================================================
- * EFFECTIVE STATUS
+/*
+ * Effective status
  *
  * Abilities que hacen que un Pokémon cuente
  * como afectado por un estado sin tener
@@ -36,21 +36,21 @@ const STATUS_IDS = Object.freeze({
  *
  * Poke5e:
  * Comatose → cuenta como Asleep para Moves.
- * ============================================================ */
+ */
 
 const EFFECTIVE_STATUS_ABILITIES = Object.freeze({
   asleep: new Set(["comatose"]),
 });
 
-/* ============================================================
- * STATUS IMMUNITY ABILITIES
+/*
+ * Status immunity abilities
  *
  * Solo incluimos contratos ya confirmados.
  *
  * Comatose:
  * - inmune a Asleep
  * - pero effective Asleep = true
- * ============================================================ */
+ */
 
 // Good as Gold is immune to every status; Purifying Salt to the non-volatile ones.
 const STATUS_IMMUNITY_ABILITIES = Object.freeze({
@@ -70,9 +70,7 @@ const STATUS_IMMUNITY_ABILITIES = Object.freeze({
   confused: new Set(["own-tempo", "good-as-gold"]),
 });
 
-/* ============================================================
- * EFFECT STATUSES
- * ============================================================ */
+// Effect statuses
 
 function effectStatuses(effect) {
   const statuses = effect?.statuses ?? new Set();
@@ -80,13 +78,13 @@ function effectStatuses(effect) {
   return new Set(Array.from(statuses).map(normalizeId).filter(Boolean));
 }
 
-/* ============================================================
- * POKEMON TYPES
+/*
+ * Pokemon types
  *
  * Contrato canónico actual del Actor:
  *
  * flags.poke5e-local.types
- * ============================================================ */
+ */
 
 export function pokemonTypes(actor) {
   const types = actor?.getFlag?.(MODULE_ID, "types");
@@ -98,9 +96,7 @@ export function pokemonTypes(actor) {
   return [...new Set(types.map(normalizeId).filter(Boolean))];
 }
 
-/* ============================================================
- * STATUS DE ACTIVE EFFECT
- * ============================================================ */
+// Status de active effect
 
 export function pokemonStatus(effect) {
   if (!effect) {
@@ -136,9 +132,7 @@ export function pokemonStatus(effect) {
   return null;
 }
 
-/* ============================================================
- * FIND STATUS EFFECT
- * ============================================================ */
+// Find status effect
 
 export function findStatusEffect(actor, status) {
   const normalized = normalizeId(status);
@@ -165,20 +159,18 @@ export async function removeStatusWithNotice(actor, effect, cause) {
   });
 }
 
-/* ============================================================
- * HAS ACTUAL STATUS
- * ============================================================ */
+// Has actual status
 
 export function hasPokemonStatus(actor, status) {
   return Boolean(findStatusEffect(actor, status));
 }
 
-/* ============================================================
- * ABILITY ITEMS
+/*
+ * Ability items
  *
  * El Actor puede materializar varias opciones disponibles,
  * pero Poke5e permite una sola Ability activa.
- * ============================================================ */
+ */
 
 function pokemonAbilityIds(actor) {
   if (!actor) {
@@ -195,8 +187,8 @@ function pokemonAbilityIds(actor) {
   ];
 }
 
-/* ============================================================
- * ACTIVE ABILITY
+/*
+ * Active ability
  *
  * Fuente de verdad:
  *
@@ -207,7 +199,7 @@ function pokemonAbilityIds(actor) {
  * - un Hidden concedido único se considera activo;
  * - un único Ability Item se considera activo;
  * - varias opciones sin flag explícito = estado ambiguo.
- * ============================================================ */
+ */
 
 export function activePokemonAbilityId(actor) {
   if (!actor) {
@@ -241,9 +233,7 @@ export function activePokemonAbilityId(actor) {
   return available.length === 1 ? available[0] : null;
 }
 
-/* ============================================================
- * HAS ACTIVE ABILITY
- * ============================================================ */
+// Has active ability
 
 // Neutralizing Gas does not silence itself or the Abilities that change forms.
 const GAS_EXEMPT = new Set([
@@ -306,9 +296,7 @@ function ownsPokemonAbility(actor, normalized) {
   );
 }
 
-/* ============================================================
- * MAPPED ABILITY
- * ============================================================ */
+// Mapped ability
 
 function hasMappedAbility(actor, status, mapping) {
   const normalized = normalizeId(status);
@@ -322,8 +310,8 @@ function hasMappedAbility(actor, status, mapping) {
   return Array.from(abilities).some(abilityId => hasPokemonAbility(actor, abilityId));
 }
 
-/* ============================================================
- * EFFECTIVE STATUS
+/*
+ * Effective status
  *
  * Diferencia fundamental:
  *
@@ -337,7 +325,7 @@ function hasMappedAbility(actor, status, mapping) {
  *
  * actual Asleep    = false
  * effective Asleep = true
- * ============================================================ */
+ */
 
 export function hasEffectiveStatus(actor, status) {
   if (hasPokemonStatus(actor, status)) {
@@ -347,9 +335,7 @@ export function hasEffectiveStatus(actor, status) {
   return hasMappedAbility(actor, status, EFFECTIVE_STATUS_ABILITIES);
 }
 
-/* ============================================================
- * ABILITY STATUS IMMUNITY
- * ============================================================ */
+// Ability status immunity
 
 export function hasStatusImmunityAbility(actor, status) {
   return hasMappedAbility(actor, status, STATUS_IMMUNITY_ABILITIES);

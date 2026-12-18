@@ -2243,12 +2243,12 @@ export function describeParty(party, encounterType) {
   };
 }
 
-/* ============================================================
- * PLANNER CONTENT SECTIONS
+/*
+ * Planner content sections
  *
  * Each returns its block of the planner body verbatim; renderPlannerContent
  * stitches them in place, so the markup is unchanged.
- * ============================================================ */
+ */
 
 function renderPlannerStudioTabs({ view, activeStudioTab }) {
   return `<span class="poke5e-encounter-planner__menu-label">Encuentro</span>

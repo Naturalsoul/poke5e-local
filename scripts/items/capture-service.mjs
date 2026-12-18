@@ -1,12 +1,12 @@
-/* ============================================================
- * CAPTURE SERVICE
+/*
+ * Capture service
  *
  * Throwing a Poké Ball at a wild Pokémon, from the Bag (with the Pokémon targeted) or from a
  * double-click on its token (a button on the token HUD for the GM). The throw takes a ball from the Bag and posts a card; the player
  * rolls Animal Handling from it. The chat carries everything between clients: every client
  * plays the animation from the card and its roll, and only the active GM writes. The DC is
  * worked out on the GM's screen alone, so it never travels in a message.
- * ============================================================ */
+ */
 
 import {
   cancelAllCaptures,
@@ -148,9 +148,7 @@ const logged = promise =>
     ui.notifications.error(labels().failed);
   });
 
-/* ============================================================
- * WHO, WHAT, WITH WHICH BALL
- * ============================================================ */
+// Who, what, with which ball
 
 // Wild: a Pokémon with no trainer that is not one of an enemy trainer's team.
 function isWildPokemon(actor) {
@@ -234,9 +232,7 @@ function dcFor(card) {
   });
 }
 
-/* ============================================================
- * THROW
- * ============================================================ */
+// Throw
 
 // shortcut: the 60 ft range is not checked, the GM rules on it; measure from the trainer's token if it starts to matter.
 async function throwBall(trainer, item, token) {
@@ -300,9 +296,7 @@ export async function throwFromBag(trainer, item) {
 
 export const isPokeBallItem = isBall;
 
-/* ============================================================
- * THE CARD
- * ============================================================ */
+// The card
 
 const canRoll = (card, trainer) => card.isAuthor || trainer?.isOwner;
 
@@ -405,9 +399,7 @@ function onCardClick(event) {
   );
 }
 
-/* ============================================================
- * RESOLUTION (active GM)
- * ============================================================ */
+// Resolution (active GM)
 
 const rollMessageOf = card =>
   game.messages.find(message => message.getFlag(MODULE_ID, ROLL_FLAG) === card.id) ?? null;
@@ -479,9 +471,7 @@ async function bringHome({ trainerUuid, sceneId, tokenId, ballId }) {
   await token.delete();
 }
 
-/* ============================================================
- * ANIMATION, ON EVERY CLIENT
- * ============================================================ */
+// Animation, on every client
 
 function trainerTokenCenter(trainerUuid) {
   const trainer = fromUuidSync(trainerUuid, { strict: false });
@@ -516,9 +506,7 @@ function onUpdateChatMessage(card, changes) {
   );
 }
 
-/* ============================================================
- * THE CAPTURE MENU ON A WILD POKÉMON
- * ============================================================ */
+// The capture menu on a wild Pokémon
 
 let menu = null;
 

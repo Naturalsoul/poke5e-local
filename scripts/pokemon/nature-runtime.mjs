@@ -9,9 +9,7 @@ const MODULE_ID = "poke5e-local";
 
 const NATURE_EFFECT_KIND = "pokemon-nature";
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertPokemonActor(actor) {
   if (actor?.documentName !== "Actor" || actor.getFlag?.(MODULE_ID, "kind") !== "pokemon") {
@@ -19,9 +17,7 @@ function assertPokemonActor(actor) {
   }
 }
 
-/* ============================================================
- * STATE
- * ============================================================ */
+// State
 
 function normalizeNatureRoll(value) {
   if (value === null || value === undefined || value === "") {
@@ -57,9 +53,7 @@ export function getPokemonNature(actor) {
   return normalizedNatureState(actor.getFlag?.(MODULE_ID, "nature"));
 }
 
-/* ============================================================
- * EFFECT
- * ============================================================ */
+// Effect
 
 function natureEffects(actor) {
   if (!actor) {
@@ -166,9 +160,7 @@ async function synchronizeNatureEffect(actor, definition) {
   }
 }
 
-/* ============================================================
- * CON / HP
- * ============================================================ */
+// CON / HP
 
 function abilityModifier(score) {
   return Math.floor((Number(score ?? 10) - 10) / 2);
@@ -243,9 +235,7 @@ async function applyConHpAdjustment(actor, previousHp, previousConModifier, next
   return adjustment;
 }
 
-/* ============================================================
- * ASSIGN / REPLACE
- * ============================================================ */
+// Assign / replace
 
 export async function assignPokemonNature(actor, natureId, { roll = null } = {}) {
   assertPokemonActor(actor);
@@ -298,9 +288,7 @@ export async function replacePokemonNature(actor, natureId) {
   });
 }
 
-/* ============================================================
- * RANDOM
- * ============================================================ */
+// Random
 
 export async function rollPokemonNature(actor) {
   assertPokemonActor(actor);

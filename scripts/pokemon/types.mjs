@@ -1,6 +1,4 @@
-/* ============================================================
- * POKE5E LOCAL - POKEMON TYPES
- * ============================================================ */
+// Poke5e local - pokemon types
 
 export const POKEMON_TYPES = {
   normal: {
@@ -132,8 +130,8 @@ export const POKEMON_TYPES = {
 
 export const POKEMON_TYPE_IDS = Object.keys(POKEMON_TYPES);
 
-/* ============================================================
- * TABLA DEFENSIVA
+/*
+ * Tabla defensiva
  *
  * La clave exterior es el TIPO DEL DEFENSOR.
  *
@@ -142,7 +140,7 @@ export const POKEMON_TYPE_IDS = Object.keys(POKEMON_TYPES);
  * 2   = débil
  * 0.5 = resistente
  * 0   = inmune
- * ============================================================ */
+ */
 
 const TYPE_DEFENSE = {
   normal: {
@@ -320,9 +318,7 @@ const TYPE_DEFENSE = {
   },
 };
 
-/* ============================================================
- * NORMALIZAR TIPO
- * ============================================================ */
+// Normalizar tipo
 
 function normalizeType(value) {
   const type = String(value ?? "")
@@ -332,16 +328,14 @@ function normalizeType(value) {
   return POKEMON_TYPES[type] ? type : null;
 }
 
-/* ============================================================
- * MULTIPLICADOR DEFENSIVO
- * ============================================================ */
+// Multiplicador defensivo
 
 function defensiveMultiplier(defenderType, attackingType) {
   return TYPE_DEFENSE[defenderType]?.[attackingType] ?? 1;
 }
 
-/* ============================================================
- * CALCULAR DEFENSAS
+/*
+ * Calcular defensas
  *
  * Ejemplo:
  *
@@ -354,7 +348,7 @@ function defensiveMultiplier(defenderType, attackingType) {
  *
  * Pero Poke5e / D&D5e lo clasifica simplemente
  * como Vulnerability, por lo que Foundry aplicará x2.
- * ============================================================ */
+ */
 
 export function calculatePokemonDefenses(types = []) {
   const pokemonTypes = [
@@ -416,9 +410,7 @@ export function calculatePokemonDefenses(types = []) {
   };
 }
 
-/* ============================================================
- * STAB
- * ============================================================ */
+// STAB
 
 export function hasStab(pokemonTypes, moveType) {
   const type = normalizeType(moveType);
@@ -434,9 +426,7 @@ export function hasStab(pokemonTypes, moveType) {
     .includes(type);
 }
 
-/* ============================================================
- * LABEL
- * ============================================================ */
+// Label
 
 export function pokemonTypeLabel(type, language = "es") {
   const normalized = normalizeType(type);
@@ -448,8 +438,8 @@ export function pokemonTypeLabel(type, language = "es") {
   return POKEMON_TYPES[normalized][language] ?? POKEMON_TYPES[normalized].en;
 }
 
-/* ============================================================
- * REGISTRAR TIPOS DE DAÑO EN D&D5e
+/*
+ * Registrar tipos de daño en D&D5e
  *
  * NO eliminamos los damage types originales de D&D.
  *
@@ -462,7 +452,7 @@ export function pokemonTypeLabel(type, language = "es") {
  *
  * fire / poison / psychic ya existen en D&D5e,
  * por lo que reutilizamos su configuración.
- * ============================================================ */
+ */
 
 function setPokemonDamageTypeLanguage(language = "es") {
   const damageTypes = CONFIG?.DND5E?.damageTypes;

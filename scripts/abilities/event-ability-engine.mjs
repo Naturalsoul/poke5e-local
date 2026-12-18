@@ -36,8 +36,8 @@ import {
   setBattlefield,
 } from "../combat/battlefield-service.mjs";
 
-/* ============================================================
- * ABILITIES THAT REACT TO EVENTS
+/*
+ * Abilities that react to events
  *
  * - hit by a Move (dnd5e.applyDamage): Stamina, Weak Armor, Motor Drive, Steam Engine, Water Compaction,
  *   Electromorphosis, Wind Power, Liquid Ooze, Toxic Chain; Emergency Exit and Wimp Out as a chat notice;
@@ -56,7 +56,7 @@ import {
 
 
  * - Sheer Force: its damaging Moves give no status or stat change to others (the damage is in rider-ability-engine).
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const REGENERATOR_FLAG = "regeneratorUsed";
@@ -139,9 +139,7 @@ function combatActors(combat = game.combat) {
   ];
 }
 
-/* ============================================================
- * STACKING STAT CHANGES
- * ============================================================ */
+// Stacking stat changes
 
 // A module stat change keyed by Ability; `max` stacks multiply the changes. Refreshes its turn timers.
 export async function stackAbilityEffect(
@@ -203,9 +201,7 @@ const ON_HIT = {
   [WATER_COMPACTION]: [type => type === "water", { changes: [], flags: untilTurnStart }],
 };
 
-/* ============================================================
- * HIT BY A MOVE
- * ============================================================ */
+// Hit by a Move
 
 async function forcedSave(actor, ability, dc, flavor) {
   const [roll] =
@@ -321,9 +317,7 @@ async function onHalfHp(actor, before, after) {
   }
 }
 
-/* ============================================================
- * FAINTING
- * ============================================================ */
+// Fainting
 
 const saveProficient = actor =>
   Object.entries(actor.system?.abilities ?? {})
@@ -402,9 +396,7 @@ async function onApplyDamage(actor, _amount, options) {
   }
 }
 
-/* ============================================================
- * STAT CHANGES AND STATUSES
- * ============================================================ */
+// Stat changes and statuses
 
 const negated = changes =>
   changes.map(change =>
@@ -670,9 +662,7 @@ export function wonderSkinOffer(roll, { actor, dc, move }) {
   };
 }
 
-/* ============================================================
- * WHILE A CONDITION HOLDS
- * ============================================================ */
+// While a condition holds
 
 const hasNegativeStatus = actor =>
   Array.from(actor.effects ?? []).some(
@@ -743,9 +733,7 @@ function queueSync(actor) {
   logged(task);
 }
 
-/* ============================================================
- * TURNS, SWITCHES AND RESTS
- * ============================================================ */
+// Turns, switches and rests
 
 function distance(from, to) {
   return globalThis.canvas?.grid?.measurePath?.([from.center, to.center])?.distance ?? Infinity;

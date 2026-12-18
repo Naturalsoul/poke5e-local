@@ -5,8 +5,8 @@ import { sufferArea } from "./lingering-area-moves.mjs";
 import { askTrainerReaction } from "../trainer/trainer-reaction-service.mjs";
 import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
 
-/* ============================================================
- * MOVES THAT KEEP STATUSES AWAY
+/*
+ * Moves that keep statuses away
  *
  * - Uproar: while its user concentrates on it, creatures within 30 ft wake up and can't fall asleep,
  *   and those starting their turn there make a CON save against its damage (half on a success);
@@ -15,7 +15,7 @@ import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
  * - Safeguard: its user and allies within 50 ft can't get a new status for 3 rounds;
  * - Take Heart: a reaction to getting a status or Frightened; it is cured, gets no new one and has
  *   advantage on WIS and CHA saves until the end of its next turn (advantage on WIS/CHA Move attacks is manual).
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const SAFEGUARD_KIND = "pokemon-safeguard";

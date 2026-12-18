@@ -12,9 +12,7 @@ const pendingByActor = new Map();
 
 const processedActivations = new Set();
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -42,9 +40,7 @@ function label(key) {
   return LABELS[language()]?.[key] ?? key;
 }
 
-/* ============================================================
- * DEFINITION
- * ============================================================ */
+// Definition
 
 function selfDamageDefinition(item) {
   const definition = item?.getFlag?.(MODULE_ID, "selfDamage");
@@ -56,12 +52,12 @@ function selfDamageDefinition(item) {
   return definition;
 }
 
-/* ============================================================
- * ACTIVATION ID
+/*
+ * Activation ID
  *
  * El mensaje de uso es la identidad más estable de
  * una activación concreta.
- * ============================================================ */
+ */
 
 function activationId(activity, results) {
   const messageId = results?.message?.id;
@@ -85,14 +81,14 @@ function activationId(activity, results) {
   ].join(":");
 }
 
-/* ============================================================
- * PENDING MARKER
+/*
+ * Pending marker
  *
  * Necesario para basis = damage-roll.
  *
  * postUseActivity identifica la activación.
  * rollDamage entrega posteriormente el DamageRoll evaluado.
- * ============================================================ */
+ */
 
 function buildPendingMarker(activity, definition, results) {
   return {
@@ -112,12 +108,12 @@ function buildPendingMarker(activity, definition, results) {
   };
 }
 
-/* ============================================================
- * PROCESSED ACTIVATIONS
+/*
+ * Processed activations
  *
  * Impide aplicar el self-damage otra vez al pulsar
  * repetidamente el botón Damage de la misma activación.
- * ============================================================ */
+ */
 
 function rememberProcessedActivation(activationIdValue) {
   if (!activationIdValue) {
@@ -141,9 +137,7 @@ function isProcessedActivation(activationIdValue) {
   return Boolean(activationIdValue && processedActivations.has(activationIdValue));
 }
 
-/* ============================================================
- * MATCH PENDING
- * ============================================================ */
+// Match pending
 
 function matchingPendingMarker(actor, activity) {
   const inMemory = pendingByActor.get(actor.uuid);
@@ -167,9 +161,7 @@ function matchingPendingMarker(actor, activity) {
   return marker;
 }
 
-/* ============================================================
- * PERSIST PENDING
- * ============================================================ */
+// Persist pending
 
 async function persistPendingMarker(actor, marker) {
   pendingByActor.set(actor.uuid, marker);
@@ -177,9 +169,7 @@ async function persistPendingMarker(actor, marker) {
   await actor.setFlag(MODULE_ID, PENDING_FLAG, marker);
 }
 
-/* ============================================================
- * CLEAR PENDING
- * ============================================================ */
+// Clear pending
 
 async function clearPendingMarker(actor, activationIdValue) {
   const current = pendingByActor.get(actor.uuid);
@@ -195,8 +185,8 @@ async function clearPendingMarker(actor, activationIdValue) {
   }
 }
 
-/* ============================================================
- * DAMAGE ROLL TOTAL
+/*
+ * Damage roll total
  *
  * Se usa el DamageRoll ya evaluado por D&D5e.
  *
@@ -210,7 +200,7 @@ async function clearPendingMarker(actor, activationIdValue) {
  * - vulnerabilidad;
  * - inmunidad;
  * - HP restante del objetivo.
- * ============================================================ */
+ */
 
 function damageRollTotal(rolls) {
   return Array.from(rolls ?? []).reduce(
@@ -220,17 +210,13 @@ function damageRollTotal(rolls) {
   );
 }
 
-/* ============================================================
- * MAX HP
- * ============================================================ */
+// Max HP
 
 function maxHp(actor) {
   return Math.max(0, Number(actor?.system?.attributes?.hp?.max ?? 0));
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 async function postSelfDamageMessage(actor, itemName, definition, amount, basisValue) {
   await ChatMessage.create({
@@ -260,14 +246,14 @@ async function postSelfDamageMessage(actor, itemName, definition, amount, basisV
   });
 }
 
-/* ============================================================
- * APPLY SELF DAMAGE
+/*
+ * Apply self damage
  *
  * Los tres contratos actuales son typeless.
  *
  * Daño numérico directo evita correctamente el pipeline
  * de resistencias/vulnerabilidades Pokémon.
- * ============================================================ */
+ */
 
 async function applySelfDamage(actor, itemName, definition, basisValue) {
   const amount = fractionalAmount(basisValue, definition.fraction, definition.round);
@@ -281,11 +267,11 @@ async function applySelfDamage(actor, itemName, definition, basisValue) {
   await postSelfDamageMessage(actor, itemName, definition, amount, basisValue);
 }
 
-/* ============================================================
- * MAX HP BASIS
+/*
+ * Max HP basis
  *
  * Chloroblast.
- * ============================================================ */
+ */
 
 async function processMaxHpSelfDamage(activity, definition, activationIdValue) {
   const actor = activity.actor;
@@ -307,11 +293,11 @@ async function processMaxHpSelfDamage(activity, definition, activationIdValue) {
   );
 }
 
-/* ============================================================
- * QUEUE DAMAGE-ROLL BASIS
+/*
+ * Queue damage-roll basis
  *
  * Light of Ruin / Mind Blown.
- * ============================================================ */
+ */
 
 async function queueDamageRollSelfDamage(activity, definition, results) {
   const actor = activity.actor;
@@ -325,9 +311,7 @@ async function queueDamageRollSelfDamage(activity, definition, results) {
   await persistPendingMarker(actor, marker);
 }
 
-/* ============================================================
- * RESOLVE DAMAGE-ROLL BASIS
- * ============================================================ */
+// Resolve damage-roll basis
 
 async function processDamageRollSelfDamage(rolls, activity, marker) {
   const actor = activity.actor;
@@ -358,8 +342,8 @@ async function processDamageRollSelfDamage(rolls, activity, marker) {
   );
 }
 
-/* ============================================================
- * POST USE ACTIVITY
+/*
+ * Post use activity
  *
  * D&D5e ya:
  *
@@ -371,7 +355,7 @@ async function processDamageRollSelfDamage(rolls, activity, marker) {
  *
  * Para damage-roll dejamos un marker pendiente hasta
  * conocer el DamageRoll evaluado.
- * ============================================================ */
+ */
 
 function onPostUseActivity(activity, _usageConfig, results) {
   const definition = selfDamageDefinition(activity?.item);
@@ -382,9 +366,7 @@ function onPostUseActivity(activity, _usageConfig, results) {
 
   const currentActivationId = activationId(activity, results);
 
-  /* ==========================================================
-   * MAX HP
-   * ========================================================== */
+  // Max HP
 
   if (definition.basis === "max-hp") {
     void processMaxHpSelfDamage(
@@ -400,9 +382,7 @@ function onPostUseActivity(activity, _usageConfig, results) {
     return;
   }
 
-  /* ==========================================================
-   * DAMAGE ROLL
-   * ========================================================== */
+  // Damage roll
 
   if (definition.basis !== "damage-roll") {
     console.warn(`[${MODULE_ID}] Basis de self-damage no soportada: ${definition.basis}.`);
@@ -421,11 +401,11 @@ function onPostUseActivity(activity, _usageConfig, results) {
   });
 }
 
-/* ============================================================
- * ROLL DAMAGE
+/*
+ * Roll damage
  *
  * Este hook recibe DamageRoll[] ya evaluados.
- * ============================================================ */
+ */
 
 function onRollDamage(rolls, data) {
   const activity = data?.subject;
@@ -459,9 +439,7 @@ function onRollDamage(rolls, data) {
   });
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

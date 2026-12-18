@@ -12,13 +12,13 @@ import { pokemonStatus } from "../combat/status-runtime.mjs";
 import { endOfNextTurnFlags } from "../combat/turn-duration-runtime.mjs";
 import { messageRollShown } from "../ui/chat-roll-display.mjs";
 
-/* ============================================================
- * TRAINER COMBAT REACTIONS
+/*
+ * Trainer combat reactions
  *
  * Offered only when the feature would change the result, to the player who owns the
  * trainer (see trainer-reaction-service), after Dice So Nice reveals the roll.
  * The roll's chat message is rewritten, so the card and later damage use the new result.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const TARGET_ACTOR_OPTION = "poke5eTargetActorUuid";
@@ -61,9 +61,7 @@ export function battleDieFaces(trainer) {
 
 const actorFrom = uuid => (uuid ? fromUuidSync(uuid, { strict: false }) : null);
 
-/* ============================================================
- * ROLL REWRITING
- * ============================================================ */
+// Roll rewriting
 
 // A real die keeps its tooltip; a flat bonus is a numeric term.
 function addedTerm({ bonus, die, label }) {
@@ -129,12 +127,12 @@ async function announce(trainer, html) {
   });
 }
 
-/* ============================================================
- * SPENDING POINTS
+/*
+ * Spending points
  *
  * The owner chooses how many points, between the minimum that changes the result and
  * what the feature allows. The answer comes from another client: validate it again.
- * ============================================================ */
+ */
 
 function pointsPrompt(feature, owner, text, { need, max }) {
   const label = en() ? feature.label.en : feature.label.es;
@@ -201,9 +199,7 @@ export const BATTLE_MASTER = {
 const reachable = (feature, owner, need) =>
   need >= 1 && need <= Math.min(feature.cap ?? Infinity, owner.resource.value);
 
-/* ============================================================
- * ATTACKS
- * ============================================================ */
+// Attacks
 
 const attackHits = (roll, ac) => !roll.isFumble && (roll.isCritical || Number(roll.total) >= ac);
 
@@ -272,9 +268,7 @@ export function battleDieOffer(roll, activity) {
   };
 }
 
-/* ============================================================
- * SAVING THROWS
- * ============================================================ */
+// Saving throws
 
 const saveSucceeds = (roll, dc) => Number(roll.total) >= dc;
 
@@ -344,13 +338,13 @@ export function notThisTimeOffer(roll, { actor, dc, moveUser }) {
   };
 }
 
-/* ============================================================
- * GRUNT L9 — SINISTER DODGE
+/*
+ * Grunt L9 — Sinister Dodge
  *
  * After a damaging Move is rolled against the trainer's Pokémon, 4 Shadow Points make
  * it one step more resistant to that damage: vulnerable → neutral → resistant → immune.
  * The choice is stored on the damage message and applied whenever that damage is.
- * ============================================================ */
+ */
 
 export const SINISTER_DODGE = {
   name: "Sinister Dodge",
@@ -435,12 +429,12 @@ export function applySinisterDodge(actor, damages, options) {
   }
 }
 
-/* ============================================================
- * POKÉMON COLLECTOR L9 — DISCIPLINED STRIKES
+/*
+ * Pokémon Collector L9 — Disciplined Strikes
  *
  * When a Move of the trainer's Pokémon would faint a targeted Pokémon (by dnd5e's own
  * damage calculation), the owner may leave it at 1 HP; stored on the damage message.
- * ============================================================ */
+ */
 
 const DISCIPLINED_FLAG = "disciplinedStrikes";
 
@@ -529,12 +523,12 @@ export function applyDisciplinedStrikes(actor, _amount, updates, options) {
   }
 }
 
-/* ============================================================
- * GRUNT L15 — NEFARIOUS STAGGER
+/*
+ * Grunt L15 — Nefarious Stagger
  *
  * When the trainer's Pokémon inflicts Flinched, 2 Shadow Points turn it into Stunned,
  * with Flinched's duration (until the end of the target's next turn).
- * ============================================================ */
+ */
 
 export const NEFARIOUS_STAGGER = {
   name: "Nefarious Stagger",
@@ -607,13 +601,13 @@ export function staggerOffer(effect, userId) {
   };
 }
 
-/* ============================================================
- * MASTER TRAINER (TRAINER L20)
+/*
+ * Master Trainer (trainer L20)
  *
  * Twice per long rest, a failed save of the trainer or one of its Pokémon succeeds.
  * Move saves come through the save engine; any other save with a known DC is
  * offered from its own roll hook.
- * ============================================================ */
+ */
 
 export function masterTrainerOwner(actor) {
   const trainer = isTrainerActor(actor) ? actor : trainerOf(actor);

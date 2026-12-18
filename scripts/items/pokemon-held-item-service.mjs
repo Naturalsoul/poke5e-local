@@ -411,9 +411,7 @@ function embeddedCarryableItems(pokemon) {
   return pokemon.items.filter(isPokemonCarryableItem);
 }
 
-/* ============================================================
- * READ
- * ============================================================ */
+// Read
 
 export function getPokemonHeldItem(pokemon) {
   assertPokemon(pokemon);
@@ -440,9 +438,7 @@ export function getPokemonHeldItem(pokemon) {
   return candidates[0] ?? null;
 }
 
-/* ============================================================
- * WRITE
- * ============================================================ */
+// Write
 
 export async function setPokemonHeldItem(pokemon, item) {
   assertPokemon(pokemon);
@@ -494,9 +490,7 @@ export async function consumePokemonHeldItem(pokemon) {
   });
 }
 
-/* ============================================================
- * TRAINER TRANSFER
- * ============================================================ */
+// Trainer transfer
 
 function assertHeldItemTransferTarget(pokemon, trainer) {
   assertPokemon(pokemon);
@@ -617,9 +611,7 @@ export async function transferPokemonHeldItemToTrainer(pokemon, trainer) {
   };
 }
 
-/* ============================================================
- * DROP / DOCUMENT LIFECYCLE
- * ============================================================ */
+// Drop / document lifecycle
 
 function onPreCreateItem(item) {
   const pokemon = item.parent;
@@ -690,9 +682,7 @@ async function onDeleteItem(item, userId) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerPokemonHeldItemService() {
   if (registered) {

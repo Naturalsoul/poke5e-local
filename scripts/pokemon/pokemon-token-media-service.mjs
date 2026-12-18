@@ -6,9 +6,7 @@ const ANIMATED_MEDIA_MANIFEST = `modules/${MODULE_ID}/assets/pokemon/animated-me
 
 let manifestPromise = null;
 
-/* ============================================================
- * PATHS
- * ============================================================ */
+// Paths
 
 function normalizeAssetPath(value) {
   let normalized = String(value ?? "")
@@ -40,9 +38,7 @@ function moduleAssetPath(value) {
   return `modules/${MODULE_ID}/${normalized}`;
 }
 
-/* ============================================================
- * SETTING
- * ============================================================ */
+// Setting
 
 export function animatedPokemonTokensEnabled() {
   try {
@@ -52,9 +48,7 @@ export function animatedPokemonTokensEnabled() {
   }
 }
 
-/* ============================================================
- * MANIFEST
- * ============================================================ */
+// Manifest
 
 async function loadAnimatedMediaManifest() {
   if (manifestPromise) {
@@ -106,9 +100,7 @@ async function loadAnimatedMediaManifest() {
   return manifestPromise;
 }
 
-/* ============================================================
- * RESOLUTION
- * ============================================================ */
+// Resolution
 
 function pokemonSourceId(actor) {
   return String(actor?.getFlag?.(MODULE_ID, "sourceId") ?? "").trim();

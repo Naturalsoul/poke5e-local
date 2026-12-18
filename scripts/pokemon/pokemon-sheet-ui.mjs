@@ -51,9 +51,7 @@ const APPLICATION_SCROLL_STATE = new WeakMap();
 
 const TRACKED_SCROLL_HOSTS = new WeakSet();
 
-/* ============================================================
- * SUMMARY
- * ============================================================ */
+// Summary
 
 function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
   const language = getLanguage();
@@ -160,9 +158,7 @@ function buildPokemonSummary(pokemon, { technicalOpen = false } = {}) {
   return root;
 }
 
-/* ============================================================
- * REFRESH
- * ============================================================ */
+// Refresh
 
 function refreshRenderedPokemonSummaries(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -220,9 +216,7 @@ function actorFromOwnedDocument(documentValue) {
   return null;
 }
 
-/* ============================================================
- * SCROLL STATE
- * ============================================================ */
+// Scroll state
 
 function resolveSummaryScrollHost(element) {
   return (
@@ -311,9 +305,7 @@ function restoreApplicationScroll(application, scrollHost) {
   restoreScrollPosition(scrollHost, position);
 }
 
-/* ============================================================
- * SHEET
- * ============================================================ */
+// Sheet
 
 function onRenderApplicationV2(application, element) {
   const pokemon = application?.document;
@@ -364,9 +356,7 @@ function onCloseApplicationV2(application) {
   APPLICATION_SCROLL_STATE.delete(application);
 }
 
-/* ============================================================
- * LIVE REFRESH
- * ============================================================ */
+// Live Refresh
 
 function schedulePokemonSummaryRefresh(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -388,9 +378,7 @@ function onOwnedDocumentChange(documentValue) {
   schedulePokemonSummaryRefresh(pokemon);
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerPokemonSheetUi() {
   Hooks.on("renderApplicationV2", onRenderApplicationV2);

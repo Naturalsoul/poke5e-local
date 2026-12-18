@@ -203,9 +203,7 @@ export function heldItemPanelMarkup(
   `;
 }
 
-/* ============================================================
- * NATURE
- * ============================================================ */
+// Nature
 
 function natureOptionLabel(definition, language, labels) {
   const name = localizedNatureName(definition, language);
@@ -372,9 +370,7 @@ export function natureMarkup(nature, labels, language) {
   `;
 }
 
-/* ============================================================
- * SHINY
- * ============================================================ */
+// Shiny
 
 export function shinyStateId(resolved, isShiny) {
   if (!resolved) {
@@ -479,9 +475,7 @@ export function shinyMarkup(shinyState, labels) {
   `;
 }
 
-/* ============================================================
- * NAME
- * ============================================================ */
+// Name
 
 export function pokemonNameMarkup(pokemon, labels) {
   const displayName = cleanPokemonName(pokemon.name);
@@ -536,9 +530,7 @@ export function pokemonNameMarkup(pokemon, labels) {
   `;
 }
 
-/* ============================================================
- * GENDER
- * ============================================================ */
+// Gender
 
 function pokemonGenderSymbol(genderId) {
   if (genderId === "male") {

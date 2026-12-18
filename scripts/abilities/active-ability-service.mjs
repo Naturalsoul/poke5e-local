@@ -13,8 +13,8 @@ import { rewriteRoll, rollWith } from "../trainer/trainer-combat-reactions.mjs";
 import { inflictsStatus } from "../trainer/trainer-path-actions.mjs";
 import { addFlat, moveModifier } from "./rider-ability-engine.mjs";
 
-/* ============================================================
- * ACTIVE ABILITIES
+/*
+ * Active abilities
  *
  * Abilities used once per short or long rest. Most are switched on beforehand from the
  * Pokémon sheet or the battle hotbar, and the next matching event uses them up:
@@ -30,7 +30,7 @@ import { addFlat, moveModifier } from "./rider-ability-engine.mjs";
  * Magic Bounce blocks the next status like Shield Dust and gives it to whoever caused it.
  * Heavy Metal and Steadfast depend on a result already rolled, so they ask (only when
  * they would change it), like the trainer reactions.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 const USES_FLAG = "abilityUses";
@@ -228,9 +228,7 @@ function recipientOf(pokemon, rule) {
   return rule.ally ? allyTarget(pokemon) : pokemon;
 }
 
-/* ============================================================
- * SWITCHING ON
- * ============================================================ */
+// Switching on
 
 export async function useActiveAbility(pokemon) {
   const abilityId = activeAbilityOf(pokemon);
@@ -355,9 +353,7 @@ async function clearGuard(actor, kind) {
 const logged = promise =>
   void promise.catch(error => console.error(`[${MODULE_ID}] active abilities`, error));
 
-/* ============================================================
- * USING UP A GUARD
- * ============================================================ */
+// Using up a guard
 
 const targetActors = () =>
   [...(game.user?.targets ?? [])].map(token => token.actor).filter(Boolean);
@@ -504,9 +500,7 @@ function applyGuardDoubleDice(rolls, config) {
   logged(clearGuard(actor, "doubleDice"));
 }
 
-/* ============================================================
- * REACTIONS
- * ============================================================ */
+// Reactions
 
 function askPokemon(pokemon, abilityId, html) {
   // The Pokémon's player decides, or the GM when none is online (wild Pokémon).
@@ -591,9 +585,7 @@ export function steadfastOffer(roll, { actor, dc, move }) {
   };
 }
 
-/* ============================================================
- * RESTS
- * ============================================================ */
+// Rests
 
 // A short rest restores the short-rest Abilities; a long rest restores all of them.
 export async function restoreAbilityUses(pokemon, longRest) {
@@ -631,9 +623,7 @@ function onRestCompleted(actor, result, config) {
   );
 }
 
-/* ============================================================
- * SHEET
- * ============================================================ */
+// Sheet
 
 // Play button and uses left next to the Ability's name, like the held item's use buttons.
 export function activeAbilityButton(pokemon) {

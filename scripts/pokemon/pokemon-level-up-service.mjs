@@ -30,9 +30,7 @@ const ABILITY_IDS = ["str", "dex", "con", "int", "wis", "cha"];
 
 const ABILITY_SCORE_INCREASE_LEVELS = new Set([4, 8, 12, 16]);
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainerPokemon(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -66,9 +64,7 @@ function normalizeOptionalId(value) {
   return id || null;
 }
 
-/* ============================================================
- * CANONICAL DATA
- * ============================================================ */
+// Canonical data
 
 function pokemonHitDieSides(source) {
   const raw = String(
@@ -90,9 +86,7 @@ function pokemonSr(source) {
   return Number.isFinite(value) ? value : 0;
 }
 
-/* ============================================================
- * ABILITY SCORE IMPROVEMENT
- * ============================================================ */
+// Ability score improvement
 
 function maximumEvolutionDepth(pokemonId, evolutions, direction, visited = new Set()) {
   if (visited.has(pokemonId)) {
@@ -227,9 +221,7 @@ function mergeAbilityScoreGains(previous, increases) {
   );
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 function hpSnapshot(pokemon) {
   const hp = pokemon.system?.attributes?.hp ?? {};
@@ -331,9 +323,7 @@ async function applyPokemonLevelHp(
   };
 }
 
-/* ============================================================
- * NATURE STATE
- * ============================================================ */
+// Nature state
 
 function pokemonNatureSnapshot(pokemon) {
   const stored = pokemon.getFlag(MODULE_ID, "nature");
@@ -375,9 +365,7 @@ function sameNatureState(left, right) {
   return left.id === right.id && left.roll === right.roll;
 }
 
-/* ============================================================
- * PRESERVED STATE
- * ============================================================ */
+// Preserved state
 
 function manualItemIds(pokemon, kind) {
   return pokemon.items
@@ -520,9 +508,7 @@ function assertLevelUpInvariants(pokemon, snapshot, expectedLevel) {
   }
 }
 
-/* ============================================================
- * PREVIEW
- * ============================================================ */
+// Preview
 
 function evolutionChoices(evolution, evolutionLevel) {
   return {
@@ -646,9 +632,7 @@ export async function getPokemonLevelUpPreview(pokemon, { evolution = null } = {
   };
 }
 
-/* ============================================================
- * LEVEL UP
- * ============================================================ */
+// Level up
 
 function assertLevelUpAllowed(pokemon, preview) {
   if (!preview.levelSupported) {

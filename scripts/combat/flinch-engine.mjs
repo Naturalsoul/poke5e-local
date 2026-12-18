@@ -9,14 +9,14 @@ const MODULE_ID = "poke5e-local";
 
 const FLINCHED_STATUS = "flinched";
 
-/* ============================================================
- * APPLY FLINCHED
+/*
+ * Apply flinched
  *
  * Fuente común para Abilities y futuros Moves.
  *
  * La inmunidad (Inner Focus) la decide Turn Engine mediante
  * preCreateActiveEffect.
- * ============================================================ */
+ */
 
 export async function applyFlinched(
   actor,
@@ -61,9 +61,7 @@ export async function applyFlinched(
   };
 }
 
-/* ============================================================
- * ROLL ACTOR
- * ============================================================ */
+// Roll Actor
 
 function rollActor(config) {
   const subject = config?.subject;
@@ -75,9 +73,7 @@ function rollActor(config) {
   return subject?.actor ?? null;
 }
 
-/* ============================================================
- * DISADVANTAGE
- * ============================================================ */
+// Disadvantage
 
 function applyFlinchedDisadvantage(config) {
   const actor = rollActor(config);
@@ -105,11 +101,11 @@ function hasFlinchedDisadvantageMarker(roll) {
   return roll?.options?.[MODULE_ID]?.flinchedDisadvantage?.applied === true;
 }
 
-/* ============================================================
- * FINAL MODE
+/*
+ * Final mode
  *
  * Advantage + Disadvantage -> Normal.
- * ============================================================ */
+ */
 
 function resolveFlinchedDisadvantageMode(roll) {
   const modes = CONFIG.Dice.D20Roll.ADV_MODE;
@@ -133,9 +129,7 @@ function onPostRollConfiguration(rolls) {
   }
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

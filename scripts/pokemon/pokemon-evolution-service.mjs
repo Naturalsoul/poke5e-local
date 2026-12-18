@@ -39,9 +39,7 @@ const EVOLUTION_ITEM_TYPE = "evolution";
 
 const STRUGGLE_MOVE_ID = "struggle";
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainerPokemon(pokemon) {
   if (!isPokemonActor(pokemon)) {
@@ -246,9 +244,7 @@ function trainerItemIds(trainer) {
   ];
 }
 
-/* ============================================================
- * ABILITY STATE
- * ============================================================ */
+// Ability state
 
 function abilityItems(pokemon) {
   return pokemon.items.filter(item => item.getFlag(MODULE_ID, "kind") === ABILITY_ITEM_KIND);
@@ -405,9 +401,7 @@ async function applyTargetAbility(pokemon, choice) {
   await pokemon.setFlag(MODULE_ID, "activeAbilityId", choice.id);
 }
 
-/* ============================================================
- * PREVIEW
- * ============================================================ */
+// Preview
 
 function requiredItemIds(evolution) {
   return [
@@ -688,9 +682,7 @@ export async function resolvePokemonEvolutionForLevelUp(
   };
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 async function applyEvolutionHp(
   pokemon,
@@ -749,9 +741,7 @@ async function applyEvolutionHp(
   };
 }
 
-/* ============================================================
- * SNAPSHOT / ROLLBACK
- * ============================================================ */
+// Snapshot / rollback
 
 function abilityItemSnapshot(pokemon) {
   const item = assertSingleAbilityItem(pokemon);
@@ -870,9 +860,7 @@ async function rollbackEvolution(pokemon, snapshot) {
   await refreshPokemonMoves(pokemon);
 }
 
-/* ============================================================
- * PROGRESSION V3
- * ============================================================ */
+// Progression V3
 
 function nextEvolutionProgression({
   snapshot,
@@ -934,9 +922,7 @@ function nextEvolutionProgression({
   };
 }
 
-/* ============================================================
- * INVARIANTS
- * ============================================================ */
+// Invariants
 
 function assertEvolutionInvariants(pokemon, snapshot, candidate, evolutionLevel) {
   if (pokemon.uuid !== snapshot.actorUuid) {
@@ -1087,9 +1073,7 @@ async function consumeRequiredEvolutionItems(pokemon, itemIds) {
   return transactions.map(transaction => transaction.itemName);
 }
 
-/* ============================================================
- * APPLY
- * ============================================================ */
+// Apply
 
 export async function evolvePokemonForLevelUp(
   pokemon,
@@ -1275,9 +1259,7 @@ export async function evolvePokemonForLevelUp(
   }
 }
 
-/* ============================================================
- * ON-DEMAND EVOLUTION (GM ONLY)
- * ============================================================ */
+// On-demand evolution (GM only)
 
 /**
  * Applies the existing permanent evolution transaction without

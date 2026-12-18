@@ -215,9 +215,7 @@ function wrapSceneView() {
   };
 }
 
-/* ============================================================
- * SCENE CONFIG
- * ============================================================ */
+// Scene config
 
 function injectSceneConfigField(app, html) {
   const root = html instanceof HTMLElement ? html : html?.[0];
@@ -252,9 +250,7 @@ function injectSceneConfigField(app, html) {
   tab.append(group);
 }
 
-/* ============================================================
- * OVERLAY
- * ============================================================ */
+// Overlay
 
 function cover(effect, ball, sceneId) {
   active?.remove();
@@ -299,10 +295,10 @@ async function reveal() {
   state.remove();
 }
 
-/* ============================================================
- * EFFECTS — transform/opacity animations run on the compositor,
+/*
+ * Effects — transform/opacity animations run on the compositor,
  * so they stay smooth while Foundry loads the new scene.
- * ============================================================ */
+ */
 
 function run(element, keyframes, options) {
   return element.animate(keyframes, { fill: "both", ...options }).finished.catch(() => undefined);

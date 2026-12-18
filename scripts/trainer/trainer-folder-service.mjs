@@ -10,9 +10,7 @@ const PARTY_FOLDER_KIND = "trainer-party";
 
 const PC_FOLDER_KIND = "trainer-pc";
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function assertTrainer(trainer) {
   if (trainer?.documentName !== "Actor" || trainer.getFlag(MODULE_ID, "kind") !== TRAINER_KIND) {
@@ -20,9 +18,7 @@ function assertTrainer(trainer) {
   }
 }
 
-/* ============================================================
- * FOLDER HELPERS
- * ============================================================ */
+// Folder helpers
 
 function folderParentId(folder) {
   const parent = folder?.folder;
@@ -105,9 +101,7 @@ async function ensureFolder({ name, kind, parentId, trainerUuid }) {
   });
 }
 
-/* ============================================================
- * TRAINER STRUCTURE
- * ============================================================ */
+// Trainer structure
 
 export async function ensureTrainerFolderStructure(trainer, rootFolder) {
   assertTrainer(trainer);
@@ -159,9 +153,7 @@ export async function ensureTrainerFolderStructure(trainer, rootFolder) {
   };
 }
 
-/* ============================================================
- * RESOLUTION
- * ============================================================ */
+// Resolution
 
 function trainerFolderByKind(trainer, kind) {
   assertTrainer(trainer);
@@ -184,9 +176,7 @@ function getTrainerPcFolder(trainer) {
   return trainerFolderByKind(trainer, PC_FOLDER_KIND);
 }
 
-/* ============================================================
- * ACTOR MOVEMENT
- * ============================================================ */
+// Actor movement
 
 async function movePokemonToFolder(pokemon, folder) {
   if (!isPokemonActor(pokemon)) {
@@ -216,9 +206,7 @@ export async function movePokemonToPcFolder(trainer, pokemon) {
   return movePokemonToFolder(pokemon, getTrainerPcFolder(trainer));
 }
 
-/* ============================================================
- * FULL SYNCHRONIZATION
- * ============================================================ */
+// Full synchronization
 
 export async function synchronizeTrainerPokemonFolders(trainer) {
   assertTrainer(trainer);

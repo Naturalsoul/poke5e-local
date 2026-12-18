@@ -14,9 +14,7 @@ const FIXTURE_PREFIX = "[Poke5e Regression Activity]";
 
 const TEMP_HP_BUFFER = 1000;
 
-/* ============================================================
- * RESULT
- * ============================================================ */
+// Result
 
 function result(status, id, message, details = null) {
   return {
@@ -73,9 +71,7 @@ function notifySummary(summary) {
   ui.notifications.info(text);
 }
 
-/* ============================================================
- * SOURCE ACTOR
- * ============================================================ */
+// Source Actor
 
 function isRegressionFixture(actor) {
   return actor?.getFlag?.(MODULE_ID, FIXTURE_FLAG)?.kind === FIXTURE_KIND;
@@ -106,8 +102,8 @@ function sourceActor(actorUuid) {
   );
 }
 
-/* ============================================================
- * PLAIN ATTACK CANDIDATE
+/*
+ * Plain attack candidate
  *
  * Este fixture busca deliberadamente un Move sencillo:
  *
@@ -120,7 +116,7 @@ function sourceActor(actorUuid) {
  *
  * Así probamos la canalización nativa D&D5e sin introducir
  * simultáneamente otra mecánica Poke5e en la observación.
- * ============================================================ */
+ */
 
 function itemActivities(item) {
   return Array.from(item?.system?.activities ?? []);
@@ -195,9 +191,7 @@ function plainAttackCandidate(actor) {
   return null;
 }
 
-/* ============================================================
- * FIXTURE ACTOR SOURCE
- * ============================================================ */
+// Fixture Actor source
 
 function clearRuntimeFlags(source) {
   const flags = foundry.utils.getProperty(source, `flags.${MODULE_ID}`);
@@ -250,9 +244,7 @@ async function createFixtureActor(actor, options) {
   });
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 function hpState(actor) {
   const hp = actor?.system?.attributes?.hp;
@@ -308,9 +300,7 @@ function actualDamage(before, after) {
   return Math.max(0, before.total - after.total);
 }
 
-/* ============================================================
- * DAMAGE EXPECTATION
- * ============================================================ */
+// Damage expectation
 
 function actorTypes(actor) {
   const types = actor?.getFlag?.(MODULE_ID, "types");
@@ -356,9 +346,7 @@ function damageRollType(roll) {
   return type || null;
 }
 
-/* ============================================================
- * CHAT MESSAGE CLEANUP
- * ============================================================ */
+// Chat message cleanup
 
 function currentMessageIds() {
   return new Set(
@@ -394,9 +382,7 @@ async function deleteMessagesCreatedAfter(snapshot) {
   };
 }
 
-/* ============================================================
- * EXECUTE ATTACK ACTIVITY
- * ============================================================ */
+// Execute attack activity
 
 function finiteRollTotal(roll) {
   const total = Number(roll?.total);
@@ -593,9 +579,7 @@ async function executeAttackPipeline(source, target, sourceCandidate) {
   return checks;
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export async function runFoundryActivityFixtures({ actorUuid = null, notify = true } = {}) {
   if (!game.user.isGM) {

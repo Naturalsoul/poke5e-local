@@ -93,9 +93,7 @@ function ensureImporterState(app) {
   return current;
 }
 
-/* ============================================================
- * APPLICATION
- * ============================================================ */
+// Application
 
 export class Poke5eImporter extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -816,9 +814,7 @@ export class Poke5eImporter extends ApplicationV2 {
   }
 }
 
-/* ============================================================
- * FILTERING
- * ============================================================ */
+// Filtering
 
 function filterPokemon(pokemon, state) {
   const query = normalizeSearch(state.search);

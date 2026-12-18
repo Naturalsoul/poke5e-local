@@ -23,9 +23,7 @@ const DEFAULT_TRAINER_LEVEL = 1;
 
 const MAX_TRAINER_LEVEL = 20;
 
-/* ============================================================
- * VALIDATION
- * ============================================================ */
+// Validation
 
 function normalizeTrainerName(name) {
   const normalized = String(name ?? "").trim();
@@ -37,9 +35,7 @@ function normalizeTrainerName(name) {
   return normalized;
 }
 
-/* ============================================================
- * TRAINER FOLDER
- * ============================================================ */
+// Trainer folder
 
 function isTrainerFolder(folder) {
   return folder?.type === "Actor" && folder.getFlag(MODULE_ID, "kind") === TRAINER_FOLDER_KIND;
@@ -71,9 +67,7 @@ async function getOrCreateTrainerFolder({ name = "Entrenadores" } = {}) {
   return folder;
 }
 
-/* ============================================================
- * TRAINER IDENTIFICATION
- * ============================================================ */
+// Trainer identification
 
 export function isTrainerActor(actor) {
   if (actor?.documentName !== "Actor") {
@@ -83,9 +77,7 @@ export function isTrainerActor(actor) {
   return actor.getFlag(MODULE_ID, "kind") === TRAINER_KIND;
 }
 
-/* ============================================================
- * TRAINER LEVEL
- * ============================================================ */
+// Trainer level
 
 function normalizeTrainerLevel(value) {
   if (value == null || value === "") {
@@ -109,9 +101,7 @@ export function getTrainerLevel(actor) {
   return normalizeTrainerLevel(actor.getFlag(MODULE_ID, "trainerLevel"));
 }
 
-/* ============================================================
- * ENSURE TRAINER STATE
- * ============================================================ */
+// Ensure trainer state
 
 export async function ensureTrainerState(actor) {
   if (!isTrainerActor(actor)) {
@@ -141,9 +131,7 @@ export async function ensureTrainerState(actor) {
   return actor;
 }
 
-/* ============================================================
- * CREATE TRAINER
- * ============================================================ */
+// Create trainer
 
 export async function createTrainer({ name, folderName = "Entrenadores", progression = null }) {
   if (!game.user.isGM) {

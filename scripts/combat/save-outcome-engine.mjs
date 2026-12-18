@@ -30,18 +30,16 @@ const saveReactions = new Set();
  */
 const pendingSaveContexts = [];
 
-/* ============================================================
- * REGISTRATION
- * ============================================================ */
+// Registration
 
-/* ============================================================
- * REACTIONS
+/*
+ * Reactions
  *
  * Trainer features that change a save after it is rolled (Raise Your Defenses,
  * Not This Time). offer(roll, { actor, dc, move, moveUser }) answers synchronously: null
  * when it cannot change the result, otherwise an async step resolving to the
  * replacement roll (null keeps it). The outcome is recorded with the final roll.
- * ============================================================ */
+ */
 
 export function registerSaveReaction(offer) {
   saveReactions.add(offer);
@@ -101,9 +99,7 @@ export function registerSaveOutcomeEngine() {
   console.log(`[${MODULE_ID}] Save Outcome Engine registrado.`);
 }
 
-/* ============================================================
- * PUBLIC API
- * ============================================================ */
+// Public API
 
 export function getSaveUsage(messageOrId) {
   const id = typeof messageOrId === "string" ? messageOrId : messageOrId?.id;
@@ -232,9 +228,7 @@ function normalizeTargetSaveAdvantageSources(value) {
   ];
 }
 
-/* ============================================================
- * SAVE BUTTON CAPTURE
- * ============================================================ */
+// Save button capture
 
 function onSaveButtonCapture(event) {
   const button = event.target.closest('button[data-action="rollSave"]');
@@ -373,8 +367,8 @@ function onSaveButtonCapture(event) {
   });
 }
 
-/* ============================================================
- * SAVE MODIFIER SNAPSHOT
+/*
+ * Save modifier snapshot
  *
  * Berserk:
  *
@@ -383,7 +377,7 @@ function onSaveButtonCapture(event) {
  *
  * Guardamos el snapshot en el Usage Message para no depender
  * de que el HP del usuario cambie entre activación y tirada.
- * ============================================================ */
+ */
 
 function onPreCreateUsageMessage(activity, messageConfig) {
   const item = activity?.item;
@@ -409,9 +403,7 @@ function onPreCreateUsageMessage(activity, messageConfig) {
   );
 }
 
-/* ============================================================
- * BERSERK SAVE ADVANTAGE
- * ============================================================ */
+// Berserk save advantage
 
 function findPendingContextForActor(actor, ability, targetDc = null) {
   const actorUuid = actor?.uuid;
@@ -523,9 +515,7 @@ function onPostRollConfiguration(rolls) {
   }
 }
 
-/* ============================================================
- * SAVE RESULT
- * ============================================================ */
+// Save result
 
 function onRollSavingThrow(rolls, data) {
   const actor = data?.subject;
@@ -620,9 +610,7 @@ function recordSaveOutcome(usage, context, actor, roll) {
   });
 }
 
-/* ============================================================
- * DAMAGE MODIFIER
- * ============================================================ */
+// Damage modifier
 
 function onPreCalculateDamage(actor, damages, options) {
   const damageMessage = options?.originatingMessage;
@@ -759,9 +747,7 @@ function onPreCalculateDamage(actor, damages, options) {
   });
 }
 
-/* ============================================================
- * SAVE MULTIPLIER
- * ============================================================ */
+// Save multiplier
 
 function multiplierOnSuccessfulSave(damageMessage, usage) {
   /*
@@ -784,9 +770,7 @@ function multiplierOnSuccessfulSave(damageMessage, usage) {
   }
 }
 
-/* ============================================================
- * CONTEXT MATCHING
- * ============================================================ */
+// Context matching
 
 function findPendingContext(actor, ability, roll) {
   return findPendingContextForActor(actor, ability, finiteNumber(roll?.options?.target, null));
@@ -816,9 +800,7 @@ function cleanupExpiredContexts() {
   }
 }
 
-/* ============================================================
- * SUCCESS
- * ============================================================ */
+// Success
 
 function determineSaveSuccess(roll, fallbackDc) {
   if (typeof roll.isSuccess === "boolean") {
@@ -834,14 +816,14 @@ function determineSaveSuccess(roll, fallbackDc) {
   return Number(roll.total ?? 0) >= dc;
 }
 
-/* ============================================================
- * TARGETS
+/*
+ * Targets
  *
  * Debe imitar SaveActivity#getSceneTargets:
  *
  * 1. Tokens seleccionados.
  * 2. Character del usuario como fallback.
- * ============================================================ */
+ */
 
 function currentSaveActors() {
   const controlled = canvas.tokens?.controlled ?? [];
@@ -873,9 +855,7 @@ function uniqueActors(actors) {
   return [...byUuid.values()];
 }
 
-/* ============================================================
- * CLEANUP
- * ============================================================ */
+// Cleanup
 
 function onDeleteChatMessage(message) {
   saveUsages.delete(message.id);
@@ -887,9 +867,7 @@ function onDeleteChatMessage(message) {
   }
 }
 
-/* ============================================================
- * HELPERS
- * ============================================================ */
+// Helpers
 
 function isPoke5eMove(item) {
   if (item?.documentName !== "Item") {

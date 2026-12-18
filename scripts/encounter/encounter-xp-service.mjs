@@ -12,14 +12,14 @@ import { clampInteger } from "../core/numbers.mjs";
 
 const MODULE_ID = "poke5e-local";
 
-/* ============================================================
- * EXPERIENCE RULES
+/*
+ * Experience rules
  *
  * poke5e's rule as written: 200 × Level × SR per Pokémon defeated (a fifth if captured), the encounter's total
  * divided among the players' Pokémon that took part. Power creep is held by the trainer level cap instead
  * (pokemon-experience-service.mjs). Optional, Gen V's level scaling: weaker rivals give much less, stronger ones
  * more. levelProgress tells what an encounter is worth to one Pokémon, to plan how many fit in a route or dungeon.
- * ============================================================ */
+ */
 
 // An open planner shows the new XP at once.
 const refreshPlanners = () => {

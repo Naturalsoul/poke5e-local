@@ -39,9 +39,7 @@ function abilityDescription(choice, language) {
   return description || fallback;
 }
 
-/* ============================================================
- * CANDIDATES
- * ============================================================ */
+// Candidates
 
 function selectableCandidate(candidate) {
   return Boolean(
@@ -187,9 +185,7 @@ function evolutionChoiceContent(pokemon, candidates, language, { onDemand = fals
   `;
 }
 
-/* ============================================================
- * CONDITIONS
- * ============================================================ */
+// Conditions
 
 function conditionTypeLabel(condition, language) {
   const type = String(condition?.type ?? "");
@@ -362,9 +358,7 @@ function conditionsMarkup(candidate, language) {
     .join("");
 }
 
-/* ============================================================
- * EVOLUTION POINTS
- * ============================================================ */
+// Evolution points
 
 function pokemonAbilityScores(pokemon) {
   return Object.fromEntries(
@@ -510,9 +504,7 @@ function evolutionPointFields(pokemon, candidate, language) {
   }).join("");
 }
 
-/* ============================================================
- * ABILITY
- * ============================================================ */
+// Ability
 
 function abilityCardMarkup(choice, language, { mode = "new" } = {}) {
   const eyebrow =
@@ -690,9 +682,7 @@ function abilitySelectionMarkup(candidate, language) {
   `;
 }
 
-/* ============================================================
- * CONFIG CONTENT
- * ============================================================ */
+// Config content
 
 function evolutionConfigurationContent(pokemon, candidate, language) {
   const conditions = candidate.evaluation.conditions;
@@ -936,9 +926,7 @@ function evolutionConfigurationContent(pokemon, candidate, language) {
   `;
 }
 
-/* ============================================================
- * CONFIG UI
- * ============================================================ */
+// Config UI
 
 function evolutionPointInput(form, abilityId) {
   const input = form.elements.namedItem(`evolution-${abilityId}`);
@@ -1247,9 +1235,7 @@ function activateEvolutionConfigurationUi(dialog) {
   syncEvolutionConfigurationUi(form, root);
 }
 
-/* ============================================================
- * READ CONFIG
- * ============================================================ */
+// Read config
 
 function readEvolutionPointIncreases(form) {
   return Object.fromEntries(
@@ -1267,9 +1253,7 @@ function readManualConditionKeys(form) {
   );
 }
 
-/* ============================================================
- * ON-DEMAND WARNINGS
- * ============================================================ */
+// On-demand warnings
 
 function candidateBlockers(candidate, level, language) {
   const messages = [];
@@ -1355,9 +1339,7 @@ async function showOnDemandEvolutionWarning(candidate, level, language) {
   });
 }
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export async function openPokemonEvolutionDialog(pokemon, { evolutionLevel, onDemand = false }) {
   const language = getLanguage();

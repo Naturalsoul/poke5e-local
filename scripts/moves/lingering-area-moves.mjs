@@ -4,8 +4,8 @@ import { moveModifier } from "../abilities/rider-ability-engine.mjs";
 import { subscribeAttackOutcome } from "../combat/attack-outcome-engine.mjs";
 import { publishRollBeforeDamage, trackRollDisplay } from "../ui/chat-roll-display.mjs";
 
-/* ============================================================
- * AREAS THAT LINGER (the area is the Move's placed template)
+/*
+ * Areas that linger (the area is the Move's placed template)
  *
  * At the start of the turn of a Pokémon inside it:
  * - Poison Gas: a CON save, its damage on a fail or half on a success (table rule: as written the damage is always
@@ -15,7 +15,7 @@ import { publishRollBeforeDamage, trackRollDisplay } from "../ui/chat-roll-displ
  * - Sludge Bomb: on a hit, a 5 ft area around its target; a CON save or poisoned; it ends at the start
  *   of its user's next turn.
  * Entering the area during a turn is left to the GM.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 

@@ -1,8 +1,8 @@
 import { endOfNextTurnFlags } from "./turn-duration-runtime.mjs";
 import { pokemonTypes } from "./status-runtime.mjs";
 
-/* ============================================================
- * CONDITION RIDERS
+/*
+ * Condition riders
  *
  * Moves that leave a D&D condition (frightened, blinded, grappled) or a lasting mark (Mean Look, Salt Cure)
  * instead of a Pokémon status. Their templates ride on the Move like status templates and are applied by the
@@ -15,7 +15,7 @@ import { pokemonTypes } from "./status-runtime.mjs";
  * - Prone from many Moves: on a failed save, on a hit and a failed save, or on a high natural attack roll.
  * - Salt Cure: 1d4 rock damage at the start of each of its turns (double to Water and Steel) until it is
  *   healed or leaves the field.
- * ============================================================ */
+ */
 
 const MODULE_ID = "poke5e-local";
 export const CONDITION_KIND = "move-condition";

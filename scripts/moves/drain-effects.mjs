@@ -1,5 +1,5 @@
-/* ============================================================
- * MOVIMIENTOS DE DRENAJE INSTANTÁNEO
+/*
+ * Movimientos de drenaje instantáneo
  *
  * fraction:
  *
@@ -9,7 +9,7 @@
  * round:
  *
  * floor → redondear hacia abajo
- * ============================================================ */
+ */
 
 const INSTANT_DRAIN_MOVES = {
   absorb: {
@@ -57,11 +57,11 @@ const INSTANT_DRAIN_MOVES = {
     round: "floor",
   },
 
-  /* ==========================================================
-   * OBLIVION WING
+  /*
+   * Oblivion Wing
    *
    * Recupera HP igual al daño realizado.
-   * ========================================================== */
+   */
 
   "oblivion-wing": {
     fraction: 1,
@@ -69,9 +69,7 @@ const INSTANT_DRAIN_MOVES = {
   },
 };
 
-/* ============================================================
- * PUBLIC
- * ============================================================ */
+// Public
 
 export function buildMoveDrainData(move) {
   const definition = INSTANT_DRAIN_MOVES[move?.id];

@@ -27,9 +27,7 @@ const MOVEMENT_KEYS = ["walk", "fly", "swim", "climb", "burrow", "bonus"];
 
 const OUTRAGE_SKIP_REASONS = new Set(["combat-end", "combat-changed"]);
 
-/* ============================================================
- * LABELS
- * ============================================================ */
+// Labels
 
 const LABELS = {
   es: {
@@ -83,13 +81,9 @@ function label(key) {
   return LABELS[language()][key] ?? key;
 }
 
-/* ============================================================
- * POKEMON
- * ============================================================ */
+// Pokemon
 
-/* ============================================================
- * CONFUSED EFFECT
- * ============================================================ */
+// Confused effect
 
 function hasStatusId(effect, statusId) {
   const statuses = effect?.statuses ?? new Set();
@@ -115,9 +109,7 @@ function findConfusedEffect(actor) {
   return actor?.effects.find(isConfusedEffect) ?? null;
 }
 
-/* ============================================================
- * TURN LOCK
- * ============================================================ */
+// Turn lock
 
 function findConfusionTurnLock(actor) {
   return (
@@ -182,9 +174,7 @@ async function createConfusionTurnLock(actor) {
   ]);
 }
 
-/* ============================================================
- * CHAT
- * ============================================================ */
+// Chat
 
 async function chat(actor, content) {
   await ChatMessage.create({
@@ -196,9 +186,7 @@ async function chat(actor, content) {
   });
 }
 
-/* ============================================================
- * CONFUSION ROLL
- * ============================================================ */
+// Confusion roll
 
 async function rollToChat(actor) {
   /*
@@ -221,9 +209,7 @@ async function rollToChat(actor) {
   return roll;
 }
 
-/* ============================================================
- * CONFUSION STATE
- * ============================================================ */
+// Confusion state
 
 function confusionState(effect) {
   const raw = effect?.getFlag(MODULE_ID, "confusion") ?? {};
@@ -251,9 +237,7 @@ async function updateConfusionState(effect, state) {
   await effect.setFlag(MODULE_ID, "confusion", state);
 }
 
-/* ============================================================
- * CONFUSION TABLE RESULT
- * ============================================================ */
+// Confusion table result
 
 const RESULT_LABELS = {
   1: "selfStruggle",
@@ -285,9 +269,7 @@ async function handleConfusionResult(actor, total) {
   }
 }
 
-/* ============================================================
- * PUBLIC: START TURN
- * ============================================================ */
+// Public: start turn
 
 export async function processConfusionStartTurn(actor) {
   if (!isAuthority() || !isPokemonActor(actor)) {
@@ -347,9 +329,7 @@ export async function processConfusionStartTurn(actor) {
   await handleConfusionResult(actor, total);
 }
 
-/* ============================================================
- * PUBLIC: END TURN
- * ============================================================ */
+// Public: end turn
 
 export async function processConfusionEndTurn(actor) {
   if (!isAuthority() || !isPokemonActor(actor)) {
@@ -373,9 +353,7 @@ export async function processConfusionEndTurn(actor) {
   await chat(actor, `<strong>${actor.name}</strong> ${label("expired")}.`);
 }
 
-/* ============================================================
- * OUTRAGE STATE
- * ============================================================ */
+// Outrage state
 
 function outrageState(effect) {
   const state = effect?.getFlag?.(MODULE_ID, "outrage");
@@ -411,9 +389,7 @@ function isActorInActiveCombat(actor) {
   return false;
 }
 
-/* ============================================================
- * OUTRAGE -> CONFUSED
- * ============================================================ */
+// Outrage -> confused
 
 async function applyConfusedAfterOutrage(actor, effect) {
   const state = outrageState(effect);
@@ -441,9 +417,7 @@ async function applyConfusedAfterOutrage(actor, effect) {
   await chat(actor, `<strong>${actor.name}</strong> ${label("applied")}.`);
 }
 
-/* ============================================================
- * ACTIVE EFFECT DELETED
- * ============================================================ */
+// Active effect deleted
 
 async function onDeleteActiveEffect(effect) {
   if (!isAuthority()) {
@@ -463,9 +437,7 @@ async function onDeleteActiveEffect(effect) {
   await applyConfusedAfterOutrage(actor, effect);
 }
 
-/* ============================================================
- * ACTIVITY BLOCKING
- * ============================================================ */
+// Activity blocking
 
 function activityActor(activity) {
   return activity?.actor ?? activity?.item?.actor ?? null;
@@ -510,9 +482,7 @@ function onPreUseActivity(activity) {
   return true;
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 let registered = false;
 

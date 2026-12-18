@@ -12,9 +12,7 @@ const FIXTURE_PREFIX = "[Poke5e Regression]";
 
 const BASE_TEST_DAMAGE = 2;
 
-/* ============================================================
- * RESULT
- * ============================================================ */
+// Result
 
 function result(status, id, message, details = null) {
   return {
@@ -70,9 +68,7 @@ function notifySummary(summary) {
   ui.notifications.info(text);
 }
 
-/* ============================================================
- * FIXTURE IDENTIFICATION
- * ============================================================ */
+// Fixture identification
 
 function fixtureMetadata(document) {
   return document?.getFlag?.(MODULE_ID, FIXTURE_FLAG) ?? null;
@@ -100,9 +96,7 @@ function sourceActor(actorUuid) {
   return game.actors.find(actor => isPokemonActor(actor) && !isRegressionFixture(actor)) ?? null;
 }
 
-/* ============================================================
- * FIXTURE SOURCE
- * ============================================================ */
+// Fixture source
 
 function clearRuntimeState(source) {
   const flags = foundry.utils.getProperty(source, `flags.${MODULE_ID}`);
@@ -155,9 +149,7 @@ async function createFixtureActor(actor) {
   });
 }
 
-/* ============================================================
- * HP
- * ============================================================ */
+// HP
 
 function hpState(actor) {
   const hp = actor?.system?.attributes?.hp;
@@ -213,9 +205,7 @@ function actualDamage(before, after) {
   return Math.max(0, before.total - after.total);
 }
 
-/* ============================================================
- * DAMAGE CASES
- * ============================================================ */
+// Damage cases
 
 function actorTypes(actor) {
   const types = actor?.getFlag?.(MODULE_ID, "types");
@@ -363,9 +353,7 @@ async function runDirectDamageCase(actor) {
       });
 }
 
-/* ============================================================
- * SYNTHETIC TOKEN ACTOR
- * ============================================================ */
+// Synthetic token Actor
 
 function fixtureSceneSource(actor) {
   return {
@@ -457,9 +445,7 @@ async function syntheticActorCheck(actor, scene) {
       });
 }
 
-/* ============================================================
- * CLEANUP
- * ============================================================ */
+// Cleanup
 
 async function deleteFixtureDocuments(documents) {
   const failures = [];
@@ -526,9 +512,7 @@ export async function cleanupFoundryRegressionFixtures({ notify = true } = {}) {
   return resultData;
 }
 
-/* ============================================================
- * PUBLIC: FIXTURES
- * ============================================================ */
+// Public: fixtures
 
 export async function runFoundryRegressionFixtures({ actorUuid = null, notify = true } = {}) {
   if (!game.user.isGM) {

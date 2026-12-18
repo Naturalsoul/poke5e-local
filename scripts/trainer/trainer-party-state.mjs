@@ -1,8 +1,6 @@
 const PARTY_VERSION = 2;
 
-/* ============================================================
- * UUID COLLECTION
- * ============================================================ */
+// UUID collection
 
 function normalizeUuids(values) {
   if (!Array.isArray(values)) {
@@ -20,9 +18,7 @@ function sameArray(left, right) {
   return left.every((value, index) => value === right[index]);
 }
 
-/* ============================================================
- * INITIAL STATE
- * ============================================================ */
+// Initial state
 
 export function buildInitialTrainerPartyState() {
   return {
@@ -34,9 +30,7 @@ export function buildInitialTrainerPartyState() {
   };
 }
 
-/* ============================================================
- * NORMALIZATION
- * ============================================================ */
+// Normalization
 
 export function normalizeTrainerPartyState(state) {
   const source = state && typeof state === "object" ? state : {};
@@ -60,9 +54,7 @@ export function normalizeTrainerPartyState(state) {
   };
 }
 
-/* ============================================================
- * MIGRATION CHECK
- * ============================================================ */
+// Migration check
 
 export function trainerPartyStateNeedsMigration(state) {
   if (!state || typeof state !== "object") {

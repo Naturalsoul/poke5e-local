@@ -53,9 +53,7 @@ const { ApplicationV2, DialogV2 } = foundry.applications.api;
 
 let studioApp = null;
 
-/* ============================================================
- * APPLICATION
- * ============================================================ */
+// Application
 
 class FakemonStudio extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -494,9 +492,7 @@ class FakemonStudio extends ApplicationV2 {
     this._pendingScrollState = null;
   }
 
-  /* ============================================================
-   * UNSAVED CHANGES
-   * ============================================================ */
+  // Unsaved changes
 
   #bindSpeciesDirtyTracking(root) {
     const editor = root.querySelector(".fakemon-studio__editor");
@@ -601,9 +597,7 @@ class FakemonStudio extends ApplicationV2 {
     this.evolutionEditor.captureCurrentDraft(this.element);
   }
 
-  /* ============================================================
-   * TABS
-   * ============================================================ */
+  // Tabs
 
   #activateTab(root, tab) {
     if (!STUDIO_TABS.has(tab)) {
@@ -625,9 +619,7 @@ class FakemonStudio extends ApplicationV2 {
     });
   }
 
-  /* ============================================================
-   * SEARCH
-   * ============================================================ */
+  // Search
 
   #applySearchFilter(root) {
     const query = normalizeSearch(this._studioState.search);
@@ -651,9 +643,7 @@ class FakemonStudio extends ApplicationV2 {
     }
   }
 
-  /* ============================================================
-   * BACKUP / RESTORE
-   * ============================================================ */
+  // Backup / restore
 
   async #exportBackup() {
     if (this._studioState.busy) {
@@ -822,9 +812,7 @@ class FakemonStudio extends ApplicationV2 {
     }
   }
 
-  /* ============================================================
-   * SPECIES CRUD
-   * ============================================================ */
+  // Species CRUD
 
   async #newSpeciesFromWizard() {
     const wizardResult = await runFakemonDesignWizard({
@@ -1189,9 +1177,7 @@ class FakemonStudio extends ApplicationV2 {
     }
   }
 
-  /* ============================================================
-   * VALIDATION / SAVE
-   * ============================================================ */
+  // Validation / save
 
   #validateDraft() {
     this.evolutionEditor.captureCurrentDraft(this.element);
@@ -1451,9 +1437,7 @@ class FakemonStudio extends ApplicationV2 {
     };
   }
 
-  /* ============================================================
-   * COLLECTIONS
-   * ============================================================ */
+  // Collections
 
   #bindCollectionActions(root) {
     const addActions = [
@@ -1746,9 +1730,7 @@ class FakemonStudio extends ApplicationV2 {
     this._studioState.options = raw.options;
   }
 
-  /* ============================================================
-   * FORM SERIALIZATION
-   * ============================================================ */
+  // Form serialization
 
   #resetWorkspaceScroll() {
     this._resetWorkspaceScrollOnNextRender = true;
@@ -1780,9 +1762,7 @@ class FakemonStudio extends ApplicationV2 {
   }
 }
 
-/* ============================================================
- * SCROLL STATE
- * ============================================================ */
+// Scroll state
 
 function captureStudioScrollState(root) {
   const workspace = root.querySelector(".fakemon-studio__workspace");
@@ -1828,9 +1808,7 @@ function restoreStudioScrollState(root, state) {
   }
 }
 
-/* ============================================================
- * OPEN
- * ============================================================ */
+// Open
 
 export function openFakemonStudio() {
   if (!game.user.isGM) {

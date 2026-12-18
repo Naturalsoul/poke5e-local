@@ -1,10 +1,10 @@
-/* ============================================================
- * CAPTURE RULES
+/*
+ * Capture rules
  *
  * poke5e's Throw Pokéball action, as written (2024 rules): an Animal Handling check against
  * 10 + SR (rounded down) + the Pokémon's level, 5 less below half HP and 5 less again below a
  * tenth, less whatever the ball takes off. No Foundry calls, so it can be tested on its own.
- * ============================================================ */
+ */
 
 // Statuses that give advantage on the throw: poke5e's poisoned, restrained, asleep, burning, confused, paralyzed, frozen.
 const ADVANTAGE_STATUSES = new Set([

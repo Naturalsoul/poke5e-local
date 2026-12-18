@@ -56,8 +56,8 @@ function warnMoveLimit(pokemon, limit) {
   );
 }
 
-/* ============================================================
- * BASE SHEET
+/*
+ * Base sheet
  *
  * No heredamos de D&D5e NPCActorSheet.
  *
@@ -68,7 +68,7 @@ function warnMoveLimit(pokemon, limit) {
  * Nuestra hoja Pokémon utiliza la base de Actor Sheet de
  * Foundry + Handlebars, manteniendo el contrato del Actor
  * sin arrastrar la UI/lifecycle de NPCActorSheet.
- * ============================================================ */
+ */
 
 const ActorSheetV2 = foundry.applications.sheets.ActorSheetV2;
 
@@ -76,9 +76,7 @@ const HandlebarsApplicationMixin = foundry.applications.api.HandlebarsApplicatio
 
 const PokemonActorSheetBase = HandlebarsApplicationMixin(ActorSheetV2);
 
-/* ============================================================
- * POKÉMON SHEET
- * ============================================================ */
+// Pokémon sheet
 
 export class PokemonActorSheet extends PokemonActorSheetBase {
   static DEFAULT_OPTIONS = {
@@ -191,9 +189,7 @@ export class PokemonActorSheet extends PokemonActorSheetBase {
   }
 }
 
-/* ============================================================
- * SHEET ASSIGNMENT
- * ============================================================ */
+// Sheet assignment
 
 function isPokemonSource(source) {
   return source?.type === "npc" && source?.flags?.[MODULE_ID]?.kind === POKEMON_KIND;
@@ -234,9 +230,7 @@ async function assignPokemonSheetToExistingActors() {
   await Actor.updateDocuments(updates);
 }
 
-/* ============================================================
- * REGISTER
- * ============================================================ */
+// Register
 
 export function registerPokemonActorSheet() {
   const DocumentSheetConfig = foundry.applications.apps.DocumentSheetConfig;
