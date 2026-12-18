@@ -9,6 +9,10 @@
  */
 
 import { pokeBallSprite } from "../pokemon/pokemon-ball-service.mjs";
+import {
+  playTrainerBattleSfx,
+  preloadTrainerBattleSfx,
+} from "../trainer/trainer-battle-sfx-service.mjs";
 
 // A ball left rocking when nobody rolls lets go of its Pokémon on its own.
 const GIVE_UP_MS = 5 * 60 * 1000;
@@ -16,6 +20,14 @@ const FLIGHT_MS = 480;
 const DROP_MS = 260;
 // The ball fills 18 of its sprite's 30 pixels.
 export const SPRITE_FILL = 18 / 30;
+// Quiet on purpose: they play under the table's talk. Each client plays its own, in step with its own animation.
+const CAPTURE_VOLUME = 0.06;
+const WOBBLE_VOLUME = 0.04;
+// The real games shake three times; past three rounds of three the ball rocks on in silence.
+const WOBBLE_SOUNDS = 9;
+const CAPTURE_SOUNDS = ["throw", "recall", "wobble", "deploy", "caught"];
+const sound = (reason, volume = CAPTURE_VOLUME) =>
+  void playTrainerBattleSfx(reason, { broadcast: false, volume });
 
 const captures = new Map();
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -168,6 +180,8 @@ export async function startCapture(cardId, { sceneId, tokenId, ballId, from = nu
   // The sprite covers the Pokémon, but never more than one square: past Medium the ball stays Medium.
   const box = Math.min(token.w, token.h, canvas.grid.size);
   const size = box * SPRITE_FILL;
+  // Not awaited: Foundry holds sounds back until this tab's first click, and the ball must fly anyway.
+  void preloadTrainerBattleSfx(CAPTURE_SOUNDS);
   const texture = await foundry.canvas.loadTexture(pokeBallSprite(ballId));
   if (!texture || token.destroyed) {
     return;
@@ -200,6 +214,7 @@ export async function startCapture(cardId, { sceneId, tokenId, ballId, from = nu
   placeShadow(capture, start, 0.4);
   captures.set(cardId, capture);
   capture.timeout = setTimeout(() => cancelCapture(cardId), GIVE_UP_MS);
+  sound("throw");
 
   const arc = Math.max(canvas.grid.size, Math.hypot(target.x - start.x, target.y - start.y) * 0.35);
   await animate(FLIGHT_MS, t => {
@@ -218,6 +233,7 @@ export async function startCapture(cardId, { sceneId, tokenId, ballId, from = nu
     return;
   }
   setShown(token, false);
+  sound("recall");
   void flash(layer, target, box * 0.6);
   await animate(DROP_MS, t => {
     if (ball.destroyed) {
@@ -241,8 +257,16 @@ function rock(cardId) {
   }
   const start = performance.now();
   const home = capture.ball.position.clone();
+  let wobbles = 0;
   capture.tick = () => {
-    const time = ((performance.now() - start) / 1000) % 2.1;
+    const elapsed = (performance.now() - start) / 1000;
+    const time = elapsed % 2.1;
+    // One knock at the start of each rock, counted across rounds.
+    const rocked = Math.floor(elapsed / 2.1) * 3 + (time < 1.5 ? Math.floor(time / 0.5) + 1 : 3);
+    if (rocked > wobbles && wobbles < WOBBLE_SOUNDS) {
+      wobbles = rocked;
+      sound("wobble", WOBBLE_VOLUME);
+    }
     const swing = time < 1.5 ? Math.sin((time / 0.5) * Math.PI * 2) * 0.32 : 0;
     capture.ball.rotation = swing;
     capture.ball.position.set(home.x + swing * capture.box * 0.08, home.y);
@@ -285,10 +309,12 @@ export async function finishCapture(cardId, success, { sceneId, tokenId, ballId 
   const at = { x: ball.position.x, y: ball.position.y };
   const layer = canvas.interface;
   if (success) {
+    sound("wobble", WOBBLE_VOLUME);
     await animate(350, t => ball.scale.set(base * (1 + Math.sin(t * Math.PI) * 0.08)));
     const stars = Array.from({ length: 7 }, (_, index) =>
       star(box * 0.09, [0xffe066, 0xfff4b8, 0xffffff][index % 3]),
     );
+    sound("caught");
     void scatter(layer, at, stars, box * 0.7, 900);
     await animate(900, t => {
       ball.alpha = 1 - t;
@@ -308,6 +334,7 @@ export async function finishCapture(cardId, success, { sceneId, tokenId, ballId 
       .drawPolygon([0, -6, 5, 4, -4, 3])
       .endFill(),
   );
+  sound("deploy");
   void flash(layer, at, box * 0.75, 0xfff4d6);
   void scatter(layer, at, shards, box * 0.9, 650);
   removeBall(capture);
