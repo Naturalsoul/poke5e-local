@@ -30,7 +30,7 @@ globalThis.ui = {
 const actors = new Map();
 globalThis.fromUuidSync = uuid => actors.get(uuid) ?? null;
 
-const { registerMoveRequirementEngine } =
+const { registerMoveRequirementEngine, onPostUseActivity } =
   await import("../scripts/moves/move-requirement-engine.mjs");
 
 registerMoveRequirementEngine();
@@ -107,4 +107,46 @@ test("Steel Roller needs an active terrain", () => {
   game.combat = { getFlag: () => ({ terrain: { id: "grassy" } }) };
   assert.equal(handler({ item }, {}, {}, null), true);
   game.combat = undefined;
+});
+
+test("Hyper Beam locks itself on its user's next turn in combat, and only itself", async () => {
+  const actor = createFlagDocument({ uuid: "Actor.snorlax", name: "Snorlax" });
+  actor.isOwner = true;
+  actor.createEmbeddedDocuments = async (_type, sources) =>
+    sources.map(source => {
+      const effect = createFlagDocument({
+        uuid: `Actor.snorlax.ActiveEffect.${actor.effects.length}`,
+        name: source.name,
+        flags: source.flags,
+      });
+      effect.disabled = false;
+      actor.effects.push(effect);
+      return effect;
+    });
+  const moveItem = id => ({
+    name: id,
+    uuid: `Actor.snorlax.Item.${id}`,
+    documentName: "Item",
+    actor,
+    getFlag: (_module, key) => ({ kind: "move", sourceId: id })[key],
+  });
+  const beam = { item: moveItem("hyper-beam") };
+  const preUse = hooks.handler("dnd5e.preUseActivity");
+
+  game.combat = null;
+  await onPostUseActivity(beam);
+  assert.equal(actor.effects.length, 0, "no lock out of combat");
+
+  game.combat = { started: true };
+  await onPostUseActivity(beam);
+  await onPostUseActivity({ item: moveItem("tackle") });
+  assert.equal(actor.effects.length, 1);
+  assert.match(actor.effects[0].name, /hyper-beam — recargando/);
+  assert.notEqual(preUse(beam, {}, {}, null), false, "still usable this turn");
+
+  await actor.effects[0].setFlag("poke5e-local", "nextTurnStarted", true);
+  assert.equal(preUse(beam, {}, {}, null), false);
+  assert.match(warnings.at(-1), /hyper-beam: no puede usar este movimiento durante este turno/);
+  assert.notEqual(preUse({ item: moveItem("tackle") }, {}, {}, null), false);
+  game.combat = null;
 });

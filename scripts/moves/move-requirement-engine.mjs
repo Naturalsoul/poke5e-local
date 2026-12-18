@@ -1,6 +1,6 @@
 import { hasEffectiveStatus } from "../combat/status-runtime.mjs";
 
-import { isMoveLocked } from "./move-lock-runtime.mjs";
+import { applyMoveLockUntilEndOfNextTurn, isMoveLocked } from "./move-lock-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 import { activeTerrain } from "../combat/battlefield-service.mjs";
 
@@ -30,6 +30,20 @@ const MOVE_REQUIREMENTS = new Map([
 // Steel Roller: only while a terrain is active.
 const TERRAIN_MOVES = new Set(["steel-roller"]);
 
+// "Cannot be used on consecutive turns" / "may not activate it again until after the end of your next turn".
+export const RECHARGE_MOVES = new Set([
+  "hyper-beam",
+  "giga-impact",
+  "blood-moon",
+  "gigaton-hammer",
+  "meteor-assault",
+  "prismatic-laser",
+  "frenzy-plant",
+  "rock-wrecker",
+  "blast-burn",
+  "hydro-cannon",
+]);
+
 const moveSourceId = activity =>
   activity?.item?.getFlag?.(MODULE_ID, "kind") === "move"
     ? activity.item.getFlag(MODULE_ID, "sourceId")
@@ -45,7 +59,8 @@ const FAILURE_MESSAGES = {
 
     "effective-status": "el objetivo debe estar Dormido o contar como Dormido",
 
-    "move-locked": "no puede usar este movimiento durante este turno por Cuerpo Maldito",
+    "move-locked": "no puede usar este movimiento durante este turno",
+    recharging: "recargando",
     "no-terrain": "solo se puede usar con un terreno activo",
   },
 
@@ -56,7 +71,8 @@ const FAILURE_MESSAGES = {
 
     "effective-status": "the target must be Asleep or count as Asleep",
 
-    "move-locked": "cannot use this move during this turn because of Cursed Body",
+    "move-locked": "cannot use this move during this turn",
+    recharging: "recharging",
     "no-terrain": "can only be used while a terrain is active",
   },
 };
@@ -259,6 +275,23 @@ function onPreRollDamage(config, ...hookArgs) {
   return validateActivityRequirement(activity, messageConfig);
 }
 
+// A recharge Move locks itself on its user's next turn; out of combat there are no turns to lock.
+export async function onPostUseActivity(activity) {
+  const id = moveSourceId(activity);
+  const actor = activity?.item?.actor;
+  if (!RECHARGE_MOVES.has(id) || !game.combat?.started || !actor?.isOwner) {
+    return;
+  }
+  const { item } = activity;
+  await applyMoveLockUntilEndOfNextTurn(actor, {
+    name: `${item.name} — ${FAILURE_MESSAGES[language()].recharging}`,
+    img: item.img,
+    itemUuid: item.uuid,
+    moveId: id,
+    itemName: item.name,
+  });
+}
+
 // Register
 
 let registered = false;
@@ -273,4 +306,10 @@ export function registerMoveRequirementEngine() {
   Hooks.on("dnd5e.preUseActivity", onPreUseActivity);
 
   Hooks.on("dnd5e.preRollDamage", onPreRollDamage);
+
+  Hooks.on("dnd5e.postUseActivity", activity => {
+    void onPostUseActivity(activity).catch(error =>
+      console.error(`[${MODULE_ID}] recharge lock`, error),
+    );
+  });
 }

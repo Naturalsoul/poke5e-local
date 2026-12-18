@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.8.0] — 2026-12-18
+
+- **Los Moves que agotan al usuario no se pueden repetir en su turno siguiente:** Hyper Beam, Giga Impact, Blood
+  Moon, Gigaton Hammer, Meteor Assault, Prismatic Laser, Frenzy Plant, Rock Wrecker, Blast Burn e Hydro Cannon quedan
+  bloqueados durante el próximo turno del Pokémon que los usó, y se pueden volver a usar después. Solo en combate.
+- **Los bloqueos de Moves terminan con el combate:** el de Cursed Body ya no pasa al combate siguiente.
+
 ## [1.7.0] — 2026-12-18
 
 - **Rapid Spin, Mortal Spin, Spin Out y Telekinesis se aplican solos:** Rapid Spin y Mortal Spin liberan al usuario

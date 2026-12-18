@@ -311,6 +311,12 @@ test("encounter cleanup removes Mud-Slap but preserves other modifiers, includin
   await show(message(mud, target, { success: true }));
   await show(message(mud, token, { success: true }));
   await show(message(growl, target));
+  target.effects.push(
+    createFlagDocument({
+      uuid: `${target.uuid}.ActiveEffect.lock`,
+      flags: { [MODULE_ID]: { kind: "pokemon-move-lock" } },
+    }),
+  );
   game.actors = [target];
   game.scenes = [{ tokens: [{ actorLink: false, actor: token }] }];
   await clearEncounterMoveModifiers();

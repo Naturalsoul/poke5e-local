@@ -323,8 +323,10 @@ export async function clearEncounterMoveModifiers() {
     const ids = actor.effects
       .filter(
         effect =>
-          effect.getFlag(MODULE_ID, "kind") === "pokemon-modifier" &&
-          effect.getFlag(MODULE_ID, "removeOnCombatEnd"),
+          (effect.getFlag(MODULE_ID, "kind") === "pokemon-modifier" &&
+            effect.getFlag(MODULE_ID, "removeOnCombatEnd")) ||
+          // Move locks (recharge, Cursed Body) would otherwise carry over to the next combat.
+          effect.getFlag(MODULE_ID, "kind") === "pokemon-move-lock",
       )
       .map(effect => effect.id);
     if (ids.length) {
