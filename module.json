@@ -2,7 +2,7 @@
   "id": "poke5e-local",
   "title": "Poke5e Local",
   "description": "Base local de Pokemon 5e para Foundry VTT y D&D5e 5.3.3.",
-  "version": "1.4.4",
+  "version": "1.4.5",
 
   "url": "https://github.com/Naturalsoul/poke5e-local",
   "manifest": "https://github.com/Naturalsoul/poke5e-local/releases/latest/download/module.json",

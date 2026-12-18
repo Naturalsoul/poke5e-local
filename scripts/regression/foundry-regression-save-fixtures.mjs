@@ -1039,6 +1039,170 @@ async function testSaveResult(attacker, item, failedScenario) {
  * PUBLIC
  * ============================================================ */
 
+function finishRun(checks, notify, { sourceActorUuid, candidate = undefined, cleanup }) {
+  const summary = summarize(checks);
+
+  if (notify) {
+    notifySummary(summary);
+  }
+
+  return {
+    kind: "poke5e-foundry-save-fixtures",
+
+    sourceActorUuid,
+
+    ...(candidate === undefined ? {} : { candidate }),
+
+    summary,
+
+    checks,
+
+    cleanup,
+  };
+}
+
+function candidateReport(sourceCandidate) {
+  return {
+    itemUuid: sourceCandidate.item.uuid,
+
+    itemName: sourceCandidate.item.name,
+
+    itemSourceId: sourceCandidate.item.getFlag?.(MODULE_ID, "sourceId") ?? null,
+
+    activityId: sourceCandidate.activity.id,
+
+    ability: sourceCandidate.ability,
+
+    damageOnSave: sourceCandidate.activity.damage?.onSave ?? "none",
+
+    saveResult: Boolean(saveResultDefinition(sourceCandidate.item)),
+  };
+}
+
+async function runSaveScenarioPair(attacker, candidate, target, checks) {
+  const scenario = { activity: candidate.activity, item: candidate.item, target };
+
+  const successScenario = await executeSaveScenario({
+    ...scenario,
+    ability: candidate.ability,
+    dc: FORCED_SUCCESS_DC,
+    expectedSuccess: true,
+  });
+
+  checks.push(...successScenario.checks);
+
+  const failureScenario = await executeSaveScenario({
+    ...scenario,
+    ability: candidate.ability,
+    dc: FORCED_FAILURE_DC,
+    expectedSuccess: false,
+  });
+
+  checks.push(...failureScenario.checks);
+
+  checks.push(await testSaveResult(attacker, candidate.item, failureScenario));
+}
+
+// state.targetToken stays set even if a later step throws, so the caller can remove it.
+async function runSaveFixtureScenarios(source, sourceCandidate, checks, state) {
+  const attacker = await createFixtureActor(source, {
+    nameSuffix: "Attacker",
+    itemId: sourceCandidate.item.id,
+  });
+
+  const targetWorld = await createFixtureActor(source, {
+    nameSuffix: "Target",
+    itemId: null,
+  });
+
+  const candidate = fixtureCandidate(attacker, sourceCandidate);
+
+  if (!attacker || !targetWorld || !candidate?.ability) {
+    checks.push(
+      fail(
+        "save.fixture-actors",
+        "No se pudieron materializar Attacker, Target y Save Activity temporales.",
+      ),
+    );
+
+    return;
+  }
+
+  checks.push(
+    pass(
+      "save.fixture-actors",
+      "Attacker y Target temporales creados sin modificar Actors originales.",
+      {
+        attackerUuid: attacker.uuid,
+        targetUuid: targetWorld.uuid,
+      },
+    ),
+  );
+
+  const targetToken = await createTargetToken(targetWorld);
+
+  state.targetToken = targetToken;
+
+  const targetActor = targetToken.actor;
+
+  if (!targetToken.object || !targetActor || !activateTargetToken(targetToken.object)) {
+    checks.push(
+      fail(
+        "save.fixture-token",
+        "No se pudo crear/controlar/targetear el Token temporal requerido por D&D5e SaveActivity.",
+      ),
+    );
+
+    return;
+  }
+
+  checks.push(
+    pass(
+      "save.fixture-token",
+      "Token temporal sintético quedó controlado y targeteado para la Save.",
+      {
+        tokenUuid: targetToken.document?.uuid ?? null,
+        actorUuid: targetActor.uuid,
+        synthetic: targetActor.isToken === true,
+      },
+    ),
+  );
+
+  await runSaveScenarioPair(attacker, candidate, targetActor, checks);
+}
+
+function cleanupChecks(tokenCleanup, messageCleanup, fixtureCleanup) {
+  return [
+    tokenCleanup.length === 0
+      ? pass("save.token-cleanup", "El Token temporal fue liberado, destargeteado y eliminado.")
+      : fail("save.token-cleanup", "El cleanup del Token temporal tuvo errores.", tokenCleanup),
+
+    messageCleanup.failures.length === 0
+      ? pass(
+          "save.chat-cleanup",
+          "Los ChatMessages creados por Save Fixtures fueron eliminados.",
+          messageCleanup,
+        )
+      : fail(
+          "save.chat-cleanup",
+          "No se pudieron eliminar todos los ChatMessages de Save Fixtures.",
+          messageCleanup,
+        ),
+
+    fixtureCleanup.failures.length === 0
+      ? pass(
+          "save.fixture-cleanup",
+          "Los Actors temporales de Save Fixtures fueron eliminados.",
+          fixtureCleanup,
+        )
+      : fail(
+          "save.fixture-cleanup",
+          "Quedaron documentos temporales de Save Fixtures sin eliminar.",
+          fixtureCleanup,
+        ),
+  ];
+}
+
 export async function runFoundrySaveFixtures({ actorUuid = null, notify = true } = {}) {
   if (!game.user.isGM) {
     throw new Error("Foundry Save Fixtures requiere un usuario GM.");
@@ -1047,22 +1211,7 @@ export async function runFoundrySaveFixtures({ actorUuid = null, notify = true }
   const preconditions = preconditionChecks();
 
   if (preconditions.length) {
-    const summary = summarize(preconditions);
-
-    if (notify) {
-      notifySummary(summary);
-    }
-
-    return {
-      kind: "poke5e-foundry-save-fixtures",
-
-      sourceActorUuid: null,
-
-      summary,
-      checks: preconditions,
-
-      cleanup: null,
-    };
+    return finishRun(preconditions, notify, { sourceActorUuid: null, cleanup: null });
   }
 
   await cleanupFoundryRegressionFixtures({
@@ -1083,32 +1232,14 @@ export async function runFoundrySaveFixtures({ actorUuid = null, notify = true }
       ),
     ];
 
-    const summary = summarize(checks);
-
-    if (notify) {
-      notifySummary(summary);
-    }
-
-    return {
-      kind: "poke5e-foundry-save-fixtures",
-
-      sourceActorUuid: source?.uuid ?? null,
-
-      summary,
-      checks,
-
-      cleanup: null,
-    };
+    return finishRun(checks, notify, { sourceActorUuid: source?.uuid ?? null, cleanup: null });
   }
 
   const checks = [];
+
   const messageSnapshot = currentMessageIds();
 
-  let attacker = null;
-
-  let targetWorld = null;
-
-  let targetToken = null;
+  const state = { targetToken: null };
 
   let messageCleanup = null;
 
@@ -1117,113 +1248,17 @@ export async function runFoundrySaveFixtures({ actorUuid = null, notify = true }
   let tokenCleanup = [];
 
   try {
-    attacker = await createFixtureActor(source, {
-      nameSuffix: "Attacker",
-
-      itemId: sourceCandidate.item.id,
-    });
-
-    targetWorld = await createFixtureActor(source, {
-      nameSuffix: "Target",
-
-      itemId: null,
-    });
-
-    const candidate = fixtureCandidate(attacker, sourceCandidate);
-
-    if (!attacker || !targetWorld || !candidate?.ability) {
-      checks.push(
-        fail(
-          "save.fixture-actors",
-          "No se pudieron materializar Attacker, Target y Save Activity temporales.",
-        ),
-      );
-    } else {
-      checks.push(
-        pass(
-          "save.fixture-actors",
-          "Attacker y Target temporales creados sin modificar Actors originales.",
-          {
-            attackerUuid: attacker.uuid,
-
-            targetUuid: targetWorld.uuid,
-          },
-        ),
-      );
-
-      targetToken = await createTargetToken(targetWorld);
-
-      const targetActor = targetToken.actor;
-
-      if (!targetToken.object || !targetActor || !activateTargetToken(targetToken.object)) {
-        checks.push(
-          fail(
-            "save.fixture-token",
-            "No se pudo crear/controlar/targetear el Token temporal requerido por D&D5e SaveActivity.",
-          ),
-        );
-      } else {
-        checks.push(
-          pass(
-            "save.fixture-token",
-            "Token temporal sintético quedó controlado y targeteado para la Save.",
-            {
-              tokenUuid: targetToken.document?.uuid ?? null,
-
-              actorUuid: targetActor.uuid,
-
-              synthetic: targetActor.isToken === true,
-            },
-          ),
-        );
-
-        const successScenario = await executeSaveScenario({
-          activity: candidate.activity,
-
-          item: candidate.item,
-
-          target: targetActor,
-
-          ability: candidate.ability,
-
-          dc: FORCED_SUCCESS_DC,
-
-          expectedSuccess: true,
-        });
-
-        checks.push(...successScenario.checks);
-
-        const failureScenario = await executeSaveScenario({
-          activity: candidate.activity,
-
-          item: candidate.item,
-
-          target: targetActor,
-
-          ability: candidate.ability,
-
-          dc: FORCED_FAILURE_DC,
-
-          expectedSuccess: false,
-        });
-
-        checks.push(...failureScenario.checks);
-
-        checks.push(await testSaveResult(attacker, candidate.item, failureScenario));
-      }
-    }
+    await runSaveFixtureScenarios(source, sourceCandidate, checks, state);
   } catch (error) {
     checks.push(
       fail("save.runtime", "La ejecución del Save Fixture lanzó una excepción.", {
         name: error.name,
-
         message: error.message,
-
         stack: error.stack ?? null,
       }),
     );
   } finally {
-    tokenCleanup = await cleanupTargetToken(targetToken);
+    tokenCleanup = await cleanupTargetToken(state.targetToken);
 
     messageCleanup = await deleteMessagesCreatedAfter(messageSnapshot);
 
@@ -1232,76 +1267,15 @@ export async function runFoundrySaveFixtures({ actorUuid = null, notify = true }
     });
   }
 
-  checks.push(
-    tokenCleanup.length === 0
-      ? pass("save.token-cleanup", "El Token temporal fue liberado, destargeteado y eliminado.")
-      : fail("save.token-cleanup", "El cleanup del Token temporal tuvo errores.", tokenCleanup),
-  );
+  checks.push(...cleanupChecks(tokenCleanup, messageCleanup, fixtureCleanup));
 
-  checks.push(
-    messageCleanup.failures.length === 0
-      ? pass(
-          "save.chat-cleanup",
-          "Los ChatMessages creados por Save Fixtures fueron eliminados.",
-          messageCleanup,
-        )
-      : fail(
-          "save.chat-cleanup",
-          "No se pudieron eliminar todos los ChatMessages de Save Fixtures.",
-          messageCleanup,
-        ),
-  );
-
-  checks.push(
-    fixtureCleanup.failures.length === 0
-      ? pass(
-          "save.fixture-cleanup",
-          "Los Actors temporales de Save Fixtures fueron eliminados.",
-          fixtureCleanup,
-        )
-      : fail(
-          "save.fixture-cleanup",
-          "Quedaron documentos temporales de Save Fixtures sin eliminar.",
-          fixtureCleanup,
-        ),
-  );
-
-  const summary = summarize(checks);
-
-  if (notify) {
-    notifySummary(summary);
-  }
-
-  return {
-    kind: "poke5e-foundry-save-fixtures",
-
+  return finishRun(checks, notify, {
     sourceActorUuid: source.uuid,
-
-    candidate: {
-      itemUuid: sourceCandidate.item.uuid,
-
-      itemName: sourceCandidate.item.name,
-
-      itemSourceId: sourceCandidate.item.getFlag?.(MODULE_ID, "sourceId") ?? null,
-
-      activityId: sourceCandidate.activity.id,
-
-      ability: sourceCandidate.ability,
-
-      damageOnSave: sourceCandidate.activity.damage?.onSave ?? "none",
-
-      saveResult: Boolean(saveResultDefinition(sourceCandidate.item)),
-    },
-
-    summary,
-    checks,
-
+    candidate: candidateReport(sourceCandidate),
     cleanup: {
       tokenFailures: tokenCleanup,
-
       messages: messageCleanup,
-
       fixtures: fixtureCleanup,
     },
-  };
+  });
 }
