@@ -123,3 +123,35 @@ test("a player attacking someone else's Pokémon asks the active GM, who whisper
     game.user = { id: "player", isGM: false };
   }
 });
+
+test("Pursuit is whispered to the other side when a Pokémon is switched out", async () => {
+  const { onPokemonSwitched } = await import("../scripts/moves/reaction-move-reminders.mjs");
+  const fighter = (name, disposition, items) =>
+    Object.assign(pokemon(items), {
+      name,
+      documentName: "Actor",
+      getFlag: (_scope, key) => (key === "kind" ? "pokemon" : undefined),
+      system: { attributes: { hp: { value: 10 } } },
+      getActiveTokens: () => [{ document: { disposition } }],
+      testUserPermission: () => true,
+    });
+  const outgoing = fighter("Rattata", 1, []);
+  const incoming = fighter("Raticate", 1, [move("pursuit")]);
+  const ally = fighter("Pidgey", 1, [move("pursuit")]);
+  const rival = fighter("Houndour", -1, [move("pursuit"), move("protect")]);
+  const lazy = fighter("Snorlax", -1, [move("protect")]);
+  globalThis.game.combat = {
+    started: true,
+    combatants: [ally, rival, lazy, incoming].map(actor => ({ actor })),
+  };
+  created.length = 0;
+  await onPokemonSwitched({ outgoing, incoming });
+  assert.equal(created.length, 1);
+  assert.match(created[0].content, /Rattata<\/strong> se retira/);
+  assert.match(
+    created[0].content,
+    /Houndour<\/strong> puede reaccionar con: <strong>pursuit<\/strong>\./,
+  );
+  assert.deepEqual(ids(reactionMovesFor(rival, "ranged")), ["protect"]);
+  delete globalThis.game.combat;
+});

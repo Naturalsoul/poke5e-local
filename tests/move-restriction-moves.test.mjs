@@ -77,3 +77,53 @@ test("Encore with no Move used yet blocks nothing", () => {
   fresh.effects = [encore];
   assert.equal(tries(fresh, "gust"), true);
 });
+
+test("Odor Sleuth's target can't use a Move that raises its AC and loses the AC it had", async () => {
+  const { onCreateEffect } = await import("../scripts/moves/move-restriction-moves.mjs");
+  const target = { uuid: "Actor.target", documentName: "Actor", name: "Gastly", effects: [] };
+  const user = { uuid: "Actor.user", documentName: "Actor", name: "Growlithe", effects: [] };
+  const sleuthMove = move("odor-sleuth", user);
+  globalThis.game.messages.contents = [
+    {
+      type: "usage",
+      getAssociatedItem: () => sleuthMove,
+      getFlag: (scope, key) =>
+        scope === "dnd5e" && key === "targets" ? [{ uuid: target.uuid }] : undefined,
+    },
+  ];
+  const sleuth = effectOf("odor-sleuth");
+  sleuth.parent = user;
+  sleuth.updateSource = changes => {
+    sleuth.odorTarget = changes["flags.poke5e-local.odorTarget"];
+  };
+  onPreCreateEffect(sleuth);
+  assert.equal(sleuth.odorTarget, target.uuid);
+  const placed = effectOf("odor-sleuth", { odorTarget: target.uuid });
+  user.effects = [placed];
+  globalThis.game.combat = { combatants: [{ actor: user }, { actor: target }] };
+
+  const acChange = [{ key: "system.attributes.ac.bonus", value: "2" }];
+  const shield = Object.assign(effectOf("cotton-guard"), { id: "cg", changes: acChange });
+  const growl = Object.assign(effectOf("growl"), { id: "gr", changes: [] });
+  target.effects = [shield, growl];
+  let deleted = null;
+  target.deleteEmbeddedDocuments = async (_type, ids) => {
+    deleted = ids;
+  };
+  globalThis.fromUuidSync = uuid => (uuid === target.uuid ? target : null);
+  await onCreateEffect(placed);
+  assert.deepEqual(deleted, ["cg"]);
+
+  const withTemplate = (id, changes) =>
+    Object.assign(move(id, target), {
+      effects: [
+        {
+          changes,
+          getFlag: (_m, key) => ({ kind: "pokemon-modifier", target: "self" })[key],
+        },
+      ],
+    });
+  assert.equal(onPreUseActivity({ item: withTemplate("cotton-guard", acChange) }), false);
+  assert.equal(onPreUseActivity({ item: withTemplate("growl", []) }), true);
+  delete globalThis.game.combat;
+});

@@ -72,6 +72,8 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "encore",
   "imprison",
   "thief",
+  "foresight",
+  "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -625,6 +627,24 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // Its next Ghost, Normal or Fighting Move ignores type immunities (damage-rule-moves).
+  foresight: en =>
+    selfBuff(
+      en
+        ? "Foresight — Next Move ignores immunities"
+        : "Profecía — Próximo Move ignora inmunidades",
+      [],
+      {
+        duration: {},
+        removeOnCombatEnd: true,
+      },
+    ),
+  // Its Ghost, Normal and Fighting Moves ignore immunities; its target can't raise its AC (move-restriction-moves).
+  "odor-sleuth": en =>
+    concentrationBuff(
+      en ? "Odor Sleuth — Immunities ignored" : "Rastreo — Inmunidades ignoradas",
+      [],
+    ),
   // A marker only: move-riders steals the item when it lands and deletes it.
   thief: () => ({
     name: "Thief",

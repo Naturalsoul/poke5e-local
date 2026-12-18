@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.14.0] — 2026-12-18
+
+- **Foresight, Odor Sleuth y Pursuit se aplican solos:** con Foresight, el siguiente Move de tipo Fantasma, Normal o
+  Lucha que uses ignora las inmunidades de tipo del objetivo. Odor Sleuth hace lo mismo con todos esos Moves mientras
+  dure tu concentración, y además su objetivo pierde la CA que le dieron sus Moves y no puede usar Moves que la suban.
+  Cuando un Pokémon se retira del combate, los rivales que conocen Pursuit reciben un aviso para reaccionar.
+
 ## [1.13.0] — 2026-12-18
 
 - **Bug Bite, Pluck, Covet, Thief y Knock Off actúan sobre el objeto equipado:** al acertar, Bug Bite y Pluck se

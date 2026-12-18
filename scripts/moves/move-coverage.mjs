@@ -728,9 +728,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "As a ranged attack it must not paralyze; remove it by hand.",
   },
   foresight: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Next move ignores type immunities.",
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves"],
+    note: "The target's other type doesn't decide resistance or vulnerability, as with Scrappy.",
   },
   "forests-curse": {
     status: "pending",
@@ -1362,9 +1362,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "Contested grapple check, then an optional -1 AC each turn the player chooses.",
   },
   "odor-sleuth": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target cannot raise AC; ignores Ghost/Normal/Fighting immunities.",
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves", "move-restriction-moves"],
+    note: "Its 30 ft range is the GM's; the other type doesn't decide resistance or vulnerability.",
   },
   "ominous-wind": { status: "automated", engines: ["modifier-effects"] },
   "order-up": { status: "pending", module: "special-mechanics", note: "Tatsugiri form effect." },
@@ -1551,7 +1551,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Counts the target's active boosts (stat changes with a positive value).",
   },
   purify: { status: "automated", engines: ["move-riders"] },
-  pursuit: { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  pursuit: {
+    status: "automated",
+    engines: ["reaction-move-reminders"],
+    note: "A reminder when a Pokémon is switched out; fleeing on foot and its range are the GM's.",
+  },
   "pyro-ball": { status: "automated", engines: ["status-effects"] },
   quash: {
     status: "manual",

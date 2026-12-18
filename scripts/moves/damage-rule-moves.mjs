@@ -1,5 +1,6 @@
 import { originatingMoveItem } from "../combat/damage-engine.mjs";
 import { hardenDie } from "../combat/modifier-effects.mjs";
+import { ignore } from "../abilities/rider-ability-engine.mjs";
 import { escapeHtml } from "../core/html.mjs";
 import { messageRollShown } from "../ui/chat-roll-display.mjs";
 
@@ -12,7 +13,10 @@ import { messageRollShown } from "../ui/chat-roll-display.mjs";
  * - Light Screen, Reflect and Aurora Veil halve the ranged, melee or any damage their user takes;
  *   Brick Break and Psychic Fangs go through them, and Psychic Fangs ends Aurora Veil;
  * - Harden: once a Move's damage roll is shown, each targeted Pokémon under Harden rolls its
- *   reduction (like Sturdy's d4); the result is stored on the message and taken off that damage.
+ *   reduction (like Sturdy's d4); the result is stored on the message and taken off that damage;
+ * - Foresight: the user's next Ghost, Normal or Fighting Move marks its usage card, and that Move's damage ignores
+ *   type immunities. Odor Sleuth does the same for all of them while it lasts.
+ *   shortcut: like Scrappy, the target's other type doesn't decide resistance or vulnerability; Odor Sleuth's 30 ft is the GM's.
  */
 
 const MODULE_ID = "poke5e-local";
@@ -21,6 +25,8 @@ const NOT_DAMAGE = new Set(["temphp", "maximum", "healing"]);
 const SCREENS = { "light-screen": "ranged", reflect: "melee", "aurora-veil": "any" };
 const IGNORES_SCREENS = new Set(["brick-break", "psychic-fangs"]);
 const HARDEN_FLAG = "hardenReduction";
+const FORESIGHT_FLAG = "foresight";
+const SIXTH_SENSE = ["ghost", "normal", "fighting"];
 
 const moveId = options => {
   const item = originatingMoveItem(options);
@@ -114,13 +120,42 @@ export function onPreApplyDamage(actor, _amount, updates, options) {
   }
 }
 
-const hardened = actor =>
-  Array.from(actor?.effects ?? []).some(
+const modifierFrom = (actor, sourceMove) =>
+  Array.from(actor?.effects ?? []).find(
     effect =>
       !effect.disabled &&
       effect.getFlag?.(MODULE_ID, "kind") === "pokemon-modifier" &&
-      effect.getFlag(MODULE_ID, "sourceMove") === "harden",
+      effect.getFlag(MODULE_ID, "sourceMove") === sourceMove,
   );
+const hardened = actor => Boolean(modifierFrom(actor, "harden"));
+
+// dnd5e.preCalculateDamage: Foresight's marked Move and Odor Sleuth's user ignore type immunities.
+export function onPreCalculateDamage(_actor, _damages, options) {
+  const item = originatingMoveItem(options);
+  const usage = options?.originatingMessage?.getOriginatingMessage?.();
+  const sleuthing =
+    SIXTH_SENSE.includes(item?.getFlag?.(MODULE_ID, "moveType")) &&
+    modifierFrom(item.actor, "odor-sleuth");
+  if (usage?.getFlag?.(MODULE_ID, FORESIGHT_FLAG) || sleuthing) {
+    ignore(options, "immunity", SIXTH_SENSE);
+  }
+}
+
+// dnd5e.postUseActivity: Foresight is spent on the next Ghost, Normal or Fighting Move, marked on its card.
+export async function onPostUseActivity(activity, _config, results) {
+  const item = activity?.item;
+  const foresight = modifierFrom(item?.actor, "foresight");
+  if (
+    !foresight ||
+    !results?.message ||
+    item.getFlag(MODULE_ID, "sourceId") === "foresight" ||
+    !SIXTH_SENSE.includes(item.getFlag(MODULE_ID, "moveType"))
+  ) {
+    return;
+  }
+  await results.message.setFlag(MODULE_ID, FORESIGHT_FLAG, true);
+  await foresight.delete();
+}
 
 async function rollHarden(target) {
   const con = Number(target.system?.abilities?.con?.mod) || 0;
@@ -167,6 +202,12 @@ export function registerDamageRuleMoves() {
   registered = true;
   Hooks.on("dnd5e.calculateDamage", onCalculateDamage);
   Hooks.on("dnd5e.preApplyDamage", onPreApplyDamage);
+  Hooks.on("dnd5e.preCalculateDamage", onPreCalculateDamage);
+  Hooks.on("dnd5e.postUseActivity", (activity, config, results) => {
+    void onPostUseActivity(activity, config, results).catch(error =>
+      console.error(`[${MODULE_ID}] foresight`, error),
+    );
+  });
   Hooks.on("dnd5e.rollDamage", (rolls, data) => {
     void onRollDamage(rolls, data).catch(error => console.error(`[${MODULE_ID}] harden`, error));
   });
