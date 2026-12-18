@@ -7,7 +7,9 @@ import { byLanguage, getLanguage } from "../core/i18n.mjs";
  * - Dig and Fly: immune to Move damage while charging; the release attacks with advantage
  *   (Dig without it against a target with Tremorsense);
  * - Phantom Force: invisible while charging; the release attacks with advantage and can't be Protected;
- * - Focus Punch: the release needs the concentration it started; it ends with the damage.
+ * - Focus Punch, Sky Attack, Meteor Beam, Razor Wind: the release needs the concentration it started;
+ *   it ends with the damage;
+ * - Vital Throw: the release skips the attack roll (it hits on its own); roll the damage from the card.
  * Outside combat nothing is enforced.
  * shortcut: the 10 ft of movement, failing while grappled, immunity to Move effects (not damage)
  * and Focus Punch's attack roll (its data only has damage) are the GM's.
@@ -21,6 +23,10 @@ export const CHARGE_MOVES = Object.freeze({
   "focus-punch": { concentration: true },
   // Bide: bide-move adds up the damage taken while it waits and posts it doubled on the release.
   bide: {},
+  "sky-attack": { concentration: true },
+  "meteor-beam": { concentration: true },
+  "razor-wind": { concentration: true },
+  "vital-throw": { autoHit: true },
 });
 
 const moveIdOf = item =>
@@ -46,6 +52,11 @@ function warn(item, key) {
       `${item.name} se suelta en tu próximo turno.`,
     ),
     lost: byLanguage(language, `${item.name} lost its charge.`, `${item.name} perdió la carga.`),
+    hits: byLanguage(
+      language,
+      `${item.name} hits on its own: roll its damage.`,
+      `${item.name} acierta solo: tira su daño.`,
+    ),
   };
   ui.notifications?.warn(texts[key]);
 }
@@ -90,7 +101,19 @@ export function onPreRoll(config) {
     warn(item, "charging");
     return false;
   }
-  if (charge && rules.advantage && config.hookNames?.includes("attack")) {
+  return charge ? releaseAttack(config, item, rules) : true;
+}
+
+// The released attack: Vital Throw skips it (it hits on its own); Dig, Fly and Phantom Force get advantage.
+function releaseAttack(config, item, rules) {
+  if (!config.hookNames?.includes("attack")) {
+    return true;
+  }
+  if (rules.autoHit) {
+    warn(item, "hits");
+    return false;
+  }
+  if (rules.advantage) {
     giveAdvantage(config, rules);
   }
   return true;

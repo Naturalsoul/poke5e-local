@@ -1042,7 +1042,11 @@ export const MOVE_COVERAGE = Object.freeze({
   "infernal-parade": { status: "automated", engines: ["status-effects", "rider-ability-engine"] },
   inferno: { status: "automated", engines: ["status-effects"] },
   infestation: { status: "automated", engines: ["periodic-effects"] },
-  ingrain: { status: "pending", module: "field-effects", also: ["healing", "forced-movement"] },
+  ingrain: {
+    status: "automated",
+    engines: ["modifier-effects", "turn-engine"],
+    note: "Not being switched out is the GM's.",
+  },
   instruct: {
     status: "pending",
     module: "special-mechanics",
@@ -1249,11 +1253,7 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-requirement-engine"],
     note: "Locked on the user's next turn in combat.",
   },
-  "meteor-beam": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Charge turn with concentration.",
-  },
+  "meteor-beam": { status: "automated", engines: ["charge-moves", "modifier-effects"] },
   "meteor-mash": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   metronome: { status: "manual", reason: "Random move by TM number; GM runs it." },
   "mighty-cleave": {
@@ -1615,11 +1615,7 @@ export const MOVE_COVERAGE = Object.freeze({
   "rapid-spin": { status: "automated", engines: ["self-status-moves"] },
   "razor-leaf": { status: "automated", engines: ["move-riders"] },
   "razor-shell": { status: "automated", engines: ["modifier-effects"] },
-  "razor-wind": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "+2 AC while charging; release next turn with concentration.",
-  },
+  "razor-wind": { status: "automated", engines: ["charge-moves", "modifier-effects"] },
   recover: { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   recycle: { status: "pending", module: "special-mechanics", note: "Reuses a consumed held item." },
   reflect: { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
@@ -1802,11 +1798,7 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "manual",
     reason: "A charge on its next turn while concentrating; the GM runs it.",
   },
-  "sky-attack": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Charge turn with concentration.",
-  },
+  "sky-attack": { status: "automated", engines: ["charge-moves", "modifier-effects"] },
   "sky-drop": {
     status: "pending",
     module: "special-mechanics",
@@ -2266,9 +2258,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "victory-dance": { status: "automated", engines: ["modifier-effects"] },
   "vine-whip": { status: "plain-damage" },
   "vital-throw": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Held until next turn, then auto-hits.",
+    status: "automated",
+    engines: ["charge-moves", "modifier-effects"],
+    note: "The target staying in melee range is the GM's.",
   },
   "volt-switch": {
     status: "automated",

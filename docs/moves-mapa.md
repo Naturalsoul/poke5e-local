@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.24.0): 491 automatizados, 106 solo daño, 98 manuales, 135 pendientes.
+Estado al 2026-12-18 (1.25.0): 496 automatizados, 106 solo daño, 98 manuales, 130 pendientes.
 
 ## Receta de una tanda
 
@@ -46,7 +46,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Daño que crece o cambia según la ronda o el uso previo | `combat/dynamic-damage-engine.mjs` (1448 líneas) | Caso en el motor | rollout, magnitude |
 | Solo se puede usar si se cumple algo (terreno, primer turno, objetivo dormido) | `moves/move-requirement-engine.mjs` | Requisito en su tabla; primer turno: `FIRST_TURN_MOVES` y `hadTurn(combat, actor)` | steel-roller, first-impression |
 | Impide usar Moves al objetivo | `moves/move-restriction-moves.mjs` (+ su efecto en modifier-effects) | Regla de bloqueo | disable, encore |
-| Se carga un turno y se suelta al siguiente | `moves/charge-moves.mjs` | Entrada en `CHARGE_MOVES` (`advantage`, `untouchable`, `invisible`, `concentration`) y el marcador en modifier-effects | dig, fly |
+| Se carga un turno y se suelta al siguiente | `moves/charge-moves.mjs` | Entrada en `CHARGE_MOVES` (`advantage`, `untouchable`, `invisible`, `concentration`, `autoHit`) y el marcador en modifier-effects | dig, fly |
 | Reacción que decide el jugador | `moves/reaction-move-reminders.mjs` | Entrada en `REACTION_MOVES` (`"melee"`, `"any"`, `"switch"`) | protect, pursuit |
 | Cambia de Pokémon después del ataque | `moves/switch-out-moves.mjs` | El id en `SWITCH_OUT_MOVES` | u-turn |
 | Afecta a todos los que estén a X pies al usarlo | `moves/haze-move.mjs` (`tokensWithin(user, radius)`) o un motor propio que lo importe | Motor que reacciona a la tarjeta de uso (`createChatMessage`, `isAuthority()`) | haze, water-sport |
@@ -60,6 +60,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Cura o cambia el estado propio | `moves/self-status-moves.mjs` | Caso en uso o fin de turno | refresh, rest |
 | Daño periódico, atrapar | `combat/periodic-effects.mjs` | Definición periódica | bind, fire-spin |
 | Retroceso, drenaje, daño a sí mismo | `moves/recoil-effects.mjs`, `moves/drain-effects.mjs`, `combat/self-damage-effects.mjs` | Su tabla | double-edge, absorb |
+| Cura al final de sus turnos | `combat/turn-engine.mjs` (`processEndTurnHealing`) | `endTurnHealing: { formula, source }` en su definición de modifier-effects; la fórmula puede ser `@prof`, un número o dados | aqua-ring, ingrain |
 | Sueño | `moves/sleep-moves.mjs` | Caso | sing, snore |
 
 Datos útiles de dnd5e 5.3.3 para cualquier motor:
@@ -93,12 +94,9 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
 | future-sight | N3 | motor propio (daño diferido) | Ataque que cae tres rondas después |
-| ingrain | N3 | `periodic-effects` / `turn-engine` | Cura 1d6 + MOVE al final de 3 turnos |
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
 | destiny-bond | N3 | motor propio | Comparte la mitad del daño |
-| vital-throw | N2 | `charge-moves` | Se suelta al turno siguiente y acierta solo |
 | mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
-| sky-attack, meteor-beam, razor-wind | N1 | `charge-moves` | Turno de carga con concentración |
 | spikes | N1 | `reaction-move-reminders` (`"switch"`) | Ataque al Pokémon que entra |
 | mist | N1 | `modifier-automation` | Inmune a bajadas de stats |
 | slack-off | N1 | `self-status-moves` | Incapacitado dos turnos y cura |
@@ -147,3 +145,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.22.0 | double-team, kinesis, magnet-rise | evasion-moves (nuevo) + marcadores en modifier-effects |
 | 1.23.0 | nasty-plot, taunt, rage-powder (noble-roar, attract, beat-up manuales) | nasty-plot-move (nuevo), move-restriction-moves (`tauntingEffect`) |
 | 1.24.0 | howl, substitute, feint (round, endure, wide-guard manuales) | howl-move y substitute-move (nuevos), `PIERCING` en reaction-move-reminders |
+| 1.25.0 | ingrain, vital-throw, sky-attack, meteor-beam, razor-wind | charge-moves (`autoHit`), turn-engine (curación con dados en `endTurnHealing`) |

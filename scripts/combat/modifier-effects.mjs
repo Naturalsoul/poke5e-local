@@ -87,6 +87,11 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "rage-powder",
   "substitute",
   "howl",
+  "sky-attack",
+  "meteor-beam",
+  "razor-wind",
+  "vital-throw",
+  "ingrain",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -296,6 +301,24 @@ function defendOrderBonus(level) {
 }
 
 // Definiciones compactas (stat-modifiers por lotes)
+
+// A function: CONST only exists once Foundry has loaded.
+const stopped = () =>
+  ["walk", "burrow", "climb", "fly", "swim"].map(type => ({
+    key: `system.attributes.movement.${type}`,
+    mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
+    value: "0",
+    priority: 100,
+  }));
+const ingrainDice = level => {
+  if (level >= 17) {
+    return "5d4";
+  }
+  if (level >= 10) {
+    return "2d8";
+  }
+  return level >= 5 ? "1d10" : "1d6";
+};
 
 const ac = value => add("system.attributes.ac.bonus", value);
 const damageChanges = value =>
@@ -659,6 +682,30 @@ const COMPACT_DEFINITIONS = Object.freeze({
   "magnet-rise": en =>
     concentrationBuff(en ? "Magnet Rise — Levitating" : "Levitón — Levitando", []),
   "double-team": en => concentrationBuff(en ? "Double Team — Image" : "Doble Equipo — Imagen", []),
+  // Charges (charge-moves): Razor Wind's winds give +2 AC; Vital Throw's release hits on its own.
+  "sky-attack": en =>
+    selfBuff(en ? "Sky Attack — Charging" : "Ataque Aéreo — Cargando", [], {
+      ...charging,
+      concentration: true,
+    }),
+  "meteor-beam": en =>
+    selfBuff(en ? "Meteor Beam — Charging" : "Rayo Meteórico — Cargando", [], {
+      ...charging,
+      concentration: true,
+    }),
+  "razor-wind": en =>
+    selfBuff(en ? "Razor Wind — Charging" : "Viento Cortante — Cargando", [ac(2)], {
+      ...charging,
+      concentration: true,
+    }),
+  "vital-throw": en =>
+    selfBuff(en ? "Vital Throw — Holding" : "Tiro Vital — Esperando", [], charging),
+  // Heals at the end of its turns (turn-engine) and can't move. shortcut: not being switched out is the GM's.
+  ingrain: (en, level) =>
+    selfBuff(en ? "Ingrain — Rooted" : "Arraigo — Enraizado", stopped(), {
+      duration: { rounds: 3 },
+      endTurnHealing: { formula: `${ingrainDice(level)} + @abilities.con.mod`, source: "ingrain" },
+    }),
   // substitute-move and howl-move read these markers.
   substitute: en => concentrationBuff(en ? "Substitute — Shield" : "Sustituto — Escudo", []),
   howl: en => selfBuff(en ? "Howl" : "Aullido", [], untilNextTurn),

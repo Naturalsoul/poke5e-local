@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.25.0] — 2026-12-18
+
+- **Ingrain, Vital Throw, Sky Attack, Meteor Beam y Razor Wind se aplican solos:** Ingrain deja la velocidad en 0
+  y, al final de cada uno de los tres turnos, cura su dado según el nivel + CON con Dice So Nice. Sky Attack, Meteor
+  Beam y Razor Wind se cargan un turno con concentración y se sueltan al siguiente sin gastar PP; mientras carga,
+  Razor Wind da +2 a la CA. Vital Throw espera un turno y al soltarlo no tira ataque: acierta solo y se tira el daño
+  desde la tarjeta.
+
 ## [1.24.0] — 2026-12-18
 
 - **Howl, Substitute y Feint se aplican solos:** hasta el final de su próximo turno, Howl da ventaja en los ataques
