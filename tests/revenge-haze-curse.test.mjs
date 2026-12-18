@@ -63,6 +63,37 @@ test("Revenge remembers a melee Move's damage and deals it back as fighting, cap
   assert.equal(revenge.revengeAmount(machop), 0);
 });
 
+test("Metal Burst rolls with disadvantage and posts the melee damage taken as steel", async () => {
+  const posted = [];
+  globalThis.requestAnimationFrame = callback => setTimeout(callback, 0);
+  globalThis.CONFIG = {
+    Dice: {
+      DamageRoll: class {
+        constructor(formula, _data, options) {
+          Object.assign(this, { formula, options });
+        }
+        async evaluate() {
+          return this;
+        }
+        async toMessage(data) {
+          posted.push({ formula: this.formula, type: this.options.type, ...data });
+        }
+      },
+    },
+  };
+  const steelix = pokemon(3);
+  steelix.items = [{ ...move("metal-burst", steelix), isOwner: true }];
+  await revenge.onApplyDamage(steelix, 9, hitBy(move("tackle", pokemon(8))));
+  const attack = { subject: { item: steelix.items[0] }, rolls: [{}] };
+  revenge.onPreRollAttack(attack);
+  assert.equal(attack.rolls[0].options.disadvantage, true);
+  await revenge.onRollAttack([{ parent: null }], { subject: { item: steelix.items[0] } });
+  assert.equal(posted[0].formula, "9");
+  assert.equal(posted[0].type, "steel");
+  assert.match(posted[0].flavor, /como acero/);
+  assert.equal(revenge.revengeAmount(steelix), 0);
+});
+
 test("a Pokémon without Revenge keeps no record", async () => {
   const other = pokemon(5);
   await revenge.onApplyDamage(other, 8, hitBy(move("tackle", pokemon(3))));

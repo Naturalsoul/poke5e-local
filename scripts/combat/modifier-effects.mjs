@@ -93,6 +93,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "vital-throw",
   "ingrain",
   "slack-off",
+  "destiny-bond",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -713,6 +714,17 @@ const COMPACT_DEFINITIONS = Object.freeze({
       duration: {},
       removeOnCombatEnd: true,
     }),
+  // destiny-bond-move shares half of the user's damage with whoever carries it.
+  "destiny-bond": en => ({
+    name: en
+      ? "Destiny Bond — Shares the user's damage"
+      : "Mismo Destino — Comparte el daño del usuario",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    changes: [],
+  }),
   // mist-move reads it. Like Decorate, the card's button puts it on the chosen target.
   mist: en => ({
     name: en ? "Mist — No lowered stats" : "Neblina — Sin bajadas de stats",

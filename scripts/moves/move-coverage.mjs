@@ -403,9 +403,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "defense-curl": { status: "automated", engines: ["modifier-effects"] },
   defog: { status: "pending", module: "field-effects" },
   "destiny-bond": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Shares half of damage taken with the target.",
+    status: "automated",
+    engines: ["modifier-effects", "destiny-bond-move"],
+    note: "Only targets with a token on the scene take the shared damage.",
   },
   detect: {
     status: "manual",
@@ -805,9 +805,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Thaws its user out on use; double damage after Fusion Bolt is manual.",
   },
   "future-sight": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Delayed attack within three rounds.",
+    status: "manual",
+    reason:
+      "The player chooses when to attack within three rounds, as a free action; the Move's attack and damage roll as usual.",
   },
   "gastro-acid": {
     status: "pending",
@@ -1238,9 +1238,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "User faints; target incapacitated and auto-fails STR/DEX saves for 2 rounds.",
   },
   "metal-burst": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction returns the melee damage taken.",
+    status: "automated",
+    engines: ["reaction-move-reminders", "revenge-move"],
+    note: "That its target is the attacker is the GM's.",
   },
   "metal-claw": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "metal-sound": {
@@ -1275,9 +1275,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Resets target AC modifiers and Dark/Ghost immunities.",
   },
   "mirror-coat": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction reduces ranged damage and may deflect it.",
+    status: "manual",
+    reason:
+      "A reaction the player chooses (a whisper lists it on ranged attacks): its roll lowers the damage by hand, and a deflected attack is rolled back by the player.",
   },
   "mirror-move": {
     status: "manual",
