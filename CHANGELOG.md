@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.5] — 2026-12-18
+
+- **La prueba de salvaciones del autodiagnóstico funciona igual que antes:** se ordenó por dentro cómo prepara
+  el atacante y el objetivo temporales, tira las dos salvaciones y limpia lo que creó.
+
 ## [1.4.4] — 2026-12-18
 
 - **El daño extra de los Moves se calcula igual que antes:** se ordenó por dentro cómo se suman Tail Glow, Calm Mind,
