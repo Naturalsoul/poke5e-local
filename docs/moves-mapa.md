@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.25.0): 496 automatizados, 106 solo daño, 98 manuales, 130 pendientes.
+Estado al 2026-12-18 (1.26.0): 499 automatizados, 106 solo daño, 98 manuales, 127 pendientes.
 
 ## Receta de una tanda
 
@@ -61,6 +61,8 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Daño periódico, atrapar | `combat/periodic-effects.mjs` | Definición periódica | bind, fire-spin |
 | Retroceso, drenaje, daño a sí mismo | `moves/recoil-effects.mjs`, `moves/drain-effects.mjs`, `combat/self-damage-effects.mjs` | Su tabla | double-edge, absorb |
 | Cura al final de sus turnos | `combat/turn-engine.mjs` (`processEndTurnHealing`) | `endTurnHealing: { formula, source }` en su definición de modifier-effects; la fórmula puede ser `@prof`, un número o dados | aqua-ring, ingrain |
+| Bloquea efectos nuevos sobre un Pokémon (estados, bajadas de stats) | `preCreateActiveEffect` que devuelve `false`, como `moves/substitute-move.mjs` y `moves/mist-move.mjs` | Marcador en modifier-effects y su regla | substitute, mist |
+| Cuenta finales de turno del usuario | `combatTurnChange(combat, previous)` con `isAuthority()`, como `moves/slack-off-move.mjs` | Contador en un flag del marcador | slack-off |
 | Sueño | `moves/sleep-moves.mjs` | Caso | sing, snore |
 
 Datos útiles de dnd5e 5.3.3 para cualquier motor:
@@ -97,9 +99,6 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
 | destiny-bond | N3 | motor propio | Comparte la mitad del daño |
 | mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
-| spikes | N1 | `reaction-move-reminders` (`"switch"`) | Ataque al Pokémon que entra |
-| mist | N1 | `modifier-automation` | Inmune a bajadas de stats |
-| slack-off | N1 | `self-status-moves` | Incapacitado dos turnos y cura |
 | fell-stinger, bulk-up, frustration, horn-drill, guard-split, trick, switcheroo, fling, bestow, soak, rototiller, me-first, quick-guard | N1 c/u | ver grupos de abajo | |
 
 ### Grupos para el resto (nadie los conoce todavía)
@@ -146,3 +145,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.23.0 | nasty-plot, taunt, rage-powder (noble-roar, attract, beat-up manuales) | nasty-plot-move (nuevo), move-restriction-moves (`tauntingEffect`) |
 | 1.24.0 | howl, substitute, feint (round, endure, wide-guard manuales) | howl-move y substitute-move (nuevos), `PIERCING` en reaction-move-reminders |
 | 1.25.0 | ingrain, vital-throw, sky-attack, meteor-beam, razor-wind | charge-moves (`autoHit`), turn-engine (curación con dados en `endTurnHealing`) |
+| 1.26.0 | mist, slack-off, spikes | mist-move y slack-off-move (nuevos), reaction-move-reminders (`"switch"` nombra al que entra) |

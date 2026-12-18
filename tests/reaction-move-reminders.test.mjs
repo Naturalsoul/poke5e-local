@@ -148,7 +148,7 @@ test("Pursuit is whispered to the other side when a Pokémon is switched out", a
   created.length = 0;
   await onPokemonSwitched({ outgoing, incoming });
   assert.equal(created.length, 1);
-  assert.match(created[0].content, /Rattata<\/strong> se retira/);
+  assert.match(created[0].content, /Rattata<\/strong> se retira\. Entra <strong>Raticate/);
   assert.match(
     created[0].content,
     /Houndour<\/strong> puede reaccionar con: <strong>pursuit<\/strong>\./,

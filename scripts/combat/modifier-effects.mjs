@@ -92,6 +92,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "razor-wind",
   "vital-throw",
   "ingrain",
+  "slack-off",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -706,6 +707,20 @@ const COMPACT_DEFINITIONS = Object.freeze({
       duration: { rounds: 3 },
       endTurnHealing: { formula: `${ingrainDice(level)} + @abilities.con.mod`, source: "ingrain" },
     }),
+  // slack-off-move incapacitates with it and heals at the end of its second turn after this one.
+  "slack-off": en =>
+    selfBuff(en ? "Slack Off — Resting" : "Relajo — Descansando", [], {
+      duration: {},
+      removeOnCombatEnd: true,
+    }),
+  // mist-move reads it. Like Decorate, the card's button puts it on the chosen target.
+  mist: en => ({
+    name: en ? "Mist — No lowered stats" : "Neblina — Sin bajadas de stats",
+    target: "target",
+    trigger: "manual",
+    duration: { seconds: 60 },
+    changes: [],
+  }),
   // substitute-move and howl-move read these markers.
   substitute: en => concentrationBuff(en ? "Substitute — Shield" : "Sustituto — Escudo", []),
   howl: en => selfBuff(en ? "Howl" : "Aullido", [], untilNextTurn),

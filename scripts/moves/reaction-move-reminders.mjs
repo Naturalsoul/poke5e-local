@@ -9,7 +9,8 @@ import { hasPokemonStatus } from "../combat/status-runtime.mjs";
  * Every attack roll against a Pokémon that knows a Move it can answer with as a reaction
  * (Protect, Withdraw, Counter, Noble Roar…) whispers the list to its owners and the GM.
  * The player decides and applies the reaction by hand.
- * Pursuit: when a Pokémon in combat is switched out, its opponents that know it get the same reminder.
+ * Pursuit and Spikes: when a Pokémon in combat is switched out, its opponents that know them get the same
+ * reminder, naming the one that comes in.
  * shortcut: Pursuit's 40 ft range and a Pokémon fleeing on foot are the GM's.
  */
 
@@ -51,6 +52,7 @@ export const REACTION_MOVES = Object.freeze({
   "light-screen": "ranged",
   "mirror-coat": "ranged",
   pursuit: "switch",
+  spikes: "switch",
   thunderclap: "ranged",
 });
 
@@ -180,17 +182,21 @@ export async function onPokemonSwitched({ outgoing, incoming } = {}) {
       item => REACTION_MOVES[moveId(item)] === "switch",
     );
     if (moves.length) {
-      await whisperMoves(chaser, switchedContent(chaser, outgoing, moves));
+      await whisperMoves(chaser, switchedContent(chaser, outgoing, moves, incoming));
     }
   }
 }
 
-const switchedContent = (pokemon, outgoing, moves) => {
-  const [who, gone] = [pokemon.name, outgoing.name].map(escape);
+const switchedContent = (pokemon, outgoing, moves, incoming = null) => {
+  const [who, gone, comes] = [pokemon.name, outgoing.name, incoming?.name].map(escape);
   const names = moves.map(move => `<strong>${escape(move.name)}</strong>`).join(", ");
+  const enters = [
+    comes ? ` <strong>${comes}</strong> comes in.` : "",
+    comes ? ` Entra <strong>${comes}</strong>.` : "",
+  ];
   return en()
-    ? `<p><strong>${gone}</strong> is switched out.</p><p><strong>${who}</strong> can react with: ${names}.</p>`
-    : `<p><strong>${gone}</strong> se retira.</p><p><strong>${who}</strong> puede reaccionar con: ${names}.</p>`;
+    ? `<p><strong>${gone}</strong> is switched out.${enters[0]}</p><p><strong>${who}</strong> can react with: ${names}.</p>`
+    : `<p><strong>${gone}</strong> se retira.${enters[1]}</p><p><strong>${who}</strong> puede reaccionar con: ${names}.</p>`;
 };
 
 let registered = false;

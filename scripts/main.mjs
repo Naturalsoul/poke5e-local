@@ -27,6 +27,8 @@ import { registerEvasionMoves } from "./moves/evasion-moves.mjs";
 import { registerNastyPlotMove } from "./moves/nasty-plot-move.mjs";
 import { registerHowlMove } from "./moves/howl-move.mjs";
 import { registerSubstituteMove } from "./moves/substitute-move.mjs";
+import { registerMistMove } from "./moves/mist-move.mjs";
+import { registerSlackOffMove } from "./moves/slack-off-move.mjs";
 import { registerHazeMove } from "./moves/haze-move.mjs";
 import { registerSportMoves } from "./moves/sport-moves.mjs";
 import { registerConditionRiders } from "./combat/condition-riders.mjs";
@@ -298,6 +300,8 @@ Hooks.once("init", () => {
   registerEvasionMoves();
   registerHowlMove();
   registerSubstituteMove();
+  registerMistMove();
+  registerSlackOffMove();
   registerHazeMove();
   registerSportMoves();
   registerPokemonHpThresholdAbilityEngine();

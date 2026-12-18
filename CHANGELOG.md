@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.26.0] — 2026-12-18
+
+- **Mist, Slack Off y Spikes se aplican solos:** Mist se pone con el botón de la tarjeta en el objetivo elegido y,
+  mientras dura, bloquea las bajadas de stats nuevas que vengan de otros. Slack Off deja incapacitado a quien lo usa
+  y, al final de su segundo turno después de ese, recupera la mitad de sus PS máximos. Spikes se suma al aviso de
+  cambio de Pokémon, que ahora también dice quién entra; el ataque lo tira el jugador.
+
 ## [1.25.0] — 2026-12-18
 
 - **Ingrain, Vital Throw, Sky Attack, Meteor Beam y Razor Wind se aplican solos:** Ingrain deja la velocidad en 0

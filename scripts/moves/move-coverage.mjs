@@ -1285,9 +1285,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "mirror-shot": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   mist: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Immunity to negative stat changes.",
+    status: "automated",
+    engines: ["modifier-effects", "mist-move"],
+    note: "Applied to its target with the card's button.",
   },
   "mist-ball": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "misty-explosion": {
@@ -1808,7 +1808,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "plain-damage",
     note: "Can target Fly/Bounce/Sky Drop invulnerable stage.",
   },
-  "slack-off": { status: "pending", module: "field-effects", also: ["healing", "forced-movement"] },
+  "slack-off": {
+    status: "automated",
+    engines: ["modifier-effects", "slack-off-move"],
+    note: "Its trainer not switching it out is the GM's.",
+  },
   slam: { status: "plain-damage" },
   slash: { status: "automated", engines: ["move-riders"] },
   "sleep-powder": { status: "automated", engines: ["status-effects"] },
@@ -1912,7 +1916,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
-  spikes: { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  spikes: {
+    status: "automated",
+    engines: ["reaction-move-reminders"],
+    note: "A reminder naming the incoming Pokémon when an opponent switches; the attack is the player's.",
+  },
   "spiky-shield": {
     status: "manual",
     reason:
