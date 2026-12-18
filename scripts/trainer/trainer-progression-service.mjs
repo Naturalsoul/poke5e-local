@@ -914,19 +914,13 @@ function trainerBuildUpdates({ movement, abilities, skills, saveIds, origin, pre
   return updates;
 }
 
-export async function configureTrainerProgression(trainer, configuration) {
-  assertTrainer(trainer);
+const configuredOrPrevious = (configuration, previous, key) =>
+  foundry.utils.deepClone(configuration?.[key] ?? previous?.[key] ?? {});
 
-  const { level, origin, path } = resolveTrainerBasics(configuration);
-
-  const levelRule = getTrainerLevelRule(level);
-
-  const originChoices = configuration?.originChoices ?? {};
-
-  const pathChoices = configuration?.pathChoices ?? {};
-
-  const previous = getTrainerProgressionState(trainer);
-
+function buildTrainerAbilitiesAndSkills(
+  configuration,
+  { level, origin, originChoices, path, pathChoices, previous },
+) {
   const abilities = normalizeBaseAbilities(configuration?.baseAbilityScores);
 
   applyOriginAbilities(abilities, origin, originChoices);
@@ -957,48 +951,29 @@ export async function configureTrainerProgression(trainer, configuration) {
 
   applyAbilityScoreGains(abilities, abilityScoreGains);
 
-  const { saveIds, trainerResolveSaveId } = resolveTrainerSaves(
-    level,
-    origin,
-    configuration,
-    previous,
-  );
+  return { abilities, skills, selectedClassSkills, specializationIds, abilityScoreGains };
+}
 
-  const epicBoonFeatName = resolveEpicBoonFeatName(level, configuration, previous);
-
-  const hpGains = foundry.utils.deepClone(configuration?.hpGains ?? previous?.hpGains ?? {});
-
-  const abilityScoreIncreaseHistory = foundry.utils.deepClone(
-    configuration?.abilityScoreIncreaseHistory ?? previous?.abilityScoreIncreaseHistory ?? {},
-  );
-
-  const baseMovement = getBaseTrainerMovement(trainer, previous);
-
-  const movement = buildTrainerMovement({
+function buildProgressionRecord(configuration, state) {
+  const {
     baseMovement,
+    abilityScoreGains,
+    abilityScoreIncreaseHistory,
+    hpGains,
     origin,
     originChoices,
+    selectedClassSkills,
+    specializationIds,
     path,
-  });
+    pathChoices,
+    resources,
+    managedSkillIds,
+    saveIds,
+    trainerResolveSaveId,
+    epicBoonFeatName,
+  } = state;
 
-  const resources = {
-    ...pathFeatureResources(path?.id, level, abilities, previous?.resources),
-    ...buildTrainerResources(path, level, levelRule.proficiencyBonus, previous?.resources),
-  };
-
-  const managedSkillIds = [...skills.keys()];
-
-  const updates = {
-    ...trainerBuildUpdates({ movement, abilities, skills, saveIds, origin, previous }),
-    "system.traits.ci.value": trainerConditionImmunities(trainer, level),
-    ...trainerHpUpdates(trainer, calculateTrainerHp(level, abilities.con, hpGains)),
-  };
-
-  await trainer.update(updates);
-
-  await trainer.setFlag(MODULE_ID, "trainerLevel", level);
-
-  const progression = {
+  return {
     version: PROGRESSION_VERSION,
 
     baseMovement: foundry.utils.deepClone(baseMovement),
@@ -1049,6 +1024,91 @@ export async function configureTrainerProgression(trainer, configuration) {
     pendingFeat:
       origin.id === "kantoan" ? String(originChoices.kantoFeatName ?? "").trim() || null : null,
   };
+}
+
+export async function configureTrainerProgression(trainer, configuration) {
+  assertTrainer(trainer);
+
+  const { level, origin, path } = resolveTrainerBasics(configuration);
+
+  const levelRule = getTrainerLevelRule(level);
+
+  const originChoices = configuration?.originChoices ?? {};
+
+  const pathChoices = configuration?.pathChoices ?? {};
+
+  const previous = getTrainerProgressionState(trainer);
+
+  const { abilities, skills, selectedClassSkills, specializationIds, abilityScoreGains } =
+    buildTrainerAbilitiesAndSkills(configuration, {
+      level,
+      origin,
+      originChoices,
+      path,
+      pathChoices,
+      previous,
+    });
+
+  const { saveIds, trainerResolveSaveId } = resolveTrainerSaves(
+    level,
+    origin,
+    configuration,
+    previous,
+  );
+
+  const epicBoonFeatName = resolveEpicBoonFeatName(level, configuration, previous);
+
+  const hpGains = configuredOrPrevious(configuration, previous, "hpGains");
+
+  const abilityScoreIncreaseHistory = configuredOrPrevious(
+    configuration,
+    previous,
+    "abilityScoreIncreaseHistory",
+  );
+
+  const baseMovement = getBaseTrainerMovement(trainer, previous);
+
+  const movement = buildTrainerMovement({
+    baseMovement,
+    origin,
+    originChoices,
+    path,
+  });
+
+  const resources = {
+    ...pathFeatureResources(path?.id, level, abilities, previous?.resources),
+    ...buildTrainerResources(path, level, levelRule.proficiencyBonus, previous?.resources),
+  };
+
+  const managedSkillIds = [...skills.keys()];
+
+  const updates = {
+    ...trainerBuildUpdates({ movement, abilities, skills, saveIds, origin, previous }),
+    "system.traits.ci.value": trainerConditionImmunities(trainer, level),
+    ...trainerHpUpdates(trainer, calculateTrainerHp(level, abilities.con, hpGains)),
+  };
+
+  await trainer.update(updates);
+
+  await trainer.setFlag(MODULE_ID, "trainerLevel", level);
+
+  const progression = buildProgressionRecord(configuration, {
+    baseMovement,
+    abilityScoreGains,
+    abilityScoreIncreaseHistory,
+    hpGains,
+    origin,
+    originChoices,
+    selectedClassSkills,
+    specializationIds,
+    path,
+    pathChoices,
+    resources,
+    managedSkillIds,
+    saveIds,
+    trainerResolveSaveId,
+    epicBoonFeatName,
+  });
 
   await trainer.setFlag(MODULE_ID, "trainerProgression", progression);
 
