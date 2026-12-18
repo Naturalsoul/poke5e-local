@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.7] — 2026-12-18
+
+- **El rasgo de origen del entrenador dice lo mismo que antes:** los textos de cada región quedaron en una tabla
+  en vez de una cadena de condiciones.
+
 ## [1.4.6] — 2026-12-18
 
 - **Crear o subir de nivel un entrenador da el mismo resultado que antes:** se ordenó por dentro cómo se calculan
