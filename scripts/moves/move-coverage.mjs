@@ -462,7 +462,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
-  "double-team": { status: "pending", module: "field-effects" },
+  "double-team": {
+    status: "automated",
+    engines: ["modifier-effects", "evasion-moves"],
+    note: "The d4 rolls for Moves with a damage roll; the effects of a Move without damage are the GM's.",
+  },
   "draco-meteor": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
   "draco-power": {
     status: "manual",
@@ -1072,9 +1076,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "karate-chop": { status: "automated", engines: ["move-riders"] },
   kinesis: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "+20 to one speed and +2 AC only against ranged attacks.",
+    status: "automated",
+    engines: ["modifier-effects", "evasion-moves"],
+    note: "The +20 goes to every speed above 0; pick one by hand if the table wants.",
   },
   "kings-shield": {
     status: "manual",
@@ -1176,9 +1180,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "magnet-bomb": { status: "plain-damage", note: "Damage only, no attack roll: it never misses." },
   "magnet-rise": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Immune to ground moves.",
+    status: "automated",
+    engines: ["modifier-effects", "evasion-moves"],
+    note: "Ground Moves deal no damage; their other effects are the GM's.",
   },
   "magnetic-flux": {
     status: "pending",

@@ -79,6 +79,9 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "phantom-force",
   "focus-punch",
   "bide",
+  "kinesis",
+  "magnet-rise",
+  "double-team",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -646,6 +649,11 @@ const COMPACT_DEFINITIONS = Object.freeze({
   dig: en => selfBuff(en ? "Dig — Underground" : "Excavar — Bajo tierra", [], charging),
   fly: en => selfBuff(en ? "Fly — In the air" : "Vuelo — En el aire", [], charging),
   bide: en => selfBuff(en ? "Bide — Biding" : "Venganza — Aguantando", [], charging),
+  // evasion-moves reads these three markers. shortcut: Kinesis's +20 goes to every speed above 0, not just one.
+  kinesis: en => selfBuff(en ? "Kinesis" : "Kinético", [speedBonus(20)]),
+  "magnet-rise": en =>
+    concentrationBuff(en ? "Magnet Rise — Levitating" : "Levitón — Levitando", []),
+  "double-team": en => concentrationBuff(en ? "Double Team — Image" : "Doble Equipo — Imagen", []),
   "phantom-force": en =>
     selfBuff(en ? "Phantom Force — Vanished" : "Golpe Fantasma — Desaparecido", [], charging),
   "focus-punch": en =>

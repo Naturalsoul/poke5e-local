@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.21.0): 482 automatizados, 106 solo daño, 92 manuales, 150 pendientes.
+Estado al 2026-12-18 (1.22.0): 485 automatizados, 106 solo daño, 92 manuales, 147 pendientes.
 
 ## Receta de una tanda
 
@@ -50,6 +50,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Reacción que decide el jugador | `moves/reaction-move-reminders.mjs` | Entrada en `REACTION_MOVES` (`"melee"`, `"any"`, `"switch"`) | protect, pursuit |
 | Cambia de Pokémon después del ataque | `moves/switch-out-moves.mjs` | El id en `SWITCH_OUT_MOVES` | u-turn |
 | Afecta a todos los que estén a X pies al usarlo | `moves/haze-move.mjs` (`tokensWithin(user, radius)`) o un motor propio que lo importe | Motor que reacciona a la tarjeta de uso (`createChatMessage`, `isAuthority()`) | haze, water-sport |
+| Hace difícil alcanzar al usuario (imagen, −X a ataques en su contra, inmune a un tipo de Move) | `moves/evasion-moves.mjs` | Marcador en modifier-effects y su regla (`modifierFrom(actor, id)`) | double-team, kinesis, magnet-rise |
 | Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
 | Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
 | Clima o terreno | `combat/battlefield-service.mjs` | Moves de clima/terreno ya guardan en `flags.poke5e-local.battlefield` del Combat | hail, grassy-terrain |
@@ -85,12 +86,9 @@ como `status: "manual"` con su nota.
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| double-team | J, N4 | manual? | Imagen que desvía ataques (d20 por ataque) |
 | noble-roar | J | `reaction-move-reminders` | Ya hay aviso de reacción; desventaja la pone el jugador |
 | beat-up | J | manual (tiradas extra del jugador) | Un ataque extra por Pokémon del entrenador |
-| kinesis | J, N1 | `modifier-effects` | +2 CA solo contra ataques a distancia |
 | attract | J, N3 | `reaction-move-reminders` | Reacción que hace repetir el daño |
-| magnet-rise | J | `damage-rule-moves` | Inmune a Moves de Tierra |
 
 ### Rivales y NPC
 
@@ -153,3 +151,4 @@ como `status: "manual"` con su nota.
 | 1.19.0 | water-sport, mud-sport, smokescreen | sport-moves (nuevo), condition-riders |
 | 1.20.0 | first-impression, earthquake (spite manual) | move-requirement-engine (`hadTurn` en el Combat), condition-riders, charge-moves |
 | 1.21.0 | bide, endeavor, self-destruct | bide-move (nuevo) + charge-moves, damage-rule-moves, hook `poke5eSaveResolved` |
+| 1.22.0 | double-team, kinesis, magnet-rise | evasion-moves (nuevo) + marcadores en modifier-effects |

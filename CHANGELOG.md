@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.22.0] — 2026-12-18
+
+- **Double Team, Kinesis y Magnet Rise se aplican solos:** con Double Team, cada vez que un Move con tirada de daño
+  apunta al Pokémon, se tira un d4 (después de que se ve el daño); con 3 o 4 la imagen recibe el golpe, el daño queda
+  en 0 y la imagen desaparece. Quien tenga visión verdadera, o un Pokémon apresado o sujeto, no tira. Kinesis le da
+  +20 a la velocidad y −2 a los ataques a distancia en su contra. Magnet Rise hace que los Moves de Tierra no le
+  hagan daño mientras se concentra.
+
 ## [1.21.0] — 2026-12-18
 
 - **Bide, Endeavor y Self-Destruct se aplican solos:** Bide se carga un turno, suma el daño que recibe mientras
