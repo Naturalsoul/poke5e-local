@@ -3,6 +3,7 @@ import { hasEffectiveStatus } from "../combat/status-runtime.mjs";
 import { applyMoveLockUntilEndOfNextTurn, isMoveLocked } from "./move-lock-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
 import { activeTerrain, hasWeather } from "../combat/battlefield-service.mjs";
+import { isAuthority } from "../core/foundry-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
 
@@ -32,6 +33,32 @@ const TERRAIN_MOVES = new Set(["steel-roller"]);
 
 // Aurora Veil: only while it hails (snow counts too).
 const HAIL_MOVES = new Set(["aurora-veil"]);
+
+// First Impression: only on the first turn since its user entered the combat (a switch-in enters it again).
+const FIRST_TURN_MOVES = new Set(["first-impression"]);
+const HAD_TURN = "hadTurn";
+// An unlinked token's actor shares its id with the others of its species, so the token id comes first.
+const turnKey = actor => actor?.token?.id ?? actor?.id;
+export const hadTurn = (combat, actor) =>
+  Boolean(combat?.started && combat.getFlag?.(MODULE_ID, HAD_TURN)?.[turnKey(actor)]);
+
+// combatTurnChange (active GM): the combatant whose turn just ended has had its turn.
+export async function onCombatTurnChange(combat, previous) {
+  const actor = combat?.combatants?.get?.(previous?.combatantId)?.actor;
+  if (!isAuthority() || !actor || hadTurn(combat, actor)) {
+    return;
+  }
+  await combat.setFlag(MODULE_ID, `${HAD_TURN}.${turnKey(actor)}`, true);
+}
+
+// poke5ePokemonSwitched (active GM): the incoming Pokémon enters the combat anew.
+export async function onPokemonSwitched({ incoming } = {}) {
+  const combat = game.combat;
+  if (!isAuthority() || !hadTurn(combat, incoming)) {
+    return;
+  }
+  await combat.unsetFlag(MODULE_ID, `${HAD_TURN}.${turnKey(incoming)}`);
+}
 
 // "Cannot be used on consecutive turns" / "may not activate it again until after the end of your next turn".
 export const RECHARGE_MOVES = new Set([
@@ -66,6 +93,7 @@ const FAILURE_MESSAGES = {
     recharging: "recargando",
     "no-terrain": "solo se puede usar con un terreno activo",
     "no-hail": "solo se puede usar mientras graniza o nieva",
+    "not-first-turn": "solo se puede usar en el primer turno desde que entró al combate",
   },
 
   en: {
@@ -79,6 +107,7 @@ const FAILURE_MESSAGES = {
     recharging: "recharging",
     "no-terrain": "can only be used while a terrain is active",
     "no-hail": "can only be used while it hails or snows",
+    "not-first-turn": "can only be used on its first turn since entering the combat",
   },
 };
 
@@ -258,6 +287,11 @@ function onPreUseActivity(activity, ...hookArgs) {
     return false;
   }
 
+  if (FIRST_TURN_MOVES.has(moveSourceId(activity)) && hadTurn(game.combat, activity.item?.actor)) {
+    notifyFailure(activity.item, "not-first-turn");
+    return false;
+  }
+
   const messageConfig = hookArgs[2] ?? null;
 
   return validateActivityRequirement(activity, messageConfig);
@@ -316,6 +350,16 @@ export function registerMoveRequirementEngine() {
   Hooks.on("dnd5e.preUseActivity", onPreUseActivity);
 
   Hooks.on("dnd5e.preRollDamage", onPreRollDamage);
+
+  Hooks.on("combatTurnChange", (combat, previous) => {
+    void onCombatTurnChange(combat, previous).catch(error =>
+      console.error(`[${MODULE_ID}] first turn`, error),
+    );
+  });
+
+  Hooks.on("poke5ePokemonSwitched", event => {
+    void onPokemonSwitched(event).catch(error => console.error(`[${MODULE_ID}] first turn`, error));
+  });
 
   Hooks.on("dnd5e.postUseActivity", activity => {
     void onPostUseActivity(activity).catch(error =>

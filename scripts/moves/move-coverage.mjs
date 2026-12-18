@@ -377,9 +377,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The proficiency bonus to damage against a target above 50% HP is the GM's.",
   },
   curse: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Effect depends on the user's type (ghost curse vs STR/CON +2, DEX -4).",
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Only the non-Ghost form; a Ghost user's curse (WIS save, 1d6 each turn) is the GM's.",
   },
   cut: { status: "plain-damage" },
   "dark-pulse": { status: "automated", engines: ["status-effects"] },
@@ -509,7 +509,11 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "dynamic-punch": { status: "automated", engines: ["status-effects"] },
   "earth-power": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
-  earthquake: { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  earthquake: {
+    status: "automated",
+    engines: ["status-effects", "condition-riders", "charge-moves"],
+    note: "Double damage to a Pokémon charging Dig; the difficult terrain it leaves is the GM's.",
+  },
   "echoed-voice": {
     status: "manual",
     reason: "A shared multiplier across users of the Move until the next turn; the GM tracks it.",
@@ -654,9 +658,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "fire-punch": { status: "automated", engines: ["status-effects"] },
   "fire-spin": { status: "automated", engines: ["periodic-effects"] },
   "first-impression": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "First combat turn only.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Blocked once its user has had a turn in the combat; a switch-in counts as entering anew.",
   },
   "fishious-rend": {
     status: "automated",
@@ -904,7 +908,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["modifier-effects", "damage-rule-moves"],
     note: "The reduction is rolled for each damage roll against it, after Dice So Nice.",
   },
-  haze: { status: "pending", module: "field-effects" },
+  haze: {
+    status: "automated",
+    engines: ["haze-move"],
+    note: "Status conditions are left to the GM.",
+  },
   "head-charge": { status: "automated", engines: ["recoil-effects"] },
   "head-smash": { status: "automated", engines: ["recoil-effects"] },
   headbutt: { status: "automated", engines: ["status-effects", "condition-riders"] },
@@ -1309,9 +1317,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "mud-shot": { status: "automated", engines: ["modifier-effects"] },
   "mud-slap": { status: "automated", engines: ["modifier-effects"] },
   "mud-sport": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Shifts electric resistance one step.",
+    status: "automated",
+    engines: ["sport-moves"],
+    note: "Allies within 5 ft are the user's side by token disposition.",
   },
   "muddy-water": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "multi-attack": { status: "automated", engines: ["move-riders"] },
@@ -1629,9 +1637,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "STAB and the tera type are the GM's.",
   },
   revenge: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction returns the melee damage taken.",
+    status: "automated",
+    engines: ["reaction-move-reminders", "revenge-move"],
+    note: "That its target is the attacker is the GM's.",
   },
   reversal: { status: "automated", engines: ["move-riders"] },
   "revival-blessing": { status: "manual", reason: "Revive a fainted Pokémon with half its HP." },
@@ -1833,9 +1841,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "At the start of a turn inside its placed area; entering it mid-turn is manual.",
   },
   smokescreen: {
-    status: "pending",
-    module: "field-effects",
-    note: "Smoke wall that obscures and may blind.",
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Blindness with a CON save at the start of each turn; the smoke wall and its ranged disadvantage are the GM's.",
   },
   "snap-trap": {
     status: "automated",
@@ -1929,7 +1937,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Dice scale with Stockpile count.",
   },
-  spite: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  spite: {
+    status: "manual",
+    reason:
+      "The reaction reminder is automated; the attacker's save, the d4 and lowering that Move's PP are the table's.",
+  },
   splash: { status: "manual", reason: "No mechanical effect beyond a jump." },
   spore: { status: "automated", engines: ["status-effects"] },
   spotlight: { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
@@ -2278,9 +2290,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
   "water-sport": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Shifts fire resistance one step.",
+    status: "automated",
+    engines: ["sport-moves"],
+    note: "Allies within 5 ft are the user's side by token disposition.",
   },
   "water-spout": {
     status: "manual",

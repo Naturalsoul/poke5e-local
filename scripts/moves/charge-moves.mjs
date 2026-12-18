@@ -134,11 +134,19 @@ export async function onRolled(rolls, { subject } = {}) {
 
 // dnd5e.preCalculateDamage: Move damage doesn't reach a Pokémon underground or in the air.
 export function onPreCalculateDamage(actor, _damages, options) {
-  const item = options?.originatingMessage?.getAssociatedItem?.();
+  const moveId = moveIdOf(options?.originatingMessage?.getAssociatedItem?.());
+  if (!moveId || !fighting()) {
+    return;
+  }
+  // Earthquake reaches a Pokémon under the ground with Dig, for double damage.
+  if (moveId === "earthquake" && chargeOf(actor, "dig")) {
+    options.multiplier = (options.multiplier ?? 1) * 2;
+    return;
+  }
   const hidden = Object.keys(CHARGE_MOVES).some(
     id => CHARGE_MOVES[id].untouchable && chargeOf(actor, id),
   );
-  if (hidden && moveIdOf(item) && fighting()) {
+  if (hidden) {
     options.multiplier = 0;
   }
 }

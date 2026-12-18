@@ -90,6 +90,18 @@ test("a Pokémon underground takes no Move damage", () => {
   assert.equal(exposed.multiplier, undefined);
 });
 
+test("Earthquake reaches a Pokémon underground for double damage, but not one flying", () => {
+  const quake = () => ({
+    originatingMessage: { getAssociatedItem: () => move("earthquake", pokemon()) },
+  });
+  const dug = quake();
+  onPreCalculateDamage(pokemon([charge("dig", false)]), [], dug);
+  assert.equal(dug.multiplier, 2);
+  const flying = quake();
+  onPreCalculateDamage(pokemon([charge("fly", false)]), [], flying);
+  assert.equal(flying.multiplier, 0);
+});
+
 test("Phantom Force's charge makes its user invisible", () => {
   const effect = {
     statuses: new Set(),
