@@ -61,6 +61,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "aromatic-mist",
   "cosmic-power",
   "hammer-arm",
+  "spin-out",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -587,6 +588,14 @@ const COMPACT_DEFINITIONS = Object.freeze({
       en
         ? "Hammer Arm — DEX saves at disadvantage, speed halved"
         : "Machada — Salvaciones DES con desventaja, velocidad a la mitad",
+      [...saveModes(["dex"], -1), ...movementChanges(0.5)],
+      untilTurnStart,
+    ),
+  "spin-out": en =>
+    selfBuff(
+      en
+        ? "Spin Out — DEX saves at disadvantage, speed halved"
+        : "Rueda Libre — Salvaciones DES con desventaja, velocidad a la mitad",
       [...saveModes(["dex"], -1), ...movementChanges(0.5)],
       untilTurnStart,
     ),

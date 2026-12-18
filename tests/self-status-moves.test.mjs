@@ -126,3 +126,41 @@ test("Yawn leaves sleep for the end of its target's next turn, and leaving the b
   await tick();
   assert.equal(target.getFlag(MODULE_ID, "selfStatusAtEndOfTurn"), undefined);
 });
+
+test("Rapid Spin and Mortal Spin free their user from Leech Seed, binds and grapples, and nothing else", async () => {
+  for (const id of ["rapid-spin", "mortal-spin"]) {
+    const actor = pokemon(["burned"]);
+    const hold = (name, extra) => ({
+      name,
+      deleted: false,
+      flags: {},
+      async delete() {
+        this.deleted = true;
+      },
+      ...extra,
+    });
+    actor.effects.push(
+      hold("Leech Seed", { flags: { [MODULE_ID]: { periodic: { kind: "leech-seed" } } } }),
+      hold("Wrap", { flags: { [MODULE_ID]: { periodic: { kind: "binding" } } } }),
+      hold("Apresado", { statuses: new Set(["grappled"]) }),
+      hold("Sticky Web", { statuses: ["restrained"] }),
+    );
+    await use(actor, id);
+    assert.deepEqual(
+      actor.effects.map(effect => effect.deleted),
+      [false, true, true, true, true],
+      id,
+    );
+  }
+  const tackled = pokemon();
+  tackled.effects.push({
+    name: "Apresado",
+    statuses: ["grappled"],
+    deleted: false,
+    async delete() {
+      this.deleted = true;
+    },
+  });
+  await use(tackled, "tackle");
+  assert.equal(tackled.effects[0].deleted, false);
+});

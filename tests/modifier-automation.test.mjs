@@ -803,6 +803,7 @@ test("batch 5c self save buffs apply on use with advantage modes, dice and expir
     ["aromatic-mist", "system.bonuses.abilities.save", "1d4", false],
     ["cosmic-power", "system.abilities.wis.save.roll.mode", "1", true],
     ["hammer-arm", "system.abilities.dex.save.roll.mode", "-1", false],
+    ["spin-out", "system.abilities.dex.save.roll.mode", "-1", false],
     ["ice-hammer", "system.abilities.dex.save.roll.mode", "-1", false],
   ]) {
     const item = move(id);

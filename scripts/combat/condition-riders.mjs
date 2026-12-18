@@ -30,6 +30,7 @@ const LABELS = {
     restrained: "Inmovilizado",
     trapped: "Mean Look — No puede huir ni cambiarse",
     shackled: "Atrapado — No puede huir ni cambiarse",
+    lifted: "Telekinesis — Apresado e inmovilizado",
     salted: "Salt Cure — Salado",
     "heal-blocked": "Psychic Noise — No puede recuperar PG",
     save: "Salvación contra",
@@ -46,6 +47,7 @@ const LABELS = {
     restrained: "Restrained",
     trapped: "Mean Look — Can't flee or switch out",
     shackled: "Trapped — Can't flee or switch out",
+    lifted: "Telekinesis — Grappled and restrained",
     salted: "Salt Cure — Salted",
     "heal-blocked": "Psychic Noise — Can't regain HP",
     save: "Save against",
@@ -121,6 +123,14 @@ export const CONDITION_RIDERS = Object.freeze({
     rounds: 10,
     img: "icons/svg/net.svg",
   },
+  // shortcut: it doesn't end with the user's concentration, and "Raised" is the GM's; delete the effect then.
+  telekinesis: {
+    condition: "lifted",
+    trigger: "failed-save",
+    statuses: ["grappled", "restrained"],
+    rounds: 3,
+    img: `${ICONS}/restrained.svg`,
+  },
   "salt-cure": {
     condition: "salted",
     trigger: "failed-save",
@@ -149,7 +159,7 @@ export function buildConditionEffects(move, language = "es") {
       img: rider.img ?? `${ICONS}/${rider.condition}.svg`,
       disabled: false,
       transfer: false,
-      statuses: DND_CONDITIONS.has(rider.condition) ? [rider.condition] : [],
+      statuses: rider.statuses ?? (DND_CONDITIONS.has(rider.condition) ? [rider.condition] : []),
       changes: [],
       duration: rider.rounds ? { rounds: rider.rounds } : {},
       flags: {

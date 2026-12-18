@@ -1296,11 +1296,7 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "plain-damage",
     note: "Healing roll handled by dnd5e. At night, halve it.",
   },
-  "mortal-spin": {
-    status: "automated",
-    engines: ["status-effects"],
-    note: "Freeing itself from Leech Seed or grapples is manual.",
-  },
+  "mortal-spin": { status: "automated", engines: ["status-effects", "self-status-moves"] },
   "mountain-gale": { status: "automated", engines: ["status-effects"] },
   "mud-bomb": {
     status: "automated",
@@ -1595,7 +1591,7 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Confused when its concentration ends; the three-round rules are manual.",
   },
   "rain-dance": { status: "automated", engines: ["battlefield-service"] },
-  "rapid-spin": { status: "pending", module: "field-effects" },
+  "rapid-spin": { status: "automated", engines: ["self-status-moves"] },
   "razor-leaf": { status: "automated", engines: ["move-riders"] },
   "razor-shell": { status: "automated", engines: ["modifier-effects"] },
   "razor-wind": {
@@ -1919,7 +1915,7 @@ export const MOVE_COVERAGE = Object.freeze({
     reason:
       "A reaction the player chooses; a chat whisper lists it when attacked. The first use in a combat works, later ones need more than 15 on a d20. Melee only; proficiency grass damage to the attacker.",
   },
-  "spin-out": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "spin-out": { status: "automated", engines: ["modifier-effects"] },
   "spirit-break": {
     status: "automated",
     engines: ["modifier-effects", "targeted-modifier-engine"],
@@ -2091,7 +2087,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Reads the Drive from the held item's name.",
   },
   "teeter-dance": { status: "automated", engines: ["status-effects"] },
-  telekinesis: { status: "pending", module: "field-effects" },
+  telekinesis: {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Ending it when the user loses concentration, and being Raised, are the GM's.",
+  },
   teleport: { status: "manual", reason: "Self-teleport and run-away check are positional." },
   "temper-flare": {
     status: "automated",

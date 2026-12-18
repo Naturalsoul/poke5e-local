@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.7.0] — 2026-12-18
+
+- **Rapid Spin, Mortal Spin, Spin Out y Telekinesis se aplican solos:** Rapid Spin y Mortal Spin liberan al usuario
+  de Leech Seed, de las ataduras y de lo que lo tenga apresado o inmovilizado. Spin Out deja al usuario con desventaja
+  en salvaciones de DES y la velocidad a la mitad hasta su próximo turno. Telekinesis apresa e inmoviliza 3 rondas si
+  el objetivo falla la salvación de CON; si el usuario pierde la concentración, el GM borra el efecto.
+
 ## [1.6.0] — 2026-12-18
 
 - **Cuatro Moves que inmovilizan se aplican solos:** Sticky Web y Anchor Shot al impactar, Rock Tomb si falla la

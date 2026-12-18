@@ -235,3 +235,12 @@ test("Sticky Web, Rock Tomb, Anchor Shot and Spider Web restrain; only the first
   assert.throws(() => assertCanLeaveField(held("spider-web")));
   assert.doesNotThrow(() => assertCanLeaveField(held("sticky-web")));
 });
+
+test("Telekinesis grapples and restrains for 3 rounds on a failed CON save", () => {
+  const [lifted] = buildConditionEffects(move("telekinesis"), "en");
+  assert.deepEqual(lifted.statuses, ["grappled", "restrained"]);
+  assert.equal(lifted.duration.rounds, 3);
+  assert.equal(lifted.flags[M].trigger, "failed-save");
+  assert.equal(lifted.flags[M].repeatSave, undefined);
+  assert.match(lifted.name, /Telekinesis/);
+});
