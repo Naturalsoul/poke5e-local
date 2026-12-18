@@ -4,6 +4,10 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.2] — 2026-12-18
+
+- **La nieta de Oak se llama Dalia en sus transiciones**: las placas de las dos transiciones de su combate dicen "Dalia" en vez de "Diana", como en el hackrom.
+
 ## [1.4.1] — 2026-12-17
 
 - **Diana es la nieta de Oak en sus transiciones**: el sprite de Diana ahora es el de la nieta de Oak del combate en el laboratorio (Dalia en el hackrom), de vestido verde y pelo largo. Antes salía una dominguera que en el hackrom también se llama Diana.
