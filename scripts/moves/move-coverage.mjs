@@ -420,9 +420,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The d6 for its status is rolled in chat.",
   },
   disable: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Locks the target's last move while concentrating.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
+    note: "Blocks the last Move in chat from the target; the charge-phase case is the GM's.",
   },
   "disarming-voice": {
     status: "plain-damage",
@@ -554,9 +554,9 @@ export const MOVE_COVERAGE = Object.freeze({
   embargo: { status: "pending", module: "field-effects" },
   ember: { status: "automated", engines: ["status-effects"] },
   encore: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target cannot activate other moves.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
+    note: "Until the end of its next turn at every level; the extra turns at 10 and 17 are the GM's.",
   },
   endeavor: {
     status: "pending",
@@ -1014,11 +1014,7 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
   "icy-wind": { status: "automated", engines: ["status-effects", "condition-riders"] },
-  imprison: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target cannot use moves the user knows.",
-  },
+  imprison: { status: "automated", engines: ["modifier-effects", "move-restriction-moves"] },
   incinerate: { status: "automated", engines: ["move-riders"] },
   "infernal-parade": { status: "automated", engines: ["status-effects", "rider-ability-engine"] },
   inferno: { status: "automated", engines: ["status-effects"] },

@@ -68,6 +68,9 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "aurora-veil",
   "harden",
   "withdraw",
+  "disable",
+  "encore",
+  "imprison",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -621,6 +624,31 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // Which Moves these block is decided in move-restriction-moves.
+  disable: en => ({
+    name: en ? "Disable — Last Move blocked" : "Anulación — Último Move bloqueado",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    changes: [],
+  }),
+  // shortcut: lasts until the end of its next turn at every level (2 turns at 10, 3 at 17 are the GM's).
+  encore: en => ({
+    name: en ? "Encore — Only its last Move" : "Otra Vez — Solo su último Move",
+    target: "target",
+    trigger: "failed-save",
+    ...untilNextTurn,
+    changes: [],
+  }),
+  imprison: en => ({
+    name: en ? "Imprison — The user's Moves blocked" : "Sellar — Moves del usuario bloqueados",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    concentration: true,
+    changes: [],
+  }),
   // Its reduction is rolled for each damage roll against it (damage-rule-moves).
   harden: (en, level) =>
     selfBuff(

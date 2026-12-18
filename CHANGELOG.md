@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.12.0] — 2026-12-18
+
+- **Disable, Encore e Imprison bloquean Moves solos:** si el objetivo falla la salvación, Disable le bloquea el
+  último Move que usó mientras dure tu concentración; Encore lo deja usar solo ese Move hasta el final de su próximo
+  turno; e Imprison le bloquea, con concentración, los Moves que también conoces tú. Al intentar usar un Move
+  bloqueado sale un aviso y no se usa.
+
 ## [1.11.0] — 2026-12-18
 
 - **Harden y Withdraw se aplican solos:** con Harden, cada vez que se tira daño contra el Pokémon hasta su próximo
