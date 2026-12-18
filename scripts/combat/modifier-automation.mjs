@@ -5,6 +5,7 @@ import { applyPokemonMoveModifier } from "./modifier-engine.mjs";
 import { buildAttackOutcome, isNaturalAttackAtLeast } from "./attack-outcome-engine.mjs";
 import { afterPaint, waitForVisibleResult } from "../ui/chat-roll-display.mjs";
 import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
+import { restoreKnockedOffItem } from "../items/pokemon-held-item-service.mjs";
 import { CONDITION_KIND } from "./condition-riders.mjs";
 import { actorFromUuid } from "../core/foundry-runtime.mjs";
 
@@ -279,7 +280,9 @@ export async function synchronizeAutomatedMoveModifiers(actor) {
     if (!move) {
       continue;
     }
-    const source = buildMoveModifierEffects(move, game.settings.get(MODULE_ID, "language"));
+    const source = buildMoveModifierEffects(move, game.settings.get(MODULE_ID, "language"), {
+      level: actor.getFlag(MODULE_ID, "level"),
+    });
     await item.createEmbeddedDocuments("ActiveEffect", source.effects);
   }
 }
@@ -332,6 +335,8 @@ export async function clearEncounterMoveModifiers() {
     if (ids.length) {
       await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
     }
+    // Knock Off lasts the battle.
+    await restoreKnockedOffItem(actor);
   }
 }
 

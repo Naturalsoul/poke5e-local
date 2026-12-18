@@ -737,9 +737,9 @@ export const ABILITY_COVERAGE = Object.freeze({
   },
   stench: { status: "automated", engines: ["reactive-hit-ability-engine"] },
   "sticky-hold": {
-    status: "manual",
-    reason:
-      "Interacts with rules the module does not model (Protect, screens, redirection, held item theft).",
+    status: "automated",
+    engines: ["move-riders"],
+    note: "Against Covet, Thief and Knock Off; Trick and Switcheroo aren't automated yet.",
   },
   "storm-drain": { status: "manual", reason: "The GM redirects the target and halves the damage." },
   "strong-jaw": {

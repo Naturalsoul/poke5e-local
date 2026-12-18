@@ -234,9 +234,9 @@ export const MOVE_COVERAGE = Object.freeze({
   bubble: { status: "plain-damage" },
   "bubble-beam": { status: "automated", engines: ["modifier-effects"] },
   "bug-bite": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Eats the target's held berry.",
+    status: "automated",
+    engines: ["move-riders"],
+    note: "Eats the target's berry; its effect on the user is the GM's.",
   },
   "bug-buzz": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   "bulk-up": {
@@ -356,7 +356,7 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   counter: { status: "plain-damage" },
   "court-change": { status: "manual", reason: "Retargets another creature's move; GM resolves." },
-  covet: { status: "pending", module: "special-mechanics", note: "Steals held item." },
+  covet: { status: "automated", engines: ["move-riders"] },
   crabhammer: { status: "automated", engines: ["move-riders"] },
   "crafty-shield": {
     status: "pending",
@@ -1067,9 +1067,9 @@ export const MOVE_COVERAGE = Object.freeze({
       "A reaction the player chooses; a chat whisper lists it when attacked. The first use in a combat works, later ones need more than 15 on a d20. Blocks every attack until the start of its next turn.",
   },
   "knock-off": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Removes held item until battle ends.",
+    status: "automated",
+    engines: ["move-riders", "pokemon-held-item-service"],
+    note: "The sheet shows the slot empty until the battle ends.",
   },
   "kowtow-cleave": { status: "plain-damage" },
   "lands-wrath": { status: "plain-damage" },
@@ -1428,7 +1428,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The user's advantage on saves against its next move is not automated.",
   },
   "play-rough": { status: "automated", engines: ["modifier-effects"] },
-  pluck: { status: "pending", module: "special-mechanics", note: "Eats the target's held berry." },
+  pluck: {
+    status: "automated",
+    engines: ["move-riders"],
+    note: "Eats the target's berry; its effect on the user is the GM's.",
+  },
   "poison-fang": { status: "automated", engines: ["status-effects"] },
   "poison-gas": {
     status: "automated",
@@ -2095,11 +2099,7 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "Its targets (everyone on the terrain, or a 30 ft radius without one) are picked by the player.",
   },
-  thief: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Steals held item on failed save.",
-  },
+  thief: { status: "automated", engines: ["modifier-effects", "move-riders"] },
   "thousand-arrows": {
     status: "automated",
     engines: ["status-effects", "condition-riders"],

@@ -19,6 +19,8 @@ const MODULE_ID = "poke5e-local";
 
 const HELD_ITEM_FLAG = "heldItemId";
 
+const KNOCKED_OFF_FLAG = "knockedOffItemId";
+
 const CATALOG_ITEM_KIND = "catalog-item";
 
 let registered = false;
@@ -413,7 +415,14 @@ function embeddedCarryableItems(pokemon) {
 
 // Read
 
+// Knock Off: the item stays on the Pokémon but counts as not held until the battle ends.
+// shortcut: the sheet shows the slot empty meanwhile; an item given in that time leaves the knocked one unheld after.
 export function getPokemonHeldItem(pokemon) {
+  const held = storedHeldItem(pokemon);
+  return held && held.id === pokemon.getFlag(MODULE_ID, KNOCKED_OFF_FLAG) ? null : held;
+}
+
+function storedHeldItem(pokemon) {
   assertPokemon(pokemon);
 
   const heldItemId = String(pokemon.getFlag(MODULE_ID, HELD_ITEM_FLAG) ?? "");
@@ -488,6 +497,38 @@ export async function consumePokemonHeldItem(pokemon) {
     }
     await trainer.items.get(loan.trainerItemId)?.delete();
   });
+}
+
+// Moves that take held items
+
+// Covet and Thief: a thief holding nothing takes the target's item (a loan leaves its trainer too).
+// Created before the target loses it, so a failure duplicates instead of losing it.
+export async function stealPokemonHeldItem(thief, target) {
+  if (!isPokemonActor(thief) || !isPokemonActor(target) || getPokemonHeldItem(thief)) {
+    return null;
+  }
+  const held = getPokemonHeldItem(target);
+  if (!held) {
+    return null;
+  }
+  const [copy] = await thief.createEmbeddedDocuments("Item", [transferableItemSource(held)]);
+  await setPokemonHeldItem(thief, copy);
+  await consumePokemonHeldItem(target);
+  return copy;
+}
+
+export async function knockOffPokemonHeldItem(pokemon) {
+  const held = isPokemonActor(pokemon) ? getPokemonHeldItem(pokemon) : null;
+  if (held) {
+    await pokemon.setFlag(MODULE_ID, KNOCKED_OFF_FLAG, held.id);
+  }
+  return held;
+}
+
+export async function restoreKnockedOffItem(pokemon) {
+  if (pokemon?.getFlag?.(MODULE_ID, KNOCKED_OFF_FLAG)) {
+    await pokemon.unsetFlag(MODULE_ID, KNOCKED_OFF_FLAG);
+  }
 }
 
 // Trainer transfer

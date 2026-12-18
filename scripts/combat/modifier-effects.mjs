@@ -71,6 +71,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "disable",
   "encore",
   "imprison",
+  "thief",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -624,6 +625,14 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // A marker only: move-riders steals the item when it lands and deletes it.
+  thief: () => ({
+    name: "Thief",
+    target: "target",
+    trigger: "hit-and-failed-save",
+    duration: {},
+    changes: [],
+  }),
   // Which Moves these block is decided in move-restriction-moves.
   disable: en => ({
     name: en ? "Disable — Last Move blocked" : "Anulación — Último Move bloqueado",

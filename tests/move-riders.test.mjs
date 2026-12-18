@@ -13,7 +13,8 @@ const chat = [];
 globalThis.ChatMessage = {
   implementation: { getSpeaker: () => ({}), create: async data => chat.push(data.content) },
 };
-const { HIT_RIDERS, eternabeamEffect } = await import("../scripts/moves/move-riders.mjs");
+const { HIT_RIDERS, eternabeamEffect, onThiefMarker } =
+  await import("../scripts/moves/move-riders.mjs");
 const M = "poke5e-local";
 
 test("Clear Smog resets the target's stat changes and leaves the rest", async () => {
@@ -62,6 +63,84 @@ test("Incinerate burns a held berry, not another held item", async () => {
   const band = holder("held-item");
   await HIT_RIDERS.incinerate(band.pokemon);
   assert.equal(band.item.deleted, false);
+});
+
+test("Bug Bite eats a berry; Covet, Thief and Knock Off take a held item unless Sticky Hold", async () => {
+  const pokemon = (name, itemType, extra = {}) => {
+    const result = createFlagDocument({
+      uuid: `Actor.${name}`,
+      name,
+      flags: { [M]: { kind: "pokemon", ...extra } },
+    });
+    result.items.get = id => result.items.find(entry => entry.id === id);
+    result.createEmbeddedDocuments = async (_type, sources) =>
+      sources.map(source => {
+        const copy = createFlagDocument({
+          documentName: "Item",
+          uuid: `${result.uuid}.Item.copy`,
+          name: source.name,
+          flags: source.flags,
+        });
+        copy.parent = result;
+        result.items.push(copy);
+        return copy;
+      });
+    if (itemType) {
+      const item = createFlagDocument({
+        documentName: "Item",
+        uuid: `${result.uuid}.Item.held`,
+        name: itemType === "berry" ? "Oran Berry" : "Leftovers",
+        flags: { [M]: { kind: "catalog-item", itemType } },
+      });
+      item.parent = result;
+      item.toObject = () => ({
+        name: item.name,
+        flags: { [M]: { kind: "catalog-item", itemType } },
+      });
+      item.delete = async () => result.items.splice(result.items.indexOf(item), 1);
+      result.items.push(item);
+      result.setFlag(M, "heldItemId", item.id);
+    }
+    return result;
+  };
+  const held = actor => actor.items.find(item => item.id === actor.getFlag(M, "heldItemId"));
+
+  const bitten = pokemon("Oddish", "berry");
+  await HIT_RIDERS["bug-bite"](bitten, { user: pokemon("Scyther") });
+  assert.equal(bitten.items.length, 0);
+  assert.match(chat.at(-1), /Scyther se come su Oran Berry/);
+
+  const coveter = pokemon("Meowth");
+  const victim = pokemon("Snorlax", "held-item");
+  await HIT_RIDERS.covet(victim, { user: coveter });
+  assert.equal(held(coveter)?.name, "Leftovers");
+  assert.equal(victim.items.length, 0);
+
+  const sticky = pokemon("Muk", "held-item", { copiedAbilityId: "sticky-hold" });
+  await HIT_RIDERS.covet(sticky, { user: pokemon("Purrloin") });
+  await HIT_RIDERS["knock-off"](sticky);
+  assert.equal(held(sticky)?.name, "Leftovers");
+  assert.equal(sticky.getFlag(M, "knockedOffItemId"), undefined);
+  assert.match(chat.at(-1), /Sticky Hold/);
+
+  const knocked = pokemon("Chansey", "held-item");
+  await HIT_RIDERS["knock-off"](knocked);
+  assert.equal(knocked.getFlag(M, "knockedOffItemId"), held(knocked).id);
+
+  const thief = pokemon("Sneasel");
+  const robbed = pokemon("Blissey", "held-item");
+  globalThis.fromUuidSync = uuid => (uuid === thief.uuid ? thief : null);
+  let markerDeleted = false;
+  await onThiefMarker({
+    parent: { ...robbed, documentName: "Actor" },
+    getFlag: (_m, key) =>
+      ({ kind: "pokemon-modifier", sourceMove: "thief", sourceActorUuid: thief.uuid })[key],
+    delete: async () => {
+      markerDeleted = true;
+    },
+  });
+  assert.equal(held(thief)?.name, "Leftovers");
+  assert.equal(markerDeleted, true);
 });
 
 test("Eternabeam incapacitates its user until the end of its next turn", () => {

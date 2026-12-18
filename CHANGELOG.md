@@ -4,6 +4,16 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.13.0] — 2026-12-18
+
+- **Bug Bite, Pluck, Covet, Thief y Knock Off actúan sobre el objeto equipado:** al acertar, Bug Bite y Pluck se
+  comen la baya del objetivo (su efecto lo aplica el GM); Covet le quita el objeto si el usuario no lleva ninguno, y
+  Thief hace lo mismo si además el objetivo falla la salvación de DES; Knock Off deja al objetivo sin su objeto hasta
+  que termina el combate. Si el objeto era un préstamo del entrenador, sale también de su mochila. Sticky Hold
+  impide que lo roben o lo boten.
+- **Incinerate ya no deja de vuelta una baya prestada,** y los Moves con modificadores que dependen del nivel
+  (Withdraw, Meditate…) toman el nivel del Pokémon al prepararse en fichas antiguas.
+
 ## [1.12.0] — 2026-12-18
 
 - **Disable, Encore e Imprison bloquean Moves solos:** si el objetivo falla la salvación, Disable le bloquea el
