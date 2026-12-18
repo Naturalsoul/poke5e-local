@@ -66,6 +66,8 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "light-screen",
   "reflect",
   "aurora-veil",
+  "harden",
+  "withdraw",
   "ice-hammer",
   "lumina-crash",
   "tearful-look",
@@ -297,6 +299,13 @@ const speedOnHit = name => ({
   stack: { max: 6 },
   changes: [speedBonus(5)],
 });
+export const hardenDie = level =>
+  levelTier(Math.max(1, Number(level) || 1), [
+    [1, "1d4"],
+    [5, "1d8"],
+    [10, "1d10"],
+    [17, "1d12"],
+  ]);
 const levelTier = (level, tiers) => tiers.filter(([minimum]) => level >= minimum).at(-1)[1];
 
 const selfBuff = (name, changes, extra = {}) => ({
@@ -612,6 +621,22 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // Its reduction is rolled for each damage roll against it (damage-rule-moves).
+  harden: (en, level) =>
+    selfBuff(
+      en
+        ? `Harden — Damage reduced by ${hardenDie(level)} + CON`
+        : `Fortaleza — Daño reducido en ${hardenDie(level)} + CON`,
+      [],
+      untilTurnStart,
+    ),
+  // shortcut: lasts until its next turn instead of only against the attack it was used on.
+  withdraw: (en, level) =>
+    selfBuff(
+      en ? `Withdraw — AC +${level >= 10 ? 3 : 2}` : `Refugio — CA +${level >= 10 ? 3 : 2}`,
+      [ac(level >= 10 ? 3 : 2)],
+      untilTurnStart,
+    ),
   "spin-out": en =>
     selfBuff(
       en

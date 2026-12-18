@@ -1,4 +1,7 @@
 import { originatingMoveItem } from "../combat/damage-engine.mjs";
+import { hardenDie } from "../combat/modifier-effects.mjs";
+import { escapeHtml } from "../core/html.mjs";
+import { messageRollShown } from "../ui/chat-roll-display.mjs";
 
 /*
  * Moves that change how their damage lands
@@ -7,7 +10,9 @@ import { originatingMoveItem } from "../combat/damage-engine.mjs";
  * - Sonic Boom: always 16 (8 on a successful save), with no resistance, vulnerability, bonus or
  *   reduction; immunity still prevents it;
  * - Light Screen, Reflect and Aurora Veil halve the ranged, melee or any damage their user takes;
- *   Brick Break and Psychic Fangs go through them, and Psychic Fangs ends Aurora Veil.
+ *   Brick Break and Psychic Fangs go through them, and Psychic Fangs ends Aurora Veil;
+ * - Harden: once a Move's damage roll is shown, each targeted Pokémon under Harden rolls its
+ *   reduction (like Sturdy's d4); the result is stored on the message and taken off that damage.
  */
 
 const MODULE_ID = "poke5e-local";
@@ -15,6 +20,7 @@ const SONIC_BOOM_DAMAGE = 16;
 const NOT_DAMAGE = new Set(["temphp", "maximum", "healing"]);
 const SCREENS = { "light-screen": "ranged", reflect: "melee", "aurora-veil": "any" };
 const IGNORES_SCREENS = new Set(["brick-break", "psychic-fangs"]);
+const HARDEN_FLAG = "hardenReduction";
 
 const moveId = options => {
   const item = originatingMoveItem(options);
@@ -37,6 +43,17 @@ const screens = actor =>
       effect.getFlag?.(MODULE_ID, "kind") === "pokemon-modifier" &&
       SCREENS[effect.getFlag(MODULE_ID, "sourceMove")],
   );
+
+// Harden's reduction rolled for this actor on this damage message, taken off part by part.
+function reduceForHarden(actor, counted, damages, options) {
+  let left = Number(options?.originatingMessage?.getFlag?.(MODULE_ID, HARDEN_FLAG)?.[actor?.uuid]);
+  for (const damage of left > 0 ? counted : []) {
+    const taken = Math.min(left, damage.value);
+    damage.value -= taken;
+    damages.amount -= taken;
+    left -= taken;
+  }
+}
 
 function halveForScreens(actor, counted, damages, options) {
   const scope = attackScope(options);
@@ -63,6 +80,7 @@ export function onCalculateDamage(actor, damages, options) {
   }
   if (id !== "sonic-boom") {
     if (!IGNORES_SCREENS.has(id)) {
+      reduceForHarden(actor, counted, damages, options);
       halveForScreens(actor, counted, damages, options);
     }
     return;
@@ -96,6 +114,50 @@ export function onPreApplyDamage(actor, _amount, updates, options) {
   }
 }
 
+const hardened = actor =>
+  Array.from(actor?.effects ?? []).some(
+    effect =>
+      !effect.disabled &&
+      effect.getFlag?.(MODULE_ID, "kind") === "pokemon-modifier" &&
+      effect.getFlag(MODULE_ID, "sourceMove") === "harden",
+  );
+
+async function rollHarden(target) {
+  const con = Number(target.system?.abilities?.con?.mod) || 0;
+  const roll = await new Roll(
+    `${hardenDie(target.getFlag?.(MODULE_ID, "level"))} + ${con}`,
+  ).evaluate();
+  await game.dice3d?.showForRoll(roll, game.user, true);
+  const reduction = Math.max(0, roll.total);
+  await ChatMessage.implementation.create({
+    speaker: ChatMessage.implementation.getSpeaker({ actor: target }),
+    content: `<div class="poke5e-turn-message"><strong>${escapeHtml(target.name)}</strong> — Harden: −${reduction}</div>`,
+  });
+  return reduction;
+}
+
+const rolledMoveId = item =>
+  item?.getFlag?.(MODULE_ID, "kind") === "move" ? item.getFlag(MODULE_ID, "sourceId") : null;
+
+// dnd5e.rollDamage: after Dice So Nice shows the damage, each hardened target rolls its reduction.
+export async function onRollDamage(rolls, data) {
+  const id = rolledMoveId(data?.subject?.item);
+  const message = rolls?.[0]?.parent;
+  if (!id || IGNORES_SCREENS.has(id) || message?.documentName !== "ChatMessage") {
+    return;
+  }
+  const targets = [...(game.user.targets ?? [])].map(token => token.actor).filter(hardened);
+  if (!targets.length) {
+    return;
+  }
+  await messageRollShown(message);
+  const reductions = {};
+  for (const target of targets) {
+    reductions[target.uuid] = await rollHarden(target);
+  }
+  await message.setFlag(MODULE_ID, HARDEN_FLAG, reductions);
+}
+
 let registered = false;
 
 export function registerDamageRuleMoves() {
@@ -105,4 +167,7 @@ export function registerDamageRuleMoves() {
   registered = true;
   Hooks.on("dnd5e.calculateDamage", onCalculateDamage);
   Hooks.on("dnd5e.preApplyDamage", onPreApplyDamage);
+  Hooks.on("dnd5e.rollDamage", (rolls, data) => {
+    void onRollDamage(rolls, data).catch(error => console.error(`[${MODULE_ID}] harden`, error));
+  });
 }

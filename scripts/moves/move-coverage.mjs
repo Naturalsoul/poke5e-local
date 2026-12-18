@@ -227,7 +227,7 @@ export const MOVE_COVERAGE = Object.freeze({
   "brick-break": {
     status: "automated",
     engines: ["damage-rule-moves"],
-    note: "Goes through Light Screen, Reflect and Aurora Veil; Harden isn't automated yet.",
+    note: "Goes through Harden, Light Screen, Reflect and Aurora Veil.",
   },
   brine: { status: "automated", engines: ["move-riders"] },
   "brutal-swing": { status: "plain-damage" },
@@ -892,9 +892,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "happy-hour": { status: "manual", reason: "Doubles prize money; out-of-combat bookkeeping." },
   "hard-press": { status: "automated", engines: ["move-riders"] },
   harden: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reduces damage taken by 1d4 + MOVE until next turn.",
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves"],
+    note: "The reduction is rolled for each damage roll against it, after Dice So Nice.",
   },
   haze: { status: "pending", module: "field-effects" },
   "head-charge": { status: "automated", engines: ["recoil-effects"] },
@@ -2298,9 +2298,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "Delayed: at the end of the user's next turn, roll its healing on the chosen target.",
   },
   withdraw: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction +2 AC (+3 at level 10) if it makes the attack miss.",
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "The AC lasts until its next turn; whether the attack now misses is read by the GM.",
   },
   "wonder-room": {
     status: "pending",

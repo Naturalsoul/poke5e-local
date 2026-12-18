@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.11.0] — 2026-12-18
+
+- **Harden y Withdraw se aplican solos:** con Harden, cada vez que se tira daño contra el Pokémon hasta su próximo
+  turno, se tira su reducción (1d4 + CON, que sube con el nivel) después de Dice So Nice, y se resta de ese daño.
+  Brick Break la atraviesa. Withdraw sube la CA en +2 (+3 desde el nivel 10) hasta el próximo turno del usuario.
+
 ## [1.10.0] — 2026-12-18
 
 - **Light Screen, Reflect y Aurora Veil reducen el daño solos:** Light Screen reduce a la mitad el daño de los
