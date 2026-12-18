@@ -33,6 +33,7 @@ import { registerDestinyBondMove } from "./moves/destiny-bond-move.mjs";
 import { registerTypeChangeMoves } from "./moves/type-change-moves.mjs";
 import { registerKnockoutMoves } from "./moves/knockout-moves.mjs";
 import { registerGuardSplitMove } from "./moves/guard-split-move.mjs";
+import { registerHeldItemMoves } from "./moves/held-item-moves.mjs";
 import { registerHazeMove } from "./moves/haze-move.mjs";
 import { registerSportMoves } from "./moves/sport-moves.mjs";
 import { registerConditionRiders } from "./combat/condition-riders.mjs";
@@ -310,6 +311,7 @@ Hooks.once("init", () => {
   registerTypeChangeMoves();
   registerKnockoutMoves();
   registerGuardSplitMove();
+  registerHeldItemMoves();
   registerHazeMove();
   registerSportMoves();
   registerPokemonHpThresholdAbilityEngine();

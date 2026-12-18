@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.31.0] — 2026-12-18
+
+- **Trick, Switcheroo, Bestow y Fling se aplican solos:** Trick (al impactar) y Switcheroo (si fallan la salvación)
+  cambian el objeto del usuario por el del objetivo; Switcheroo necesita que el objetivo lleve uno y Sticky Hold lo
+  impide. Bestow, con el botón de su tarjeta, le pasa el objeto a un aliado que no lleve nada. Fling lanza el objeto
+  llevado, que se pierde, y deja una tirada de daño siniestro igual a su precio / 100 (más el bono de competencia si el
+  usuario es Siniestro) para aplicarla si impacta.
+
 ## [1.30.0] — 2026-12-18
 
 - **Horn Drill, Guillotine, Sheer Cold, Fissure, Fell Stinger y Guard Split se aplican solos:** los cuatro primeros

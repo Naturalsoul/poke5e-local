@@ -168,9 +168,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Losing half max HP and ending when HP rises above half are not automated.",
   },
   bestow: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Passes the held item to an ally.",
+    status: "automated",
+    engines: ["modifier-effects", "held-item-moves"],
+    note: "Its card's button gives the user's item to a target holding nothing.",
   },
   bide: {
     status: "automated",
@@ -721,9 +721,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Advantage for the targets of the user's next save move is not automated.",
   },
   fling: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Damage and effect from the thrown held item.",
+    status: "automated",
+    engines: ["held-item-moves"],
+    note: "Throws the held item for its price / 100 as dark. The extra effect per item is the GM's.",
   },
   "flip-turn": { status: "pending", module: "field-effects", also: ["forced-movement"] },
   "floral-healing": { status: "automated", engines: ["move-riders"] },
@@ -2059,9 +2059,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "sweet-scent": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   swift: { status: "plain-damage", note: "Can target invulnerable stages of Dig, Fly, Bounce." },
   switcheroo: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Swap held items on a failed DEX save.",
+    status: "automated",
+    engines: ["modifier-effects", "held-item-moves"],
+    note: "Swaps held items on a failed save, if the target holds one.",
   },
   "swords-dance": {
     status: "automated",
@@ -2223,7 +2223,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["status-effects"],
     note: "The d6 for its status is rolled in chat, once per target.",
   },
-  trick: { status: "pending", module: "special-mechanics", note: "Swap held items on a hit." },
+  trick: {
+    status: "automated",
+    engines: ["modifier-effects", "held-item-moves"],
+    note: "Swaps held items on a hit; Sticky Hold keeps the target's.",
+  },
   "trick-or-treat": {
     status: "automated",
     engines: ["modifier-effects", "type-change-moves"],

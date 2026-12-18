@@ -103,6 +103,9 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "conversion",
   "conversion-2",
   "guard-split",
+  "trick",
+  "switcheroo",
+  "bestow",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -442,6 +445,28 @@ const typeCurse = (name, type, duration) => ({
   changes: typeChanges([type]),
 });
 const COMPACT_DEFINITIONS = Object.freeze({
+  // Markers only: held-item-moves moves the items when they land and deletes them.
+  trick: en => ({
+    name: en ? "Trick" : "Truco",
+    target: "target",
+    trigger: "hit",
+    duration: {},
+    changes: [],
+  }),
+  switcheroo: en => ({
+    name: en ? "Switcheroo" : "Trapicheo",
+    target: "target",
+    trigger: "failed-save",
+    duration: {},
+    changes: [],
+  }),
+  bestow: en => ({
+    name: en ? "Bestow" : "Ofrenda",
+    target: "target",
+    trigger: "manual",
+    duration: {},
+    changes: [],
+  }),
   // A marker on the target; guard-split-move gives its user the averaged AC.
   "guard-split": en => ({
     name: en ? "Guard Split — AC averaged" : "Isoguardia — CA promediada",

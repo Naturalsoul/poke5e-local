@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.30.0): 514 automatizados, 106 solo daño, 103 manuales, 107 pendientes.
+Estado al 2026-12-18 (1.31.0): 518 automatizados, 106 solo daño, 103 manuales, 103 pendientes.
 
 ## Receta de una tanda
 
@@ -54,6 +54,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Escudo de PS temporales que bloquea curas y estados | `moves/substitute-move.mjs` | Marcador con concentración | substitute |
 | Hace difícil alcanzar al usuario (imagen, −X a ataques en su contra, inmune a un tipo de Move) | `moves/evasion-moves.mjs` | Marcador en modifier-effects y su regla (`modifierFrom(actor, id)`) | double-team, kinesis, magnet-rise |
 | Cambia el tipo del usuario o del objetivo | `combat/modifier-effects.mjs` (`typeChanges`); `moves/type-change-moves.mjs` si hay que elegir o copiar el tipo | Override del flag `types` y de `traits.di/dr/dv` (v14 junta una lista entera en un solo valor: el primero va como override y el resto como add; una lista vacía, override `""` y subtract `""`) | soak, reflect-type, conversion |
+| Mueve el objeto llevado (cambiar, dar, lanzar) | `moves/held-item-moves.mjs` con `items/pokemon-held-item-service.mjs` | Marcador en modifier-effects leído en `createActiveEffect` y borrado; copias antes de consumir | trick, bestow, fling |
 | Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
 | Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
 | Clima o terreno | `combat/battlefield-service.mjs` | Moves de clima/terreno ya guardan en `flags.poke5e-local.battlefield` del Combat | hail, grassy-terrain |
@@ -98,7 +99,7 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| bulk-up, trick, switcheroo, fling, bestow, rototiller | N1 c/u | ver grupos de abajo | bulk-up: elegir ataque o CA y acumular hasta +5 con la misma concentración |
+| bulk-up, rototiller | N1 c/u | ver grupos de abajo | bulk-up: elegir ataque o CA y acumular hasta +5 con la misma concentración |
 
 ### Grupos para el resto (nadie los conoce todavía)
 
@@ -108,7 +109,7 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 - **Cambio de tipo** (`type-change-moves`, hecho en 1.29.0): queda double-shock (pierde su tipo Eléctrico).
 - **Habilidades** (motor nuevo, usa `abilities/`): gastro-acid, simple-beam, entrainment, role-play, doodle,
   moongeist-beam, photon-geyser, sunsteel-strike.
-- **Objetos** (`move-riders` + `pokemon-held-item-service`): trick, switcheroo, bestow, fling, recycle, teatime,
+- **Objetos** (`held-item-moves` + `pokemon-held-item-service`; trick, switcheroo, bestow y fling hechos en 1.31.0): recycle, teatime,
   embargo, poltergeist, magic-room.
 - **Stats compartidos o cambiados** (`modifier-effects`): power-split, power-swap, power-trick,
   heart-swap, psych-up, topsy-turvy, spectral-thief, baton-pass.
@@ -147,3 +148,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.28.0 | metal-burst (mirror-coat manual) | revenge-move (`RETALIATION`) |
 | 1.29.0 | soak, forests-curse, trick-or-treat, magic-powder, reflect-type, conversion, conversion-2 | type-change-moves (nuevo) + `typeChanges` en modifier-effects |
 | 1.30.0 | horn-drill, guillotine, sheer-cold, fissure, fell-stinger, guard-split (frustration, me-first, quick-guard manuales) | knockout-moves y guard-split-move (nuevos) |
+| 1.31.0 | trick, switcheroo, bestow, fling | held-item-moves (nuevo) + `swapPokemonHeldItems` |

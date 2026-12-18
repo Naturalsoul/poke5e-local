@@ -517,6 +517,37 @@ export async function stealPokemonHeldItem(thief, target) {
   return copy;
 }
 
+// Trick and Switcheroo: each takes the other's item; either may hold nothing. Copies first, as when stealing.
+export async function swapPokemonHeldItems(first, second) {
+  if (!isPokemonActor(first) || !isPokemonActor(second)) {
+    return false;
+  }
+  const mine = getPokemonHeldItem(first);
+  const theirs = getPokemonHeldItem(second);
+  if (!mine && !theirs) {
+    return false;
+  }
+  const [toFirst] = theirs
+    ? await first.createEmbeddedDocuments("Item", [transferableItemSource(theirs)])
+    : [];
+  const [toSecond] = mine
+    ? await second.createEmbeddedDocuments("Item", [transferableItemSource(mine)])
+    : [];
+  if (mine) {
+    await consumePokemonHeldItem(first);
+  }
+  if (theirs) {
+    await consumePokemonHeldItem(second);
+  }
+  if (toFirst) {
+    await setPokemonHeldItem(first, toFirst);
+  }
+  if (toSecond) {
+    await setPokemonHeldItem(second, toSecond);
+  }
+  return true;
+}
+
 export async function knockOffPokemonHeldItem(pokemon) {
   const held = isPokemonActor(pokemon) ? getPokemonHeldItem(pokemon) : null;
   if (held) {
