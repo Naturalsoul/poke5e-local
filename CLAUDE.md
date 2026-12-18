@@ -33,6 +33,7 @@ Módulo de Foundry VTT para poke5e sobre dnd5e 5.3.3. El Foundry del usuario es 
 - Experiencia según poke5e (200 × nivel × SR). Un Pokémon no sube por encima del nivel de su entrenador y la XP que gane en ese tope se pierde. El control de Pokémon va por nivel, no por SR.
 - En batallas de entrenador, los Pokémon rivales son fichas NPC en una carpeta con el nombre del entrenador; no hay batallas simples ni dobles. Los arquetipos de entrenador son centrales.
 - Los Moves automatizados los prueba el grupo jugando: después de cada tanda, explica qué hace cada Move y sigue con la siguiente sin esperar pruebas.
+- Antes de una tanda de Moves, lee `docs/moves-mapa.md` (qué motor recibe cada tipo de efecto y los pendientes por destino) en vez de explorar el código; al cerrar la tanda, actualiza sus pendientes y su registro.
 
 <!-- antislop:start -->
 ## antislop

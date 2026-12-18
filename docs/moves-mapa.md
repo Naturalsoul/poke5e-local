@@ -1,0 +1,156 @@
+# Mapa de los Moves: dónde va cada cambio
+
+Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo antes de cada tanda y actualízalo al
+cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
+basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
+
+Estado al 2026-12-18 (1.19.0): 477 automatizados, 106 solo daño, 91 manuales, 156 pendientes.
+
+## Receta de una tanda
+
+1. Elige los Moves con la consulta de uso en la mesa (abajo) y agrúpalos por motor según este mapa.
+2. Lee el texto de cada Move: `data/normalized/moves.json` (`description.en`, `duration`, `save`, `attack`).
+3. Implementa en el motor que dice la tabla. Un motor nuevo es un archivo en `scripts/moves/<motor>.mjs` con
+   `register<Motor>()`, registrado en `scripts/main.mjs` junto a `registerHazeMove()`.
+4. Cambia el Move en `scripts/moves/move-coverage.mjs`: `status: "automated"`, `engines: [...]` (cada nombre debe
+   ser un archivo `scripts/**/<motor>.mjs`; lo comprueba `tests/move-coverage.test.mjs`) y una `note` con lo que
+   queda en manos del GM.
+5. Prueba en `tests/<tema>.test.mjs` (mocks en `tests/helpers/foundry-mocks.mjs`; el de Haze/Revenge sirve de
+   plantilla para tarjetas de uso y fichas en el canvas).
+6. Flujo del CLAUDE.md: versión + CHANGELOG, `npm run format`, `npm test`, `npm run lint`, revisión, graphify, commit.
+7. Actualiza este archivo: saca los Moves de "Pendientes" y agrega la línea de la tanda al registro.
+
+Consultas que ahorran lectura:
+
+```bash
+# Pendientes, con su nota
+node -e 'import("./scripts/moves/move-coverage.mjs").then(m=>Object.entries(m.MOVE_COVERAGE).filter(([,v])=>v.status==="pending").forEach(([k,v])=>console.log(k,"|",v.note??"")))'
+# Texto de un Move
+node -e 'const a=require("./data/normalized/moves.json");const x=(Array.isArray(a)?a:Object.values(a)).find(e=>e.id==="spite");console.log(x.duration,x.save,x.description.en.join(" "))'
+```
+
+Uso en la mesa (en Foundry, consola del navegador): cuenta los Moves pendientes que conocen los Pokémon de
+jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","sourceId")` de cada actor con
+`getFlag("poke5e-local","kind") === "pokemon"`.
+
+## Dónde va cada tipo de efecto
+
+| Si el Move… | Motor (archivo) | Qué agregar | Ejemplo |
+| --- | --- | --- | --- |
+| Da un bonificador a quien lo usa (CA, ataque, ventaja, velocidad, stats) | `combat/modifier-effects.mjs` (1765 líneas: busca, no leas entero) | El id en `AUTOMATED_MODIFIER_MOVES` y su definición en `COMPACT_DEFINITIONS` con `selfBuff`, `concentrationBuff`, `untilNextTurn`, `charging`, `add(key, value)` | curse, iron-defense |
+| Baja stats del objetivo con salvación o impacto | `combat/modifier-effects.mjs` + `combat/targeted-modifier-engine.mjs` | Definición dirigida en `COMPACT_DEFINITIONS` | mud-bomb, snarl |
+| Deja un estado de Pokémon (quemado, dormido, confundido…) | `combat/status-effects.mjs` (1727 líneas) | Su definición de estado | astonish |
+| Deja una condición de D&D (cegado, asustado, apresado, derribado) con salvación repetida | `combat/condition-riders.mjs` | Entrada en `CONDITION_RIDERS`: `condition`, `trigger`, `repeatSave`, `saveAtStart`, `rounds` | smokescreen, rock-tomb |
+| Efecto puntual al impactar (robar objeto, quitar stats, quemar baya) | `moves/move-riders.mjs` (908 líneas) | Caso nuevo en el motor de riders | clear-smog, covet |
+| Cambia cómo cae su daño, o protege del daño (pantallas, golpe que deja a 1 PS) | `moves/damage-rule-moves.mjs` | Regla en `onPreCalculateDamage` o `onPostUseActivity`; `ignore()` de `rider-ability-engine.mjs` | false-swipe, foresight |
+| Daño que crece o cambia según la ronda o el uso previo | `combat/dynamic-damage-engine.mjs` (1448 líneas) | Caso en el motor | rollout, magnitude |
+| Solo se puede usar si se cumple algo (terreno, primer turno, objetivo dormido) | `moves/move-requirement-engine.mjs` | Requisito en su tabla | steel-roller, dream-eater |
+| Impide usar Moves al objetivo | `moves/move-restriction-moves.mjs` (+ su efecto en modifier-effects) | Regla de bloqueo | disable, encore |
+| Se carga un turno y se suelta al siguiente | `moves/charge-moves.mjs` | Entrada en `CHARGE_MOVES` (`advantage`, `untouchable`, `invisible`, `concentration`) y el marcador en modifier-effects | dig, fly |
+| Reacción que decide el jugador | `moves/reaction-move-reminders.mjs` | Entrada en `REACTION_MOVES` (`"melee"`, `"any"`, `"switch"`) | protect, pursuit |
+| Cambia de Pokémon después del ataque | `moves/switch-out-moves.mjs` | El id en `SWITCH_OUT_MOVES` | u-turn |
+| Afecta a todos los que estén a X pies al usarlo | `moves/haze-move.mjs` (`tokensWithin(user, radius)`) o un motor propio que lo importe | Motor que reacciona a la tarjeta de uso (`createChatMessage`, `isAuthority()`) | haze, water-sport |
+| Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
+| Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
+| Clima o terreno | `combat/battlefield-service.mjs` | Moves de clima/terreno ya guardan en `flags.poke5e-local.battlefield` del Combat | hail, grassy-terrain |
+| Bloquea estados en un área | `moves/status-field-moves.mjs` | Regla del campo | safeguard, uproar |
+| Cura o cambia el estado propio | `moves/self-status-moves.mjs` | Caso en uso o fin de turno | refresh, rest |
+| Daño periódico, atrapar | `combat/periodic-effects.mjs` | Definición periódica | bind, fire-spin |
+| Retroceso, drenaje, daño a sí mismo | `moves/recoil-effects.mjs`, `moves/drain-effects.mjs`, `combat/self-damage-effects.mjs` | Su tabla | double-edge, absorb |
+| Sueño | `moves/sleep-moves.mjs` | Caso | sing, snore |
+
+Datos útiles de dnd5e 5.3.3 para cualquier motor:
+
+- `dnd5e.preUseActivity(activity, usage, dialog, message)`: `return false` bloquea; `usage.consume = false` no gasta
+  PP; `usage.subsequentActions = false` no tira ataque ni daño.
+- `dnd5e.preRollAttack` / `dnd5e.preRollDamage(config)`: `config.subject` es la actividad,
+  `config.rolls[0].options.advantage` / `.disadvantage`, `config.rolls[0].parts`.
+- `dnd5e.preCalculateDamage(actor, damages, options)`: corre antes de resistencias; `options.multiplier = 0`
+  anula. Resistencias del actor: `system.traits.dr/dv/di.value` (Set).
+- `dnd5e.applyDamage(actor, amount, options)` y `originatingMoveItem(options)` para saber qué Move pegó.
+- Duración de efectos: `duration: { rounds: N }`; Foundry v14 los borra al vencer.
+- Lo que dependa de una tirada espera a Dice So Nice (`messageRollShown` / `waitFor3DAnimationByMessageID`).
+- Cambios de Pokémon: `runTrainerPokemonCommand`, hook `poke5ePokemonSwitched`.
+
+## Pendientes por destino
+
+Orden de trabajo: primero los que conocen los Pokémon de jugadores (**J**), luego rivales y NPC (**N**, con
+cuántos lo conocen), y al final los que nadie conoce. Los que la tabla marca "manual?" probablemente terminen
+como `status: "manual"` con su nota.
+
+### Jugadores primero
+
+| Move | Uso | Destino | Idea |
+| --- | --- | --- | --- |
+| spite | J, N10 | `reaction-move-reminders` + motor propio | Aviso de reacción; en salvación fallida, el atacante pierde d4 PP del Move |
+| first-impression | J | `move-requirement-engine` | Solo en su primer turno del combate |
+| earthquake | J, N16 | `damage-rule-moves` | Doble daño a quien esté bajo Dig (marcador de `charge-moves`) |
+| bide | J, N5 | motor propio (como `revenge-move`) | Guarda el daño recibido y lo devuelve doblado |
+| endeavor | J, N1 | `damage-rule-moves` | Deja los PS del objetivo en los del usuario |
+| double-team | J, N4 | manual? | Imagen que desvía ataques (d20 por ataque) |
+| noble-roar | J | `reaction-move-reminders` | Ya hay aviso de reacción; desventaja la pone el jugador |
+| self-destruct | J, N1 | `damage-rule-moves` | El usuario se debilita; daño según sus PS |
+| beat-up | J | manual (tiradas extra del jugador) | Un ataque extra por Pokémon del entrenador |
+| kinesis | J, N1 | `modifier-effects` | +2 CA solo contra ataques a distancia |
+| attract | J, N3 | `reaction-move-reminders` | Reacción que hace repetir el daño |
+| magnet-rise | J | `damage-rule-moves` | Inmune a Moves de Tierra |
+
+### Rivales y NPC
+
+| Move | Uso | Destino | Idea |
+| --- | --- | --- | --- |
+| round | N15 | manual (tiradas extra) | Aliados se suman por reacción |
+| nasty-plot | N10 | `modifier-effects` | Ventaja en ataques de SAB/INT/CAR con concentración |
+| taunt | N6 | `move-restriction-moves` | Solo puede atacar al usuario |
+| substitute, endure, feint, wide-guard, howl | N4 c/u | `damage-rule-moves` (substitute, endure, wide-guard, feint), `modifier-effects` (howl) | |
+| future-sight | N3 | motor propio (daño diferido) | Ataque que cae tres rondas después |
+| ingrain | N3 | `periodic-effects` / `turn-engine` | Cura 1d6 + MOVE al final de 3 turnos |
+| conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
+| rage-powder | N3 | `move-restriction-moves` | Como taunt |
+| destiny-bond | N3 | motor propio | Comparte la mitad del daño |
+| vital-throw | N2 | `charge-moves` | Se suelta al turno siguiente y acierta solo |
+| mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
+| sky-attack, meteor-beam, razor-wind | N1 | `charge-moves` | Turno de carga con concentración |
+| spikes | N1 | `reaction-move-reminders` (`"switch"`) | Ataque al Pokémon que entra |
+| mist | N1 | `modifier-automation` | Inmune a bajadas de stats |
+| slack-off | N1 | `self-status-moves` | Incapacitado dos turnos y cura |
+| fell-stinger, bulk-up, frustration, horn-drill, guard-split, trick, switcheroo, fling, bestow, soak, rototiller, me-first, quick-guard | N1 c/u | ver grupos de abajo | |
+
+### Grupos para el resto (nadie los conoce todavía)
+
+- **KO en 20 natural** (`damage-rule-moves`): explosion, guillotine, horn-drill, sheer-cold, fissure.
+- **El usuario se debilita** (`damage-rule-moves`): final-gambit, memento, self-destruct, explosion, healing-wish,
+  lunar-dance.
+- **Cambio de tipo** (motor nuevo `type-change-moves`): conversion, conversion-2, reflect-type, soak,
+  forests-curse, trick-or-treat, magic-powder, double-shock.
+- **Habilidades** (motor nuevo, usa `abilities/`): gastro-acid, simple-beam, entrainment, role-play, doodle,
+  moongeist-beam, photon-geyser, sunsteel-strike.
+- **Objetos** (`move-riders` + `pokemon-held-item-service`): trick, switcheroo, bestow, fling, recycle, teatime,
+  embargo, poltergeist, magic-room.
+- **Stats compartidos o cambiados** (`modifier-effects`): guard-split, power-split, power-swap, power-trick,
+  heart-swap, psych-up, topsy-turvy, spectral-thief, baton-pass.
+- **Cargas** (`charge-moves`): dive, shadow-force, sky-attack, meteor-beam, razor-wind, beak-blast, vital-throw,
+  sky-drop.
+- **Protecciones y reacciones** (`reaction-move-reminders` / `damage-rule-moves`): crafty-shield, quick-guard,
+  wide-guard, mat-block, silk-trap, shell-trap, burning-bulwark, magic-coat, powder, electrify, me-first,
+  hold-hands, strength-sap, grudge, metal-burst, mirror-coat, endure; perforan protecciones: feint, hyper-drill,
+  mighty-cleave.
+- **Zonas** (`lingering-area-moves`): corrosive-gas, diamond-storm, drum-beating, halo-song, magma-storm,
+  springtide-storm, bleakwind-storm, ceaseless-edge, stone-axe.
+- **Campo global** (`battlefield-service`): trick-room, tailwind, gravity, wonder-room, magic-room, ion-deluge,
+  chilly-reception (clima + cambio).
+- **Cambio forzado** (`switch-out-moves`): flip-turn, baton-pass, dragon-tail, circle-throw, chilly-reception.
+- **Daño según contexto** (`dynamic-damage-engine`): avalanche, return, frustration, spit-up, swallow (con
+  stockpile), torch-song, pay-day, make-it-rain, judgment, raging-bull, aura-wheel.
+- **Manual probable**: after-you, instruct, transform, perish-song, order-up, tera-starstorm, spacial-rend,
+  roar-of-time, defog, doom-desire, future-sight, pledges (fire, grass, water), acupressure.
+
+## Registro de tandas
+
+| Versión | Moves | Dónde |
+| --- | --- | --- |
+| 1.14.0 | foresight, odor-sleuth, pursuit | damage-rule-moves, move-restriction-moves, reaction-move-reminders |
+| 1.15.0 | dig, fly, phantom-force, focus-punch | charge-moves (nuevo) |
+| 1.16.0 | u-turn, volt-switch | switch-out-moves (nuevo) |
+| 1.17.0 | revenge, curse, haze | revenge-move, haze-move (nuevos), modifier-effects |
+| 1.19.0 | water-sport, mud-sport, smokescreen | sport-moves (nuevo), condition-riders |
