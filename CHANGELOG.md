@@ -4,6 +4,15 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.29.0] — 2026-12-18
+
+- **Los Moves que cambian el tipo se aplican solos:** Soak, Forest's Curse, Trick-or-Treat y Magic Powder dejan al
+  objetivo que falla la salvación con las debilidades y resistencias de Agua, Planta, Fantasma o Psíquico (tres rondas;
+  Magic Powder, un minuto). Reflect Type copia el tipo del objetivo mientras dure la concentración. Conversion pregunta
+  cuál de los tipos de sus Moves tomar, y Conversion 2, qué tipo que resista el último Move que lo golpeó; los dos
+  duran hasta el inicio de su próximo turno. Al terminar el efecto vuelve su tipo de siempre. El STAB de sus Moves no
+  cambia.
+
 ## [1.28.0] — 2026-12-18
 
 - **Metal Burst se aplica solo:** igual que Revenge, recuerda el daño del último golpe cuerpo a cuerpo de un Move,

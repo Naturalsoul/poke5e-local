@@ -1,3 +1,4 @@
+import { calculatePokemonDefenses } from "../pokemon/types.mjs";
 import { endOfNextTurnFlags } from "./turn-duration-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
@@ -94,6 +95,13 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "ingrain",
   "slack-off",
   "destiny-bond",
+  "soak",
+  "forests-curse",
+  "trick-or-treat",
+  "magic-powder",
+  "reflect-type",
+  "conversion",
+  "conversion-2",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -304,6 +312,24 @@ function defendOrderBonus(level) {
 
 // Definiciones compactas (stat-modifiers por lotes)
 
+// The changes that make an actor these types. A list can't be overridden whole (v14 joins it into one entry): the
+// first value replaces it and the rest are added; an empty list is replaced by "" and that "" removed. Priority 1-2,
+// so other Moves' ADDs still land on top.
+export function typeChanges(types) {
+  const defenses = calculatePokemonDefenses(types);
+  const replace = (key, [first = "", ...rest]) => [
+    { key, mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE, value: first, priority: 1 },
+    ...rest.map(value => ({ key, mode: CONST.ACTIVE_EFFECT_MODES.ADD, value, priority: 2 })),
+    ...(first ? [] : [{ key, type: "subtract", value: "", priority: 2 }]),
+  ];
+  return [
+    ...replace("flags.poke5e-local.types", defenses.types),
+    ...replace("system.traits.di.value", defenses.immunities),
+    ...replace("system.traits.dr.value", defenses.resistances),
+    ...replace("system.traits.dv.value", defenses.vulnerabilities),
+  ];
+}
+
 // A function: CONST only exists once Foundry has loaded.
 const stopped = () =>
   ["walk", "burrow", "climb", "fly", "swim"].map(type => ({
@@ -406,7 +432,41 @@ const attackedWithBonus = name => ({
   changes: [],
   targetedAttack: { bonusPerStack: 5, alliesOnly: false, excludeSource: false },
 });
+const typeCurse = (name, type, duration) => ({
+  name,
+  target: "target",
+  trigger: "failed-save",
+  duration,
+  removeOnCombatEnd: true,
+  changes: typeChanges([type]),
+});
 const COMPACT_DEFINITIONS = Object.freeze({
+  // Type changes: the changes come from typeChanges, or from type-change-moves for the ones that pick a type.
+  soak: en => typeCurse(en ? "Soak — Water type" : "Empapar — Tipo Agua", "water", { rounds: 3 }),
+  "forests-curse": en =>
+    typeCurse(en ? "Forest's Curse — Grass type" : "Condena Silvana — Tipo Planta", "grass", {
+      rounds: 3,
+    }),
+  "trick-or-treat": en =>
+    typeCurse(en ? "Trick-or-Treat — Ghost type" : "Halloween — Tipo Fantasma", "ghost", {
+      rounds: 3,
+    }),
+  "magic-powder": en =>
+    typeCurse(en ? "Magic Powder — Psychic type" : "Polvo Mágico — Tipo Psíquico", "psychic", {
+      seconds: 60,
+    }),
+  "reflect-type": en =>
+    selfBuff(en ? "Reflect Type" : "Clonatipo", [], {
+      concentration: true,
+      removeOnCombatEnd: true,
+    }),
+  conversion: en =>
+    selfBuff(en ? "Conversion" : "Conversión", [], { ...untilTurnStart, removeOnCombatEnd: true }),
+  "conversion-2": en =>
+    selfBuff(en ? "Conversion 2" : "Conversión 2", [], {
+      ...untilTurnStart,
+      removeOnCombatEnd: true,
+    }),
   "cotton-guard": en =>
     concentrationBuff(en ? "Cotton Guard — AC +2" : "Rizo Algodón — CA +2", [ac(2)]),
   minimize: en => concentrationBuff(en ? "Minimize — AC +2" : "Reducción — CA +2", [ac(2)]),

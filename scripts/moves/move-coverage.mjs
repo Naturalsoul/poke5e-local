@@ -331,11 +331,15 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["periodic-effects"],
     note: "Escaping the grapple (STR save at the start of its turn) is the GM's: remove the effect.",
   },
-  conversion: { status: "pending", module: "special-mechanics", note: "Temporary type change." },
+  conversion: {
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Picks one of its Moves' types in a dialog. STAB stays as it was.",
+  },
   "conversion-2": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Changes the user's type to resist the last attack.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Picks a type that resists the last Move that hit it. STAB stays as it was.",
   },
   copycat: {
     status: "manual",
@@ -756,9 +760,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "The target's other type doesn't decide resistance or vulnerability, as with Scrappy.",
   },
   "forests-curse": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Grass for three turns.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Grass's for three rounds.",
   },
   "foul-play": {
     status: "manual",
@@ -1171,9 +1175,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Reflects inflicted status to the attacker.",
   },
   "magic-powder": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Psychic.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Psychic's for one minute.",
   },
   "magic-room": {
     status: "pending",
@@ -1620,9 +1624,9 @@ export const MOVE_COVERAGE = Object.freeze({
   recycle: { status: "pending", module: "special-mechanics", note: "Reuses a consumed held item." },
   reflect: { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
   "reflect-type": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "User copies a target's type.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Copies its target's types. STAB stays as it was.",
   },
   refresh: { status: "automated", engines: ["self-status-moves"] },
   "relic-song": { status: "automated", engines: ["status-effects"] },
@@ -1867,9 +1871,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Ice-type creatures' +1 AC is the GM's.",
   },
   soak: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Water for three turns.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Water's for three rounds.",
   },
   "soft-boiled": { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   "solar-beam": {
@@ -2213,9 +2217,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   trick: { status: "pending", module: "special-mechanics", note: "Swap held items on a hit." },
   "trick-or-treat": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target type becomes Ghost for three turns.",
+    status: "automated",
+    engines: ["modifier-effects", "type-change-moves"],
+    note: "Defences become Ghost's for three rounds.",
   },
   "trick-room": { status: "pending", module: "field-effects", note: "Reverses initiative order." },
   "triple-arrows": {
