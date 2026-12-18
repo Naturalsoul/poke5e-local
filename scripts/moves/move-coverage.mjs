@@ -578,7 +578,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "automated",
     engines: ["damage-rule-moves", "move-requirement-engine"],
   },
-  endure: { status: "pending", module: "special-mechanics", note: "Reaction leaves user at 1 HP." },
+  endure: {
+    status: "manual",
+    reason:
+      "A reaction the player chooses when it would faint; later uses need more than 15 on a d20.",
+  },
   "energy-ball": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
   entrainment: {
     status: "pending",
@@ -628,9 +632,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "false-swipe": { status: "automated", engines: ["damage-rule-moves"] },
   "feather-dance": { status: "automated", engines: ["modifier-effects"] },
   feint: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Protect/Detect fail against it.",
+    status: "automated",
+    engines: ["reaction-move-reminders"],
+    note: "Its reaction reminder leaves out Protect and Detect.",
   },
   "feint-attack": { status: "automated", engines: ["move-riders"] },
   "fell-stinger": {
@@ -977,11 +981,7 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "One-hit KO on a natural 20.",
   },
   "horn-leech": { status: "automated", engines: ["drain-effects"] },
-  howl: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Allies get advantage on melee attacks vs creatures within 5ft of the user.",
-  },
+  howl: { status: "automated", engines: ["modifier-effects", "howl-move"] },
   hurricane: {
     status: "automated",
     engines: ["status-effects"],
@@ -1692,9 +1692,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Zone where grass types double STAB on grass moves.",
   },
   round: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Allies join by reaction for extra dice.",
+    status: "manual",
+    reason: "Its save and damage roll as usual; allies joining by reaction add their die by hand.",
   },
   ruination: {
     status: "pending",
@@ -2013,9 +2012,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "stun-spore": { status: "automated", engines: ["status-effects"] },
   submission: { status: "automated", engines: ["recoil-effects"] },
   substitute: {
-    status: "pending",
-    module: "field-effects",
-    also: ["status-riders", "stat-modifiers", "healing", "forced-movement"],
+    status: "automated",
+    engines: ["modifier-effects", "substitute-move"],
+    note: "Sound Moves bypassing the shield, and old burn, poison or confusion skipping it, are the GM's.",
   },
   "sucker-punch": { status: "plain-damage" },
   "sunny-day": { status: "automated", engines: ["battlefield-service"] },
@@ -2313,9 +2312,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "wicked-blow": { status: "plain-damage" },
   "wide-guard": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Halves area damage to allies.",
+    status: "manual",
+    reason:
+      "A reaction the player chooses against an area Move; later uses need more than 15 on a d20.",
   },
   "wild-charge": { status: "automated", engines: ["recoil-effects"] },
   "wildbolt-storm": {

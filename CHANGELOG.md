@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.24.0] — 2026-12-18
+
+- **Howl, Substitute y Feint se aplican solos:** hasta el final de su próximo turno, Howl da ventaja en los ataques
+  cuerpo a cuerpo de su bando contra quien esté a 5 pies del que aulló. Substitute pasa un cuarto de los PS actuales
+  a PS temporales como escudo; mientras dure, no se puede curar y no recibe estados nuevos de otros, y cuando el
+  escudo llega a 0 termina la concentración. Contra Feint, el aviso de reacciones ya no ofrece Protect ni Detect.
+  Round, Endure y Wide Guard quedan como manuales.
+
 ## [1.23.0] — 2026-12-18
 
 - **Nasty Plot, Taunt y Rage Powder se aplican solos:** mientras Nasty Plot dura, los Moves de SAB, INT o CAR de

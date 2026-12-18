@@ -85,6 +85,8 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "nasty-plot",
   "taunt",
   "rage-powder",
+  "substitute",
+  "howl",
   "odor-sleuth",
   "ice-hammer",
   "lumina-crash",
@@ -657,6 +659,9 @@ const COMPACT_DEFINITIONS = Object.freeze({
   "magnet-rise": en =>
     concentrationBuff(en ? "Magnet Rise — Levitating" : "Levitón — Levitando", []),
   "double-team": en => concentrationBuff(en ? "Double Team — Image" : "Doble Equipo — Imagen", []),
+  // substitute-move and howl-move read these markers.
+  substitute: en => concentrationBuff(en ? "Substitute — Shield" : "Sustituto — Escudo", []),
+  howl: en => selfBuff(en ? "Howl" : "Aullido", [], untilNextTurn),
   // nasty-plot-move reads this marker.
   "nasty-plot": en => concentrationBuff(en ? "Nasty Plot" : "Maquinación", []),
   // move-restriction-moves blocks what these allow. shortcut: Rage Powder's save at the end of each turn is the GM's.

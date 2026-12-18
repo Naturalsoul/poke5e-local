@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.23.0): 488 automatizados, 106 solo daño, 95 manuales, 141 pendientes.
+Estado al 2026-12-18 (1.24.0): 491 automatizados, 106 solo daño, 98 manuales, 135 pendientes.
 
 ## Receta de una tanda
 
@@ -50,6 +50,8 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Reacción que decide el jugador | `moves/reaction-move-reminders.mjs` | Entrada en `REACTION_MOVES` (`"melee"`, `"any"`, `"switch"`) | protect, pursuit |
 | Cambia de Pokémon después del ataque | `moves/switch-out-moves.mjs` | El id en `SWITCH_OUT_MOVES` | u-turn |
 | Afecta a todos los que estén a X pies al usarlo | `moves/haze-move.mjs` (`tokensWithin(user, radius)`) o un motor propio que lo importe | Motor que reacciona a la tarjeta de uso (`createChatMessage`, `isAuthority()`) | haze, water-sport |
+| Ventaja para el usuario o su bando según la posición o el poder del Move | `moves/howl-move.mjs`, `moves/nasty-plot-move.mjs` | Marcador en modifier-effects y `dnd5e.preRollAttack` | howl, nasty-plot |
+| Escudo de PS temporales que bloquea curas y estados | `moves/substitute-move.mjs` | Marcador con concentración | substitute |
 | Hace difícil alcanzar al usuario (imagen, −X a ataques en su contra, inmune a un tipo de Move) | `moves/evasion-moves.mjs` | Marcador en modifier-effects y su regla (`modifierFrom(actor, id)`) | double-team, kinesis, magnet-rise |
 | Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
 | Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
@@ -90,8 +92,6 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| round | N15 | manual (tiradas extra) | Aliados se suman por reacción |
-| substitute, endure, feint, wide-guard, howl | N4 c/u | `damage-rule-moves` (substitute, endure, wide-guard, feint), `modifier-effects` (howl) | |
 | future-sight | N3 | motor propio (daño diferido) | Ataque que cae tres rondas después |
 | ingrain | N3 | `periodic-effects` / `turn-engine` | Cura 1d6 + MOVE al final de 3 turnos |
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
@@ -146,3 +146,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.21.0 | bide, endeavor, self-destruct | bide-move (nuevo) + charge-moves, damage-rule-moves, hook `poke5eSaveResolved` |
 | 1.22.0 | double-team, kinesis, magnet-rise | evasion-moves (nuevo) + marcadores en modifier-effects |
 | 1.23.0 | nasty-plot, taunt, rage-powder (noble-roar, attract, beat-up manuales) | nasty-plot-move (nuevo), move-restriction-moves (`tauntingEffect`) |
+| 1.24.0 | howl, substitute, feint (round, endure, wide-guard manuales) | howl-move y substitute-move (nuevos), `PIERCING` en reaction-move-reminders |

@@ -72,8 +72,8 @@ const cannotReact = pokemon =>
   pokemon?.statuses?.has?.("incapacitated") || hasPokemonStatus(pokemon, "confused");
 
 // The Moves with PP left this Pokémon could react with against an attack of this kind ("melee", "ranged" or other).
-// Phantom Force can't be answered with Protect or Detect.
-const PIERCING = new Set(["phantom-force"]);
+// Phantom Force and Feint can't be answered with Protect or Detect.
+const PIERCING = new Set(["phantom-force", "feint"]);
 const PROTECTIONS = new Set(["protect", "detect"]);
 
 export function reactionMovesFor(pokemon, attackKind, attackMove = null) {
