@@ -72,6 +72,11 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "trailblaze",
   "shift-gear",
   "tar-shot",
+  // Threads and spores that slow the target.
+  "cotton-spore",
+  "string-shot",
+  "electroweb",
+  "toxic-thread",
   // Batch 5e: leftovers.
   "belly-drum",
   "dragon-dance",
@@ -640,6 +645,30 @@ const COMPACT_DEFINITIONS = Object.freeze({
       12,
       [speedBonus(-10), add("system.traits.dv.value", "fire")],
     ),
+  // shortcut: being restrained at speed 0 and pulling the threads off (an action) are the GM's.
+  "cotton-spore": en => ({
+    name: en ? "Cotton Spore — Speed -10" : "Esporagodón — Velocidad -10",
+    target: "target",
+    trigger: "failed-save",
+    duration: { seconds: 60 },
+    changes: [speedBonus(-10)],
+  }),
+  "string-shot": en => ({
+    name: en ? "String Shot — Speed -10" : "Disparo Demora — Velocidad -10",
+    target: "target",
+    trigger: "hit",
+    duration: { seconds: 60 },
+    stack: { max: 12 },
+    changes: [speedBonus(-10)],
+  }),
+  electroweb: en =>
+    combatDebuff(en ? "Electroweb — Speed -5" : "Electrotela — Velocidad -5", "hit", 1, [
+      speedBonus(-5),
+    ]),
+  "toxic-thread": en =>
+    combatDebuff(en ? "Toxic Thread — Speed -10" : "Hilo Venenoso — Velocidad -10", "hit", 12, [
+      speedBonus(-10),
+    ]),
 
   // Batch 5e: leftovers.
   "belly-drum": en =>

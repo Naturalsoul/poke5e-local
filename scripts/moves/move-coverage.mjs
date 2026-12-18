@@ -338,7 +338,11 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "cosmic-power": { status: "automated", engines: ["modifier-effects"] },
   "cotton-guard": { status: "automated", engines: ["modifier-effects"] },
-  "cotton-spore": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "cotton-spore": {
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Being restrained at speed 0 is the GM's.",
+  },
   counter: { status: "plain-damage" },
   "court-change": { status: "manual", reason: "Retargets another creature's move; GM resolves." },
   covet: { status: "pending", module: "special-mechanics", note: "Steals held item." },
@@ -531,7 +535,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "In rain it can be used the turn it is activated, without concentration: the player skips the charge.",
   },
-  electroweb: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  electroweb: {
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Being restrained at speed 0 and removing the web with an action are the GM's: delete the effect.",
+  },
   embargo: { status: "pending", module: "field-effects" },
   ember: { status: "automated", engines: ["status-effects"] },
   encore: {
@@ -1962,7 +1970,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Reaction negates a stat boost and heals the user.",
   },
-  "string-shot": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "string-shot": {
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Being restrained at speed 0 and the STR save to pull the string off are the GM's: delete the effect.",
+  },
   struggle: { status: "automated", engines: ["struggle-rules"] },
   "struggle-bug": { status: "plain-damage" },
   "stuff-cheeks": {
@@ -2158,9 +2170,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Using it as a reaction when a creature switches in is up to its trainer.",
   },
   "toxic-thread": {
-    status: "pending",
-    module: "field-effects",
-    also: ["status-riders", "stat-modifiers", "healing"],
+    status: "automated",
+    engines: ["status-effects", "modifier-effects"],
+    note: "Being restrained at speed 0 and removing the threads (which also ends the poison) are the GM's.",
   },
   trailblaze: {
     status: "automated",

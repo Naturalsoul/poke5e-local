@@ -361,6 +361,13 @@ const MOVE_STATUS_EFFECTS = {
     },
   ],
 
+  "toxic-thread": [
+    {
+      status: "poisoned",
+      trigger: "hit",
+    },
+  ],
+
   "poison-sting": [
     {
       status: "poisoned",
