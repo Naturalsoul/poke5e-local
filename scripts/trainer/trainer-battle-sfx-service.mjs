@@ -8,9 +8,22 @@ const SFX_PATHS = {
   deploy: `${SFX_ASSET_ROOT}/pokeball-deploy.mp3`,
 
   recall: `${SFX_ASSET_ROOT}/pokeball-recall.mp3`,
+
+  throw: `${SFX_ASSET_ROOT}/pokeball-throw.ogg`,
+
+  wobble: `${SFX_ASSET_ROOT}/pokeball-wobble.wav`,
+
+  caught: `${SFX_ASSET_ROOT}/pokeball-caught.ogg`,
 };
 
-export async function playTrainerBattleSfx(reason, { broadcast = true } = {}) {
+export const preloadTrainerBattleSfx = reasons =>
+  Promise.all(
+    reasons.map(reason =>
+      foundry.audio.AudioHelper.preloadSound(SFX_PATHS[reason]).catch(() => null),
+    ),
+  );
+
+export async function playTrainerBattleSfx(reason, { broadcast = true, volume = SFX_VOLUME } = {}) {
   const src = SFX_PATHS[reason];
 
   if (!src) {
@@ -30,7 +43,7 @@ export async function playTrainerBattleSfx(reason, { broadcast = true } = {}) {
 
         channel: "interface",
 
-        volume: SFX_VOLUME,
+        volume,
       },
 
       broadcast,

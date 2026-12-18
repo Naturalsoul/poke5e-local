@@ -4,6 +4,12 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.18.0] — 2026-12-18
+
+- **La captura suena:** la Poké Ball suena al lanzarla, cuando el Pokémon entra, en cada vaivén (las tres
+  primeras rondas), al escaparse y con las estrellas de la captura. Suenan bajito, solo en cada pantalla y al ritmo de su
+  animación; quien tenga activado reducir movimiento no ve la animación ni oye los sonidos.
+
 ## [1.17.0] — 2026-12-18
 
 - **Revenge, Curse y Haze se aplican solos:** cuando un Pokémon que conoce Revenge recibe daño de un Move cuerpo a
