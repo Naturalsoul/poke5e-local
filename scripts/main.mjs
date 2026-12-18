@@ -21,6 +21,8 @@ import { registerDamageRuleMoves } from "./moves/damage-rule-moves.mjs";
 import { registerMoveRestrictionMoves } from "./moves/move-restriction-moves.mjs";
 import { registerChargeMoves } from "./moves/charge-moves.mjs";
 import { registerSwitchOutMoves } from "./moves/switch-out-moves.mjs";
+import { registerRevengeMove } from "./moves/revenge-move.mjs";
+import { registerHazeMove } from "./moves/haze-move.mjs";
 import { registerConditionRiders } from "./combat/condition-riders.mjs";
 import { registerMoveRiders } from "./moves/move-riders.mjs";
 import { registerLingeringAreaMoves } from "./moves/lingering-area-moves.mjs";
@@ -285,6 +287,8 @@ Hooks.once("init", () => {
   registerMoveRestrictionMoves();
   registerChargeMoves();
   registerSwitchOutMoves();
+  registerRevengeMove();
+  registerHazeMove();
   registerPokemonHpThresholdAbilityEngine();
   registerPokemonSelfDamageEngine();
   registerPokemonForcedRecoilEngine();

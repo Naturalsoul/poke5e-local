@@ -8,6 +8,7 @@ import { isPokemonActor } from "../trainer/trainer-party-service.mjs";
 import { restoreKnockedOffItem } from "../items/pokemon-held-item-service.mjs";
 import { CONDITION_KIND } from "./condition-riders.mjs";
 import { actorFromUuid } from "../core/foundry-runtime.mjs";
+import { pokemonTypes } from "./status-runtime.mjs";
 
 const MODULE_ID = "poke5e-local";
 const NATURAL_AT_LEAST_TRIGGER = /^natural-attack-(\d+)\+$/;
@@ -227,6 +228,10 @@ function onRenderedMoveModifier(message, html) {
     .finally(() => pending.delete(message.id));
 }
 
+// A Ghost user's Curse targets someone else; that form is the GM's.
+const ghostCurse = item =>
+  item?.getFlag(MODULE_ID, "sourceId") === "curse" && pokemonTypes(item.actor).includes("ghost");
+
 // Self buffs apply when the usage card is created; dnd5e has already started concentration by then.
 async function onCreateUsageMessage(message) {
   if (!authority() || message.type !== "usage") {
@@ -235,6 +240,7 @@ async function onCreateUsageMessage(message) {
   const item = message.getAssociatedItem?.();
   if (
     message.getFlag(MODULE_ID, "chargeRelease") ||
+    ghostCurse(item) ||
     item?.getFlag(MODULE_ID, "kind") !== "move" ||
     !AUTOMATED_MODIFIER_MOVES.has(item.getFlag(MODULE_ID, "sourceId")) ||
     !item.effects.some(effect => effect.getFlag(MODULE_ID, "trigger") === "self")

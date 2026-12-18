@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.17.0] — 2026-12-18
+
+- **Revenge, Curse y Haze se aplican solos:** cuando un Pokémon que conoce Revenge recibe daño de un Move cuerpo a
+  cuerpo, le llega el aviso de reacción, y su Revenge se tira con desventaja y devuelve ese mismo daño como Lucha
+  (hasta 5 × su nivel). Curse, en un Pokémon que no es Fantasma, le da +2 FUE y CON y −4 DES mientras se concentra.
+  Haze quita los cambios de stats y efectos como Leech Seed, Focus Energy o Disable a todos los que estén a 30 pies,
+  incluido quien lo usa, y lo anota en el chat.
+
 ## [1.16.0] — 2026-12-18
 
 - **U-turn y Volt Switch ofrecen el cambio:** cuando el ataque aparece en el chat, al entrenador (y al GM) le llega

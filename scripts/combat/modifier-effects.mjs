@@ -73,6 +73,7 @@ export const AUTOMATED_MODIFIER_MOVES = new Set([
   "imprison",
   "thief",
   "foresight",
+  "curse",
   "dig",
   "fly",
   "phantom-force",
@@ -633,6 +634,13 @@ const COMPACT_DEFINITIONS = Object.freeze({
       concentration: true,
       duration: { rounds: 3 },
     }),
+  // Its non-Ghost form; a Ghost user's curse is the GM's (modifier-automation skips it).
+  curse: en =>
+    concentrationBuff(en ? "Curse — STR/CON +2, DEX -4" : "Maldición — FUE/CON +2, DES -4", [
+      add("system.abilities.str.value", 2),
+      add("system.abilities.con.value", 2),
+      add("system.abilities.dex.value", -4),
+    ]),
   // Charge markers: charge-moves reads them until the Move is released next turn.
   dig: en => selfBuff(en ? "Dig — Underground" : "Excavar — Bajo tierra", [], charging),
   fly: en => selfBuff(en ? "Fly — In the air" : "Vuelo — En el aire", [], charging),
