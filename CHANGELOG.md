@@ -4,6 +4,11 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.4.3] — 2026-12-18
+
+- **Leech Seed y los atrapamientos se aplican igual que antes:** se ordenó por dentro cómo el botón pone el efecto en el
+  objetivo, y hay una prueba nueva de que Leech Seed siembra a una sola criatura por atacante.
+
 ## [1.4.2] — 2026-12-18
 
 - **La nieta de Oak se llama Dalia en sus transiciones**: las placas de las dos transiciones de su combate dicen "Dalia" en vez de "Diana", como en el hackrom.

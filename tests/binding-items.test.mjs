@@ -73,6 +73,7 @@ function actor() {
         uuid: `Effect.${++sequence}`,
       });
       Object.assign(effect, source);
+      effect.parent = result;
       effect.delete = async () => {
         result.effects = result.effects.filter(entry => entry !== effect);
       };
@@ -268,4 +269,26 @@ test("existing binding moves gain only missing templates and activities without 
   assert.equal(item.system.activities.size, 1);
   assert.equal(item.system.uses.spent, 7);
   assert.equal(item.system.description.value, "Custom");
+});
+
+test("Leech Seed keeps one seeded target per user and never seeds the same target twice", async () => {
+  const source = actor();
+  const first = actor();
+  const second = actor();
+  game.actors = [source, first, second];
+  const item = moveItem(source, "leech-seed");
+
+  try {
+    const seed = await applyPeriodicEffect(first, item);
+    assert.equal(seed.getFlag(MODULE_ID, "sourceActorUuid"), source.uuid);
+    assert.equal(seed.getFlag(MODULE_ID, "sourceItemUuid"), item.uuid);
+    assert.equal(await applyPeriodicEffect(first, item), seed);
+    assert.equal(first.effects.length, 1);
+
+    await applyPeriodicEffect(second, item);
+    assert.equal(first.effects.length, 0);
+    assert.equal(second.effects.length, 1);
+  } finally {
+    game.actors = [];
+  }
 });
