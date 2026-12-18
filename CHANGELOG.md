@@ -4,6 +4,27 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.7.0] — 2026-12-18
+
+- **Rapid Spin, Mortal Spin, Spin Out y Telekinesis se aplican solos:** Rapid Spin y Mortal Spin liberan al usuario
+  de Leech Seed, de las ataduras y de lo que lo tenga apresado o inmovilizado. Spin Out deja al usuario con desventaja
+  en salvaciones de DES y la velocidad a la mitad hasta su próximo turno. Telekinesis apresa e inmoviliza 3 rondas si
+  el objetivo falla la salvación de CON; si el usuario pierde la concentración, el GM borra el efecto.
+
+## [1.6.0] — 2026-12-18
+
+- **Cuatro Moves que inmovilizan se aplican solos:** Sticky Web y Anchor Shot al impactar, Rock Tomb si falla la
+  salvación de FUE. Al empezar cada turno, el objetivo tira FUE contra la CD del Move y se libera si la pasa. Spider
+  Web inmoviliza 1 minuto al impactar; liberarse cuesta una acción, así que el GM borra el efecto. Mientras duran,
+  Anchor Shot y Spider Web impiden cambiar o retirar al Pokémon.
+
+## [1.5.0] — 2026-12-18
+
+- **Cuatro Moves que frenan al objetivo se aplican solos:** String Shot (−10 ft por impacto, acumulable, 1 minuto),
+  Toxic Thread (−10 ft por impacto, acumulable, y envenena), Electroweb (−5 ft al impactar) y Cotton Spore (−10 ft
+  durante 1 minuto si falla la salvación de CON). Quedar apresado con velocidad 0 y quitarse los hilos o la red
+  sigue a cargo del GM: se borra el efecto.
+
 ## [1.4.8] — 2026-12-18
 
 - **Nada cambia en la mesa:** se quitaron los comentarios decorativos con líneas de `=` del código; sus títulos

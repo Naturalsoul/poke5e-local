@@ -7,6 +7,7 @@ import { isPokemonRecoveryInProgress } from "../pokemon/pokemon-recovery-context
  * Moves that change their user's status
  *
  * - on use: Refresh cures its poison, paralysis or burn; Flame Wheel and Fusion Flare thaw it out;
+ *   Rapid Spin and Mortal Spin free it from Leech Seed and whatever grapples or restrains it;
  * - at the end of its turn: Rest puts it to sleep, Thrash confuses it, and so does Petal Dance used
  *   two rounds in a row (the "hit automatically" second use);
  * - Raging Fury confuses it when its concentration ends during a combat, unless fainting or a switch ended it;
@@ -25,6 +26,11 @@ const CURES = {
   "flame-wheel": ["frozen"],
   "fusion-flare": ["frozen"],
 };
+
+const FREES = new Set(["rapid-spin", "mortal-spin"]);
+const holds = effect =>
+  ["grappled", "restrained"].some(status => new Set(effect.statuses ?? []).has(status)) ||
+  ["leech-seed", "binding"].includes(effect.flags?.[MODULE_ID]?.periodic?.kind);
 
 const AT_END_OF_TURN = { rest: "asleep", thrash: "confused" };
 
@@ -55,6 +61,11 @@ async function onMoveUsed(activity) {
   }
   for (const status of CURES[id] ?? []) {
     await removeStatusWithNotice(actor, findStatusEffect(actor, status), activity.item.name);
+  }
+  if (FREES.has(id)) {
+    for (const effect of Array.from(actor.effects).filter(holds)) {
+      await removeStatusWithNotice(actor, effect, activity.item.name);
+    }
   }
   const round = game.combat?.started ? game.combat.round : 0;
   const status = endOfTurnStatus(actor, id, round);

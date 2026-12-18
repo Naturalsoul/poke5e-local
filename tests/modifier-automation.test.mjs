@@ -803,6 +803,7 @@ test("batch 5c self save buffs apply on use with advantage modes, dice and expir
     ["aromatic-mist", "system.bonuses.abilities.save", "1d4", false],
     ["cosmic-power", "system.abilities.wis.save.roll.mode", "1", true],
     ["hammer-arm", "system.abilities.dex.save.roll.mode", "-1", false],
+    ["spin-out", "system.abilities.dex.save.roll.mode", "-1", false],
     ["ice-hammer", "system.abilities.dex.save.roll.mode", "-1", false],
   ]) {
     const item = move(id);
@@ -886,6 +887,35 @@ test("Tar Shot slows the target by 10 per hit and adds fire vulnerability once",
   assert.equal(speedValue(target.effects[0]), "-20");
   assert.equal(changeValue(target.effects[0], "system.traits.dv.value"), "fire");
   assert.equal(target.effects[0].getFlag(MODULE_ID, "removeOnCombatEnd"), true);
+});
+
+test("threads and spores slow the target as written: String Shot and Toxic Thread stack, the others don't", async () => {
+  for (const [id, hits, speed, duration] of [
+    ["string-shot", 3, "-30", { seconds: 60 }],
+    ["toxic-thread", 2, "-20", {}],
+    ["electroweb", 2, "-5", {}],
+  ]) {
+    const item = move(id);
+    const target = actor();
+    await show(attack(item, target, 5, { hit: false }));
+    assert.equal(target.effects.length, 0, id);
+    for (let index = 0; index < hits; index++) {
+      await show(attack(item, target, 5, { hit: true }));
+    }
+    assert.equal(target.effects.length, 1, id);
+    assert.equal(speedValue(target.effects[0]), speed, id);
+    assert.deepEqual(target.effects[0].duration, duration, id);
+  }
+  const item = move("cotton-spore");
+  const target = actor();
+  await show(message(item, target));
+  await show(message(item, target));
+  assert.equal(target.effects.length, 1);
+  assert.equal(speedValue(target.effects[0]), "-10");
+  assert.deepEqual(target.effects[0].duration, { seconds: 60 });
+  const [poison] = buildMoveStatusEffects({ id: "toxic-thread" }, "en", {}).effects;
+  assert.equal(poison.flags[MODULE_ID].status, "poisoned");
+  assert.equal(poison.flags[MODULE_ID].trigger, "hit");
 });
 
 test("batch 5e self buffs apply on use with their changes, caps and expiry", async () => {

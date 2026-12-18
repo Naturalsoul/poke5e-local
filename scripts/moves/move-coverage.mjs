@@ -40,7 +40,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["modifier-effects"],
     note: "Forgetting one chosen move for the duration is not automated.",
   },
-  "anchor-shot": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "anchor-shot": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Restrained and can't be switched out until a STR save at the start of its turn frees it; fleeing a battle is the GM's.",
+  },
   "ancient-power": { status: "automated", engines: ["modifier-effects"] },
   "apple-acid": {
     status: "automated",
@@ -338,7 +342,11 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "cosmic-power": { status: "automated", engines: ["modifier-effects"] },
   "cotton-guard": { status: "automated", engines: ["modifier-effects"] },
-  "cotton-spore": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "cotton-spore": {
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Being restrained at speed 0 is the GM's.",
+  },
   counter: { status: "plain-damage" },
   "court-change": { status: "manual", reason: "Retargets another creature's move; GM resolves." },
   covet: { status: "pending", module: "special-mechanics", note: "Steals held item." },
@@ -531,7 +539,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["move-riders"],
     note: "In rain it can be used the turn it is activated, without concentration: the player skips the charge.",
   },
-  electroweb: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  electroweb: {
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Being restrained at speed 0 and removing the web with an action are the GM's: delete the effect.",
+  },
   embargo: { status: "pending", module: "field-effects" },
   ember: { status: "automated", engines: ["status-effects"] },
   encore: {
@@ -1284,11 +1296,7 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "plain-damage",
     note: "Healing roll handled by dnd5e. At night, halve it.",
   },
-  "mortal-spin": {
-    status: "automated",
-    engines: ["status-effects"],
-    note: "Freeing itself from Leech Seed or grapples is manual.",
-  },
+  "mortal-spin": { status: "automated", engines: ["status-effects", "self-status-moves"] },
   "mountain-gale": { status: "automated", engines: ["status-effects"] },
   "mud-bomb": {
     status: "automated",
@@ -1583,7 +1591,7 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Confused when its concentration ends; the three-round rules are manual.",
   },
   "rain-dance": { status: "automated", engines: ["battlefield-service"] },
-  "rapid-spin": { status: "pending", module: "field-effects" },
+  "rapid-spin": { status: "automated", engines: ["self-status-moves"] },
   "razor-leaf": { status: "automated", engines: ["move-riders"] },
   "razor-shell": { status: "automated", engines: ["modifier-effects"] },
   "razor-wind": {
@@ -1644,7 +1652,11 @@ export const MOVE_COVERAGE = Object.freeze({
   "rock-slide": { status: "automated", engines: ["status-effects", "condition-riders"] },
   "rock-smash": { status: "automated", engines: ["modifier-effects"] },
   "rock-throw": { status: "plain-damage" },
-  "rock-tomb": { status: "pending", module: "field-effects" },
+  "rock-tomb": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Continuing the Move for an automatic 1d10 + MOVE while the target is restrained is the GM's.",
+  },
   "rock-wrecker": {
     status: "pending",
     module: "special-mechanics",
@@ -1888,7 +1900,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "automated",
     engines: ["modifier-effects", "targeted-modifier-engine"],
   },
-  "spider-web": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "spider-web": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Escaping takes an action and a STR save: the GM deletes the effect. Fleeing a battle is the GM's.",
+  },
   "spike-cannon": {
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
@@ -1899,7 +1915,7 @@ export const MOVE_COVERAGE = Object.freeze({
     reason:
       "A reaction the player chooses; a chat whisper lists it when attacked. The first use in a combat works, later ones need more than 15 on a d20. Melee only; proficiency grass damage to the attacker.",
   },
-  "spin-out": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "spin-out": { status: "automated", engines: ["modifier-effects"] },
   "spirit-break": {
     status: "automated",
     engines: ["modifier-effects", "targeted-modifier-engine"],
@@ -1932,7 +1948,11 @@ export const MOVE_COVERAGE = Object.freeze({
   "steel-beam": { status: "automated", engines: ["forced-recoil-effects"] },
   "steel-roller": { status: "automated", engines: ["move-riders", "move-requirement-engine"] },
   "steel-wing": { status: "automated", engines: ["modifier-effects"] },
-  "sticky-web": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "sticky-web": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Using it as a reaction when a creature switches in is up to its trainer.",
+  },
   stockpile: {
     status: "automated",
     engines: ["modifier-effects"],
@@ -1962,7 +1982,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Reaction negates a stat boost and heals the user.",
   },
-  "string-shot": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "string-shot": {
+    status: "automated",
+    engines: ["modifier-effects"],
+    note: "Being restrained at speed 0 and the STR save to pull the string off are the GM's: delete the effect.",
+  },
   struggle: { status: "automated", engines: ["struggle-rules"] },
   "struggle-bug": { status: "plain-damage" },
   "stuff-cheeks": {
@@ -2063,7 +2087,11 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Reads the Drive from the held item's name.",
   },
   "teeter-dance": { status: "automated", engines: ["status-effects"] },
-  telekinesis: { status: "pending", module: "field-effects" },
+  telekinesis: {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Ending it when the user loses concentration, and being Raised, are the GM's.",
+  },
   teleport: { status: "manual", reason: "Self-teleport and run-away check are positional." },
   "temper-flare": {
     status: "automated",
@@ -2158,9 +2186,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Using it as a reaction when a creature switches in is up to its trainer.",
   },
   "toxic-thread": {
-    status: "pending",
-    module: "field-effects",
-    also: ["status-riders", "stat-modifiers", "healing"],
+    status: "automated",
+    engines: ["status-effects", "modifier-effects"],
+    note: "Being restrained at speed 0 and removing the threads (which also ends the poison) are the GM's.",
   },
   trailblaze: {
     status: "automated",
