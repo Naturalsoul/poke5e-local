@@ -509,7 +509,11 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "dynamic-punch": { status: "automated", engines: ["status-effects"] },
   "earth-power": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
-  earthquake: { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  earthquake: {
+    status: "automated",
+    engines: ["status-effects", "condition-riders", "charge-moves"],
+    note: "Double damage to a Pokémon charging Dig; the difficult terrain it leaves is the GM's.",
+  },
   "echoed-voice": {
     status: "manual",
     reason: "A shared multiplier across users of the Move until the next turn; the GM tracks it.",
@@ -654,9 +658,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "fire-punch": { status: "automated", engines: ["status-effects"] },
   "fire-spin": { status: "automated", engines: ["periodic-effects"] },
   "first-impression": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "First combat turn only.",
+    status: "automated",
+    engines: ["move-requirement-engine"],
+    note: "Blocked once its user has had a turn in the combat; a switch-in counts as entering anew.",
   },
   "fishious-rend": {
     status: "automated",
@@ -1933,7 +1937,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Dice scale with Stockpile count.",
   },
-  spite: { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  spite: {
+    status: "manual",
+    reason:
+      "The reaction reminder is automated; the attacker's save, the d4 and lowering that Move's PP are the table's.",
+  },
   splash: { status: "manual", reason: "No mechanical effect beyond a jump." },
   spore: { status: "automated", engines: ["status-effects"] },
   spotlight: { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },

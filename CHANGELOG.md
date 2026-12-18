@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.20.0] — 2026-12-18
+
+- **First Impression y Earthquake se aplican solos:** First Impression solo se puede usar en el primer turno desde que
+  el Pokémon entró al combate (al entrar con un cambio vuelve a contar); después avisa y no gasta PP. Earthquake
+  derriba a quien falle la salvación de FUE y hace el doble de daño a un Pokémon bajo tierra con Dig; el que vuela
+  con Fly sigue sin recibir daño. Spite queda manual: su aviso de reacción ya llegaba, y el d4 de PP lo resuelve la
+  mesa.
+
 ## [1.19.0] — 2026-12-18
 
 - **Water Sport, Mud Sport y Smokescreen se aplican solos:** Water Sport (Fuego) y Mud Sport (Eléctrico) cubren a

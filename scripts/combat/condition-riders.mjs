@@ -79,6 +79,8 @@ export const CONDITION_RIDERS = Object.freeze({
   "snap-trap": { condition: "grappled", trigger: "failed-save" },
   // shortcut: being hit by Ground Moves while grounded is the GM's; no engine tracks Ground immunity yet.
   "thousand-arrows": { condition: "prone", trigger: "failed-save" },
+  // shortcut: the difficult terrain it leaves and Raised creatures other than Fly's are the GM's.
+  earthquake: { condition: "prone", trigger: "failed-save" },
   ...Object.fromEntries(
     ["rock-slide", "surf", "waterfall", "syrup-bomb", "hydro-cannon"].map(id => [
       id,

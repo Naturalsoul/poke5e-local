@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.19.0): 477 automatizados, 106 solo daño, 91 manuales, 156 pendientes.
+Estado al 2026-12-18 (1.20.0): 479 automatizados, 106 solo daño, 92 manuales, 153 pendientes.
 
 ## Receta de una tanda
 
@@ -26,7 +26,7 @@ Consultas que ahorran lectura:
 # Pendientes, con su nota
 node -e 'import("./scripts/moves/move-coverage.mjs").then(m=>Object.entries(m.MOVE_COVERAGE).filter(([,v])=>v.status==="pending").forEach(([k,v])=>console.log(k,"|",v.note??"")))'
 # Texto de un Move
-node -e 'const a=require("./data/normalized/moves.json");const x=(Array.isArray(a)?a:Object.values(a)).find(e=>e.id==="spite");console.log(x.duration,x.save,x.description.en.join(" "))'
+node -e 'const m=require("./data/normalized/moves.json");const x=(Array.isArray(m)?m:m.moves).find(e=>e.id==="spite");console.log(x.duration,x.save,x.description.en.join(" "))'
 ```
 
 Uso en la mesa (en Foundry, consola del navegador): cuenta los Moves pendientes que conocen los Pokémon de
@@ -44,7 +44,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Efecto puntual al impactar (robar objeto, quitar stats, quemar baya) | `moves/move-riders.mjs` (908 líneas) | Caso nuevo en el motor de riders | clear-smog, covet |
 | Cambia cómo cae su daño, o protege del daño (pantallas, golpe que deja a 1 PS) | `moves/damage-rule-moves.mjs` | Regla en `onPreCalculateDamage` o `onPostUseActivity`; `ignore()` de `rider-ability-engine.mjs` | false-swipe, foresight |
 | Daño que crece o cambia según la ronda o el uso previo | `combat/dynamic-damage-engine.mjs` (1448 líneas) | Caso en el motor | rollout, magnitude |
-| Solo se puede usar si se cumple algo (terreno, primer turno, objetivo dormido) | `moves/move-requirement-engine.mjs` | Requisito en su tabla | steel-roller, dream-eater |
+| Solo se puede usar si se cumple algo (terreno, primer turno, objetivo dormido) | `moves/move-requirement-engine.mjs` | Requisito en su tabla; primer turno: `FIRST_TURN_MOVES` y `hadTurn(combat, actor)` | steel-roller, first-impression |
 | Impide usar Moves al objetivo | `moves/move-restriction-moves.mjs` (+ su efecto en modifier-effects) | Regla de bloqueo | disable, encore |
 | Se carga un turno y se suelta al siguiente | `moves/charge-moves.mjs` | Entrada en `CHARGE_MOVES` (`advantage`, `untouchable`, `invisible`, `concentration`) y el marcador en modifier-effects | dig, fly |
 | Reacción que decide el jugador | `moves/reaction-move-reminders.mjs` | Entrada en `REACTION_MOVES` (`"melee"`, `"any"`, `"switch"`) | protect, pursuit |
@@ -82,9 +82,6 @@ como `status: "manual"` con su nota.
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| spite | J, N10 | `reaction-move-reminders` + motor propio | Aviso de reacción; en salvación fallida, el atacante pierde d4 PP del Move |
-| first-impression | J | `move-requirement-engine` | Solo en su primer turno del combate |
-| earthquake | J, N16 | `damage-rule-moves` | Doble daño a quien esté bajo Dig (marcador de `charge-moves`) |
 | bide | J, N5 | motor propio (como `revenge-move`) | Guarda el daño recibido y lo devuelve doblado |
 | endeavor | J, N1 | `damage-rule-moves` | Deja los PS del objetivo en los del usuario |
 | double-team | J, N4 | manual? | Imagen que desvía ataques (d20 por ataque) |
@@ -154,3 +151,4 @@ como `status: "manual"` con su nota.
 | 1.16.0 | u-turn, volt-switch | switch-out-moves (nuevo) |
 | 1.17.0 | revenge, curse, haze | revenge-move, haze-move (nuevos), modifier-effects |
 | 1.19.0 | water-sport, mud-sport, smokescreen | sport-moves (nuevo), condition-riders |
+| 1.20.0 | first-impression, earthquake (spite manual) | move-requirement-engine (`hadTurn` en el Combat), condition-riders, charge-moves |
