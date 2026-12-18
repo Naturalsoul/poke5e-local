@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.20.0): 479 automatizados, 106 solo daño, 92 manuales, 153 pendientes.
+Estado al 2026-12-18 (1.23.0): 488 automatizados, 106 solo daño, 95 manuales, 141 pendientes.
 
 ## Receta de una tanda
 
@@ -50,6 +50,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Reacción que decide el jugador | `moves/reaction-move-reminders.mjs` | Entrada en `REACTION_MOVES` (`"melee"`, `"any"`, `"switch"`) | protect, pursuit |
 | Cambia de Pokémon después del ataque | `moves/switch-out-moves.mjs` | El id en `SWITCH_OUT_MOVES` | u-turn |
 | Afecta a todos los que estén a X pies al usarlo | `moves/haze-move.mjs` (`tokensWithin(user, radius)`) o un motor propio que lo importe | Motor que reacciona a la tarjeta de uso (`createChatMessage`, `isAuthority()`) | haze, water-sport |
+| Hace difícil alcanzar al usuario (imagen, −X a ataques en su contra, inmune a un tipo de Move) | `moves/evasion-moves.mjs` | Marcador en modifier-effects y su regla (`modifierFrom(actor, id)`) | double-team, kinesis, magnet-rise |
 | Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
 | Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
 | Clima o terreno | `combat/battlefield-service.mjs` | Moves de clima/terreno ya guardan en `flags.poke5e-local.battlefield` del Combat | hail, grassy-terrain |
@@ -68,6 +69,9 @@ Datos útiles de dnd5e 5.3.3 para cualquier motor:
 - `dnd5e.preCalculateDamage(actor, damages, options)`: corre antes de resistencias; `options.multiplier = 0`
   anula. Resistencias del actor: `system.traits.dr/dv/di.value` (Set).
 - `dnd5e.applyDamage(actor, amount, options)` y `originatingMoveItem(options)` para saber qué Move pegó.
+- Salvación resuelta de un Move: hook `poke5eSaveResolved({ actor, outcome, roll, move })` en el cliente que la
+  tiró (`save-outcome-engine.mjs`); `outcome.failure`. Espera a Dice So Nice con `messageRollShown(roll.parent)`.
+- Una tarjeta de daño cualquiera (`new CONFIG.Dice.DamageRoll(f).toMessage()`) trae los botones de aplicar del GM.
 - Duración de efectos: `duration: { rounds: N }`; Foundry v14 los borra al vencer.
 - Lo que dependa de una tirada espera a Dice So Nice (`messageRollShown` / `waitFor3DAnimationByMessageID`).
 - Cambios de Pokémon: `runTrainerPokemonCommand`, hook `poke5ePokemonSwitched`.
@@ -80,30 +84,17 @@ como `status: "manual"` con su nota.
 
 ### Jugadores primero
 
-| Move | Uso | Destino | Idea |
-| --- | --- | --- | --- |
-| bide | J, N5 | motor propio (como `revenge-move`) | Guarda el daño recibido y lo devuelve doblado |
-| endeavor | J, N1 | `damage-rule-moves` | Deja los PS del objetivo en los del usuario |
-| double-team | J, N4 | manual? | Imagen que desvía ataques (d20 por ataque) |
-| noble-roar | J | `reaction-move-reminders` | Ya hay aviso de reacción; desventaja la pone el jugador |
-| self-destruct | J, N1 | `damage-rule-moves` | El usuario se debilita; daño según sus PS |
-| beat-up | J | manual (tiradas extra del jugador) | Un ataque extra por Pokémon del entrenador |
-| kinesis | J, N1 | `modifier-effects` | +2 CA solo contra ataques a distancia |
-| attract | J, N3 | `reaction-move-reminders` | Reacción que hace repetir el daño |
-| magnet-rise | J | `damage-rule-moves` | Inmune a Moves de Tierra |
+No queda ninguno: los de los Pokémon de jugadores están automatizados o son manuales.
 
 ### Rivales y NPC
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
 | round | N15 | manual (tiradas extra) | Aliados se suman por reacción |
-| nasty-plot | N10 | `modifier-effects` | Ventaja en ataques de SAB/INT/CAR con concentración |
-| taunt | N6 | `move-restriction-moves` | Solo puede atacar al usuario |
 | substitute, endure, feint, wide-guard, howl | N4 c/u | `damage-rule-moves` (substitute, endure, wide-guard, feint), `modifier-effects` (howl) | |
 | future-sight | N3 | motor propio (daño diferido) | Ataque que cae tres rondas después |
 | ingrain | N3 | `periodic-effects` / `turn-engine` | Cura 1d6 + MOVE al final de 3 turnos |
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
-| rage-powder | N3 | `move-restriction-moves` | Como taunt |
 | destiny-bond | N3 | motor propio | Comparte la mitad del daño |
 | vital-throw | N2 | `charge-moves` | Se suelta al turno siguiente y acierta solo |
 | mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
@@ -116,7 +107,7 @@ como `status: "manual"` con su nota.
 ### Grupos para el resto (nadie los conoce todavía)
 
 - **KO en 20 natural** (`damage-rule-moves`): explosion, guillotine, horn-drill, sheer-cold, fissure.
-- **El usuario se debilita** (`damage-rule-moves`): final-gambit, memento, self-destruct, explosion, healing-wish,
+- **El usuario se debilita** (`damage-rule-moves`, como `onSelfDestruct`): final-gambit, memento, explosion, healing-wish,
   lunar-dance.
 - **Cambio de tipo** (motor nuevo `type-change-moves`): conversion, conversion-2, reflect-type, soak,
   forests-curse, trick-or-treat, magic-powder, double-shock.
@@ -152,3 +143,6 @@ como `status: "manual"` con su nota.
 | 1.17.0 | revenge, curse, haze | revenge-move, haze-move (nuevos), modifier-effects |
 | 1.19.0 | water-sport, mud-sport, smokescreen | sport-moves (nuevo), condition-riders |
 | 1.20.0 | first-impression, earthquake (spite manual) | move-requirement-engine (`hadTurn` en el Combat), condition-riders, charge-moves |
+| 1.21.0 | bide, endeavor, self-destruct | bide-move (nuevo) + charge-moves, damage-rule-moves, hook `poke5eSaveResolved` |
+| 1.22.0 | double-team, kinesis, magnet-rise | evasion-moves (nuevo) + marcadores en modifier-effects |
+| 1.23.0 | nasty-plot, taunt, rage-powder (noble-roar, attract, beat-up manuales) | nasty-plot-move (nuevo), move-restriction-moves (`tauntingEffect`) |

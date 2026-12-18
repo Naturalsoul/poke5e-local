@@ -90,9 +90,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "astral-barrage": { status: "plain-damage" },
   "attack-order": { status: "automated", engines: ["move-riders"] },
   attract: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction forces damage reroll, lower result.",
+    status: "manual",
+    reason:
+      "Reaction: the attacker rerolls its own damage and keeps the lower one; the table handles it.",
   },
   "aura-sphere": { status: "plain-damage", note: "Damage only, no attack roll: it never misses." },
   "aura-wheel": {
@@ -145,7 +145,11 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Charged over two turns; burns whoever hits it in melee meanwhile.",
   },
-  "beat-up": { status: "pending", module: "field-effects" },
+  "beat-up": {
+    status: "manual",
+    reason:
+      "One extra attack per conscious Pokémon the trainer carries: extra player rolls stay manual.",
+  },
   "behemoth-bash": {
     status: "manual",
     reason: "Dynamax is not tracked: double the damage against a dynamaxed target.",
@@ -169,9 +173,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Passes the held item to an ally.",
   },
   bide: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Stores damage taken, returns it doubled.",
+    status: "automated",
+    engines: ["charge-moves", "bide-move", "modifier-effects"],
+    note: "The doubled damage card is applied by hand on a hit; holding it a second turn at level 10 is the GM's.",
   },
   bind: { status: "automated", engines: ["periodic-effects"] },
   bite: { status: "automated", engines: ["status-effects"] },
@@ -462,7 +466,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
   },
-  "double-team": { status: "pending", module: "field-effects" },
+  "double-team": {
+    status: "automated",
+    engines: ["modifier-effects", "evasion-moves"],
+    note: "The d4 rolls for Moves with a damage roll; the effects of a Move without damage are the GM's.",
+  },
   "draco-meteor": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
   "draco-power": {
     status: "manual",
@@ -567,9 +575,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Until the end of its next turn at every level; the extra turns at 10 and 17 are the GM's.",
   },
   endeavor: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reduces target HP to the user's.",
+    status: "automated",
+    engines: ["damage-rule-moves", "move-requirement-engine"],
   },
   endure: { status: "pending", module: "special-mechanics", note: "Reaction leaves user at 1 HP." },
   "energy-ball": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
@@ -1073,9 +1080,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "karate-chop": { status: "automated", engines: ["move-riders"] },
   kinesis: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "+20 to one speed and +2 AC only against ranged attacks.",
+    status: "automated",
+    engines: ["modifier-effects", "evasion-moves"],
+    note: "The +20 goes to every speed above 0; pick one by hand if the table wants.",
   },
   "kings-shield": {
     status: "manual",
@@ -1177,9 +1184,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "magnet-bomb": { status: "plain-damage", note: "Damage only, no attack roll: it never misses." },
   "magnet-rise": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Immune to ground moves.",
+    status: "automated",
+    engines: ["modifier-effects", "evasion-moves"],
+    note: "Ground Moves deal no damage; their other effects are the GM's.",
   },
   "magnetic-flux": {
     status: "pending",
@@ -1332,7 +1339,7 @@ export const MOVE_COVERAGE = Object.freeze({
     module: "special-mechanics",
     note: "Hit gives +1 mental attacks, miss gives +1 AC, capped at +5.",
   },
-  "nasty-plot": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "nasty-plot": { status: "automated", engines: ["modifier-effects", "nasty-plot-move"] },
   "natural-gift": {
     status: "manual",
     reason: "Pick the type of the held berry (from the Move's table) in the damage dialog.",
@@ -1361,9 +1368,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Not being able to switch out or flee is not automated.",
   },
   "noble-roar": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Reaction imposes disadvantage on an incoming attack.",
+    status: "manual",
+    reason: "Reaction reminder exists; the attacker rolls with disadvantage by hand.",
   },
   nuzzle: { status: "automated", engines: ["status-effects"] },
   "oblivion-wing": { status: "automated", engines: ["drain-effects"] },
@@ -1591,9 +1597,9 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "rage-fist": { status: "automated", engines: ["move-riders"] },
   "rage-powder": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Targets may only attack the user.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
+    note: "The save at the end of each of its turns is the GM's.",
   },
   "raging-bull": {
     status: "pending",
@@ -1736,9 +1742,8 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   "seismic-toss": { status: "automated", engines: ["move-riders"] },
   "self-destruct": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "User faints; damage scales with user HP.",
+    status: "automated",
+    engines: ["damage-rule-moves"],
   },
   "shadow-ball": { status: "automated", engines: ["modifier-effects"] },
   "shadow-bone": { status: "automated", engines: ["modifier-effects"] },
@@ -2086,9 +2091,8 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Removing the tar with an action is done by deleting the effect.",
   },
   taunt: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Target may only attack the user.",
+    status: "automated",
+    engines: ["modifier-effects", "move-restriction-moves"],
   },
   "tearful-look": { status: "automated", engines: ["modifier-effects"] },
   teatime: { status: "pending", module: "special-mechanics", note: "Forces berry consumption." },

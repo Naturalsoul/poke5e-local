@@ -597,6 +597,16 @@ function recordSaveOutcome(usage, context, actor, roll) {
 
   usage.targets.set(actor.uuid, outcome);
 
+  // For Moves that act on the result itself (Endeavor), on the client that rolled the save.
+  Hooks.callAll("poke5eSaveResolved", {
+    actor,
+    outcome,
+    roll,
+    get move() {
+      return fromUuidSync(usage.itemUuid ?? "", { strict: false }) ?? null;
+    },
+  });
+
   console.debug(`[${MODULE_ID}] Save registrado.`, {
     move: usage.itemName,
 

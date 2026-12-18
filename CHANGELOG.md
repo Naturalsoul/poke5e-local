@@ -4,6 +4,29 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.23.0] — 2026-12-18
+
+- **Nasty Plot, Taunt y Rage Powder se aplican solos:** mientras Nasty Plot dura, los Moves de SAB, INT o CAR de
+  quien lo usa atacan con ventaja, y las salvaciones de SAB, INT o CAR contra ellos van con desventaja. Quien falla
+  la salvación de Taunt o Rage Powder solo puede usar Moves con daño, y si apunta a alguien, tiene que ser a quien se
+  lo hizo; el Move bloqueado avisa y no gasta PP. Noble Roar, Attract y Beat Up quedan como manuales.
+
+## [1.22.0] — 2026-12-18
+
+- **Double Team, Kinesis y Magnet Rise se aplican solos:** con Double Team, cada vez que un Move con tirada de daño
+  apunta al Pokémon, se tira un d4 (después de que se ve el daño); con 3 o 4 la imagen recibe el golpe, el daño queda
+  en 0 y la imagen desaparece. Quien tenga visión verdadera, o un Pokémon apresado o sujeto, no tira. Kinesis le da
+  +20 a la velocidad y −2 a los ataques a distancia en su contra. Magnet Rise hace que los Moves de Tierra no le
+  hagan daño mientras se concentra.
+
+## [1.21.0] — 2026-12-18
+
+- **Bide, Endeavor y Self-Destruct se aplican solos:** Bide se carga un turno, suma el daño que recibe mientras
+  espera y, al soltarlo, deja en el chat una tirada con el doble de ese daño para aplicarla si impacta. Endeavor no
+  se puede usar en la primera ronda, y si el objetivo falla la salvación de SAB, sus PS bajan hasta los de quien lo
+  usa (como máximo 5 × su nivel). Self-Destruct debilita a quien lo usa al instante, y si tenía menos de la mitad de
+  sus PS, el daño de la explosión se reduce a la mitad.
+
 ## [1.20.0] — 2026-12-18
 
 - **First Impression y Earthquake se aplican solos:** First Impression solo se puede usar en el primer turno desde que
