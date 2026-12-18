@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.32.0] — 2026-12-18
+
+- **Psych Up, Heart Swap, Topsy-Turvy, Spectral Thief y Bulk Up se aplican solos:** Psych Up copia los cambios de
+  stats del objetivo; Heart Swap los intercambia y Topsy-Turvy los invierte si el objetivo falla la salvación;
+  Spectral Thief, al impactar, le quita los positivos. Bulk Up pregunta una vez si suma a los ataques o a la CA, y
+  cada uso siguiente agrega +1 más a lo mismo, hasta +5.
+
 ## [1.31.0] — 2026-12-18
 
 - **Trick, Switcheroo, Bestow y Fling se aplican solos:** Trick (al impactar) y Switcheroo (si fallan la salvación)
