@@ -27,6 +27,7 @@ const LABELS = {
     blinded: "Cegado",
     prone: "Derribado",
     grappled: "Apresado",
+    restrained: "Inmovilizado",
     trapped: "Mean Look — No puede huir ni cambiarse",
     shackled: "Atrapado — No puede huir ni cambiarse",
     salted: "Salt Cure — Salado",
@@ -42,6 +43,7 @@ const LABELS = {
     blinded: "Blinded",
     prone: "Prone",
     grappled: "Grappled",
+    restrained: "Restrained",
     trapped: "Mean Look — Can't flee or switch out",
     shackled: "Trapped — Can't flee or switch out",
     salted: "Salt Cure — Salted",
@@ -57,6 +59,14 @@ const text = () => LABELS[game.settings.get(MODULE_ID, "language") === "en" ? "e
 const escape = value => foundry.utils.escapeHTML(String(value ?? ""));
 
 const frightened = { condition: "frightened", trigger: "failed-save", repeatSave: "wis" };
+// A STR save at the start of each of its turns frees it.
+const restrained = (trigger, extra = {}) => ({
+  condition: "restrained",
+  trigger,
+  repeatSave: "str",
+  saveAtStart: true,
+  ...extra,
+});
 export const CONDITION_RIDERS = Object.freeze({
   glare: frightened,
   "scary-face": frightened,
@@ -99,6 +109,18 @@ export const CONDITION_RIDERS = Object.freeze({
     img: "icons/svg/silenced.svg",
     untilEndOfNextTurn: true,
   },
+  "sticky-web": restrained("hit"),
+  // shortcut: continuing the Move for an automatic 1d10 + MOVE while it's restrained is the GM's.
+  "rock-tomb": restrained("failed-save"),
+  "anchor-shot": restrained("hit", { blocksLeaving: true }),
+  // Escaping takes an action (a STR save), so the GM deletes the effect instead of a start-of-turn save.
+  "spider-web": {
+    condition: "restrained",
+    trigger: "hit",
+    blocksLeaving: true,
+    rounds: 10,
+    img: "icons/svg/net.svg",
+  },
   "salt-cure": {
     condition: "salted",
     trigger: "failed-save",
@@ -106,7 +128,7 @@ export const CONDITION_RIDERS = Object.freeze({
     startTurnDamage: { formula: "1d4", type: "rock", vulnerableTypes: ["water", "steel"] },
   },
 });
-const DND_CONDITIONS = new Set(["frightened", "blinded", "grappled", "prone"]);
+const DND_CONDITIONS = new Set(["frightened", "blinded", "grappled", "prone", "restrained"]);
 
 const effectId = (moveId, condition) =>
   `P5c${moveId}${condition}`
@@ -137,6 +159,8 @@ export function buildConditionEffects(move, language = "es") {
           trigger: rider.trigger,
           sourceMove: move.id,
           ...(rider.repeatSave ? { repeatSave: rider.repeatSave } : {}),
+          ...(rider.saveAtStart ? { repeatSaveAtStart: true } : {}),
+          ...(rider.blocksLeaving ? { blocksLeaving: true } : {}),
           ...(rider.startTurnDamage ? { startTurnDamage: rider.startTurnDamage } : {}),
           ...(rider.untilEndOfNextTurn ? endOfNextTurnFlags() : {}),
         },
@@ -159,10 +183,14 @@ async function chat(actor, html) {
   });
 }
 
-// Mean Look: the switch and recall services refuse while it lasts (a fainted Pokémon still goes back).
+// Mean Look, Anchor Shot, Spider Web: the switch and recall services refuse while it lasts
+// (a fainted Pokémon still goes back).
 export function assertCanLeaveField(pokemon) {
-  const hold = [...conditions(pokemon, "trapped"), ...conditions(pokemon, "shackled")].find(
-    effect => !effect.disabled,
+  const hold = conditions(pokemon).find(
+    effect =>
+      !effect.disabled &&
+      (["trapped", "shackled"].includes(effect.getFlag(MODULE_ID, "condition")) ||
+        effect.getFlag(MODULE_ID, "blocksLeaving")),
   );
   if (Number(pokemon?.system?.attributes?.hp?.value) > 0 && hold) {
     throw new Error(text().cantLeave(pokemon.name, hold.name));
@@ -178,8 +206,9 @@ function moveDc(effect) {
   return Number(save?.save?.dc?.value) || null;
 }
 
-// Start of the creature's turn: Salt Cure's damage.
+// Start of the creature's turn: the escape saves of restraining Moves, then Salt Cure's damage.
 export async function processConditionRidersStartTurn(actor) {
+  await rollRepeatSaves(actor, true);
   for (const effect of conditions(actor).filter(entry =>
     entry.getFlag(MODULE_ID, "startTurnDamage"),
   )) {
@@ -197,9 +226,14 @@ export async function processConditionRidersStartTurn(actor) {
   }
 }
 
-// End of the creature's turn: a save against each condition that allows one; a success ends it.
-export async function processConditionRidersEndTurn(actor) {
-  for (const effect of conditions(actor).filter(entry => entry.getFlag(MODULE_ID, "repeatSave"))) {
+// A save against each of these conditions; a success ends it.
+async function rollRepeatSaves(actor, atStart) {
+  const pending = conditions(actor).filter(
+    entry =>
+      entry.getFlag(MODULE_ID, "repeatSave") &&
+      Boolean(entry.getFlag(MODULE_ID, "repeatSaveAtStart")) === atStart,
+  );
+  for (const effect of pending) {
     const dc = moveDc(effect);
     if (!dc) {
       continue;
@@ -220,6 +254,11 @@ export async function processConditionRidersEndTurn(actor) {
       `<strong>${escape(actor.name)}</strong> ${text().overcomes} <strong>${escape(effect.name)}</strong>.`,
     );
   }
+}
+
+// End of the creature's turn: the saves most conditions allow.
+export async function processConditionRidersEndTurn(actor) {
+  await rollRepeatSaves(actor, false);
 }
 
 // Salt Cure ends when the creature is healed or leaves the field.

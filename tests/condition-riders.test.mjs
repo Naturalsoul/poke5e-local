@@ -180,3 +180,58 @@ test("prone riders by trigger, and shackles block switching like Mean Look", () 
     /Atrapado/,
   );
 });
+
+test("Sticky Web, Rock Tomb, Anchor Shot and Spider Web restrain; only the first three allow a STR save at the start of each turn", async () => {
+  const flags = id => buildConditionEffects(move(id))[0].flags[M];
+  assert.deepEqual(buildConditionEffects(move("sticky-web"))[0].statuses, ["restrained"]);
+  assert.equal(flags("sticky-web").trigger, "hit");
+  assert.equal(flags("rock-tomb").trigger, "failed-save");
+  for (const id of ["sticky-web", "rock-tomb", "anchor-shot"]) {
+    assert.equal(flags(id).repeatSave, "str", id);
+    assert.equal(flags(id).repeatSaveAtStart, true, id);
+  }
+  assert.equal(flags("spider-web").repeatSave, undefined);
+  assert.equal(buildConditionEffects(move("spider-web"))[0].duration.rounds, 10);
+  assert.equal(flags("sticky-web").blocksLeaving, undefined);
+
+  const held = id => {
+    const [template] = buildConditionEffects(move(id));
+    const effect = Object.assign(
+      createFlagDocument({
+        uuid: "Actor.p.ActiveEffect.web",
+        name: template.name,
+        flags: template.flags,
+      }),
+      { disabled: false, origin: "Item.web" },
+    );
+    const result = {
+      name: "Caterpie",
+      rolls: 0,
+      deleted: false,
+      system: { attributes: { hp: { value: 10 } } },
+      effects: Object.assign([effect], { get: () => (result.deleted ? null : effect) }),
+      rollSavingThrow: async config => {
+        result.rolls++;
+        result.rolled = config;
+        return [{ total: 20 }];
+      },
+    };
+    effect.delete = async () => {
+      result.deleted = true;
+    };
+    return result;
+  };
+  globalThis.fromUuidSync = () => ({
+    system: { activities: [{ type: "save", save: { dc: { value: 14 } } }] },
+  });
+  const tomb = held("rock-tomb");
+  await processConditionRidersEndTurn(tomb);
+  assert.equal(tomb.rolls, 0);
+  await processConditionRidersStartTurn(tomb);
+  assert.deepEqual(tomb.rolled, { ability: "str", target: 14 });
+  assert.equal(tomb.deleted, true);
+
+  assert.throws(() => assertCanLeaveField(held("anchor-shot")), /Restringido|Inmovilizado/);
+  assert.throws(() => assertCanLeaveField(held("spider-web")));
+  assert.doesNotThrow(() => assertCanLeaveField(held("sticky-web")));
+});

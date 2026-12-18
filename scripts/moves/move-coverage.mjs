@@ -40,7 +40,11 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["modifier-effects"],
     note: "Forgetting one chosen move for the duration is not automated.",
   },
-  "anchor-shot": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "anchor-shot": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Restrained and can't be switched out until a STR save at the start of its turn frees it; fleeing a battle is the GM's.",
+  },
   "ancient-power": { status: "automated", engines: ["modifier-effects"] },
   "apple-acid": {
     status: "automated",
@@ -1652,7 +1656,11 @@ export const MOVE_COVERAGE = Object.freeze({
   "rock-slide": { status: "automated", engines: ["status-effects", "condition-riders"] },
   "rock-smash": { status: "automated", engines: ["modifier-effects"] },
   "rock-throw": { status: "plain-damage" },
-  "rock-tomb": { status: "pending", module: "field-effects" },
+  "rock-tomb": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Continuing the Move for an automatic 1d10 + MOVE while the target is restrained is the GM's.",
+  },
   "rock-wrecker": {
     status: "pending",
     module: "special-mechanics",
@@ -1896,7 +1904,11 @@ export const MOVE_COVERAGE = Object.freeze({
     status: "automated",
     engines: ["modifier-effects", "targeted-modifier-engine"],
   },
-  "spider-web": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "spider-web": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Escaping takes an action and a STR save: the GM deletes the effect. Fleeing a battle is the GM's.",
+  },
   "spike-cannon": {
     status: "manual",
     reason: "The player rolls the d4 chain on a hit: each 3 or 4 is one more 1d4 hit, up to four.",
@@ -1940,7 +1952,11 @@ export const MOVE_COVERAGE = Object.freeze({
   "steel-beam": { status: "automated", engines: ["forced-recoil-effects"] },
   "steel-roller": { status: "automated", engines: ["move-riders", "move-requirement-engine"] },
   "steel-wing": { status: "automated", engines: ["modifier-effects"] },
-  "sticky-web": { status: "pending", module: "field-effects", also: ["forced-movement"] },
+  "sticky-web": {
+    status: "automated",
+    engines: ["status-effects", "condition-riders"],
+    note: "Using it as a reaction when a creature switches in is up to its trainer.",
+  },
   stockpile: {
     status: "automated",
     engines: ["modifier-effects"],

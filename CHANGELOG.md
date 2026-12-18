@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.6.0] — 2026-12-18
+
+- **Cuatro Moves que inmovilizan se aplican solos:** Sticky Web y Anchor Shot al impactar, Rock Tomb si falla la
+  salvación de FUE. Al empezar cada turno, el objetivo tira FUE contra la CD del Move y se libera si la pasa. Spider
+  Web inmoviliza 1 minuto al impactar; liberarse cuesta una acción, así que el GM borra el efecto. Mientras duran,
+  Anchor Shot y Spider Web impiden cambiar o retirar al Pokémon.
+
 ## [1.5.0] — 2026-12-18
 
 - **Cuatro Moves que frenan al objetivo se aplican solos:** String Shot (−10 ft por impacto, acumulable, 1 minuto),
