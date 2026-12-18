@@ -60,3 +60,48 @@ test("False Swipe leaves at 1 HP a target it would make faint, and only that", (
   onPreApplyDamage(target(6), 9, tackled, from("tackle"));
   assert.equal(tackled["system.attributes.hp.value"], 0);
 });
+
+test("Light Screen, Reflect and Aurora Veil halve the damage they cover; Brick Break goes through and Psychic Fangs ends the veil", () => {
+  const attack = (id, scope) => ({
+    originatingMessage: {
+      getAssociatedItem: from(id).originatingMessage.getAssociatedItem,
+      getOriginatingMessage: () => ({
+        getAssociatedActivity: () => ({ type: "attack", attack: { type: { value: scope } } }),
+      }),
+    },
+  });
+  const shielded = screen => {
+    const effect = {
+      disabled: false,
+      deleted: false,
+      getFlag: (_module, key) => ({ kind: "pokemon-modifier", sourceMove: screen })[key],
+      async delete() {
+        this.deleted = true;
+      },
+    };
+    return { effects: [effect], system: { attributes: { hp: { value: 30 } } } };
+  };
+  const taken = (actor, options) => {
+    const damages = summary([{ type: "fire", value: 11, active: {} }], 11);
+    onCalculateDamage(actor, damages, options);
+    return damages.amount;
+  };
+
+  assert.equal(taken(shielded("light-screen"), attack("ember", "ranged")), 5);
+  assert.equal(taken(shielded("light-screen"), attack("fire-punch", "melee")), 11);
+  assert.equal(taken(shielded("reflect"), attack("fire-punch", "melee")), 5);
+  assert.equal(taken(shielded("reflect"), from("heat-wave")), 11, "a save isn't melee");
+  assert.equal(taken(shielded("aurora-veil"), from("heat-wave")), 5);
+  assert.equal(taken(shielded("reflect"), attack("brick-break", "melee")), 11);
+  assert.equal(taken({ effects: [] }, attack("ember", "ranged")), 11);
+
+  const veiled = shielded("aurora-veil");
+  assert.equal(taken(veiled, attack("psychic-fangs", "ranged")), 11);
+  onPreApplyDamage(
+    veiled,
+    11,
+    { "system.attributes.hp.value": 19 },
+    attack("psychic-fangs", "ranged"),
+  );
+  assert.equal(veiled.effects[0].deleted, true);
+});

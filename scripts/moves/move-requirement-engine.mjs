@@ -2,7 +2,7 @@ import { hasEffectiveStatus } from "../combat/status-runtime.mjs";
 
 import { applyMoveLockUntilEndOfNextTurn, isMoveLocked } from "./move-lock-runtime.mjs";
 import { getLanguage as language } from "../core/i18n.mjs";
-import { activeTerrain } from "../combat/battlefield-service.mjs";
+import { activeTerrain, hasWeather } from "../combat/battlefield-service.mjs";
 
 const MODULE_ID = "poke5e-local";
 
@@ -29,6 +29,9 @@ const MOVE_REQUIREMENTS = new Map([
 
 // Steel Roller: only while a terrain is active.
 const TERRAIN_MOVES = new Set(["steel-roller"]);
+
+// Aurora Veil: only while it hails (snow counts too).
+const HAIL_MOVES = new Set(["aurora-veil"]);
 
 // "Cannot be used on consecutive turns" / "may not activate it again until after the end of your next turn".
 export const RECHARGE_MOVES = new Set([
@@ -62,6 +65,7 @@ const FAILURE_MESSAGES = {
     "move-locked": "no puede usar este movimiento durante este turno",
     recharging: "recargando",
     "no-terrain": "solo se puede usar con un terreno activo",
+    "no-hail": "solo se puede usar mientras graniza o nieva",
   },
 
   en: {
@@ -74,6 +78,7 @@ const FAILURE_MESSAGES = {
     "move-locked": "cannot use this move during this turn",
     recharging: "recharging",
     "no-terrain": "can only be used while a terrain is active",
+    "no-hail": "can only be used while it hails or snows",
   },
 };
 
@@ -245,6 +250,11 @@ function onPreUseActivity(activity, ...hookArgs) {
 
   if (TERRAIN_MOVES.has(moveSourceId(activity)) && !activeTerrain()) {
     notifyFailure(activity.item, "no-terrain");
+    return false;
+  }
+
+  if (HAIL_MOVES.has(moveSourceId(activity)) && !hasWeather("hail") && !hasWeather("snow")) {
+    notifyFailure(activity.item, "no-hail");
     return false;
   }
 

@@ -101,7 +101,10 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Extra movement on the next use after a hit; damage type depends on Morpeko's mode.",
   },
   "aurora-beam": { status: "automated", engines: ["modifier-effects", "targeted-modifier-engine"] },
-  "aurora-veil": { status: "pending", module: "field-effects", also: ["stat-modifiers"] },
+  "aurora-veil": {
+    status: "automated",
+    engines: ["modifier-effects", "damage-rule-moves", "move-requirement-engine"],
+  },
   autotomize: { status: "automated", engines: ["modifier-effects"] },
   avalanche: { status: "pending", module: "field-effects" },
   "axe-kick": {
@@ -222,9 +225,9 @@ export const MOVE_COVERAGE = Object.freeze({
     engines: ["modifier-effects", "targeted-modifier-engine"],
   },
   "brick-break": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Ignores damage-reducing moves like Harden or Reflect.",
+    status: "automated",
+    engines: ["damage-rule-moves"],
+    note: "Goes through Light Screen, Reflect and Aurora Veil; Harden isn't automated yet.",
   },
   brine: { status: "automated", engines: ["move-riders"] },
   "brutal-swing": { status: "plain-damage" },
@@ -1104,11 +1107,7 @@ export const MOVE_COVERAGE = Object.freeze({
   lick: { status: "automated", engines: ["status-effects"] },
   "life-dew": { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   "light-of-ruin": { status: "automated", engines: ["self-damage-effects"] },
-  "light-screen": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Halves ranged damage until next turn.",
-  },
+  "light-screen": { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
   liquidation: { status: "automated", engines: ["modifier-effects"] },
   "lock-on": {
     status: "manual",
@@ -1520,11 +1519,7 @@ export const MOVE_COVERAGE = Object.freeze({
   psyblade: { status: "automated", engines: ["move-riders"] },
   "psych-up": { status: "pending", module: "field-effects" },
   psychic: { status: "automated", engines: ["status-effects"] },
-  "psychic-fangs": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Ends Aurora Veil; ignores screens.",
-  },
+  "psychic-fangs": { status: "automated", engines: ["damage-rule-moves"] },
   "psychic-noise": {
     status: "automated",
     engines: ["status-effects", "condition-riders", "move-riders"],
@@ -1601,11 +1596,7 @@ export const MOVE_COVERAGE = Object.freeze({
   },
   recover: { status: "plain-damage", note: "Healing roll handled by dnd5e." },
   recycle: { status: "pending", module: "special-mechanics", note: "Reuses a consumed held item." },
-  reflect: {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Halves melee damage until next turn.",
-  },
+  reflect: { status: "automated", engines: ["modifier-effects", "damage-rule-moves"] },
   "reflect-type": {
     status: "pending",
     module: "special-mechanics",

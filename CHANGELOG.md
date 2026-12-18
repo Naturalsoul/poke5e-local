@@ -4,6 +4,14 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.10.0] — 2026-12-18
+
+- **Light Screen, Reflect y Aurora Veil reducen el daño solos:** Light Screen reduce a la mitad el daño de los
+  ataques a distancia y Reflect el de los cuerpo a cuerpo, hasta el próximo turno del usuario; si se usan como
+  reacción antes de aplicar el daño, también cubren el golpe que las provocó. Aurora Veil reduce a la mitad todo el
+  daño durante 3 rondas con concentración, y solo se puede usar con granizo o nieve. Brick Break y Psychic Fangs las
+  atraviesan, y Psychic Fangs además rompe Aurora Veil.
+
 ## [1.9.0] — 2026-12-18
 
 - **False Swipe y Sonic Boom aplican su daño como dice el texto:** False Swipe deja en 1 PG a un objetivo que iba a
