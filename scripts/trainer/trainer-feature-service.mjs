@@ -550,101 +550,110 @@ function formatAbilityBonuses(bonuses) {
     .join(", ");
 }
 
-function originSpecificLines(origin, choices, language) {
-  const es = language === "es";
+// English unless "es"; byLanguage falls back to Spanish instead.
+const originText = (language, en, es) => (language === "es" ? es : en);
 
-  if (origin.id === "alolan") {
-    return [
-      es
-        ? "Una vez por descanso largo puedes utilizar Speak with Pokémon."
-        : "Once per long rest you may use Speak with Pokémon.",
-    ];
-  }
+const HOENN_ENVIRONMENTS = {
+  coast: ["Coast: swim speed equals your walk speed.", "Coast: swim speed igual a tu walk speed."],
+  desert: [
+    "Desert: you do not make CON saves against warm weather effects.",
+    "Desert: no necesitas CON saves por efectos de clima cálido.",
+  ],
+  forest: [
+    "Forest: you may attempt to hide while lightly obscured by foliage or similar natural phenomena.",
+    "Forest: puedes intentar ocultarte estando ligeramente obscurecido por follaje u otros fenómenos naturales.",
+  ],
+  mountain: ["Mountain: gain a 10 ft climb speed.", "Mountain: obtienes climb speed de 10 ft."],
+};
 
-  if (origin.id === "galarian") {
-    const abilities = choices.galarianPattern === "dex2-str1" ? "DEX +2, STR +1" : "STR +2, DEX +1";
+const ORIGIN_LINES = {
+  alolan: (choices, language) => [
+    originText(
+      language,
+      "Once per long rest you may use Speak with Pokémon.",
+      "Una vez por descanso largo puedes utilizar Speak with Pokémon.",
+    ),
+  ],
 
-    return [
-      abilities,
+  galarian: (choices, language) => [
+    choices.galarianPattern === "dex2-str1" ? "DEX +2, STR +1" : "STR +2, DEX +1",
+    originText(
+      language,
+      "As a reaction when taking damage, roll 1d12 + CON modifier and reduce the damage by that total. Recharges on a short or long rest.",
+      "Como reacción al recibir daño, tira 1d12 + modificador de CON y reduce el daño por ese total. Se recupera tras descanso corto o largo.",
+    ),
+  ],
 
-      es
-        ? "Como reacción al recibir daño, tira 1d12 + modificador de CON y reduce el daño por ese total. Se recupera tras descanso corto o largo."
-        : "As a reaction when taking damage, roll 1d12 + CON modifier and reduce the damage by that total. Recharges on a short or long rest.",
-    ];
-  }
-
-  if (origin.id === "hoennian") {
+  hoennian: (choices, language) => {
     const environment = String(choices.hoennEnvironment ?? "");
 
-    const environments = {
-      coast: es
-        ? "Coast: swim speed igual a tu walk speed."
-        : "Coast: swim speed equals your walk speed.",
+    const texts = Object.hasOwn(HOENN_ENVIRONMENTS, environment)
+      ? HOENN_ENVIRONMENTS[environment]
+      : null;
 
-      desert: es
-        ? "Desert: no necesitas CON saves por efectos de clima cálido."
-        : "Desert: you do not make CON saves against warm weather effects.",
+    return [texts ? originText(language, ...texts) : null];
+  },
 
-      forest: es
-        ? "Forest: puedes intentar ocultarte estando ligeramente obscurecido por follaje u otros fenómenos naturales."
-        : "Forest: you may attempt to hide while lightly obscured by foliage or similar natural phenomena.",
+  johtoan: (choices, language) => [
+    originText(
+      language,
+      "When you score a critical hit with a weapon attack, roll one of the weapon's damage dice one additional time.",
+      "Cuando consigues un crítico con un weapon attack, tira una vez adicional uno de los dados de daño del arma.",
+    ),
+  ],
 
-      mountain: es
-        ? "Mountain: obtienes climb speed de 10 ft."
-        : "Mountain: gain a 10 ft climb speed.",
-    };
+  kalosian: (choices, language) => [
+    originText(
+      language,
+      "When the Trainer rolls a natural 1 on an attack roll, ability check, or saving throw, reroll the d20 and use the new result.",
+      "Cuando el Trainer obtiene un 1 natural en attack roll, ability check o saving throw, vuelve a tirar el d20 y usa el nuevo resultado.",
+    ),
+  ],
 
-    return [environments[environment] ?? null];
-  }
-
-  if (origin.id === "johtoan") {
-    return [
-      es
-        ? "Cuando consigues un crítico con un weapon attack, tira una vez adicional uno de los dados de daño del arma."
-        : "When you score a critical hit with a weapon attack, roll one of the weapon's damage dice one additional time.",
-    ];
-  }
-
-  if (origin.id === "kalosian") {
-    return [
-      es
-        ? "Cuando el Trainer obtiene un 1 natural en attack roll, ability check o saving throw, vuelve a tirar el d20 y usa el nuevo resultado."
-        : "When the Trainer rolls a natural 1 on an attack roll, ability check, or saving throw, reroll the d20 and use the new result.",
-    ];
-  }
-
-  if (origin.id === "kantoan") {
+  kantoan: (choices, language) => {
     const selected = (choices.kantoAbilityIds ?? []).map(abilityName).join(", ");
 
     const feat = String(choices.kantoFeatName ?? "").trim();
 
-    const scoresLine = es
-      ? `Ability Scores elegidos: ${selected}.`
-      : `Chosen Ability Scores: ${selected}.`;
-    const featLine = es ? `Feat elegido: ${feat}.` : `Chosen Feat: ${feat}.`;
-
-    return [selected ? scoresLine : null, feat ? featLine : null];
-  }
-
-  if (origin.id === "sinnoan") {
     return [
-      es
-        ? "Obtienes proficiency en Constitution Saving Throws."
-        : "You gain proficiency in Constitution Saving Throws.",
+      selected
+        ? originText(
+            language,
+            `Chosen Ability Scores: ${selected}.`,
+            `Ability Scores elegidos: ${selected}.`,
+          )
+        : null,
+      feat ? originText(language, `Chosen Feat: ${feat}.`, `Feat elegido: ${feat}.`) : null,
     ];
-  }
+  },
 
-  if (origin.id === "unovan") {
+  sinnoan: (choices, language) => [
+    originText(
+      language,
+      "You gain proficiency in Constitution Saving Throws.",
+      "Obtienes proficiency en Constitution Saving Throws.",
+    ),
+  ],
+
+  unovan: (choices, language) => {
     const selected = (choices.unovanExtraSkillIds ?? [])
       .map(id => skillName(id, language))
       .join(", ");
 
-    const skillsLine = es ? `Skills adicionales: ${selected}.` : `Additional Skills: ${selected}.`;
+    return [
+      selected
+        ? originText(
+            language,
+            `Additional Skills: ${selected}.`,
+            `Skills adicionales: ${selected}.`,
+          )
+        : null,
+    ];
+  },
+};
 
-    return [selected ? skillsLine : null];
-  }
-
-  return [];
+function originSpecificLines(origin, choices, language) {
+  return Object.hasOwn(ORIGIN_LINES, origin.id) ? ORIGIN_LINES[origin.id](choices, language) : [];
 }
 
 function originFeatureSource(progression, language) {
