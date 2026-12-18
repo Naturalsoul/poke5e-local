@@ -403,9 +403,9 @@ export const MOVE_COVERAGE = Object.freeze({
   "defense-curl": { status: "automated", engines: ["modifier-effects"] },
   defog: { status: "pending", module: "field-effects" },
   "destiny-bond": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Shares half of damage taken with the target.",
+    status: "automated",
+    engines: ["modifier-effects", "destiny-bond-move"],
+    note: "Only targets with a token on the scene take the shared damage.",
   },
   detect: {
     status: "manual",
@@ -805,9 +805,9 @@ export const MOVE_COVERAGE = Object.freeze({
     note: "Thaws its user out on use; double damage after Fusion Bolt is manual.",
   },
   "future-sight": {
-    status: "pending",
-    module: "special-mechanics",
-    note: "Delayed attack within three rounds.",
+    status: "manual",
+    reason:
+      "The player chooses when to attack within three rounds, as a free action; the Move's attack and damage roll as usual.",
   },
   "gastro-acid": {
     status: "pending",

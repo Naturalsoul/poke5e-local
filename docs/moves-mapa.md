@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.26.0): 499 automatizados, 106 solo daño, 98 manuales, 127 pendientes.
+Estado al 2026-12-18 (1.27.0): 500 automatizados, 106 solo daño, 99 manuales, 125 pendientes.
 
 ## Receta de una tanda
 
@@ -77,6 +77,8 @@ Datos útiles de dnd5e 5.3.3 para cualquier motor:
 - Salvación resuelta de un Move: hook `poke5eSaveResolved({ actor, outcome, roll, move })` en el cliente que la
   tiró (`save-outcome-engine.mjs`); `outcome.failure`. Espera a Dice So Nice con `messageRollShown(roll.parent)`.
 - Una tarjeta de daño cualquiera (`new CONFIG.Dice.DamageRoll(f).toMessage()`) trae los botones de aplicar del GM.
+- Daño o curación de cualquier origen: `dnd5e.damageActor` / `dnd5e.healActor(actor, changes)` en todos los
+  clientes; `changes.total` es negativo con daño. Actúa con `isAuthority()`.
 - Duración de efectos: `duration: { rounds: N }`; Foundry v14 los borra al vencer.
 - Lo que dependa de una tirada espera a Dice So Nice (`messageRollShown` / `waitFor3DAnimationByMessageID`).
 - Cambios de Pokémon: `runTrainerPokemonCommand`, hook `poke5ePokemonSwitched`.
@@ -95,9 +97,7 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| future-sight | N3 | motor propio (daño diferido) | Ataque que cae tres rondas después |
 | conversion-2, reflect-type | N3, N2 | motor propio de tipos | Cambio de tipo temporal (comparte motor con soak, forests-curse, trick-or-treat, magic-powder, conversion) |
-| destiny-bond | N3 | motor propio | Comparte la mitad del daño |
 | mirror-coat, metal-burst | N2, N0 | `reaction-move-reminders` + motor como `revenge-move` | Devuelve el daño a distancia o cuerpo a cuerpo |
 | fell-stinger, bulk-up, frustration, horn-drill, guard-split, trick, switcheroo, fling, bestow, soak, rototiller, me-first, quick-guard | N1 c/u | ver grupos de abajo | |
 
@@ -128,7 +128,7 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 - **Daño según contexto** (`dynamic-damage-engine`): avalanche, return, frustration, spit-up, swallow (con
   stockpile), torch-song, pay-day, make-it-rain, judgment, raging-bull, aura-wheel.
 - **Manual probable**: after-you, instruct, transform, perish-song, order-up, tera-starstorm, spacial-rend,
-  roar-of-time, defog, doom-desire, future-sight, pledges (fire, grass, water), acupressure.
+  roar-of-time, defog, doom-desire, pledges (fire, grass, water), acupressure.
 
 ## Registro de tandas
 
@@ -146,3 +146,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.24.0 | howl, substitute, feint (round, endure, wide-guard manuales) | howl-move y substitute-move (nuevos), `PIERCING` en reaction-move-reminders |
 | 1.25.0 | ingrain, vital-throw, sky-attack, meteor-beam, razor-wind | charge-moves (`autoHit`), turn-engine (curación con dados en `endTurnHealing`) |
 | 1.26.0 | mist, slack-off, spikes | mist-move y slack-off-move (nuevos), reaction-move-reminders (`"switch"` nombra al que entra) |
+| 1.27.0 | destiny-bond (future-sight manual) | destiny-bond-move (nuevo, hook `dnd5e.damageActor`) |
