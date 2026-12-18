@@ -1699,9 +1699,9 @@ export const MOVE_COVERAGE = Object.freeze({
     reason: "Losing flying speed and type, then healing next turn if still grounded, is the GM's.",
   },
   rototiller: {
-    status: "pending",
-    module: "field-effects",
-    note: "Zone where grass types double STAB on grass moves.",
+    status: "automated",
+    engines: ["lingering-area-moves"],
+    note: "Grass Pokémon inside add their STAB again to Grass Move damage; lasts 3 of its user's turns.",
   },
   round: {
     status: "manual",

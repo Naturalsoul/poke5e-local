@@ -4,6 +4,13 @@ Los cambios del módulo por versión, de la más reciente a la más antigua. La 
 se sube el número **menor** (1.0.0 → 1.1.0) cuando se añade algo, el de **parche** (1.0.0 → 1.0.1) cuando solo se
 corrige algo, y el **mayor** (1.0.0 → 2.0.0) solo si un cambio obliga a rehacer o migrar a mano los mundos existentes.
 
+## [1.33.0] — 2026-12-18
+
+- **Las zonas de Poison Gas, Smog y Sludge Bomb vuelven a funcionar en Foundry v14:** al inicio del turno ahora sí
+  detectan a los Pokémon que están dentro (antes no le hacían nada a nadie).
+- **Rototiller se aplica solo:** los Pokémon de tipo Planta que estén dentro de su área suman otra vez su STAB al
+  daño de sus Moves de tipo Planta. La zona desaparece al inicio del tercer turno de quien la usó.
+
 ## [1.32.0] — 2026-12-18
 
 - **Psych Up, Heart Swap, Topsy-Turvy, Spectral Thief y Bulk Up se aplican solos:** Psych Up copia los cambios de

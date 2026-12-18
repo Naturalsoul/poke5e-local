@@ -4,7 +4,7 @@ Ayuda memoria para automatizar Moves sin volver a explorar el código. Léelo an
 cerrarla (la tabla de pendientes y el registro de tandas del final). Si un Move cae en un motor que ya existe,
 basta con leer la parte de este archivo que corresponde y la sección de ese motor, no el archivo entero.
 
-Estado al 2026-12-18 (1.32.0): 523 automatizados, 106 solo daño, 103 manuales, 98 pendientes.
+Estado al 2026-12-18 (1.33.0): 524 automatizados, 106 solo daño, 103 manuales, 97 pendientes.
 
 ## Receta de una tanda
 
@@ -58,7 +58,7 @@ jugadores (`a.hasPlayerOwner`) y de NPC, leyendo `item.getFlag("poke5e-local","s
 | Copia, cambia, invierte o roba modificadores de stats | `moves/stat-change-moves.mjs` (`statChanges`: pokemon-modifier con número o rollModes) | Marcador leído en `createActiveEffect` | psych-up, heart-swap, topsy-turvy |
 | Buff que se elige al usarlo y luego se acumula | `moves/bulk-up-move.mjs` | Marcador vacío más diálogo; la elección pasa al marcador nuevo vía `dnd5e.preUseActivity` | bulk-up |
 | Resistencia o inmunidad a un tipo de daño | `moves/sport-moves.mjs` (escalón) o `abilities/passive-ability-engine.mjs` (`DEFENSES`) | Hook `dnd5e.preCalculateDamage` | water-sport |
-| Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` | Regla al inicio del turno dentro del área | poison-gas, smog |
+| Zona que se queda en el campo (plantilla/Region) | `moves/lingering-area-moves.mjs` (en v14 lee `scene.regions` y `region.testPoint`; `scene.templates` arma copias sin forma) | Regla al inicio del turno dentro del área; `userTurns` la hace durar N turnos de su usuario; `stabBoost` suma `@prof` en `preRollDamage` | poison-gas, smog, rototiller |
 | Clima o terreno | `combat/battlefield-service.mjs` | Moves de clima/terreno ya guardan en `flags.poke5e-local.battlefield` del Combat | hail, grassy-terrain |
 | Bloquea estados en un área | `moves/status-field-moves.mjs` | Regla del campo | safeguard, uproar |
 | Cura o cambia el estado propio | `moves/self-status-moves.mjs` | Caso en uso o fin de turno | refresh, rest |
@@ -101,7 +101,6 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 
 | Move | Uso | Destino | Idea |
 | --- | --- | --- | --- |
-| rototiller | N1 | `lingering-area-moves` | El motor de zonas lee `scene.templates`, y en v14 las plantillas son Regions: revisar eso primero |
 
 ### Grupos para el resto (nadie los conoce todavía)
 
@@ -152,3 +151,4 @@ No queda ninguno: los de los Pokémon de jugadores están automatizados o son ma
 | 1.30.0 | horn-drill, guillotine, sheer-cold, fissure, fell-stinger, guard-split (frustration, me-first, quick-guard manuales) | knockout-moves y guard-split-move (nuevos) |
 | 1.31.0 | trick, switcheroo, bestow, fling | held-item-moves (nuevo) + `swapPokemonHeldItems` |
 | 1.32.0 | psych-up, heart-swap, topsy-turvy, spectral-thief, bulk-up | stat-change-moves y bulk-up-move (nuevos); modifier-engine escala los cambios del efecto si la plantilla viene vacía |
+| 1.33.0 | rototiller; arreglo de zonas en v14 | lingering-area-moves lee Regions: Poison Gas, Smog y Sludge Bomb no detectaban fichas dentro |
